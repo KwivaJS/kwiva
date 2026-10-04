@@ -36,6 +36,9 @@ production build, and test runner on the Bun runtime.
 - [ ] Dev server: CLI-owned dev middleware inside the Elysia server (ADR-0011)
 - [ ] Build: production build pipeline
 - [ ] Test: `bun test` runner wiring
+- [ ] Route-tree codegen (ADR-0014): `dev`/`build` emit the derived page
+      registry + types into `src/.kwiva/types/route-tree.gen.ts`; regenerate on
+      page add/rename/remove
 - [ ] HMR configuration: page/layout/client hot reload
 - [ ] Server-file changes trigger CLI restart
 
@@ -64,11 +67,13 @@ identity — no string name argument.
 ### Checklist
 
 - [ ] Create `packages/ui/src/define-page.ts`
-- [ ] `definePage(path, options)`:
+- [ ] `definePage(path?, options)` (ADR-0014):
+  - Discovered pages: `definePage({ load, render })` — route derived from file
+  - Additive pages: `definePage(path, { load, render })` — explicit path wins
   - `{ load, render }` — no `layout` option (ADR-0013)
   - `load(ctx)` — prefetch data on server (or client)
   - `render({ ...loadResult })` — React component
-  - Typed by path params and load result
+  - Typed by derived path params and load result
 - [ ] Create `packages/ui/src/layout-resolution.ts`
 - [ ] Layout resolution (ADR-0013):
   - `root.tsx` wraps every page
@@ -81,6 +86,7 @@ identity — no string name argument.
 ### Documentation
 
 - `docs/framework/12-ui.md#pages-and-server-rendering` — definePage
+- `docs/framework/12-ui.md#file-based-routing` — file-derived routes (ADR-0014)
 - `docs/framework/12-ui.md#layouts` — layout resolution
 
 ### Commit
@@ -199,7 +205,7 @@ feat(client): implement data hooks and WebSocket subscription hooks
 
 - [ ] Create `packages/ui/src/renderer.ts`
 - [ ] SSR pipeline:
-  - Match page path through request pipeline
+  - Match page route through the derived registry (ADR-0014)
   - Run `load` server-side
   - Render React to HTML string
   - Embed loaded data for hydration

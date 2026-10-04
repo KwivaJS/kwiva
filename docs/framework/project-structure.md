@@ -30,8 +30,9 @@ kwiva-app/
 │   │   ├── tasks/               # defineTask declarations (scheduled/console)
 │   │   └── commands/            # defineCommand declarations (CLI commands)
 │   ├── ui/
-│   │   ├── pages/               # definePage declarations (one per route view)
+│   │   ├── pages/               # definePage declarations; file path = route (ADR-0014)
 │   │   └── layouts/             # plain layout components (root.tsx + path-mirrored)
+│   ├── .kwiva/                  # generated: route-tree types, runtimes (gitignored)
 │   └── database/
 │       ├── migrations/          # defineMigration files (generated + manual)
 │       ├── seeders/             # defineSeeder files

@@ -20,6 +20,6 @@ stage; research rationale from the predecessor workspace is preserved under
 
 ## Status
 
-Specification: greenfield docset written (`docs/framework/`, ADR-0001–0013).
+Specification: greenfield docset written (`docs/framework/`, ADR-0001–0014).
 Implementation begins at milestone M0 (foundation); milestones run through M8
 (release candidate). See `AGENTS.md` for conventions.

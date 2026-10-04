@@ -1,6 +1,6 @@
 ---
 title: ADR-0013 — Convention-based assembly and config-only configuration
-status: Accepted
+status: Accepted — amended by ADR-0014 (2026-10-02)
 date: 2026-10-01
 scope: @kwiva/core, @kwiva/config, @kwiva/client, @kwiva/ui, @kwiva/data, @kwiva/auth
 ---
@@ -87,7 +87,9 @@ tests) is not supported; tests override via config/env instead.
 - A path-mirrored file scopes its subtree: `layouts/admin.tsx` wraps
   `/admin/**`; `layouts/admin/users.tsx` wraps `/admin/users/**`.
 - The deepest path match wraps the page first; ancestors compose outward.
-- Pages never name a layout: `definePage(path, { load, render })`.
+- Pages never name a layout. Discovered pages derive their route from the
+  file path (`ADR-0014`); additive pages may pass an explicit path, which
+  wins when present: `definePage({ load, render })` | `definePage(path, { load, render })`.
 
 The renderer injects render context (`session`, `ctx`) as props alongside
 `children`.

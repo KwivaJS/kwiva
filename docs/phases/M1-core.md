@@ -56,6 +56,10 @@ object.
       commands}`, `src/app/http/{controllers,middleware}`, `src/ui/pages` and
       register every declared unit; dedupe by const identity when a unit also
       appears in an additive array
+- [ ] Page route derivation (ADR-0014): derive each discovered page's route
+      pattern from its file path (`index.tsx` → directory root, `$param` →
+      `:param`, lone `$` → `*`); explicit `definePage(path, …)` wins; two pages
+      deriving the same pattern → error
 - [ ] Providers derive from config sections (`database` → data provider,
       `auth` → sessions provider) — no `providers` option (ADR-0013)
 - [ ] Create `packages/core/src/define-config.ts`

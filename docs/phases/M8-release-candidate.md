@@ -89,7 +89,7 @@ with proper suffixes.
   - `src/app/http/controllers/todos.ts` — `const TodosController = defineController({ ... })`
   - `src/app/services/todos.ts` — `const TodosService = defineService(({ context }) => ({ ... }))`
   - `src/app/http/middleware/auth.ts` — `const AuthMiddleware = defineMiddleware((ctx, next) => { ... })`
-  - `src/ui/pages/todos/index.tsx` — `definePage('/todos', { ... })`
+  - `src/ui/pages/todos/index.tsx` — `definePage({ ... })` (route derived)
   - `src/database/migrations/` — migration files
   - `src/database/seeders/` — seed data
 - [ ] App passes: typecheck, test, build

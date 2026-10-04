@@ -241,13 +241,16 @@ Docs: `11-server.md#gates`, `11-server.md#middleware-and-auth`.
 
 ## definePage and layouts
 
-Renderable UI units with server rendering and HMR. Pages are declared with
-`definePage(path, { load, render })` — they never name a layout. Layouts are
-plain components in `src/ui/layouts/`: `root.tsx` wraps every page, a
-path-mirrored file scopes its subtree, and the deepest match wraps first with
-ancestors composing outward (ADR-0013).
+Renderable UI units with server rendering and HMR. Discovered pages derive
+their route from the file path (`definePage({ load, render })`, ADR-0014);
+additive/out-of-tree pages keep the explicit form
+(`definePage(path, { load, render })`), where the explicit path wins. Pages
+never name a layout. Layouts are plain components in `src/ui/layouts/`:
+`root.tsx` wraps every page, a path-mirrored file scopes its subtree, and the
+deepest match wraps first with ancestors composing outward (ADR-0013).
 
-Docs: `12-ui.md#pages-and-server-rendering`, `12-ui.md#layouts`.
+Docs: `12-ui.md#pages-and-server-rendering`, `12-ui.md#file-based-routing`,
+`12-ui.md#layouts`, ADR-0014.
 
 ## The client (configuration, not a factory)
 

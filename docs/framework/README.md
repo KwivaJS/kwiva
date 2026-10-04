@@ -23,7 +23,7 @@ change is documented before it is built.
 | `11-server.md` | Request lifecycle, routing, middleware, auth, API design |
 | `12-ui.md` | Pages, layouts, rendering |
 | `project-structure.md` | The Laravel-shaped application layout |
-| `adr/` | Architecture decision records (ADR-0001–0013) |
+| `adr/` | Architecture decision records (ADR-0001–0014) |
 
 ## The docset in one paragraph
 

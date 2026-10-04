@@ -8,7 +8,8 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 - **Owns**: `defineApp`, `defineConfig`, the context object, lifecycle records,
   typed errors, the logger (evlog, ADR-0004), the model IR, and framework
-  utilities.
+  utilities. Owns page-route **derivation**: the `defineApp` discovery scan
+  derives each discovered page's route pattern from its file path (ADR-0014).
 - **Depends on**: nothing (self-contained).
 - **Public surface**: `defineApp`, `defineConfig`, context types, `KwivaError`,
   logger (`logger` from the wrapper), lifecycle hooks.
@@ -71,7 +72,8 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 ## @kwiva/ui — pages, rendering
 
 - **Owns**: `definePage`, layout resolution over `src/ui/layouts/` (ADR-0013),
-  the server rendering pipeline, HTML
+  route matching over the derived registry (ADR-0014), the server rendering
+  pipeline, HTML
   shell, hydration, and HMR integration.
 - **Depends on**: `@kwiva/core`, `@kwiva/http`, `@kwiva/auth`, `@kwiva/client`.
 - **Public surface**: `definePage`, `LayoutProps` (renderer-injected props for
@@ -103,7 +105,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   factory, ADR-0009), `dev`, `build`, `test`, `migrate`, `seed`, `task`,
   `route:list`, `key:generate`, `defineCommand`. Owns the dev server, build
   orchestration, and test runner directly on the Bun runtime — no toolchain
-  engine; nothing toolchain-related is imported by app code.
+  engine; nothing toolchain-related is imported by app code. Owns **route-tree
+  type codegen** (ADR-0014): `dev`/`build` emit the derived route registry and
+  types into `src/.kwiva/types/route-tree.gen.ts`.
 - **Depends on**: everything it scripts: core, data, http.
 - **Public surface**: the `kwiva` binary, `defineCommand`.
 
