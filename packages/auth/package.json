@@ -1,7 +1,7 @@
 {
   "name": "@kwiva/auth",
   "version": "0.0.0",
-  "description": "Kwiva — defineAuth, sessions, requireAuth, definePolicy.",
+  "description": "Kwiva — sessions, requireAuth, definePolicy.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -30,8 +30,7 @@
   "dependencies": {
     "@kwiva/core": "0.0.0",
     "@kwiva/data": "0.0.0",
-    "@kwiva/http": "0.0.0",
-    "valibot": "^1.0.0"
+    "@kwiva/http": "0.0.0"
   },
   "devDependencies": {
     "oxlint": "^0.16.0",

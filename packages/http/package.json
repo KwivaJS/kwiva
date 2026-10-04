@@ -1,7 +1,7 @@
 {
   "name": "@kwiva/http",
   "version": "0.0.0",
-  "description": "Kwiva — Bun.serve dispatcher, oRPC routes, pipeline, WebSocket.",
+  "description": "Kwiva — Elysia server, route engine, pipeline, WebSocket.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -30,7 +30,6 @@
   "dependencies": {
     "@kwiva/core": "0.0.0",
     "@kwiva/data": "0.0.0",
-    "@orpc/server": "^1.0.0",
     "valibot": "^1.0.0"
   },
   "devDependencies": {

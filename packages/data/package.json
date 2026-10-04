@@ -29,14 +29,10 @@
   },
   "dependencies": {
     "@kwiva/core": "0.0.0",
-    "@mikro-orm/core": "^6.4.0",
-    "@mikro-orm/migrations": "^6.4.0",
     "pluralize": "^8.0.0",
     "ulid": "^3.0.2"
   },
   "devDependencies": {
-    "@mikro-orm/better-sqlite": "^6.4.0",
-    "@mikro-orm/sqlite": "^6.4.0",
     "@types/pluralize": "^0.0.33",
     "oxlint": "^0.16.0",
     "typescript": "^5.7.0"

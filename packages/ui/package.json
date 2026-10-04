@@ -1,7 +1,7 @@
 {
   "name": "@kwiva/ui",
   "version": "0.0.0",
-  "description": "Kwiva — definePage, defineLayout, defineClient, SSR, data hooks.",
+  "description": "Kwiva — definePage, layout resolution, SSR, hydration.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@kwiva/auth": "0.0.0",
+    "@kwiva/client": "0.0.0",
     "@kwiva/core": "0.0.0",
     "@kwiva/http": "0.0.0"
   },
