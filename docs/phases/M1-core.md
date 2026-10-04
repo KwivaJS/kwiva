@@ -1,6 +1,10 @@
 # M1 — Core
 
-**Goal:** `@kwiva/core` package: `defineApp`, `defineConfig`, context object, logger, typed errors, model IR.
+**Goal:** `@kwiva/core` package (`defineApp`, `defineConfig`, context object,
+logger, typed errors, model IR) plus the `@kwiva/config` package
+(`loadConfig` — `src/config/*.ts` discovery, merge, env overrides, section
+validation). `defineConfig` lives in core; discovery/loading lives in config
+(ADR-0013, `06-package-map.md`).
 
 **Depends on:** M0.
 **Enables:** M2, M3, M7 (all depend on core).
@@ -25,8 +29,8 @@
 
 **Description:** Implement `defineApp` (application assembly by folder
 discovery, ADR-0013), `defineConfig` (per-section config calls) plus
-`loadConfig` (`src/config/*.ts` discovery/merge), and the request context
-object.
+`@kwiva/config`'s `loadConfig` (`src/config/*.ts` discovery/merge), and the
+request context object.
 
 ### Checklist
 
@@ -76,6 +80,7 @@ object.
     // one entry per src/config/<key>.ts file
   }
   ```
+- [ ] Create `packages/config/src/loader.ts`
 - [ ] `loadConfig(dir = 'src/config')` — discover `*.ts`, key each by file
       name, merge into `ConfigDefinition`, apply env overrides, validate
       (env > file > defaults, ADR-0013)
@@ -94,7 +99,7 @@ object.
     logger: Logger
   }
   ```
-- [ ] Export `defineApp`, `defineConfig`, `loadConfig`, `AppDefinition`, `ConfigDefinition`, `RequestContext` from `packages/core/src/index.ts`
+- [ ] Export `defineApp`, `defineConfig`, `AppDefinition`, `ConfigDefinition`, `RequestContext` from `packages/core/src/index.ts`; export `loadConfig`, `ConfigDefinition` from `packages/config/src/index.ts`
 
 ### Documentation
 
@@ -104,7 +109,6 @@ object.
 - `docs/framework/adr/ADR-0009-definex-surface-covenant.md` — defineX rule
 - `docs/framework/adr/ADR-0013-convention-based-assembly.md` — discovery,
   config sections, derived providers
-
 ### Commit
 
 ```
@@ -240,15 +244,20 @@ cd packages/core
 bun run typecheck
 bun test
 cd ../..
+cd packages/config
+bun run typecheck
+bun test
+cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/core` — minor bump — "Core package with defineApp, defineConfig, context, logger, errors, and model IR."
+Create changesets: `@kwiva/core` — minor bump — "Core package with defineApp, defineConfig, context, logger, errors, and model IR."; `@kwiva/config` — minor bump — "Config discovery and loading (loadConfig)."
 
 ### What DONE looks like
 
 - `packages/core/src/define-app.ts` exports `defineApp`
-- `packages/core/src/define-config.ts` exports `defineConfig`, `loadConfig`
+- `packages/core/src/define-config.ts` exports `defineConfig`
+- `packages/config/src/index.ts` exports `loadConfig`, `ConfigDefinition`
 - `packages/core/src/context.ts` exports `createContext`, `RequestContext`
 - `packages/core/src/logger.ts` exports `createLogger`, `Logger`
 - `packages/core/src/errors.ts` exports `KwivaError`, error codes, convenience classes

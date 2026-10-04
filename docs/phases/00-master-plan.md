@@ -11,7 +11,7 @@ before the next begins).
 | --- | --- |
 | `00-master-plan.md` | This file — milestones, dependency graph, conventions |
 | `M0-foundation.md` | Monorepo scaffold, toolchain, engine-seal gate, graph gate |
-| `M1-core.md` | `@kwiva/core`: defineApp, defineConfig, context, logger, errors, IR |
+| `M1-core.md` | `@kwiva/core`, `@kwiva/config`: defineApp, defineConfig, loadConfig, context, logger, errors, IR |
 | `M2-data.md` | `@kwiva/data`: defineModel (built-in CRUD), field builder, migrations |
 | `M3-http.md` | `@kwiva/http`: Elysia routes, pipeline, WebSocket |
 | `M4-ui.md` | `@kwiva/ui`, `@kwiva/client`: definePage, layouts (folder convention), SSR, client singleton, hooks |
@@ -78,11 +78,12 @@ bunx changeset   # follow prompts
 The changeset config lives at the root in `.changeset/config.json`; it was
 seeded from the archived workspace's config and is under version control.
 
-## Package structure (10 packages)
+## Package structure (11 packages)
 
 | Package | Owns | Depends on |
 | --- | --- | --- |
 | `@kwiva/core` | defineApp, defineConfig, context, logger, errors, IR | nothing |
+| `@kwiva/config` | discovery/loading of `src/config/*.ts`, env merge/override, section validation | core |
 | `@kwiva/data` | defineModel (fluent typed query builder + auto-exposed REST endpoints), migrations, seeders | core |
 | `@kwiva/http` | Elysia routes, pipeline, WebSocket, OpenAPI, model CRUD auto-routes | core, data |
 | `@kwiva/auth` | auth config section, sessions, requireAuth, definePolicy | core, data, http |
@@ -98,7 +99,7 @@ seeded from the archived workspace's config and is under version control.
 | Phase | Milestone | Packages | Key constructs | Batches |
 | --- | --- | --- | --- | --- |
 | M0 | Foundation | root scaffold | tooling, gates | 3 |
-| M1 | Core | `@kwiva/core` | defineApp, defineConfig, context, logger, IR | 4 |
+| M1 | Core | `@kwiva/core`, `@kwiva/config` | defineApp, defineConfig, loadConfig, context, logger, IR | 4 |
 | M2 | Data | `@kwiva/data` | defineModel (fluent query builder + REST endpoints), migration | 5 |
 | M3 | HTTP | `@kwiva/http` | defineController, pipeline, WS | 6 |
 | M4 | UI/Client | `@kwiva/ui`, `@kwiva/client` | definePage, layout resolution, SSR, client singleton, hooks | 5 |
@@ -106,4 +107,4 @@ seeded from the archived workspace's config and is under version control.
 | M6 | Jobs | `@kwiva/jobs` | defineJob, defineTask, queue | 3 |
 | M7 | Events/Mail | `@kwiva/events`, `@kwiva/mail` | defineEvent, defineMail | 3 |
 | M8 | Release | CLI, example, docs | `kwiva` binary, defineCommand, smoke tests | 4 |
-| **Total** | | **10 packages** | **17 constructs** | **37 batches** |
+| **Total** | | **11 packages** | **17 constructs** | **37 batches** |

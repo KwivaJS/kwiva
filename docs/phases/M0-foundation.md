@@ -22,13 +22,17 @@
 
 **Skills:** `monorepo-management`
 
-**Description:** Initialize the monorepo structure with all 10 `@kwiva/*`
+**Description:** Initialize the monorepo structure with all 11 `@kwiva/*`
 package stubs. Each stub has a `package.json`, `tsconfig.json`, and empty
 `src/index.ts`. Verify workspace linking works with `bun install`.
 
 ### Checklist
 
-- [ ] Verify `.changeset/config.json` exists at the root (seeded from the archived workspace's config)
+- [ ] Pre-done (verify, don't redo): root `package.json` (workspaces, moon
+      scripts, changesets, bun>=1.4.0), root `tsconfig.json` (`strict`,
+      `noUncheckedIndexedAccess`, `verbatimModuleSyntax`),
+      `.changeset/config.json`, `.moon/`, `build.ts`, `scripts/`,
+      `.gitignore` — all exist and match this spec
 - [ ] Update root `package.json`:
   ```json
   {
@@ -48,8 +52,11 @@ package stubs. Each stub has a `package.json`, `tsconfig.json`, and empty
   }
   ```
 - [ ] Verify `tsconfig.json` has: `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`
-- [ ] Create empty package stubs under `packages/`:
+- [ ] Create empty package stubs under `packages/` (the **publishing-shaped**
+      stub format — the 9 existing stubs establish this as the standard, so new
+      stubs match, not the older `main: src/index.ts` letter):
   - `packages/core/package.json` (name: `@kwiva/core`)
+  - `packages/config/package.json` (name: `@kwiva/config`, ADR-0013)
   - `packages/data/package.json` (name: `@kwiva/data`)
   - `packages/http/package.json` (name: `@kwiva/http`)
   - `packages/auth/package.json` (name: `@kwiva/auth`)
@@ -59,9 +66,18 @@ package stubs. Each stub has a `package.json`, `tsconfig.json`, and empty
   - `packages/events/package.json` (name: `@kwiva/events`)
   - `packages/mail/package.json` (name: `@kwiva/mail`)
   - `packages/cli/package.json` (name: `@kwiva/cli`)
-- [ ] Each stub has: `name`, `version: "0.0.0"`, `private: true`, `main: "src/index.ts"`, `types: "src/index.ts"`
+- [ ] Each stub has: `name`, `version: "0.0.0"`, `type: "module"`,
+      `main: "./dist/index.js"`, `types: "./dist/index.d.ts"`, `exports`
+      with a `bun` condition pointing at `./src/index.ts`, `files: ["dist"]`,
+      `publishConfig: { access: "public" }`, `engines.bun >= 1.4.0`, and
+      `build`/`test`/`typecheck`/`lint` scripts (bun run ../../build.ts,
+      bun test, tsc --noEmit, oxlint src)
 - [ ] Each stub has a `tsconfig.json` extending root
 - [ ] Each stub has `src/index.ts` exporting nothing (`export {}`)
+- [ ] `@kwiva/config` depends on `@kwiva/core`; `@kwiva/client` depends on
+      `@kwiva/core`, `@kwiva/http`, `@kwiva/auth`; `@kwiva/ui` depends on
+      `@kwiva/core`, `@kwiva/http`, `@kwiva/auth`, `@kwiva/client` — per
+      `06-package-map.md`
 - [ ] Run `bun install` — workspace links resolve
 
 ### Documentation
@@ -73,7 +89,7 @@ package stubs. Each stub has a `package.json`, `tsconfig.json`, and empty
 ### Commit
 
 ```
-feat(scaffold): initialize monorepo with 10 package stubs
+feat(scaffold): initialize monorepo with 11 package stubs
 ```
 
 ---
@@ -157,7 +173,7 @@ All must pass. No changeset needed for M0 (scaffold only).
 
 ### What DONE looks like
 
-- `packages/` contains 10 stubs, each with `package.json`, `tsconfig.json`, `src/index.ts`
+- `packages/` contains 11 stubs, each with `package.json`, `tsconfig.json`, `src/index.ts`
 - `bun install` succeeds with workspace links
 - `test/functionality/engine-imports.test.ts` passes (no violations)
 - `test/functionality/graph.test.ts` passes (no cycles)
