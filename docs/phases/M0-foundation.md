@@ -165,7 +165,7 @@ test(gate): add package graph cycle detection
 ```bash
 bun install
 bun run typecheck
-bun test test/functionality/
+bun test test/functionality/ --path-ignore-patterns="archive"
 scripts/ci-validate.ts
 ```
 
