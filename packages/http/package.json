@@ -1,0 +1,41 @@
+{
+  "name": "@kwiva/http",
+  "version": "0.0.0",
+  "description": "Kwiva — Bun.serve dispatcher, oRPC routes, pipeline, WebSocket.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run ../../build.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src"
+  },
+  "dependencies": {
+    "@kwiva/core": "0.0.0",
+    "@kwiva/data": "0.0.0",
+    "@orpc/server": "^1.0.0",
+    "valibot": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "oxlint": "^0.16.0",
+    "typescript": "^5.7.0"
+  }
+}

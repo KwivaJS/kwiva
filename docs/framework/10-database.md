@@ -1,0 +1,719 @@
+# Database
+
+## Database setup
+
+### Configuration
+
+Databases are configured in `src/config/database.ts` — a plain typed section
+loaded by `@kwiva/config` (`defineDatabase` is gone; `@kwiva/data` owns
+Kysely and the driver dialects per ADR-0010):
+
+```ts
+// src/config/database.ts
+import { defineConfig } from '@kwiva/core'
+
+export default defineConfig({
+  driver: 'pglite',            // 'pglite' (dev/test, default) | 'postgres' (production)
+  dataDir: './var/pgdata',     // pglite-specific: file-persisted dev database
+  // postgres-specific: url, or host, port, database, username, password,
+  //                    pool: { max, idleTimeout, connectionTimeout, ... }
+})
+```
+
+Driver selection is config, so the same models run across both drivers. The
+driver map is **Postgres-only**: `pglite` runs an embedded Postgres (zero
+setup — no service to install; `dataDir` omitted gives an in-memory instance)
+and `postgres` runs Bun.SQL against a real Postgres in production, taking
+`DATABASE_URL` (or `PG*` env vars) when `url` is omitted. Connection pooling,
+transactions, and query building are handled by `@kwiva/data`.
+
+### Entities
+
+Entities are declared with `defineModel` (see `#models`). Models are
+the source of truth for tables: fields, relations, indexes, and defaults are
+all in one place and typed.
+
+### Queries
+
+Every model exposes a **fluent, typed query builder** directly on the const.
+Field references come in two forms (ADR-0013 D5): typed callbacks
+(`f => f.field`) reference camelCase field names and are translated by the
+framework; raw **snake_case column strings** pass through untranslated and are
+typed by Kysely's schema:
+
+```ts
+const Post = defineModel((f) => ({
+  id: f.id(),
+  title: f.string().unique(),
+  published: f.boolean().default(false),
+}))
+
+// Callback — camelCase field reference
+const recent = await Post.where(f => f.published, true)
+  .orderBy(f => f.createdAt, 'desc')
+  .limit(10)
+  .get()
+
+// Column string — snake_case, typed by Kysely
+const alsoRecent = await Post.where('published', true)
+  .orderBy('created_at', 'desc')
+  .limit(10)
+  .get()
+
+const one = await Post.find(id)
+const titles = await Post.pluck(f => f.title)
+```
+
+Queries are the only data-access surface app code touches; raw query
+access stays behind `@kwiva/data` helpers where needed.
+
+### Transactions
+
+Units of work run through services (ADR-0008), which give every method a
+transaction scope:
+
+```ts
+const OrdersService = defineService(({ context }) => ({
+  async create(input) {
+    return context.db.transaction(async () => {
+      const order = await Order.create(input)
+      await Payment.create({ orderId: order.id, ...input.payment })
+      return order
+    })
+  },
+}))
+```
+
+The pattern is opt-in: read-only methods run outside a transaction, mutating
+methods wrap their calls. Nested environments reuse the ambient transaction.
+
+### Drivers and the engine boundary
+
+SQL and driver mechanics live inside `@kwiva/data` (ADR-0010, ADR-0009). The
+only SQL compiler is Kysely; PGLite is the dev/test database and Bun.SQL the
+production database, each reached through one sealed dialect file. Apps:
+
+- choose a driver in config,
+- write models and use the query builder on the framework surface,
+- run migrations with `kwiva migrate`,
+- inspect schema with `kwiva db:show` (drift and stub-generation source).
+
+### Database directory
+
+`src/database/` holds `migrations/`, `seeders/`, and `factories/`
+(`project-structure.md`). Migrations are generated from models
+(`#migrations-and-seeding`) and applied in order; seeders populate dev and
+CI data deterministically.
+
+## Models
+
+### defineModel
+
+A model is a typed entity with fields, relations, and a fluent query builder.
+The const name **is** the model identity — no string name argument is needed.
+Uses the entity name (no suffix). Each `defineModel` also automatically
+exposes REST endpoints at `/api/{pluralized-model-name}`:
+
+```ts
+import { defineModel } from '@kwiva/data'
+
+const Post = defineModel((f) => ({
+  id: f.id(),
+  title: f.string().unique(),
+  slug: f.string().optional().unique(),
+  body: f.text().optional(),
+  publishedAt: f.dateTime().optional(),
+  views: f.integer().default(0),
+  author: f.belongsTo('user').optional(),
+  comments: f.hasMany('comment'),
+  tags: f.manyToMany('tag'),
+}))
+
+// Auto-exposed REST endpoints (no manual controller needed):
+// GET    /api/posts        → list
+// GET    /api/posts/:id    → get
+// POST   /api/posts        → create
+// PATCH  /api/posts/:id    → update
+// DELETE /api/posts/:id    → delete
+```
+
+The factory argument is a field builder (`f`). Every field returns a typed
+column descriptor; chain helpers refine it.
+
+### Field helpers
+
+| Builder | Field | Chain helpers |
+| --- | --- | --- |
+| `f.id()` | primary key | (implicitly required, indexed) |
+| `f.uuid()` | uuid column (FKs, tenant ids) | `.optional()`, `.default(v)`, `.unique()` |
+| `f.string()`, `f.text()` | string columns | `.optional()`, `.default(v)`, `.unique()` |
+| `f.integer()`, `f.bigint()`, `f.float()` | numeric columns | `.optional()`, `.default(v)` |
+| `f.boolean()` | boolean column | `.optional()`, `.default(v)` |
+| `f.date()`, `f.dateTime()`, `f.time()` | temporal columns | `.optional()`, `.default(v)` |
+| `f.enum('draft', 'published')` | typed enum column | `.optional()`, `.default(v)` |
+| `f.json()` | JSON column | `.optional()`, `.default(v)` |
+| `f.belongsTo(model)` | many-to-one relation | `.optional()` |
+| `f.hasMany(model)` | one-to-many collection | (exposes the inverse) |
+| `f.manyToMany(model)` | many-to-many collection | — |
+
+The field builder produces the model IR, which is the additive-only contract
+(ADR-0009): consumers build against `ModelDefinition` and adding a helper is
+additive, while changing its shape is an ADR amendment.
+
+### Field types on Postgres
+
+Both drivers are Postgres, so one mapping table covers every field
+(ADR-0010). Model fields are camelCase; columns are snake_case, translated by
+the framework at compile time and hydration time — neither Kysely nor Bun.SQL
+does case transforms.
+
+| Field | Column | Hydrated JS type | Notes |
+| --- | --- | --- | --- |
+| `f.id()` | `uuid` PK | `string` | framework-generated (`crypto.randomUUID`) |
+| `f.uuid()` | `uuid` | `string` | FKs, tenant ids |
+| `f.string()`, `f.text()` | `text` | `string` | length limits not yet expressed |
+| `f.integer()` | `integer` | `number` | |
+| `f.bigint()` | `bigint` | `bigint` | client configured `bigint: true`, normalized |
+| `f.float()` | `double precision` | `number` | |
+| `f.boolean()` | `boolean` | `boolean` | |
+| `f.date()` | `date` | `Date` | driver strings normalized in the hydrator |
+| `f.time()` | `time` | `string` | `HH:MM:SS` |
+| `f.dateTime()` | `timestamptz` | `Date` | always timezone-aware |
+| `f.enum(...)` | `text` + `CHECK` | `string` | enum values evolve via constraint rewrite |
+| `f.json()` | `jsonb` | parsed value | `JSON.parse` when the driver returns a string |
+| `f.belongsTo(...)` | `{relation}_id uuid` | hydrated relation | FK column named after the relation |
+| `timestamps` option | `created_at`, `updated_at` | `Date` | `timestamptz`, default `now()` |
+| `softDelete` option | `deleted_at` | `Date \| null` | `timestamptz`, default scope filters it |
+
+### Relations
+
+- **belongsTo** adds the foreign key column and a typed accessor to the parent
+  entity.
+- **hasMany** declares the inverse collection; it is loaded lazily and eager
+  loaded on request.
+- **manyToMany** manages a pivot table created alongside the model; both sides
+  stay typed.
+
+Related entities are reachable from any loaded instance:
+
+```ts
+const post = await Post.find(id)
+await post.author.load()          // resolved user
+await post.comments.load()        // resolved comments
+```
+
+### Indexes and constraints
+
+Indexes are declared on the model definition (not scattered in migrations):
+
+```ts
+const Post = defineModel((f) => ({
+  id: f.id(),
+  author: f.belongsTo('user'),
+  title: f.string(),
+  ...,
+}))
+  .index(['author', 'title'])      // composite index
+  .unique(['author', 'slug'])      // composite unique constraint
+```
+
+The migration generator materializes them; drift checks keep the database in
+line with the model.
+
+### Hooks
+
+Models can attach lifecycle hooks scoped to persistence operations:
+
+```ts
+const Post = defineModel((f) => ({ ... }))
+  .hook('beforeCreate', async (ctx, data) => { data.slug ??= slugify(data.title) })
+  .hook('afterFind',     async (ctx, rows) => { /* hydrate */ })
+```
+
+Hooks are scaffolds for app-wide concerns (audit, derivation); they live on the
+model definition and run inside the ambient transaction.
+
+### Query scopes
+
+Reusable query conditions are declared on the model definition and become
+chainable methods:
+
+```ts
+const Post = defineModel((f) => ({
+  id: f.id(),
+  title: f.string(),
+  done: f.boolean().default(false),
+  publishedAt: f.dateTime().optional(),
+}), {
+  scopes: {
+    active: (q) => q.where(f => f.done, false),
+    recent: (q) => q.where(f => f.publishedAt, '>', weekAgo),
+    unpublished: (q) => q.whereNull(f => f.publishedAt),
+  },
+})
+
+// Scopes chain with the query builder
+const todos = await Post.active().recent().get()
+const done = await Post.active().where(f => f.done, true).get()
+```
+
+### Model IR and additive-only rule
+
+The IR emitted by the field builder is exported from `@kwiva/data` and is a
+frozen additive-only contract (ADR-0009). New field helpers, scopes, or hooks
+are additive; changing the core shape requires an ADR amendment before consumers
+build against it.
+
+## Query builder
+
+### Fluent, typed queries
+
+The model const doubles as a query builder. Field references use typed
+callbacks (`f => f.field`) so TypeScript validates camelCase field names and
+value types at compile time; snake_case column strings are accepted wherever a
+field reference is, typed by Kysely's schema (`#queries`):
+
+```ts
+const Post = defineModel((f) => ({
+  id: f.id(),
+  title: f.string(),
+  done: f.boolean().default(false),
+  views: f.integer().default(0),
+  publishedAt: f.dateTime().optional(),
+}))
+```
+
+### Retrieving models
+
+```ts
+// All records
+const all = await Post.all()
+
+// Where — equality
+const done = await Post.where(f => f.done, true).get()
+
+// Where — operator
+const popular = await Post.where(f => f.views, '>', 100).get()
+
+// Where — array of conditions (AND)
+const filtered = await Post.where([
+  f => f.done, true,
+  f => f.views, '>', 100,
+]).get()
+
+// OrWhere
+const mixed = await Post.where(f => f.done, true)
+  .orWhere(f => f.title, 'like', '%draft%')
+  .get()
+
+// whereIn / whereNotIn
+const subset = await Post.whereIn(f => f.id, [1, 2, 3]).get()
+const rest = await Post.whereNotIn(f => f.id, [1, 2, 3]).get()
+
+// whereNull / whereNotNull
+const nullable = await Post.whereNull(f => f.publishedAt).get()
+const nonNull = await Post.whereNotNull(f => f.publishedAt).get()
+
+// whereBetween
+const range = await Post.whereBetween(f => f.views, [10, 100]).get()
+
+// whereLike (case-insensitive)
+const search = await Post.whereLike(f => f.title, '%hello%').get()
+
+// Order, limit, offset
+const page = await Post.where(f => f.done, true)
+  .orderBy(f => f.createdAt, 'desc')
+  .limit(10)
+  .offset(20)
+  .get()
+
+// Select (pick specific fields)
+const titles = await Post.select(f => f.title, f => f.done).get()
+// titles: { title: string; done: boolean }[]
+
+// Distinct
+const unique = await Post.distinct().get()
+```
+
+### Single record retrieval
+
+```ts
+// Find by primary key
+const post = await Post.find(id)
+const post = await Post.findOrFail(id)
+
+// First matching
+const post = await Post.where(f => f.done, true).first()
+const post = await Post.where(f => f.done, true).firstOrFail()
+
+// First or create
+const post = await Post.firstOrCreate(
+  { title: 'My Post' },              // match
+  { done: false, views: 0 },         // create if not found
+)
+
+// Update or create
+const post = await Post.updateOrCreate(
+  { title: 'My Post' },              // match
+  { done: true, publishedAt: now },  // update or create
+)
+```
+
+### Aggregates
+
+```ts
+const count = await Post.where(f => f.done, true).count()
+const maxViews = await Post.max(f => f.views)
+const totalViews = await Post.sum(f => f.views)
+const avgScore = await Post.avg(f => f.score)
+const exists = await Post.where(f => f.done, true).exists()
+```
+
+### Column values
+
+```ts
+// Single column values
+const titles = await Post.pluck(f => f.title)
+// titles: string[]
+
+// Single value from first row
+const title = await Post.where(f => f.done, true).value(f => f.title)
+// title: string | null
+```
+
+### Chunking and streaming
+
+```ts
+// Chunk — process in batches
+await Post.where(f => f.done, false).chunk(100, (posts) => {
+  for (const post of posts) {
+    // post: Post
+  }
+})
+
+// Lazy — streaming iterator
+for await (const post of Post.where(f => f.done, false).lazy(100)) {
+  // post: Post
+}
+
+// Cursor — single model in memory at a time
+for await (const post of Post.cursor()) {
+  // post: Post
+}
+```
+
+### Logical grouping
+
+```ts
+const results = await Post.where(f => f.done, true)
+  .where(function (q) {
+    q.where(f => f.views, '>', 100)
+      .orWhere(f => f.title, 'like', '%featured%')
+  })
+  .get()
+// SQL: WHERE done = true AND (views > 100 OR title LIKE '%featured%')
+```
+
+### Eager loading
+
+```ts
+// Load relations with the query
+const posts = await Post.with(f => f.author, f => f.comments).get()
+
+// Lazy load on instance
+const post = await Post.find(id)
+await post.author.load()
+await post.comments.load()
+```
+
+### Subquery where
+
+```ts
+// Compare column to subquery result
+const posts = await Post.where(f => f.views, '>', function (q) {
+  q.select(f => f.views)
+    .from('posts')
+    .where(f => f.done, true)
+    .orderBy(f => f.views, 'desc')
+    .limit(1)
+}).get()
+```
+
+### Joins
+
+```ts
+const posts = await Post.join('authors', f => f.authorId, 'authors.id')
+  .select(f => f.title, 'authors.name as authorName')
+  .get()
+
+// Left join
+const posts = await Post.leftJoin('comments', f => f.id, 'comments.postId').get()
+```
+
+### Updating records
+
+```ts
+// Mass update
+await Post.where(f => f.done, false).update({ done: true })
+
+// Increment / decrement
+await Post.where(f => f.done, true).increment(f => f.views)
+await Post.where(f => f.done, true).decrement(f => f.points, 5)
+
+// Instance update
+const post = await Post.find(id)
+post.title = 'Updated'
+await post.save()
+
+// Instance shorthand
+await post.update({ title: 'Updated' })
+```
+
+### Deleting records
+
+```ts
+// Mass delete
+await Post.where(f => f.createdAt, '<', lastWeek).delete()
+
+// By id
+await Post.destroy(id)
+
+// Instance
+const post = await Post.find(id)
+await post.delete()
+```
+
+### Inserting records
+
+```ts
+// Create and return
+const post = await Post.create({ title: 'Hello', done: false })
+
+// Instantiate and save
+const post = new Post({ title: 'Hello' })
+await post.save()
+
+// Bulk insert
+await Post.insert([
+  { title: 'First', done: false },
+  { title: 'Second', done: true },
+])
+```
+
+### Dirty checking
+
+```ts
+const post = await Post.find(id)
+post.title = 'Changed'
+
+post.isDirty()                    // true
+post.isDirty(f => f.title)       // true
+post.isClean(f => f.title)       // false
+post.wasChanged(f => f.title)    // true (after save)
+post.getOriginal(f => f.title)   // "Original Title"
+```
+
+## Migrations and seeding
+
+### Migrations
+
+Migrations are named, ordered schema changes under `src/database/migrations`
+(`project-structure.md`). Generated files are produced from model definitions,
+keeping schema intent in the models and repetition out of the files. The
+migration builder compiles to Kysely's schema builder, so generated SQL is
+dialect-correct for both drivers without dialect conditionals in the file:
+
+```ts
+// generated from Post, then editable
+export default defineMigration('create_posts_table', (db) => {
+  db.createTable('posts', (t) => {
+    t.id().primary()
+    t.string('title').unique()
+    t.string('slug').nullable().unique()
+    t.text('body').nullable()
+    t.timestamp('published_at').nullable()
+    t.integer('views').default(0)
+  })
+})
+```
+
+Workflow:
+
+1. Edit or add a model (or its hooks/scopes).
+2. Run `kwiva make:migration` (or `kwiva migrate:generate`) to produce the
+   migration from the current model IR.
+3. Review the generated file, extend it by hand if the model DSL is exhausted.
+4. Apply with `kwiva migrate`.
+
+`kwiva migrate:status` reports applied and pending; `kwiva migrate:down`
+rolls back the most recent batch for local iteration.
+
+### Drift
+
+`@kwiva/data` keeps the schema and the models honest:
+
+- `kwiva migrate:status` flags a pending generated change when models drift
+  from applied migrations.
+- `kwiva db:show` diffs the live schema against the model IR on demand.
+- CI runs `kwiva migrate:status` as an extra gate so drift lands loudly, not at
+  deploy time.
+
+The diff compares model IR against **live introspection** (Kysely's catalog
+reads plus framework SQL over `pg_constraint` for primary keys, uniques, and
+CHECK constraints — including the CHECK constraints that back `f.enum(...)`).
+Adding an enum value regenerates that constraint inside a normal transactional
+migration rather than issuing `ALTER TYPE ... ADD VALUE`.
+
+### Seeders
+
+Seeders populate deterministic data for develop, staging, and CI:
+
+```ts
+import { defineSeeder } from '@kwiva/data'
+
+export default defineSeeder(({ db }) => {
+  const posts = await db.upsert(Post, { slug: 'hello' }, {
+    title: 'Hello Kwiva',
+    body: 'The first post.',
+  })
+})
+```
+
+- Run everything: `kwiva seed`.
+- Run one seeder: `kwiva seed seed_posts`.
+- Seeders are idempotent: they upsert by a stable key, so re-running does
+  not duplicate data.
+
+### Factories
+
+`src/database/factories` holds factory definitions shared by seeders and tests:
+
+```ts
+import { defineFactory } from '@kwiva/data'
+
+export const postFactory = defineFactory(Post, (f) => ({
+  title: f.sequence((n) => `Post ${n}`),
+  body: f.lorem(2),
+}))
+```
+
+Factories produce random-but-deterministic rows (`f.sequence`, `f.lorem`,
+`f.date`), letting seeders and test suites build realistic graphs without
+hand-writing fixtures.
+
+### Test and CI data
+
+Tests run against an isolated **in-memory PGLite** instance per test file —
+no shared service, no cleanup, real Postgres semantics. Dev data lives in the
+file-persisted `./var/pgdata` (WAL included, so `gitignored`).
+
+`kwiva seed` on an empty database is the CI baseline: migrations first, seeds
+second, feature tests third. The seed idempotence guarantee keeps parallel test
+databases cheap to stand up. CI may additionally opt into a real-Postgres lane
+(Bun.SQL against a service container) to exercise the production dialect;
+without it, the dialect runs its integration suite only when `DATABASE_URL` is
+set.
+
+## Tenancy
+
+Tenancy is a first-class data-access concern (`@kwiva/data` + auth): tenant
+resolution, query scoping, and per-tenant state isolation are on by design and
+invisible in app code. This section is the spec; the engine machinery lives
+behind the package boundary.
+
+### Configuration
+
+Configured in `src/config/tenancy.ts` (a `defineConfig` section — file name
+is the key):
+
+```ts
+export default defineConfig({
+  defaults: {
+    mode: 'domain',            // 'domain' | 'path' | 'header' | 'fixed' | 'org' | 'none'
+    tenantField: 'tenantId',   // model column used for scoping
+    models: '*',               // or ['projects', 'invoices'] — scoped models only
+    cache: { scoped: true },   // tenant-prefixed cache keys
+    storage: { scoped: true }, // tenant-prefixed paths
+  },
+})
+```
+
+### Resolution strategies
+
+| Mode | Resolution | Example |
+| --- | --- | --- |
+| `domain` | subdomain → Tenant lookup | `acme.app.dev` → tenant `acme` |
+| `path` | first path segment | `/t/acme/...` |
+| `header` | `x-tenant-id` (API clients) | internal tools |
+| `fixed` | single configured tenant | single-tenant app, same guarantees |
+| `org` | auth org membership | orgs = tenants via the auth engine |
+| `none` | disabled | solo apps — scoping off, zero overhead |
+
+Resolved once per request → `ctx.tenant` (typed: `{ id, name, ownerId }`).
+
+### Scoping enforcement
+
+Models opt in via `tenantField` (or globally via config `models: '*'`):
+
+```ts
+const Project = defineModel((f) => ({
+  id: f.id(),
+  name: f.string(),
+  tenantId: f.uuid(),
+}), {
+  tenantField: 'tenantId',
+})
+```
+
+- Every query (list/get/update/delete) auto-injects `where tenantId = ctx.tenant.id`.
+- Writes stamp `tenantId` from context; client payloads cannot override it —
+  the server strips the field.
+- Cross-tenant reads are indistinguishable from 404s (no existence leak);
+  cross-tenant write attempts return `CONFLICT` (409).
+- Scoping is enforced at the SQL level in single-database (row-level) mode,
+  the default. Db-per-tenant is documented for compliance-heavy cases and never
+  bypasses the row check.
+- Admin escape hatch: `tenant.asAdmin()` inside policies only.
+
+### State isolation
+
+Cache keys, storage paths, realtime topics, and queue payloads all carry the
+tenant id, so instances stay interchangeable in multi-instance/edge deploys.
+
+- Cache: `{tenantId}:{key}` — automatic.
+- Storage: `storage/{tenantId}/...` — automatic.
+- Queue: payloads carry `tenantId`; workers re-hydrate tenant context before
+  running handlers.
+- Channels: membership policy-checked per tenant.
+
+### The tenant model
+
+```ts
+const Tenant = defineModel((f) => ({
+  id: f.id(),
+  name: f.string(),
+  slug: f.string().unique(),          // domain-mode lookup
+  ownerId: f.uuid(),
+  plan: f.enum('free', 'pro').default('free'),
+}), { permission: 'tenants' })
+```
+
+Provisioning flow (scaffolded): sign-up → create tenant + owner membership →
+tenant Studio at `/studio`.
+
+### Multi-instance correctness
+
+- All state externalized (rows carry `tenantId`; cache keys prefixed) —
+  instances are interchangeable.
+- `onOneServer` schedule locks prevent per-tenant cron duplication.
+- Per-tenant rate limits: `rateLimit: { per: 'tenant' }`.
+
+### Testing
+
+```ts
+withApp(async (app) => {
+  const acme = app.asTenant('acme')
+  const client = createTestClient(app, { tenant: acme })
+  // requests are scoped; cross-tenant asserts 404
+})
+```

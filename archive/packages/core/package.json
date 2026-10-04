@@ -1,0 +1,32 @@
+{
+  "name": "@kwiva/core",
+  "version": "0.0.0",
+  "description": "Kwiva — defineApp, context, logger, config, errors (leaf).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run ../../build.ts"
+  },
+  "dependencies": {
+    "@logtape/logtape": "^2.3.4",
+    "@logtape/redaction": "^2.3.4",
+    "picocolors": "^1.1.1"
+  }
+}

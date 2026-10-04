@@ -1,0 +1,31 @@
+{
+  "name": "@kwiva/schema",
+  "version": "0.0.0",
+  "description": "Kwiva — Field DSL, model IR, validation (leaf).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run ../../build.ts"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "^1.1.0",
+    "valibot": "^1.5.0"
+  }
+}

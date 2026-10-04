@@ -1,0 +1,28 @@
+# Shared tasks inherited by every project in the workspace.
+# See https://moonrepo.dev/docs/config/tasks
+
+fileGroups:
+  sources:
+    - 'src/**/*'
+    - 'package.json'
+
+tasks:
+  build:
+    command: 'bun run build'
+    inputs:
+      - '@group(sources)'
+      - '/tsconfig.json'
+      - '/build.ts'
+    outputs:
+      - 'dist'
+
+  typecheck:
+    command: 'bunx tsc --noEmit'
+    inputs:
+      - '@group(sources)'
+      - '/tsconfig.json'
+
+  test:
+    command: 'bun test'
+    inputs:
+      - '@group(sources)'

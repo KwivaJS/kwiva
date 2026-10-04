@@ -1,0 +1,6 @@
+language: 'typescript'
+layer: 'library'
+stack: 'backend'
+tags:
+  - 'library'
+  - 'publishable'

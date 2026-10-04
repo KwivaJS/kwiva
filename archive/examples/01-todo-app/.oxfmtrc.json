@@ -1,0 +1,6 @@
+{
+	"useTabs": true,
+	"semi": false,
+	"printWidth": 120,
+	"ignorePatterns": ["storage/**", "**/.kwiva/**"]
+}

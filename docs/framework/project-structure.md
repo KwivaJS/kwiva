@@ -1,0 +1,127 @@
+# Project structure
+
+The application layout every `kwiva create` scaffold emits and every example
+follows (ADR-0008). A new construct has one home; generators and the docset
+agree on all of them. Folders are not just organizational — `defineApp` and
+`@kwiva/config` discover units from them (ADR-0013).
+
+## Scaffold tree
+
+```
+kwiva-app/
+├── bootstrap/
+│   └── app.ts                   # defineApp — the wiring point (two lines)
+├── src/
+│   ├── config/                  # defineConfig — one file per section (ADR-0013)
+│   │   ├── app.ts               #   port, url, env
+│   │   ├── database.ts          #   driver, url/dataDir, pool
+│   │   ├── auth.ts              #   providers, session
+│   │   ├── client.ts            #   baseUrl, headers, websocket
+│   │   └── logger.ts            #   level, sink
+│   ├── app/
+│   │   ├── models/              # defineModel declarations (one per entity)
+│   │   ├── services/            # defineService declarations (business logic)
+│   │   ├── http/
+│   │   │   ├── controllers/     # defineController declarations (routes)
+│   │   │   └── middleware/      # defineMiddleware declarations
+│   │   ├── policies/            # definePolicy declarations (authorization)
+│   │   ├── jobs/                # defineJob declarations (queued work)
+│   │   ├── events/              # defineEvent declarations (domain events)
+│   │   ├── tasks/               # defineTask declarations (scheduled/console)
+│   │   └── commands/            # defineCommand declarations (CLI commands)
+│   ├── ui/
+│   │   ├── pages/               # definePage declarations (one per route view)
+│   │   └── layouts/             # plain layout components (root.tsx + path-mirrored)
+│   └── database/
+│       ├── migrations/          # defineMigration files (generated + manual)
+│       ├── seeders/             # defineSeeder files
+│       └── factories/           # model factories for seeders and tests
+├── tests/
+│   ├── unit/                    # service, model, and helper tests
+│   └── feature/                 # request-level tests through the pipeline
+├── .env.example                 # env keys referenced by src/config/*
+├── tsconfig.json                # strict, extends the framework base
+└── package.json                 # private app, @kwiva/* dependencies
+```
+
+## bootstrap/app.ts
+
+The only wiring file (ADR-0008) — and it wires nothing explicitly: `defineApp`
+discovers models, services, controllers, middleware, policies, jobs, events,
+tasks, commands, and pages from their default folders, and `@kwiva/config`
+loads `src/config/*.ts` itself (ADR-0013).
+
+```ts
+import { defineApp } from '@kwiva/core'
+
+export const app = defineApp({ name: 'kwiva-app' })
+```
+
+Providers are not passed: they derive from config sections — a `database`
+section registers the data provider, an `auth` section registers the sessions
+provider. Explicit arrays (`controllers: [...]`, …) exist only to register
+units that live **outside** the app tree (for example a controller shipped by
+a package); they are additive, never a replacement for discovery.
+
+## src/config/
+
+Typed configuration, one file per section, each file calling `defineConfig()`.
+`@kwiva/config` discovers `src/config/*.ts`, merges the exported sections,
+applies env overrides, and validates against the types the owning packages
+export (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, …). The file name is
+the section key. Merge precedence: environment > `src/config/<section>.ts` >
+built-in defaults (ADR-0013).
+
+```ts
+// src/config/app.ts
+import { defineConfig } from '@kwiva/core'
+
+export default defineConfig({ port: 3000, url: 'http://localhost:3000' })
+```
+
+```ts
+// src/config/database.ts
+import { defineConfig } from '@kwiva/core'
+
+export default defineConfig({ driver: 'pglite', dataDir: './var/pgdata' })
+```
+
+```ts
+// src/config/auth.ts
+import { defineConfig } from '@kwiva/core'
+
+export default defineConfig({ providers: { email: true } })
+```
+
+```ts
+// src/config/logger.ts
+import { defineConfig } from '@kwiva/core'
+
+export default defineConfig({ level: 'info', sink: 'console' })
+```
+
+## Directory rules
+
+- One construct per file by default; `defineX` names match file names
+  (`posts-controller.ts` exports `postsController`).
+- Discovered folders (models, services, http/controllers, http/middleware,
+  policies, jobs, events, tasks, commands, pages) are registered by folder
+  scan — no imports in `bootstrap/app.ts`.
+- `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
+  path-mirrored files scope their subtree (`admin/users.tsx` →
+  `/admin/users/**`); the deepest match wraps first, ancestors compose
+  outward (ADR-0013).
+- `src/config/` sections replace constructor-style config: no
+  `defineDatabase` / `defineAuth` / `defineClient` — just typed option
+  objects (ADR-0013).
+- `src/database/` holds generated artifacts; hand-written migrations extend
+  them with raw schema statements when generated drift is exhausted.
+- `tests/feature` exercises requests through the real pipeline; `tests/unit`
+  tests services and models directly (ADR-0008 keeps services HTTP-free).
+- Everything outside `bootstrap/app.ts` and `src/config/` is imported from
+  `@kwiva/*` packages only (ADR-0009).
+
+## The same layout everywhere
+
+The generator output, the docset, and the example apps share this tree verbatim,
+so a tutorial page matches the scaffolded app exactly.

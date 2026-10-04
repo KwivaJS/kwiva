@@ -1,0 +1,11 @@
+/* Kwiva UI — Mantine styles + self-hosted Public Sans (Fontsource).
+   Import once at the app root: `import '@kwiva/ui/styles.css'`. */
+@import "@fontsource-variable/public-sans";
+@import "@mantine/core/styles.css";
+@import "@mantine/dates/styles.css";
+@import "@mantine/notifications/styles.css";
+@import "@mantine/charts/styles.css";
+@import "@mantine/code-highlight/styles.css";
+@import "@mantine/dropzone/styles.css";
+@import "@mantine/spotlight/styles.css";
+@import "@mantine/nprogress/styles.css";

@@ -1,0 +1,42 @@
+$schema: "https://moonrepo.dev/schemas/workspace.json"
+
+workspace:
+  name: kwiva
+  packages:
+    - "packages/*"
+
+npm:
+  packageManager: bun
+
+typescript:
+  projectConfig: "tsconfig.json"
+
+sync:
+  workspace: true
+  packageManager: true
+  tsconfigProject: true
+
+# Pipeline configuration
+pipeline:
+  test:
+    command: "bun test"
+    inputs:
+      - "src/**/*"
+      - "tests/**/*"
+  build:
+    command: "bun run ../../build.ts"
+    inputs:
+      - "src/**/*"
+      - "package.json"
+      - "tsconfig.json"
+    outputs:
+      - "dist"
+  typecheck:
+    command: "tsc --noEmit"
+    inputs:
+      - "src/**/*"
+      - "tsconfig.json"
+  lint:
+    command: "oxlint src"
+    inputs:
+      - "src/**/*"

@@ -1,0 +1,115 @@
+# 06 — Package map
+
+Every `@kwiva/*` package, its public surface, and its dependency edges. The map
+must remain acyclic (ADR-0009); new exports land here and in the feature catalog
+(`07-feature-catalog.md`) before they are considered public.
+
+## @kwiva/core — kernel
+
+- **Owns**: `defineApp`, `defineConfig`, the context object, lifecycle records,
+  typed errors, the logger (evlog, ADR-0004), the model IR, and framework
+  utilities.
+- **Depends on**: nothing (self-contained).
+- **Public surface**: `defineApp`, `defineConfig`, context types, `KwivaError`,
+  logger (`logger` from the wrapper), lifecycle hooks.
+
+## @kwiva/config — configuration
+
+- **Owns**: discovery and loading of `src/config/*.ts` (one file per section,
+  each calling `defineConfig`, ADR-0013), env merge/override, and section
+  validation against the owning package's config types.
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: config loading (`loadConfig`), `ConfigDefinition`.
+
+## @kwiva/http — HTTP, routing, pipeline, WebSocket
+
+- **Owns**: the Elysia server and route engine (ADR-0011) — route compilation
+  from the `api` builder (including WebSocket via `api.ws()` on the controller
+  builder, served by Elysia `.ws()`), the request pipeline, session transport,
+  and the production/dev server lifecycle. Owns `defineController` (unified
+  signature, ADR-0007), `defineMiddleware`, and route contracts (Standard
+  Schema, Valibot by default). Engine seal: `elysia` is imported only here.
+- **Depends on**: `@kwiva/core`, `@kwiva/data`.
+- **Public surface**: `defineController`, `defineMiddleware`, `defineRoute`,
+  `AppServer`, pipeline hooks, `channel`, `broadcast`, `presence`.
+
+## @kwiva/data — persistence
+
+- **Owns**: Kysely behind the model DSL (ADR-0010): `defineModel` (with
+  fluent typed query builder — camelCase field-ref callbacks and snake_case
+  column strings (ADR-0013), + auto-exposed REST endpoints at
+  `/api/{pluralized-model-name}`), `defineMigration`, `defineSeeder`. Engine
+  seal: `dialect/kysely.ts`, `dialect/pglite.ts`, `dialect/bun-sql.ts` are the
+  only files importing Kysely, PGLite, or Bun's `SQL`. The
+  `src/config/database.ts` section type (`DatabaseConfig`) lives here.
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: `defineModel`, `defineMigration`, `defineSeeder`,
+  `db` helpers, `DatabaseConfig`.
+
+## @kwiva/auth — identity, sessions, policies
+
+- **Owns**: identity, password/session mechanics through the auth core
+  (engine ADR scheduled), `definePolicy` authorization, `requireAuth`, session
+  helpers, client-side `useSession`.
+- **Depends on**: `@kwiva/core`, `@kwiva/http`, `@kwiva/data`.
+- **Public surface**: `definePolicy`, `requireAuth`, `useSession`,
+  `AuthConfig` (the `src/config/auth.ts` section type, ADR-0013).
+
+## @kwiva/client — typed client, data hooks
+
+- **Owns**: the config-built `client` singleton (ADR-0013), the typed RPC
+  proxy over the app's
+  routes, the data hooks (`useResource`, `useList`, `useMutation`,
+  `useInfiniteList`, `invalidate`), and WebSocket hooks (`useWsSubscription`,
+  `useConnectionState`). Engine seal (ADR-0012): Eden Treaty is the typed
+  transport (HTTP + WS) and TanStack Query backs the data-hook cache; both are
+  imported only inside this package. The `src/config/client.ts` section type
+  (`ClientConfig`) lives here.
+- **Depends on**: `@kwiva/core`, `@kwiva/http`, `@kwiva/auth`.
+- **Public surface**: `client`, all data hooks, WS hooks, `ClientConfig`.
+
+## @kwiva/ui — pages, rendering
+
+- **Owns**: `definePage`, layout resolution over `src/ui/layouts/` (ADR-0013),
+  the server rendering pipeline, HTML
+  shell, hydration, and HMR integration.
+- **Depends on**: `@kwiva/core`, `@kwiva/http`, `@kwiva/auth`, `@kwiva/client`.
+- **Public surface**: `definePage`, `LayoutProps` (renderer-injected props for
+  layout components).
+
+## @kwiva/jobs — queued work
+
+- **Owns**: `defineJob`, `defineTask`, worker dispatch, retries, and the queue
+  engine (engine ADR scheduled).
+- **Depends on**: `@kwiva/core`, `@kwiva/data`.
+- **Public surface**: `defineJob`, `defineTask`, `queue` helpers.
+
+## @kwiva/events — domain events
+
+- **Owns**: `defineEvent`, publish/subscribe, outbox, consumer dispatch
+  (broker engine ADR scheduled).
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: `defineEvent`.
+
+## @kwiva/mail — mailables
+
+- **Owns**: `defineMail`, transports, template rendering.
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: `defineMail`.
+
+## @kwiva/cli — commands, generators, toolchain
+
+- **Owns**: the `kwiva` command-line surface: `create`, `make:*` (one per
+  factory, ADR-0009), `dev`, `build`, `test`, `migrate`, `seed`, `task`,
+  `route:list`, `key:generate`, `defineCommand`. Owns the dev server, build
+  orchestration, and test runner directly on the Bun runtime — no toolchain
+  engine; nothing toolchain-related is imported by app code.
+- **Depends on**: everything it scripts: core, data, http.
+- **Public surface**: the `kwiva` binary, `defineCommand`.
+
+## Graph invariants
+
+- `@kwiva/core` is the root; everything depends on it.
+- Packages never depend on `@kwiva/ui` or `@kwiva/cli`.
+- The graph gate (`test/functionality/graph.test.ts`) verifies the edges above
+  on every CI run.

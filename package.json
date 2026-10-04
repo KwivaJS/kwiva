@@ -1,0 +1,26 @@
+{
+  "name": "kwiva",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A batteries-included TypeScript application framework.",
+  "type": "module",
+  "packageManager": "bun@1.4.0",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "moon run :build",
+    "test": "moon run :test",
+    "typecheck": "moon run :typecheck",
+    "lint": "moon run :lint",
+    "ci": "bun run typecheck && bun run test && bun scripts/ci-validate.ts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@moonrepo/cli": "^1.34.0",
+    "typescript": "^5.7.0"
+  }
+}

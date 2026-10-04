@@ -1,0 +1,11 @@
+# Kwiva toolchain configuration (B001).
+# Bun is the primary runtime (ADR-0007). moon manages task execution against the
+# system-installed Bun binary; versions are pinned via root package.json engines.
+# See https://moonrepo.dev/docs/config/toolchain
+
+javascript:
+  packageManager: 'bun'
+
+# Uses the system-installed Bun on PATH (pinned via root package.json engines).
+bun:
+  installDependencies: true
