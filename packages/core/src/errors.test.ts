@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  KwivaError,
+  NotFoundError,
+  ForbiddenError,
+  ConflictError,
+  ValidationError,
+  error,
+} from "./index";
+
+describe("KwivaError taxonomy", () => {
+  test("carries a stable code", () => {
+    const err = new KwivaError("NOT_FOUND", "missing");
+    expect(err.code).toBe("NOT_FOUND");
+    expect(err.message).toBe("missing");
+    expect(err.name).toBe("KwivaError");
+  });
+
+  test("convenience classes fix their code", () => {
+    expect(new NotFoundError().code).toBe("NOT_FOUND");
+    expect(new ForbiddenError().code).toBe("FORBIDDEN");
+    expect(new ConflictError().code).toBe("CONFLICT");
+    expect(new ValidationError().code).toBe("VALIDATION");
+  });
+
+  test("carries requestId, fields, and cause", () => {
+    const cause = new Error("root");
+    const err = new KwivaError("INTERNAL", "boom", {
+      requestId: "r-1",
+      fields: { field: "x" },
+      cause,
+    });
+    expect(err.requestId).toBe("r-1");
+    expect(err.fields).toEqual({ field: "x" });
+    expect(err.cause).toBe(cause);
+  });
+
+  test("is an Error instance", () => {
+    expect(new KwivaError("BAD_REQUEST", "bad") instanceof Error).toBe(true);
+  });
+
+  test("error() helper builds a KwivaError", () => {
+    const err = error("VALIDATION", "bad input");
+    expect(err).toBeInstanceOf(KwivaError);
+    expect(err.code).toBe("VALIDATION");
+  });
+});

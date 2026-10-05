@@ -28,7 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "evlog": "^1.0.0",
+    "evlog": "^2.30.0",
     "picocolors": "^1.1.1",
     "valibot": "^1.0.0"
   },

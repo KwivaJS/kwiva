@@ -1,0 +1,206 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`model IR (frozen additive-only contract) snapshots the compiled Eloquent-style IR shape 1`] = `
+{
+  "fields": {
+    "body": {
+      "column": "body",
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "text",
+      "name": "body",
+      "nullable": true,
+      "primaryKey": false,
+      "unique": false,
+    },
+    "id": {
+      "column": "id",
+      "hasDefault": false,
+      "indexed": true,
+      "kind": "id",
+      "name": "id",
+      "nullable": false,
+      "primaryKey": true,
+      "unique": true,
+    },
+    "meta": {
+      "column": "meta",
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "json",
+      "name": "meta",
+      "nullable": true,
+      "primaryKey": false,
+      "unique": false,
+    },
+    "publishedAt": {
+      "column": "published_at",
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "dateTime",
+      "name": "publishedAt",
+      "nullable": true,
+      "primaryKey": false,
+      "unique": false,
+    },
+    "slug": {
+      "column": "slug",
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "string",
+      "name": "slug",
+      "nullable": true,
+      "primaryKey": false,
+      "unique": true,
+    },
+    "status": {
+      "column": "status",
+      "enumValues": [
+        "draft",
+        "published",
+      ],
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "enum",
+      "name": "status",
+      "nullable": false,
+      "primaryKey": false,
+      "unique": false,
+    },
+    "title": {
+      "column": "title",
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "string",
+      "name": "title",
+      "nullable": false,
+      "primaryKey": false,
+      "unique": true,
+    },
+    "views": {
+      "column": "views",
+      "default": 0,
+      "hasDefault": true,
+      "indexed": false,
+      "kind": "integer",
+      "name": "views",
+      "nullable": false,
+      "primaryKey": false,
+      "unique": false,
+    },
+  },
+  "hooks": [
+    {
+      "name": "beforeCreate",
+    },
+    {
+      "name": "beforeSave",
+    },
+    {
+      "name": "afterSave",
+    },
+    {
+      "name": "beforeDelete",
+    },
+    {
+      "name": "beforeRestore",
+    },
+    {
+      "name": "afterFind",
+    },
+  ],
+  "indexes": [
+    {
+      "columns": [
+        "author",
+        "title",
+      ],
+      "name": "posts_author_title_idx",
+      "unique": false,
+    },
+    {
+      "columns": [
+        "author",
+        "slug",
+      ],
+      "unique": true,
+    },
+  ],
+  "irVersion": 1,
+  "options": {
+    "appends": [
+      "isPublished",
+    ],
+    "audit": false,
+    "computed": [
+      "isPublished",
+    ],
+    "fillable": [
+      "title",
+      "slug",
+      "body",
+      "publishedAt",
+      "views",
+      "status",
+      "meta",
+    ],
+    "guarded": [],
+    "hidden": [
+      "meta",
+    ],
+    "permission": "posts",
+    "primaryKey": "id",
+    "routes": true,
+    "softDelete": true,
+    "tenantField": "tenant_id",
+    "timestamps": true,
+    "uniques": [
+      [
+        "author",
+        "slug",
+      ],
+    ],
+    "visible": [],
+  },
+  "relations": {
+    "author": {
+      "foreignKey": "author_id",
+      "name": "author",
+      "nullable": true,
+      "onDelete": "setNull",
+      "target": "user",
+      "type": "belongsTo",
+    },
+    "comments": {
+      "name": "comments",
+      "nullable": false,
+      "target": "comment",
+      "type": "hasMany",
+    },
+    "profile": {
+      "name": "profile",
+      "nullable": false,
+      "target": "user_profile",
+      "type": "hasOne",
+    },
+    "tags": {
+      "name": "tags",
+      "nullable": false,
+      "target": "tag",
+      "through": "post_tags",
+      "type": "manyToMany",
+    },
+  },
+  "scopes": [
+    {
+      "name": "published",
+    },
+    {
+      "name": "recent",
+    },
+    {
+      "name": "unpublished",
+    },
+  ],
+}
+`;
