@@ -12,15 +12,20 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "moon run :build",
-    "test": "moon run :test",
-    "typecheck": "moon run :typecheck",
-    "lint": "moon run :lint",
+    "workspace": "bun scripts/workspace.ts",
+    "build": "bun run workspace build",
+    "test": "bun run workspace test",
+    "typecheck": "bun run workspace typecheck",
+    "lint": "bun run workspace lint",
     "ci": "bun run typecheck && bun run test && bun scripts/ci-validate.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",
     "@moonrepo/cli": "^1.34.0",
+    "@types/bun": "^1.4.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "prettier": "^3.9.9",
     "typescript": "^5.7.0"
   }
 }

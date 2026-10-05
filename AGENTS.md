@@ -34,8 +34,11 @@ section that owns the change.
 - Runtime and package manager: **Bun** (`bun install`, `bun test`, `bun x <tool>`).
 - Toolchain: the `kwiva` CLI owns dev, build, and test on the Bun runtime;
   until the toolchain lands, lean on plain `bun` commands at the repo root.
-- Repo orchestration: **moon** returns with the package scaffold; until then
-  tasks are the short scripts declared at the repo root.
+- Repo orchestration: root scripts drive the gate (`bun run workspace
+<build|test|typecheck|lint>` loops every package; `bun run ci` runs the full
+  pipeline). The `.moon/` config is parked — it targets the pre-1.0 schema and
+  fails to parse with installed moon ≥1.0; revive or drop it before relying on
+  moon.
 
 ## Conventions
 
