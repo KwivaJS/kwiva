@@ -25,7 +25,8 @@ enforces.
 unused-dependency check is part of the same gate's completeness assertions.
 
 ## 2. The structural-seam pattern: prefer a local structural type over a
-   package dependency when only shape, not behavior, is needed
+
+package dependency when only shape, not behavior, is needed
 
 **Rule:** if a module only needs to know that "some object has this shape",
 declare that shape as a local `interface`/`type` instead of importing the
@@ -39,7 +40,8 @@ point of use is also strictly easier to unit test (construct a plain object
 matching the shape, no need to import or mock the real package).
 
 ## 3. Engines are never re-exported unwrapped; hide them behind a Kwiva type
-   at every public boundary
+
+at every public boundary
 
 **Rule:** every function or value exported from a package's `index.ts`
 public entry must have an explicit, Kwiva-owned return type — never an
@@ -55,6 +57,7 @@ package's `.d.ts`, and every downstream consumer is now coupled to the engine
 whether or not they meant to be.
 
 **Enforcement checklist for every new exported function:**
+
 1. Does this function's return type include an explicit annotation?
 2. If not, run `tsc --declaration` (or check the emitted `.d.ts`) and confirm
    the inferred type does not name anything from an engine package.
@@ -67,9 +70,10 @@ Enforced by the engine-seal gate
 only `@kwiva/*`.
 
 ## 4. Every engine is sealed in exactly one file per package — named
-   `*-adapter.ts` or an equally clear engine name such as `dialect/*` — and
-   that file is the only place the engine's own types are allowed to appear
-   unwrapped
+
+`*-adapter.ts` or an equally clear engine name such as `dialect/*` — and
+that file is the only place the engine's own types are allowed to appear
+unwrapped
 
 **Rule:** if a package wraps an engine, all of that engine's imports funnel
 through one clearly-named file (e.g. `dialect/kysely.ts`, `dialect/pglite.ts`,
@@ -84,11 +88,12 @@ case, and it makes rule 3's checklist trivial to apply — you only need to
 inspect exports from adapter/dialect files for leaks, not the whole package.
 
 ## 5. `defineX` is for app-facing constructs; `makeX` is for internal
-   builder APIs a `defineX` callback consumes
+
+builder APIs a `defineX` callback consumes
 
 **Rule:** name a factory `defineX` only if application code calls it
 directly to declare a framework construct (a model, a controller, a page).
-Name it `makeX` if it produces a builder object that gets *passed into* a
+Name it `makeX` if it produces a builder object that gets _passed into_ a
 `defineX` callback, and never call it from application code directly.
 `configureX` names a passthrough over a plain configuration value (see rule
 6). Never use `defineX` for a passthrough.
@@ -103,7 +108,8 @@ same shape of value unchanged or lightly merged, it is configuration, not a
 construct. Name it `configureX`, not `defineX`.
 
 ## 7. Every cross-package contract that other packages compile against gets
-   an explicit, versioned freeze marker once it stabilizes
+
+an explicit, versioned freeze marker once it stabilizes
 
 **Rule:** once a type is consumed by two or more other packages (not just
 used internally), add an explicit comment stating the type is frozen for
@@ -124,10 +130,12 @@ constants belong only where a type is complex enough to need one — not every
 frozen type needs a version number.
 
 ## 8. A `defineX` construct is not "done" until its `make:*` generator
-   produces a file that calls it
+
+produces a file that calls it
 
 **Rule (ADR-0009's own definition of done, generalized into a checklist):**
 when a new `defineX` factory ships:
+
 1. It has a `make:<name>` CLI generator.
 2. The generator's template output actually calls `defineX(...)` — not a
    bare function/object, unless the construct is a generated-data-only
@@ -140,23 +148,56 @@ factory ships, at which point the generator is updated and the comment
 removed in the same batch.
 
 ## 9. File organization scales with responsibility breadth, decided once,
-   revisited before the next major consumer arrives
+
+revisited before the next major consumer arrives
 
 **Rule:** a package with a narrow, single responsibility stays flat — one
 file per concern, no subdirectories. A package with a genuinely broad
 responsibility (an HTTP kernel with controllers, middleware, adapters)
 subdivides into subdirectories by concern. When a package's responsibility
 is about to broaden because a new consumer is about to start depending on it
-heavily, restructure *before* that consumer lands, not after — restructuring
+heavily, restructure _before_ that consumer lands, not after — restructuring
 underneath a live dependent is strictly riskier.
 
 ## 10. Every package declares which ADR's engine it wraps, in its own
+
     `index.ts` header comment
 
 Every package's entry file should open with a one-line comment naming the
 ADR(s) and engine that govern its shape, the way a `*-adapter.ts` file names
 its hidden engine. This makes review possible without hunting through
 `docs/framework/adr/` to understand why a file is shaped the way it is.
+
+## 11. Package source layout: domain subfolders, index re-exports, test placement
+
+**Rule:** `packages/<pkg>/src/` subdivides by domain into single-word
+kebab-case folders. Each domain folder holds its implementation files, unit
+tests co-located as `<feature>.test.ts`, and an `index.ts` that re-exports the
+domain's public surface. The package root `index.ts` re-exports every domain.
+Integration fixtures, integration tests, type tests, and snapshots live under
+`src/tests/`:
+
+```
+packages/<pkg>/src/
+├── <domain>/
+│   ├── <feature>.ts
+│   ├── <feature>.test.ts
+│   └── index.ts
+├── index.ts
+└── tests/
+    ├── fixtures/<domain>/
+    ├── integration/*.integration.test.ts
+    ├── types/*.type.test.ts
+    └── __snapshots__/
+```
+
+Core/config shipped flat and stay flat (done and gated). The convention
+applies to every package implemented from M2 onward.
+
+**Why:** one construct maps to one home at every depth — the file browser
+shows the domain model without opening files, and the package `index.ts`
+reads as the public-surface inventory the engine seal and graph gate reason
+about.
 
 ## Summary checklist (for PR review)
 
@@ -179,3 +220,6 @@ its hidden engine. This makes review possible without hunting through
       breadth? (Rule 9)
 - [ ] Does this package's entry file name the ADR/engine that governs it?
       (Rule 10)
+- [ ] Does new code live in a domain subfolder with co-located unit tests
+      and an `index.ts` re-export; do integration fixtures, type tests, and
+      snapshots live under `src/tests/`? (Rule 11)
