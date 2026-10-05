@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kwiva
+          POSTGRES_PASSWORD: kwiva
+          POSTGRES_DB: kwiva_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kwiva"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run typecheck
+
+      - run: bun run test
+
+      - run: bun test test/functionality/ --path-ignore-patterns="archive"
+
+      - run: bun scripts/ci-validate.ts
+        env:
+          DATABASE_URL: postgres://kwiva:kwiva@localhost:5432/kwiva_test

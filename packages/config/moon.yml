@@ -4,3 +4,13 @@ stack: "backend"
 tags:
   - "library"
   - "publishable"
+
+tasks:
+  build:
+    command: "bun run build"
+  typecheck:
+    command: "bunx tsc --noEmit"
+  test:
+    command: "bun test --pass-with-no-tests"
+  lint:
+    command: "oxlint src"
