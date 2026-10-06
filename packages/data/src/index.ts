@@ -1,1 +1,53 @@
-export {}
+// @kwiva/data — Kysely + PGLite + Bun.SQL behind the model DSL (ADR-0010).
+// Engines (kysely, PGLite, Bun SQL) are sealed in `dialect/` (ADR-0009).
+
+export { defineModel } from "./model/define-model";
+export type {
+  Model,
+  ModelCore,
+  BoundModel,
+  InputOf,
+  RowOf,
+  RelationNames,
+  SystemFields,
+  SystemKeys,
+  ScopeFn,
+  ScopeMapOf,
+  ModelOptionsInput,
+  ModelFields,
+  ModelRow,
+  ModelInput,
+  InstanceRow,
+} from "./model/define-model";
+export { boundOf } from "./model/define-model";
+export {
+  registerModel,
+  resolveModel,
+  registeredModels,
+  resetRegistry,
+} from "./model/register";
+export { QueryBuilder, SubQuery } from "./query/builder";
+export type { FieldRefArg, RelRefArg } from "./query/builder";
+export { createRepository } from "./query/repository";
+export type { Repository } from "./query/repository";
+export { restRoutes, restBasePath } from "./rest";
+export type {
+  RestRouteSpec,
+  RestRequest,
+  RestResponse,
+  RestMethod,
+  RestAction,
+} from "./rest";
+export { defineMigration } from "./migrations/define-migration";
+export type { Migration } from "./migrations/define-migration";
+export {
+  migrate,
+  migrateStatus,
+  migrateDown,
+  migrateGenerate,
+} from "./migrations/migrate";
+export { defineSeeder, seed } from "./seeders/define-seeder";
+export { defineFactory } from "./factories/define-factory";
+export { db, getDb, transaction, upsert } from "./dialect/db";
+export { configureDatabase, closeDatabase } from "./dialect/kysely";
+export type { DatabaseConfig, TenancyConfig } from "./dialect/config";

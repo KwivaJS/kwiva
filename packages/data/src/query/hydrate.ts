@@ -1,0 +1,51 @@
+// Hydration — snake_case rows → camelCase field-keyed objects + JS-type
+// normalization, one funnel for `get/first/find/pluck/value` and the
+// auto-exposed REST endpoints (kysely-pglite-bunsql.md D7).
+
+import type { FieldKind } from "@kwiva/core";
+
+import type { ResolvedBinding } from "./compiler";
+
+/** Normalize one raw driver value to its hydrated JS type. */
+export function normalizeValue(
+  kind: FieldKind | undefined,
+  value: unknown
+): unknown {
+  if (value === null || value === undefined) return value;
+  switch (kind) {
+    case "bigint":
+      return typeof value === "bigint"
+        ? value
+        : BigInt(value as string | number);
+    case "date":
+    case "dateTime":
+      return value instanceof Date ? value : new Date(value as string);
+    case "json":
+      return typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    default:
+      return value;
+  }
+}
+
+/** Map one result row to field keys (unknown columns pass through). */
+export function hydrateRow(
+  binding: ResolvedBinding,
+  kinds: Map<string, FieldKind>,
+  row: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(row)) {
+    const field = binding.fields.get(column) ?? column;
+    out[field] = normalizeValue(kinds.get(column), value);
+  }
+  return out;
+}
+
+/** Field-name → kind map for normalization (IR fields only). */
+export function kindsByColumn(
+  fields: Record<string, { column: string; kind: FieldKind }>
+): Map<string, FieldKind> {
+  const map = new Map<string, FieldKind>();
+  for (const f of Object.values(fields)) map.set(f.column, f.kind);
+  return map;
+}
