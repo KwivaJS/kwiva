@@ -5,10 +5,14 @@
   "description": "Kwiva M2 example: defineModel, scopes, CRUD, REST specs.",
   "type": "module",
   "scripts": {
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@kwiva/core": "0.1.0",
     "@kwiva/data": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
   }
 }

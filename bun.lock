@@ -16,15 +16,18 @@
     },
     "examples/todo-app-m2": {
       "name": "todo-app-m2",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
-        "@kwiva/core": "0.0.0",
-        "@kwiva/data": "0.0.0",
+        "@kwiva/core": "0.1.0",
+        "@kwiva/data": "0.1.0",
+      },
+      "devDependencies": {
+        "typescript": "^5.7.0",
       },
     },
     "packages/auth": {
       "name": "@kwiva/auth",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/core": "0.0.0",
         "@kwiva/data": "0.0.0",
@@ -37,7 +40,7 @@
     },
     "packages/cli": {
       "name": "@kwiva/cli",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "bin": {
         "kwiva": "./bin/kwiva",
       },
@@ -56,7 +59,7 @@
     },
     "packages/client": {
       "name": "@kwiva/client",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/auth": "0.0.0",
         "@kwiva/core": "0.0.0",
@@ -69,7 +72,7 @@
     },
     "packages/core": {
       "name": "@kwiva/core",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "evlog": "^2.30.0",
         "picocolors": "^1.1.1",
@@ -82,9 +85,9 @@
     },
     "packages/data": {
       "name": "@kwiva/data",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
-        "@kwiva/core": "0.0.0",
+        "@kwiva/core": "0.1.0",
         "kysely": "^0.29.6",
         "pluralize": "^8.0.0",
         "ulid": "^3.0.2",
@@ -98,7 +101,7 @@
     },
     "packages/events": {
       "name": "@kwiva/events",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/core": "0.0.0",
       },
@@ -109,7 +112,7 @@
     },
     "packages/http": {
       "name": "@kwiva/http",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/core": "0.0.0",
         "@kwiva/data": "0.0.0",
@@ -123,7 +126,7 @@
     },
     "packages/jobs": {
       "name": "@kwiva/jobs",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/core": "0.0.0",
         "@kwiva/data": "0.0.0",
@@ -135,7 +138,7 @@
     },
     "packages/mail": {
       "name": "@kwiva/mail",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/core": "0.0.0",
       },
@@ -146,7 +149,7 @@
     },
     "packages/ui": {
       "name": "@kwiva/ui",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "@kwiva/auth": "0.0.0",
         "@kwiva/client": "0.0.0",
