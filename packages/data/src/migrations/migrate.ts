@@ -5,7 +5,7 @@
 // introspector does not expose CHECK) and renders a `defineMigration` file.
 // Enum evolution rewrites the CHECK transactionally (no `ALTER TYPE`).
 
-import type { Kysely } from "kysely";
+import type { KyselyInstance } from "../dialect/kysely";
 
 import { getDb } from "../dialect/db";
 import { mapDbError, sql } from "../dialect/kysely";
@@ -22,7 +22,7 @@ import { makeTableBuilder, type TableSpec } from "./ddl";
 
 const MIGRATIONS_TABLE = "kwiva_migrations";
 
-type AnyDb = Kysely<Record<string, Record<string, unknown>>>;
+type AnyDb = KyselyInstance<Record<string, Record<string, unknown>>>;
 
 function dbOrAmbient(db?: AnyDb): AnyDb {
   return (db ?? getDb()) as AnyDb;
@@ -248,9 +248,7 @@ export interface LiveIndex {
   columns: string[];
 }
 
-async function introspect(
-  db: AnyDb
-): Promise<{
+async function introspect(db: AnyDb): Promise<{
   columns: LiveColumn[];
   checks: LiveCheck[];
   indexes: LiveIndex[];

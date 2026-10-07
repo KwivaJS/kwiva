@@ -14,6 +14,15 @@
         "typescript": "^5.7.0",
       },
     },
+    "examples/todo-app-m2": {
+      "name": "todo-app-m2",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kwiva/config": "0.0.0",
+        "@kwiva/core": "0.0.0",
+        "@kwiva/data": "0.0.0",
+      },
+    },
     "packages/auth": {
       "name": "@kwiva/auth",
       "version": "0.0.0",
@@ -458,6 +467,8 @@
     "tinyexec": ["tinyexec@1.3.1", "", {}, "sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA=="],
 
     "to-regex-range": ["to-regex-range@5.0.1", "", { "dependencies": { "is-number": "^7.0.0" } }, "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ=="],
+
+    "todo-app-m2": ["todo-app-m2@workspace:examples/todo-app-m2"],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
