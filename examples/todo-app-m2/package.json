@@ -1,6 +1,6 @@
 {
   "name": "todo-app-m2",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Kwiva M2 example: defineModel, scopes, CRUD, REST specs.",
   "type": "module",
@@ -8,7 +8,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@kwiva/core": "0.0.0",
-    "@kwiva/data": "0.0.0"
+    "@kwiva/core": "0.1.0",
+    "@kwiva/data": "0.1.0"
   }
 }

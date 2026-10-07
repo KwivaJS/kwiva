@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/http",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Kwiva — Elysia server, route engine, pipeline, WebSocket.",
   "type": "module",
   "main": "./dist/index.js",
@@ -28,8 +28,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.0.0",
-    "@kwiva/data": "0.0.0",
+    "@kwiva/core": "0.1.0",
+    "@kwiva/data": "0.1.0",
     "valibot": "^1.0.0"
   },
   "devDependencies": {

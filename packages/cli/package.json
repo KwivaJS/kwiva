@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/cli",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Kwiva — kwiva binary: dev/build/test/migrate/seed/make:*/defineCommand.",
   "type": "module",
   "main": "./dist/index.js",
@@ -34,9 +34,9 @@
   "dependencies": {
     "@clack/core": "^0.4.0",
     "@clack/prompts": "^0.10.0",
-    "@kwiva/core": "0.0.0",
-    "@kwiva/data": "0.0.0",
-    "@kwiva/http": "0.0.0",
+    "@kwiva/core": "0.1.0",
+    "@kwiva/data": "0.1.0",
+    "@kwiva/http": "0.0.1",
     "leven": "^4.1.0"
   },
   "devDependencies": {
