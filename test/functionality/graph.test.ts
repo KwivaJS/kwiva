@@ -21,7 +21,13 @@ async function packageJsons(): Promise<
   const out: Array<{ path: string; json: PackageJson }> = [];
   for (const name of names) {
     const pkg = join(dir, name, "package.json");
-    const json = (await readFile(pkg, "utf8").then(JSON.parse)) as PackageJson;
+    let raw: string;
+    try {
+      raw = await readFile(pkg, "utf8");
+    } catch {
+      continue; // not a package (stray dir) — skip
+    }
+    const json = JSON.parse(raw) as PackageJson;
     out.push({ path: name, json });
   }
   return out;

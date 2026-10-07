@@ -3,7 +3,7 @@
 The application layout every `kwiva create` scaffold emits and every example
 follows (ADR-0008). A new construct has one home; generators and the docset
 agree on all of them. Folders are not just organizational — `defineApp` and
-`@kwiva/config` discover units from them (ADR-0013).
+`@kwiva/core` discover units from them (ADR-0013).
 
 ## Scaffold tree
 
@@ -49,13 +49,13 @@ kwiva-app/
 
 The only wiring file (ADR-0008) — and it wires nothing explicitly: `defineApp`
 discovers models, services, controllers, middleware, policies, jobs, events,
-tasks, commands, and pages from their default folders, and `@kwiva/config`
+tasks, commands, and pages from their default folders, and `@kwiva/core`
 loads `src/config/*.ts` itself (ADR-0013).
 
 ```ts
-import { defineApp } from '@kwiva/core'
+import { defineApp } from "@kwiva/core";
 
-export const app = defineApp({ name: 'kwiva-app' })
+export const app = defineApp({ name: "kwiva-app" });
 ```
 
 Providers are not passed: they derive from config sections — a `database`
@@ -67,7 +67,7 @@ a package); they are additive, never a replacement for discovery.
 ## src/config/
 
 Typed configuration, one file per section, each file calling `defineConfig()`.
-`@kwiva/config` discovers `src/config/*.ts`, merges the exported sections,
+`@kwiva/core` discovers `src/config/*.ts`, merges the exported sections,
 applies env overrides, and validates against the types the owning packages
 export (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, …). The file name is
 the section key. Merge precedence: environment > `src/config/<section>.ts` >
@@ -75,30 +75,30 @@ built-in defaults (ADR-0013).
 
 ```ts
 // src/config/app.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
-export default defineConfig({ port: 3000, url: 'http://localhost:3000' })
+export default defineConfig({ port: 3000, url: "http://localhost:3000" });
 ```
 
 ```ts
 // src/config/database.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
-export default defineConfig({ driver: 'pglite', dataDir: './var/pgdata' })
+export default defineConfig({ driver: "pglite", dataDir: "./var/pgdata" });
 ```
 
 ```ts
 // src/config/auth.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
-export default defineConfig({ providers: { email: true } })
+export default defineConfig({ providers: { email: true } });
 ```
 
 ```ts
 // src/config/logger.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
-export default defineConfig({ level: 'info', sink: 'console' })
+export default defineConfig({ level: "info", sink: "console" });
 ```
 
 ## Directory rules

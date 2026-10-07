@@ -1,7 +1,7 @@
 {
   "name": "@kwiva/core",
   "version": "0.0.0",
-  "description": "Kwiva — defineApp, defineConfig, context, logger, errors, model IR.",
+  "description": "Kwiva — defineApp, defineConfig, loadConfig, context, logger, errors, model IR.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

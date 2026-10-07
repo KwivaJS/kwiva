@@ -6,21 +6,16 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 ## @kwiva/core — kernel
 
-- **Owns**: `defineApp`, `defineConfig`, the context object, lifecycle records,
-  typed errors, the logger (evlog, ADR-0004), the model IR, and framework
-  utilities. Owns page-route **derivation**: the `defineApp` discovery scan
-  derives each discovered page's route pattern from its file path (ADR-0014).
+- **Owns**: `defineApp`, `defineConfig`, `loadConfig` (discovery/loading of
+  `src/config/*.ts`, env merge/override, section validation, ADR-0013), the
+  context object, lifecycle records, typed errors, the logger (evlog,
+  ADR-0004), the model IR, and framework utilities. Owns page-route
+  **derivation**: the `defineApp` discovery scan derives each discovered
+  page's route pattern from its file path (ADR-0014).
 - **Depends on**: nothing (self-contained).
-- **Public surface**: `defineApp`, `defineConfig`, context types, `KwivaError`,
-  logger (`logger` from the wrapper), lifecycle hooks.
-
-## @kwiva/config — configuration
-
-- **Owns**: discovery and loading of `src/config/*.ts` (one file per section,
-  each calling `defineConfig`, ADR-0013), env merge/override, and section
-  validation against the owning package's config types.
-- **Depends on**: `@kwiva/core`.
-- **Public surface**: config loading (`loadConfig`), `ConfigDefinition`.
+- **Public surface**: `defineApp`, `defineConfig`, `loadConfig`,
+  `ConfigDefinition`, context types, `KwivaError`, logger (`logger` from the
+  wrapper), lifecycle hooks.
 
 ## @kwiva/http — HTTP, routing, pipeline, WebSocket
 

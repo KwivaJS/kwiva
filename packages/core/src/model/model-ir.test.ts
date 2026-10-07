@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { MODEL_IR_VERSION, toSnakeCase } from "./index";
-import type { ModelDefinition } from "./index";
+import { MODEL_IR_VERSION, toSnakeCase } from "../index";
+import type { ModelDefinition } from "../index";
 
 const posts: ModelDefinition = {
   irVersion: MODEL_IR_VERSION,

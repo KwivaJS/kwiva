@@ -5,19 +5,19 @@
 ### Configuration
 
 Databases are configured in `src/config/database.ts` — a plain typed section
-loaded by `@kwiva/config` (`defineDatabase` is gone; `@kwiva/data` owns
+loaded by `@kwiva/core` (`defineDatabase` is gone; `@kwiva/data` owns
 Kysely and the driver dialects per ADR-0010):
 
 ```ts
 // src/config/database.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
 export default defineConfig({
-  driver: 'pglite',            // 'pglite' (dev/test, default) | 'postgres' (production)
-  dataDir: './var/pgdata',     // pglite-specific: file-persisted dev database
+  driver: "pglite", // 'pglite' (dev/test, default) | 'postgres' (production)
+  dataDir: "./var/pgdata", // pglite-specific: file-persisted dev database
   // postgres-specific: url, or host, port, database, username, password,
   //                    pool: { max, idleTimeout, connectionTimeout, ... }
-})
+});
 ```
 
 Driver selection is config, so the same models run across both drivers. The
@@ -46,22 +46,22 @@ const Post = defineModel((f) => ({
   id: f.id(),
   title: f.string().unique(),
   published: f.boolean().default(false),
-}))
+}));
 
 // Callback — camelCase field reference
-const recent = await Post.where(f => f.published, true)
-  .orderBy(f => f.createdAt, 'desc')
+const recent = await Post.where((f) => f.published, true)
+  .orderBy((f) => f.createdAt, "desc")
   .limit(10)
-  .get()
+  .get();
 
 // Column string — snake_case, typed by Kysely
-const alsoRecent = await Post.where('published', true)
-  .orderBy('created_at', 'desc')
+const alsoRecent = await Post.where("published", true)
+  .orderBy("created_at", "desc")
   .limit(10)
-  .get()
+  .get();
 
-const one = await Post.find(id)
-const titles = await Post.pluck(f => f.title)
+const one = await Post.find(id);
+const titles = await Post.pluck((f) => f.title);
 ```
 
 Queries are the only data-access surface app code touches; raw query
@@ -76,12 +76,12 @@ transaction scope:
 const OrdersService = defineService(({ context }) => ({
   async create(input) {
     return context.db.transaction(async () => {
-      const order = await Order.create(input)
-      await Payment.create({ orderId: order.id, ...input.payment })
-      return order
-    })
+      const order = await Order.create(input);
+      await Payment.create({ orderId: order.id, ...input.payment });
+      return order;
+    });
   },
-}))
+}));
 ```
 
 The pattern is opt-in: read-only methods run outside a transaction, mutating
@@ -115,7 +115,7 @@ Uses the entity name (no suffix). Each `defineModel` also automatically
 exposes REST endpoints at `/api/{pluralized-model-name}`:
 
 ```ts
-import { defineModel } from '@kwiva/data'
+import { defineModel } from "@kwiva/data";
 
 const Post = defineModel((f) => ({
   id: f.id(),
@@ -124,10 +124,10 @@ const Post = defineModel((f) => ({
   body: f.text().optional(),
   publishedAt: f.dateTime().optional(),
   views: f.integer().default(0),
-  author: f.belongsTo('user').optional(),
-  comments: f.hasMany('comment'),
-  tags: f.manyToMany('tag'),
-}))
+  author: f.belongsTo("user").optional(),
+  comments: f.hasMany("comment"),
+  tags: f.manyToMany("tag"),
+}));
 
 // Auto-exposed REST endpoints (no manual controller needed):
 // GET    /api/posts        → list
@@ -142,19 +142,19 @@ column descriptor; chain helpers refine it.
 
 ### Field helpers
 
-| Builder | Field | Chain helpers |
-| --- | --- | --- |
-| `f.id()` | primary key | (implicitly required, indexed) |
-| `f.uuid()` | uuid column (FKs, tenant ids) | `.optional()`, `.default(v)`, `.unique()` |
-| `f.string()`, `f.text()` | string columns | `.optional()`, `.default(v)`, `.unique()` |
-| `f.integer()`, `f.bigint()`, `f.float()` | numeric columns | `.optional()`, `.default(v)` |
-| `f.boolean()` | boolean column | `.optional()`, `.default(v)` |
-| `f.date()`, `f.dateTime()`, `f.time()` | temporal columns | `.optional()`, `.default(v)` |
-| `f.enum('draft', 'published')` | typed enum column | `.optional()`, `.default(v)` |
-| `f.json()` | JSON column | `.optional()`, `.default(v)` |
-| `f.belongsTo(model)` | many-to-one relation | `.optional()` |
-| `f.hasMany(model)` | one-to-many collection | (exposes the inverse) |
-| `f.manyToMany(model)` | many-to-many collection | — |
+| Builder                                  | Field                         | Chain helpers                             |
+| ---------------------------------------- | ----------------------------- | ----------------------------------------- |
+| `f.id()`                                 | primary key                   | (implicitly required, indexed)            |
+| `f.uuid()`                               | uuid column (FKs, tenant ids) | `.optional()`, `.default(v)`, `.unique()` |
+| `f.string()`, `f.text()`                 | string columns                | `.optional()`, `.default(v)`, `.unique()` |
+| `f.integer()`, `f.bigint()`, `f.float()` | numeric columns               | `.optional()`, `.default(v)`              |
+| `f.boolean()`                            | boolean column                | `.optional()`, `.default(v)`              |
+| `f.date()`, `f.dateTime()`, `f.time()`   | temporal columns              | `.optional()`, `.default(v)`              |
+| `f.enum('draft', 'published')`           | typed enum column             | `.optional()`, `.default(v)`              |
+| `f.json()`                               | JSON column                   | `.optional()`, `.default(v)`              |
+| `f.belongsTo(model)`                     | many-to-one relation          | `.optional()`                             |
+| `f.hasMany(model)`                       | one-to-many collection        | (exposes the inverse)                     |
+| `f.manyToMany(model)`                    | many-to-many collection       | —                                         |
 
 The field builder produces the model IR, which is the additive-only contract
 (ADR-0009): consumers build against `ModelDefinition` and adding a helper is
@@ -167,23 +167,23 @@ Both drivers are Postgres, so one mapping table covers every field
 the framework at compile time and hydration time — neither Kysely nor Bun.SQL
 does case transforms.
 
-| Field | Column | Hydrated JS type | Notes |
-| --- | --- | --- | --- |
-| `f.id()` | `uuid` PK | `string` | framework-generated (`crypto.randomUUID`) |
-| `f.uuid()` | `uuid` | `string` | FKs, tenant ids |
-| `f.string()`, `f.text()` | `text` | `string` | length limits not yet expressed |
-| `f.integer()` | `integer` | `number` | |
-| `f.bigint()` | `bigint` | `bigint` | client configured `bigint: true`, normalized |
-| `f.float()` | `double precision` | `number` | |
-| `f.boolean()` | `boolean` | `boolean` | |
-| `f.date()` | `date` | `Date` | driver strings normalized in the hydrator |
-| `f.time()` | `time` | `string` | `HH:MM:SS` |
-| `f.dateTime()` | `timestamptz` | `Date` | always timezone-aware |
-| `f.enum(...)` | `text` + `CHECK` | `string` | enum values evolve via constraint rewrite |
-| `f.json()` | `jsonb` | parsed value | `JSON.parse` when the driver returns a string |
-| `f.belongsTo(...)` | `{relation}_id uuid` | hydrated relation | FK column named after the relation |
-| `timestamps` option | `created_at`, `updated_at` | `Date` | `timestamptz`, default `now()` |
-| `softDelete` option | `deleted_at` | `Date \| null` | `timestamptz`, default scope filters it |
+| Field                    | Column                     | Hydrated JS type  | Notes                                         |
+| ------------------------ | -------------------------- | ----------------- | --------------------------------------------- |
+| `f.id()`                 | `uuid` PK                  | `string`          | framework-generated (`crypto.randomUUID`)     |
+| `f.uuid()`               | `uuid`                     | `string`          | FKs, tenant ids                               |
+| `f.string()`, `f.text()` | `text`                     | `string`          | length limits not yet expressed               |
+| `f.integer()`            | `integer`                  | `number`          |                                               |
+| `f.bigint()`             | `bigint`                   | `bigint`          | client configured `bigint: true`, normalized  |
+| `f.float()`              | `double precision`         | `number`          |                                               |
+| `f.boolean()`            | `boolean`                  | `boolean`         |                                               |
+| `f.date()`               | `date`                     | `Date`            | driver strings normalized in the hydrator     |
+| `f.time()`               | `time`                     | `string`          | `HH:MM:SS`                                    |
+| `f.dateTime()`           | `timestamptz`              | `Date`            | always timezone-aware                         |
+| `f.enum(...)`            | `text` + `CHECK`           | `string`          | enum values evolve via constraint rewrite     |
+| `f.json()`               | `jsonb`                    | parsed value      | `JSON.parse` when the driver returns a string |
+| `f.belongsTo(...)`       | `{relation}_id uuid`       | hydrated relation | FK column named after the relation            |
+| `timestamps` option      | `created_at`, `updated_at` | `Date`            | `timestamptz`, default `now()`                |
+| `softDelete` option      | `deleted_at`               | `Date \| null`    | `timestamptz`, default scope filters it       |
 
 ### Relations
 
@@ -197,9 +197,9 @@ does case transforms.
 Related entities are reachable from any loaded instance:
 
 ```ts
-const post = await Post.find(id)
-await post.author.load()          // resolved user
-await post.comments.load()        // resolved comments
+const post = await Post.find(id);
+await post.author.load(); // resolved user
+await post.comments.load(); // resolved comments
 ```
 
 ### Indexes and constraints
@@ -239,22 +239,27 @@ Reusable query conditions are declared on the model definition and become
 chainable methods:
 
 ```ts
-const Post = defineModel((f) => ({
-  id: f.id(),
-  title: f.string(),
-  done: f.boolean().default(false),
-  publishedAt: f.dateTime().optional(),
-}), {
-  scopes: {
-    active: (q) => q.where(f => f.done, false),
-    recent: (q) => q.where(f => f.publishedAt, '>', weekAgo),
-    unpublished: (q) => q.whereNull(f => f.publishedAt),
-  },
-})
+const Post = defineModel(
+  (f) => ({
+    id: f.id(),
+    title: f.string(),
+    done: f.boolean().default(false),
+    publishedAt: f.dateTime().optional(),
+  }),
+  {
+    scopes: {
+      active: (q) => q.where((f) => f.done, false),
+      recent: (q) => q.where((f) => f.publishedAt, ">", weekAgo),
+      unpublished: (q) => q.whereNull((f) => f.publishedAt),
+    },
+  }
+);
 
 // Scopes chain with the query builder
-const todos = await Post.active().recent().get()
-const done = await Post.active().where(f => f.done, true).get()
+const todos = await Post.active().recent().get();
+const done = await Post.active()
+  .where((f) => f.done, true)
+  .get();
 ```
 
 ### Model IR and additive-only rule
@@ -280,104 +285,110 @@ const Post = defineModel((f) => ({
   done: f.boolean().default(false),
   views: f.integer().default(0),
   publishedAt: f.dateTime().optional(),
-}))
+}));
 ```
 
 ### Retrieving models
 
 ```ts
 // All records
-const all = await Post.all()
+const all = await Post.all();
 
 // Where — equality
-const done = await Post.where(f => f.done, true).get()
+const done = await Post.where((f) => f.done, true).get();
 
 // Where — operator
-const popular = await Post.where(f => f.views, '>', 100).get()
+const popular = await Post.where((f) => f.views, ">", 100).get();
 
 // Where — array of conditions (AND)
 const filtered = await Post.where([
-  f => f.done, true,
-  f => f.views, '>', 100,
-]).get()
+  (f) => f.done,
+  true,
+  (f) => f.views,
+  ">",
+  100,
+]).get();
 
 // OrWhere
-const mixed = await Post.where(f => f.done, true)
-  .orWhere(f => f.title, 'like', '%draft%')
-  .get()
+const mixed = await Post.where((f) => f.done, true)
+  .orWhere((f) => f.title, "like", "%draft%")
+  .get();
 
 // whereIn / whereNotIn
-const subset = await Post.whereIn(f => f.id, [1, 2, 3]).get()
-const rest = await Post.whereNotIn(f => f.id, [1, 2, 3]).get()
+const subset = await Post.whereIn((f) => f.id, [1, 2, 3]).get();
+const rest = await Post.whereNotIn((f) => f.id, [1, 2, 3]).get();
 
 // whereNull / whereNotNull
-const nullable = await Post.whereNull(f => f.publishedAt).get()
-const nonNull = await Post.whereNotNull(f => f.publishedAt).get()
+const nullable = await Post.whereNull((f) => f.publishedAt).get();
+const nonNull = await Post.whereNotNull((f) => f.publishedAt).get();
 
 // whereBetween
-const range = await Post.whereBetween(f => f.views, [10, 100]).get()
+const range = await Post.whereBetween((f) => f.views, [10, 100]).get();
 
 // whereLike (case-insensitive)
-const search = await Post.whereLike(f => f.title, '%hello%').get()
+const search = await Post.whereLike((f) => f.title, "%hello%").get();
 
 // Order, limit, offset
-const page = await Post.where(f => f.done, true)
-  .orderBy(f => f.createdAt, 'desc')
+const page = await Post.where((f) => f.done, true)
+  .orderBy((f) => f.createdAt, "desc")
   .limit(10)
   .offset(20)
-  .get()
+  .get();
 
 // Select (pick specific fields)
-const titles = await Post.select(f => f.title, f => f.done).get()
+const titles = await Post.select(
+  (f) => f.title,
+  (f) => f.done
+).get();
 // titles: { title: string; done: boolean }[]
 
 // Distinct
-const unique = await Post.distinct().get()
+const unique = await Post.distinct().get();
 ```
 
 ### Single record retrieval
 
 ```ts
 // Find by primary key
-const post = await Post.find(id)
-const post = await Post.findOrFail(id)
+const post = await Post.find(id);
+const post = await Post.findOrFail(id);
 
 // First matching
-const post = await Post.where(f => f.done, true).first()
-const post = await Post.where(f => f.done, true).firstOrFail()
+const post = await Post.where((f) => f.done, true).first();
+const post = await Post.where((f) => f.done, true).firstOrFail();
 
 // First or create
 const post = await Post.firstOrCreate(
-  { title: 'My Post' },              // match
-  { done: false, views: 0 },         // create if not found
-)
+  { title: "My Post" }, // match
+  { done: false, views: 0 } // create if not found
+);
 
 // Update or create
 const post = await Post.updateOrCreate(
-  { title: 'My Post' },              // match
-  { done: true, publishedAt: now },  // update or create
-)
+  { title: "My Post" }, // match
+  { done: true, publishedAt: now } // update or create
+);
 ```
 
 ### Aggregates
 
 ```ts
-const count = await Post.where(f => f.done, true).count()
-const maxViews = await Post.max(f => f.views)
-const totalViews = await Post.sum(f => f.views)
-const avgScore = await Post.avg(f => f.score)
-const exists = await Post.where(f => f.done, true).exists()
+const count = await Post.where((f) => f.done, true).count();
+const maxViews = await Post.max((f) => f.views);
+const totalViews = await Post.sum((f) => f.views);
+const avgScore = await Post.avg((f) => f.score);
+const exists = await Post.where((f) => f.done, true).exists();
 ```
 
 ### Column values
 
 ```ts
 // Single column values
-const titles = await Post.pluck(f => f.title)
+const titles = await Post.pluck((f) => f.title);
 // titles: string[]
 
 // Single value from first row
-const title = await Post.where(f => f.done, true).value(f => f.title)
+const title = await Post.where((f) => f.done, true).value((f) => f.title);
 // title: string | null
 ```
 
@@ -385,14 +396,14 @@ const title = await Post.where(f => f.done, true).value(f => f.title)
 
 ```ts
 // Chunk — process in batches
-await Post.where(f => f.done, false).chunk(100, (posts) => {
+await Post.where((f) => f.done, false).chunk(100, (posts) => {
   for (const post of posts) {
     // post: Post
   }
-})
+});
 
 // Lazy — streaming iterator
-for await (const post of Post.where(f => f.done, false).lazy(100)) {
+for await (const post of Post.where((f) => f.done, false).lazy(100)) {
   // post: Post
 }
 
@@ -405,12 +416,15 @@ for await (const post of Post.cursor()) {
 ### Logical grouping
 
 ```ts
-const results = await Post.where(f => f.done, true)
+const results = await Post.where((f) => f.done, true)
   .where(function (q) {
-    q.where(f => f.views, '>', 100)
-      .orWhere(f => f.title, 'like', '%featured%')
+    q.where((f) => f.views, ">", 100).orWhere(
+      (f) => f.title,
+      "like",
+      "%featured%"
+    );
   })
-  .get()
+  .get();
 // SQL: WHERE done = true AND (views > 100 OR title LIKE '%featured%')
 ```
 
@@ -418,99 +432,110 @@ const results = await Post.where(f => f.done, true)
 
 ```ts
 // Load relations with the query
-const posts = await Post.with(f => f.author, f => f.comments).get()
+const posts = await Post.with(
+  (f) => f.author,
+  (f) => f.comments
+).get();
 
 // Lazy load on instance
-const post = await Post.find(id)
-await post.author.load()
-await post.comments.load()
+const post = await Post.find(id);
+await post.author.load();
+await post.comments.load();
 ```
 
 ### Subquery where
 
 ```ts
 // Compare column to subquery result
-const posts = await Post.where(f => f.views, '>', function (q) {
-  q.select(f => f.views)
-    .from('posts')
-    .where(f => f.done, true)
-    .orderBy(f => f.views, 'desc')
-    .limit(1)
-}).get()
+const posts = await Post.where(
+  (f) => f.views,
+  ">",
+  function (q) {
+    q.select((f) => f.views)
+      .from("posts")
+      .where((f) => f.done, true)
+      .orderBy((f) => f.views, "desc")
+      .limit(1);
+  }
+).get();
 ```
 
 ### Joins
 
 ```ts
-const posts = await Post.join('authors', f => f.authorId, 'authors.id')
-  .select(f => f.title, 'authors.name as authorName')
-  .get()
+const posts = await Post.join("authors", (f) => f.authorId, "authors.id")
+  .select((f) => f.title, "authors.name as authorName")
+  .get();
 
 // Left join
-const posts = await Post.leftJoin('comments', f => f.id, 'comments.postId').get()
+const posts = await Post.leftJoin(
+  "comments",
+  (f) => f.id,
+  "comments.postId"
+).get();
 ```
 
 ### Updating records
 
 ```ts
 // Mass update
-await Post.where(f => f.done, false).update({ done: true })
+await Post.where((f) => f.done, false).update({ done: true });
 
 // Increment / decrement
-await Post.where(f => f.done, true).increment(f => f.views)
-await Post.where(f => f.done, true).decrement(f => f.points, 5)
+await Post.where((f) => f.done, true).increment((f) => f.views);
+await Post.where((f) => f.done, true).decrement((f) => f.points, 5);
 
 // Instance update
-const post = await Post.find(id)
-post.title = 'Updated'
-await post.save()
+const post = await Post.find(id);
+post.title = "Updated";
+await post.save();
 
 // Instance shorthand
-await post.update({ title: 'Updated' })
+await post.update({ title: "Updated" });
 ```
 
 ### Deleting records
 
 ```ts
 // Mass delete
-await Post.where(f => f.createdAt, '<', lastWeek).delete()
+await Post.where((f) => f.createdAt, "<", lastWeek).delete();
 
 // By id
-await Post.destroy(id)
+await Post.destroy(id);
 
 // Instance
-const post = await Post.find(id)
-await post.delete()
+const post = await Post.find(id);
+await post.delete();
 ```
 
 ### Inserting records
 
 ```ts
 // Create and return
-const post = await Post.create({ title: 'Hello', done: false })
+const post = await Post.create({ title: "Hello", done: false });
 
 // Instantiate and save
-const post = new Post({ title: 'Hello' })
-await post.save()
+const post = new Post({ title: "Hello" });
+await post.save();
 
 // Bulk insert
 await Post.insert([
-  { title: 'First', done: false },
-  { title: 'Second', done: true },
-])
+  { title: "First", done: false },
+  { title: "Second", done: true },
+]);
 ```
 
 ### Dirty checking
 
 ```ts
-const post = await Post.find(id)
-post.title = 'Changed'
+const post = await Post.find(id);
+post.title = "Changed";
 
-post.isDirty()                    // true
-post.isDirty(f => f.title)       // true
-post.isClean(f => f.title)       // false
-post.wasChanged(f => f.title)    // true (after save)
-post.getOriginal(f => f.title)   // "Original Title"
+post.isDirty(); // true
+post.isDirty((f) => f.title); // true
+post.isClean((f) => f.title); // false
+post.wasChanged((f) => f.title); // true (after save)
+post.getOriginal((f) => f.title); // "Original Title"
 ```
 
 ## Migrations and seeding
@@ -525,16 +550,16 @@ dialect-correct for both drivers without dialect conditionals in the file:
 
 ```ts
 // generated from Post, then editable
-export default defineMigration('create_posts_table', (db) => {
-  db.createTable('posts', (t) => {
-    t.id().primary()
-    t.string('title').unique()
-    t.string('slug').nullable().unique()
-    t.text('body').nullable()
-    t.timestamp('published_at').nullable()
-    t.integer('views').default(0)
-  })
-})
+export default defineMigration("create_posts_table", (db) => {
+  db.createTable("posts", (t) => {
+    t.id().primary();
+    t.string("title").unique();
+    t.string("slug").nullable().unique();
+    t.text("body").nullable();
+    t.timestamp("published_at").nullable();
+    t.integer("views").default(0);
+  });
+});
 ```
 
 Workflow:
@@ -569,14 +594,18 @@ migration rather than issuing `ALTER TYPE ... ADD VALUE`.
 Seeders populate deterministic data for develop, staging, and CI:
 
 ```ts
-import { defineSeeder } from '@kwiva/data'
+import { defineSeeder } from "@kwiva/data";
 
 export default defineSeeder(({ db }) => {
-  const posts = await db.upsert(Post, { slug: 'hello' }, {
-    title: 'Hello Kwiva',
-    body: 'The first post.',
-  })
-})
+  const posts = await db.upsert(
+    Post,
+    { slug: "hello" },
+    {
+      title: "Hello Kwiva",
+      body: "The first post.",
+    }
+  );
+});
 ```
 
 - Run everything: `kwiva seed`.
@@ -589,12 +618,12 @@ export default defineSeeder(({ db }) => {
 `src/database/factories` holds factory definitions shared by seeders and tests:
 
 ```ts
-import { defineFactory } from '@kwiva/data'
+import { defineFactory } from "@kwiva/data";
 
 export const postFactory = defineFactory(Post, (f) => ({
   title: f.sequence((n) => `Post ${n}`),
   body: f.lorem(2),
-}))
+}));
 ```
 
 Factories produce random-but-deterministic rows (`f.sequence`, `f.lorem`,
@@ -629,25 +658,25 @@ is the key):
 ```ts
 export default defineConfig({
   defaults: {
-    mode: 'domain',            // 'domain' | 'path' | 'header' | 'fixed' | 'org' | 'none'
-    tenantField: 'tenantId',   // model column used for scoping
-    models: '*',               // or ['projects', 'invoices'] — scoped models only
-    cache: { scoped: true },   // tenant-prefixed cache keys
+    mode: "domain", // 'domain' | 'path' | 'header' | 'fixed' | 'org' | 'none'
+    tenantField: "tenantId", // model column used for scoping
+    models: "*", // or ['projects', 'invoices'] — scoped models only
+    cache: { scoped: true }, // tenant-prefixed cache keys
     storage: { scoped: true }, // tenant-prefixed paths
   },
-})
+});
 ```
 
 ### Resolution strategies
 
-| Mode | Resolution | Example |
-| --- | --- | --- |
-| `domain` | subdomain → Tenant lookup | `acme.app.dev` → tenant `acme` |
-| `path` | first path segment | `/t/acme/...` |
-| `header` | `x-tenant-id` (API clients) | internal tools |
-| `fixed` | single configured tenant | single-tenant app, same guarantees |
-| `org` | auth org membership | orgs = tenants via the auth engine |
-| `none` | disabled | solo apps — scoping off, zero overhead |
+| Mode     | Resolution                  | Example                                |
+| -------- | --------------------------- | -------------------------------------- |
+| `domain` | subdomain → Tenant lookup   | `acme.app.dev` → tenant `acme`         |
+| `path`   | first path segment          | `/t/acme/...`                          |
+| `header` | `x-tenant-id` (API clients) | internal tools                         |
+| `fixed`  | single configured tenant    | single-tenant app, same guarantees     |
+| `org`    | auth org membership         | orgs = tenants via the auth engine     |
+| `none`   | disabled                    | solo apps — scoping off, zero overhead |
 
 Resolved once per request → `ctx.tenant` (typed: `{ id, name, ownerId }`).
 
@@ -656,13 +685,16 @@ Resolved once per request → `ctx.tenant` (typed: `{ id, name, ownerId }`).
 Models opt in via `tenantField` (or globally via config `models: '*'`):
 
 ```ts
-const Project = defineModel((f) => ({
-  id: f.id(),
-  name: f.string(),
-  tenantId: f.uuid(),
-}), {
-  tenantField: 'tenantId',
-})
+const Project = defineModel(
+  (f) => ({
+    id: f.id(),
+    name: f.string(),
+    tenantId: f.uuid(),
+  }),
+  {
+    tenantField: "tenantId",
+  }
+);
 ```
 
 - Every query (list/get/update/delete) auto-injects `where tenantId = ctx.tenant.id`.
@@ -689,13 +721,16 @@ tenant id, so instances stay interchangeable in multi-instance/edge deploys.
 ### The tenant model
 
 ```ts
-const Tenant = defineModel((f) => ({
-  id: f.id(),
-  name: f.string(),
-  slug: f.string().unique(),          // domain-mode lookup
-  ownerId: f.uuid(),
-  plan: f.enum('free', 'pro').default('free'),
-}), { permission: 'tenants' })
+const Tenant = defineModel(
+  (f) => ({
+    id: f.id(),
+    name: f.string(),
+    slug: f.string().unique(), // domain-mode lookup
+    ownerId: f.uuid(),
+    plan: f.enum("free", "pro").default("free"),
+  }),
+  { permission: "tenants" }
+);
 ```
 
 Provisioning flow (scaffolded): sign-up → create tenant + owner membership →
@@ -712,8 +747,8 @@ tenant Studio at `/studio`.
 
 ```ts
 withApp(async (app) => {
-  const acme = app.asTenant('acme')
-  const client = createTestClient(app, { tenant: acme })
+  const acme = app.asTenant("acme");
+  const client = createTestClient(app, { tenant: acme });
   // requests are scoped; cross-tenant asserts 404
-})
+});
 ```

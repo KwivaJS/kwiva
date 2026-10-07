@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { defineApp, derivePageRoute } from "./index";
+import { defineApp, derivePageRoute } from "../index";
 
 describe("defineApp", () => {
   test("returns an AppDefinition record (not a server)", () => {

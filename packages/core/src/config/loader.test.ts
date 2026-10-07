@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { loadConfig, envVarFor } from "./index";
 
-const FIXTURES = join(import.meta.dir, "__fixtures__/config");
+const FIXTURES = join(import.meta.dir, "tests/fixtures/config");
 
 describe("envVarFor", () => {
   test("maps section and key path to an upper-snake env var", () => {

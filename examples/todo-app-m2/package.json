@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@kwiva/core": "0.0.0",
-    "@kwiva/config": "0.0.0",
     "@kwiva/data": "0.0.0"
   }
 }

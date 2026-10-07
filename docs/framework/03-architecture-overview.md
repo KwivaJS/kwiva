@@ -71,7 +71,6 @@ The package graph is strictly acyclic (ADR-0009). The current direction:
 
 ```
 @kwiva/core  ← config, http, data, auth, client, ui, jobs, events, tasks, cli
-@kwiva/config ← everything that reads config (via core contracts)
 @kwiva/data ← http, auth, jobs, tasks, cli
 @kwiva/http ← auth, ui, client (route + page serving)
 @kwiva/auth ← ui, client, http
@@ -86,7 +85,7 @@ so extraction, rather than circular imports, resolves any near-cycle.
 
 ## App bootstrapping
 
-`bootstrap/app.ts` calls `defineApp({ name })`. `@kwiva/config` discovers
+`bootstrap/app.ts` calls `defineApp({ name })`. `@kwiva/core` discovers
 `src/config/*.ts` (env overrides applied), `defineApp` discovers models,
 services, controllers, middleware, policies, jobs, events, tasks, commands,
 and pages from their default folders (ADR-0013), then assembles: the logger

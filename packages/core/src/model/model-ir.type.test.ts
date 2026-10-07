@@ -3,13 +3,13 @@
 
 import { describe, expectTypeOf, test } from "bun:test";
 
-import { toSnakeCase } from "./index";
+import { toSnakeCase } from "../index";
 import type {
   ModelDefinition,
   FieldKind,
   RelationKind,
   ModelHook,
-} from "./index";
+} from "../index";
 
 const user: ModelDefinition = {
   irVersion: 1,

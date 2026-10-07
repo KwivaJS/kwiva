@@ -7,8 +7,8 @@
 // `waitUntil`, `redirect`; auth adds `session`, `user`, `can`; data adds
 // `db`, `tenant`.
 
-import type { ConfigDefinition } from "./define-config";
-import type { Logger } from "./logger";
+import type { ConfigDefinition } from "../config/define-config";
+import type { Logger } from "../logger/logger";
 
 /** App-scoped kernel: the typed analogue of Laravel's service container. */
 export interface AppContext {

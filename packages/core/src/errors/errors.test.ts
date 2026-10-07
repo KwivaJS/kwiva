@@ -7,7 +7,7 @@ import {
   ConflictError,
   ValidationError,
   error,
-} from "./index";
+} from "../index";
 
 describe("KwivaError taxonomy", () => {
   test("carries a stable code", () => {

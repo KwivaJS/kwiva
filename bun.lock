@@ -18,7 +18,6 @@
       "name": "todo-app-m2",
       "version": "0.0.0",
       "dependencies": {
-        "@kwiva/config": "0.0.0",
         "@kwiva/core": "0.0.0",
         "@kwiva/data": "0.0.0",
       },
@@ -62,17 +61,6 @@
         "@kwiva/auth": "0.0.0",
         "@kwiva/core": "0.0.0",
         "@kwiva/http": "0.0.0",
-      },
-      "devDependencies": {
-        "oxlint": "^0.16.0",
-        "typescript": "^5.7.0",
-      },
-    },
-    "packages/config": {
-      "name": "@kwiva/config",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kwiva/core": "0.0.0",
       },
       "devDependencies": {
         "oxlint": "^0.16.0",
@@ -229,8 +217,6 @@
     "@kwiva/cli": ["@kwiva/cli@workspace:packages/cli"],
 
     "@kwiva/client": ["@kwiva/client@workspace:packages/client"],
-
-    "@kwiva/config": ["@kwiva/config@workspace:packages/config"],
 
     "@kwiva/core": ["@kwiva/core@workspace:packages/core"],
 

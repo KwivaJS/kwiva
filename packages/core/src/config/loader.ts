@@ -10,7 +10,11 @@ import { readdirSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { ConfigDefinition, AppConfig, LoggerConfig } from "@kwiva/core";
+import type {
+  ConfigDefinition,
+  AppConfig,
+  LoggerConfig,
+} from "./define-config";
 
 /** Built-in defaults for the core-known sections (ADR-0013). */
 const BUILT_IN_DEFAULTS: Partial<ConfigDefinition> = {
