@@ -11,5 +11,6 @@ export async function syncTestSchema(): Promise<void> {
     .addColumn("done", "boolean", (c) => c.notNull().defaultTo(false))
     .addColumn("created_at", "timestamptz", (c) => c.notNull())
     .addColumn("updated_at", "timestamptz", (c) => c.notNull())
+    .addColumn("deleted_at", "timestamptz")
     .execute();
 }

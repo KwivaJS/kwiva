@@ -18,21 +18,21 @@ from config sections — no wiring imports:
 
 ```ts
 // bootstrap/app.ts
-export const app = defineApp({ name: 'kwiva-app' })
+export const app = defineApp({ name: "kwiva-app" });
 ```
 
-| Folder | Discovered |
-| --- | --- |
-| `src/app/models` | models |
-| `src/app/services` | services |
+| Folder                     | Discovered  |
+| -------------------------- | ----------- |
+| `src/app/models`           | models      |
+| `src/app/services`         | services    |
 | `src/app/http/controllers` | controllers |
-| `src/app/http/middleware` | middleware |
-| `src/app/policies` | policies |
-| `src/app/jobs` | jobs |
-| `src/app/events` | events |
-| `src/app/tasks` | tasks |
-| `src/app/commands` | commands |
-| `src/ui/pages` | pages |
+| `src/app/http/middleware`  | middleware  |
+| `src/app/policies`         | policies    |
+| `src/app/jobs`             | jobs        |
+| `src/app/events`           | events      |
+| `src/app/tasks`            | tasks       |
+| `src/app/commands`         | commands    |
+| `src/ui/pages`             | pages       |
 
 Explicit arrays (`models: [...]`, `controllers: [...]`, …) are **additive** —
 they register units that live outside the app tree (e.g. a controller shipped
@@ -52,17 +52,17 @@ builder; verb calls accept a handler or a route-options object.
 
 ```ts
 const PostsController = defineController({
-  prefix: '/posts',
+  prefix: "/posts",
   middleware: [requireAuthMiddleware],
   routes: (api) => {
-    api.get('/:id', getPost)
-    api.post('/', {
+    api.get("/:id", getPost);
+    api.post("/", {
       input: createPostInput,
       output: postView,
       handler: createPost,
-    })
+    });
   },
-})
+});
 ```
 
 WebSocket routes use `api.ws(path, handler)` on the same builder. The handler
@@ -70,12 +70,12 @@ is an async generator that yields events to the client and receives messages
 through the iterator protocol (`11-server.md#websocket-routes`):
 
 ```ts
-api.ws('/:roomId', {
+api.ws("/:roomId", {
   input: v.object({ roomId: v.string() }),
   handler: async function* ({ input, session }) {
-    yield { type: 'joined', user: session.user.name }
+    yield { type: "joined", user: session.user.name };
   },
-})
+});
 ```
 
 Docs: `11-server.md#routing`, `11-server.md#websocket-routes`, ADR-0007.
@@ -87,13 +87,13 @@ Wraps routes or the whole app with a pipeline step.
 
 ```ts
 const AuthMiddleware = defineMiddleware(async (ctx, next) => {
-  const user = await requireUser(ctx)
-  if (!user) return ctx.redirect('/login')   // short-circuit
+  const user = await requireUser(ctx);
+  if (!user) return ctx.redirect("/login"); // short-circuit
   return next({
     ...ctx,
-    user,                                    // value carried downstream
-  })
-})
+    user, // value carried downstream
+  });
+});
 ```
 
 Docs: `11-server.md#middleware-and-auth`.
@@ -112,12 +112,22 @@ Business logic, route-agnostic and testable.
 
 ```ts
 const PostsService = defineService(({ context }) => ({
-  async list(query) { return Post.where(f => f.published, true).get() },
-  async create(input) { return Post.create(input) },
-  async get(id) { return Post.findOrFail(id) },
-  async update(id, input) { return Post.findOrFail(id).then(p => p.update(input)) },
-  async remove(id) { return Post.findOrFail(id).then(p => p.delete()) },
-}))
+  async list(query) {
+    return Post.where((f) => f.published, true).get();
+  },
+  async create(input) {
+    return Post.create(input);
+  },
+  async get(id) {
+    return Post.findOrFail(id);
+  },
+  async update(id, input) {
+    return Post.findOrFail(id).then((p) => p.update(input));
+  },
+  async remove(id) {
+    return Post.findOrFail(id).then((p) => p.delete());
+  },
+}));
 ```
 
 Docs: ADR-0008, `11-server.md#api-design`, `project-structure.md`.
@@ -130,13 +140,13 @@ Uses the entity name (no suffix). The model provides a typed query builder
 directly on the const (no `.repository`), AND automatically exposes REST
 endpoints at `/api/{pluralized-model-name}`:
 
-| Method | Path | Operation | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/posts` | List | Query with filters, pagination |
-| `GET` | `/api/posts/:id` | Get | Fetch single resource |
-| `POST` | `/api/posts` | Create | Create new resource |
-| `PATCH` | `/api/posts/:id` | Update | Partial update |
-| `DELETE` | `/api/posts/:id` | Delete | Remove resource |
+| Method   | Path             | Operation | Description                    |
+| -------- | ---------------- | --------- | ------------------------------ |
+| `GET`    | `/api/posts`     | List      | Query with filters, pagination |
+| `GET`    | `/api/posts/:id` | Get       | Fetch single resource          |
+| `POST`   | `/api/posts`     | Create    | Create new resource            |
+| `PATCH`  | `/api/posts/:id` | Update    | Partial update                 |
+| `DELETE` | `/api/posts/:id` | Delete    | Remove resource                |
 
 Field references come in two forms (ADR-0013 D5). Typed callbacks
 (`f => f.field`) reference camelCase field names; raw **snake_case column
@@ -149,34 +159,37 @@ const Post = defineModel((f) => ({
   body: f.text().optional(),
   publishedAt: f.dateTime().optional(),
   views: f.integer().default(0),
-  author: f.belongsTo('user').optional(),
-  comments: f.hasMany('comment'),
-  tags: f.manyToMany('tag'),
-}))
+  author: f.belongsTo("user").optional(),
+  comments: f.hasMany("comment"),
+  tags: f.manyToMany("tag"),
+}));
 
 // Fluent, typed query builder
-const recent = await Post.where(f => f.publishedAt, '>', weekAgo)
-  .orderBy(f => f.createdAt, 'desc')
+const recent = await Post.where((f) => f.publishedAt, ">", weekAgo)
+  .orderBy((f) => f.createdAt, "desc")
   .limit(10)
-  .get()
+  .get();
 
 // Column strings (snake_case, typed by Kysely)
-const alsoRecent = await Post.where('published_at', '>', weekAgo)
-  .orderBy('created_at', 'desc')
+const alsoRecent = await Post.where("published_at", ">", weekAgo)
+  .orderBy("created_at", "desc")
   .limit(10)
-  .get()
+  .get();
 
 // Find by ID
-const post = await Post.find(id)
+const post = await Post.find(id);
 
 // Create
-const post = await Post.create({ title: 'Hello' })
+const post = await Post.create({ title: "Hello" });
 
 // Aggregates
-const count = await Post.where(f => f.publishedAt, '!=', null).count()
+const count = await Post.where((f) => f.publishedAt, "!=", null).count();
 
 // Select specific fields
-const titles = await Post.select(f => f.title, f => f.views).get()
+const titles = await Post.select(
+  (f) => f.title,
+  (f) => f.views
+).get();
 
 // Auto-exposed REST endpoints (no manual controller needed)
 // GET    /api/posts
@@ -193,9 +206,13 @@ Docs: `10-database.md#models`, `10-database.md#query-builder`.
 A named schema change, generated from model definitions and drift-checked.
 
 ```ts
-defineMigration('2026_09_19_0000_create_posts_table', (db) => {
-  db.createTable('posts').columns({ ... })
-})
+defineMigration("2026_09_19_0000_create_posts_table", (db) => {
+  db.createTable("posts", (t) => {
+    t.id().primary();
+    t.addColumn("title", (c) => c.string().unique());
+  });
+  db.addComment("posts", "Blog posts.");
+});
 ```
 
 Docs: `10-database.md#migrations-and-seeding`.
@@ -215,7 +232,7 @@ An authorization rule attached to a resource.
 const PostPolicy = definePolicy({
   manage: (user, post) => user.id === post.authorId,
   view: () => true,
-})
+});
 ```
 
 Abilities are named `{resource}.{action}` where action is
@@ -231,7 +248,7 @@ A one-off composable ability check that doesn't need a full policy file.
 **Const names must end with `Gate` suffix.**
 
 ```ts
-const onlyEditors = defineGate((user) => user.role === 'editor')
+const onlyEditors = defineGate((user) => user.role === "editor");
 ```
 
 Used on routes and pages with `gate: onlyEditors`. Gates compose with policies
@@ -260,13 +277,19 @@ TanStack Query, ADR-0012). There is no `defineClient` — configure and import:
 
 ```ts
 // src/config/client.ts
-export default defineConfig({ baseUrl: 'http://localhost:3000', headers })
+export default defineConfig({ baseUrl: "http://localhost:3000", headers });
 
 // app code
-import { client, useList, useResource, useMutation, useInfiniteList,
-         invalidate } from '@kwiva/client'
-await client.PostsController.get(id)        // typed input/output
-const posts = useList('PostsController.list', { query: { page: 1 } })
+import {
+  client,
+  useList,
+  useResource,
+  useMutation,
+  useInfiniteList,
+  invalidate,
+} from "@kwiva/client";
+await client.PostsController.get(id); // typed input/output
+const posts = useList("PostsController.list", { query: { page: 1 } });
 ```
 
 Docs: `09-client.md#rpc-client`, `09-client.md#data-hooks`.
@@ -281,15 +304,18 @@ Domain events with broadcast channels and typed payloads.
 **Const names must end with `Event` suffix.**
 
 ```ts
-const MessagePostedEvent = defineEvent((f) => ({
-  roomId: f.uuid(),
-  messageId: f.uuid(),
-  tenantId: f.uuid().optional(),
-}), {
-  broadcast: (e) => `chat.${e.roomId}`,
-  listeners: ['send-webhook', 'update-stats'],
-  queued: true,
-})
+const MessagePostedEvent = defineEvent(
+  (f) => ({
+    roomId: f.uuid(),
+    messageId: f.uuid(),
+    tenantId: f.uuid().optional(),
+  }),
+  {
+    broadcast: (e) => `chat.${e.roomId}`,
+    listeners: ["send-webhook", "update-stats"],
+    queued: true,
+  }
+);
 ```
 
 Events emit with `EventName.emit(data)` and subscribe with
@@ -304,9 +330,11 @@ Docs: scheduled with the events milestone.
 ```ts
 const SendEmailJob = defineJob({
   input: sendEmailInput,
-  retry: { attempts: 3, backoff: 'exponential' },
-  handler: async (input) => { /* ... */ },
-})
+  retry: { attempts: 3, backoff: "exponential" },
+  handler: async (input) => {
+    /* ... */
+  },
+});
 ```
 
 ### defineTask
@@ -315,9 +343,11 @@ const SendEmailJob = defineJob({
 
 ```ts
 const CleanupTask = defineTask({
-  schedule: '0 2 * * *',  // cron expression
-  handler: async () => { /* ... */ },
-})
+  schedule: "0 2 * * *", // cron expression
+  handler: async () => {
+    /* ... */
+  },
+});
 ```
 
 ### defineMail
@@ -341,17 +371,21 @@ CLI command definitions. **Const names must end with `Command` suffix.**
 
 ```ts
 const ServeCommand = defineCommand({
-  name: 'serve',
-  description: 'Start the development server',
+  name: "serve",
+  description: "Start the development server",
   options: {
-    port: { type: 'option', description: 'Port to listen on', default: '3000' },
-    host: { type: 'option', description: 'Host to bind to', default: 'localhost' },
+    port: { type: "option", description: "Port to listen on", default: "3000" },
+    host: {
+      type: "option",
+      description: "Host to bind to",
+      default: "localhost",
+    },
   },
   handler: async (options) => {
     // options.port, options.host — typed
-    await startDevServer({ port: Number(options.port), host: options.host })
+    await startDevServer({ port: Number(options.port), host: options.host });
   },
-})
+});
 ```
 
 Commands are discovered from `src/app/commands/` (ADR-0013) — a file there
@@ -370,25 +404,25 @@ Docs: `06-package-map.md#kwivacli`.
 
 ## Appendix — construct ownership
 
-| Construct | Owner package | Const suffix |
-| --- | --- | --- |
-| defineApp | core | — |
-| defineConfig | core | — |
-| defineController | http | `Controller` |
-| defineMiddleware | http | `Middleware` |
-| defineRoute | http | — |
-| defineModel | data | *(entity name)* |
-| defineMigration | data | — |
-| defineSeeder | data | — |
-| definePolicy | auth | `Policy` |
-| defineGate | auth | `Gate` |
-| defineService | core | `Service` |
-| definePage | ui | — |
-| defineJob | jobs | `Job` |
-| defineTask | jobs | `Task` |
-| defineEvent | events | `Event` |
-| defineMail | mail | `Mail` |
-| defineCommand | cli | `Command` |
+| Construct        | Owner package | Const suffix    |
+| ---------------- | ------------- | --------------- |
+| defineApp        | core          | —               |
+| defineConfig     | core          | —               |
+| defineController | http          | `Controller`    |
+| defineMiddleware | http          | `Middleware`    |
+| defineRoute      | http          | —               |
+| defineModel      | data          | _(entity name)_ |
+| defineMigration  | data          | —               |
+| defineSeeder     | data          | —               |
+| definePolicy     | auth          | `Policy`        |
+| defineGate       | auth          | `Gate`          |
+| defineService    | core          | `Service`       |
+| definePage       | ui            | —               |
+| defineJob        | jobs          | `Job`           |
+| defineTask       | jobs          | `Task`          |
+| defineEvent      | events        | `Event`         |
+| defineMail       | mail          | `Mail`          |
+| defineCommand    | cli           | `Command`       |
 
 ## Definition of done for a new construct
 

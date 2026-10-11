@@ -97,6 +97,7 @@ export async function syncSchema(): Promise<void> {
         if (col.nullable !== true) c = c.notNull();
         if (col.unique === true) c = c.unique();
         if (col.default !== undefined) c = c.defaultTo(col.default);
+        if (col.check !== undefined) c = c.check(sql.raw(col.check));
         return c;
       });
     }

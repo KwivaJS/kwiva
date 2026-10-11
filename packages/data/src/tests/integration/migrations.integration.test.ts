@@ -36,8 +36,9 @@ describe("migrations", () => {
       (db) => {
         db.createTable("widgets", (t) => {
           t.id().primary();
-          t.string("name").unique();
+          t.addColumn("name", (c) => c.string().unique());
         });
+        db.addComment("widgets", "Test widgets.");
       },
       (db) => {
         db.dropTable("widgets");
@@ -70,6 +71,9 @@ describe("migrations", () => {
     const irreversible = defineMigration("001_irreversible", (db) => {
       db.createTable("things", (t) => {
         t.id().primary();
+        t.addColumn("label", (c) =>
+          c.text().nullable().comment("Human label.")
+        );
       });
     });
     await migrate([irreversible]);
@@ -125,5 +129,64 @@ describe("migrations", () => {
         (op) => op.kind === "rewriteCheck" && op.table === "gadgets"
       )
     ).toBe(true);
+  });
+
+  test("name-first DSL: timestamps, softDeletes, ulid, enum, comments", async () => {
+    const everything = defineMigration(
+      "001_everything",
+      (db) => {
+        db.createTable("events_log", (t) => {
+          t.id().primary();
+          t.addColumn("code", (c) => c.ulid().unique());
+          t.addColumn("kind", (c) => c.enum("a", "b").default("a"));
+          t.addColumn("note", (c) => c.text().nullable().comment("Free text."));
+          t.timestamps();
+          t.softDeletes();
+        });
+        db.addComment("events_log", "Append-only log.");
+      },
+      (db) => {
+        db.dropTable("events_log");
+      }
+    );
+    await migrate([everything]);
+    const cols = (await getDb()
+      .selectFrom("information_schema.columns")
+      .select(["column_name", "data_type", "is_nullable"])
+      .where("table_name", "=", "events_log")
+      .execute()) as Array<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+    }>;
+    const byName = new Map(cols.map((c) => [c.column_name, c]));
+    expect(byName.get("code")?.data_type).toBe("text");
+    expect(byName.get("kind")?.data_type).toBe("text");
+    expect(byName.get("created_at")?.is_nullable).toBe("YES");
+    expect(byName.get("deleted_at")?.is_nullable).toBe("YES");
+    // Enum values enforced + table comment stored.
+    await expect(
+      getDb()
+        .insertInto("events_log")
+        .values({ id: crypto.randomUUID(), kind: "zzz" })
+        .execute()
+    ).rejects.toThrow();
+    const { sql } = await import("../../dialect/kysely");
+    const comment =
+      (await sql`SELECT obj_description('events_log'::regclass) AS "comment"`.execute(
+        getDb()
+      )) as unknown as { rows: Array<{ comment: string | null }> };
+    expect(comment.rows[0]?.comment).toBe("Append-only log.");
+    await migrateDown([everything]);
+  });
+
+  test("DSL validation: missing type and empty name throw", async () => {
+    const { makeTableBuilder } = await import("../../migrations/ddl");
+    expect(() =>
+      makeTableBuilder({ columns: [] }).addColumn("x", () => undefined)
+    ).toThrow('column "x": no type selected');
+    expect(() =>
+      makeTableBuilder({ columns: [] }).addColumn("", (c) => c.string())
+    ).toThrow("column name must not be empty");
   });
 });

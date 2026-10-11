@@ -10,6 +10,7 @@ import type { ModelDefinition } from "@kwiva/core";
 import { fkColumn } from "../query/naming";
 import { sql } from "../dialect/kysely";
 import type { SchemaModule } from "../dialect/kysely";
+import type { ColumnTypeBuilder, TableBuilder } from "./define-migration";
 
 export interface ColumnSpec {
   name: string;
@@ -20,6 +21,21 @@ export interface ColumnSpec {
   default?: unknown;
   references?: { table: string; column?: string };
   check?: string;
+  comment?: string;
+  enumValues?: string[];
+}
+
+export interface ColumnSpec {
+  name: string;
+  type: string;
+  primary?: boolean;
+  nullable?: boolean;
+  unique?: boolean;
+  default?: unknown;
+  references?: { table: string; column?: string };
+  check?: string;
+  comment?: string;
+  enumValues?: string[];
 }
 
 export interface TableColumnBuilder {
@@ -28,6 +44,7 @@ export interface TableColumnBuilder {
   unique(): TableColumnBuilder;
   default(value: unknown): TableColumnBuilder;
   references(table: string, column?: string): TableColumnBuilder;
+  comment(text: string): TableColumnBuilder;
 }
 
 function makeColumn(spec: ColumnSpec): TableColumnBuilder {
@@ -52,6 +69,10 @@ function makeColumn(spec: ColumnSpec): TableColumnBuilder {
       spec.references = { table, column };
       return api;
     },
+    comment: (text: string) => {
+      spec.comment = text;
+      return api;
+    },
   };
   return api;
 }
@@ -60,15 +81,95 @@ export interface TableSpec {
   columns: ColumnSpec[];
 }
 
-export function makeTableBuilder(
-  spec: TableSpec
-): Record<string, (...args: never[]) => TableColumnBuilder> {
-  const add = (name: string, type: string): TableColumnBuilder => {
-    const column: ColumnSpec = { name, type, nullable: false };
-    spec.columns.push(column);
-    return makeColumn(column);
+/**
+ * Name-first table builder: `t.addColumn("title", (c) => c.string().unique())`.
+ * Exactly one type-method per column (throws on zero or duplicate selection).
+ * `t.id()` is the uuid-PK shorthand; `t.timestamps()` / `t.softDeletes()`
+ * add nullable Laravel-style columns (backfill-safe on populated tables).
+ */
+export function makeTableBuilder(spec: TableSpec): TableBuilder {
+  const types: ColumnTypeBuilder = {
+    uuid: () => {
+      const column: ColumnSpec = { name: "", type: "uuid", nullable: false };
+      return selectType(column);
+    },
+    string: () => {
+      const column: ColumnSpec = { name: "", type: "text", nullable: false };
+      return selectType(column);
+    },
+    text: () => {
+      const column: ColumnSpec = { name: "", type: "text", nullable: false };
+      return selectType(column);
+    },
+    integer: () => {
+      const column: ColumnSpec = { name: "", type: "integer", nullable: false };
+      return selectType(column);
+    },
+    bigint: () => {
+      const column: ColumnSpec = { name: "", type: "bigint", nullable: false };
+      return selectType(column);
+    },
+    float: () => {
+      const column: ColumnSpec = {
+        name: "",
+        type: "double precision",
+        nullable: false,
+      };
+      return selectType(column);
+    },
+    boolean: () => {
+      const column: ColumnSpec = { name: "", type: "boolean", nullable: false };
+      return selectType(column);
+    },
+    date: () => {
+      const column: ColumnSpec = { name: "", type: "date", nullable: false };
+      return selectType(column);
+    },
+    time: () => {
+      const column: ColumnSpec = { name: "", type: "time", nullable: false };
+      return selectType(column);
+    },
+    timestamp: () => {
+      const column: ColumnSpec = {
+        name: "",
+        type: "timestamptz",
+        nullable: false,
+      };
+      return selectType(column);
+    },
+    json: () => {
+      const column: ColumnSpec = { name: "", type: "jsonb", nullable: false };
+      return selectType(column);
+    },
+    ulid: () => {
+      const column: ColumnSpec = { name: "", type: "text", nullable: false };
+      return selectType(column);
+    },
+    enum: (...values: string[]) => {
+      if (values.length === 0)
+        throw new Error("enum() requires at least one value");
+      const column: ColumnSpec = {
+        name: "",
+        type: "text",
+        nullable: false,
+        enumValues: [...values],
+      };
+      return selectType(column);
+    },
   };
-  return {
+  // Pending column being built by the current addColumn() call.
+  let pending: ColumnSpec | undefined;
+  function selectType(column: ColumnSpec): TableColumnBuilder {
+    if (pending === undefined) {
+      throw new Error("type methods are only valid inside addColumn()");
+    }
+    pending.type = column.type;
+    if (column.enumValues !== undefined) {
+      pending.enumValues = column.enumValues;
+    }
+    return makeColumn(pending);
+  }
+  const api: TableBuilder = {
     id: () => {
       const column: ColumnSpec = {
         name: "id",
@@ -79,18 +180,31 @@ export function makeTableBuilder(
       spec.columns.push(column);
       return makeColumn(column);
     },
-    uuid: (name: string) => add(name, "uuid"),
-    string: (name: string) => add(name, "text"),
-    text: (name: string) => add(name, "text"),
-    integer: (name: string) => add(name, "integer"),
-    bigint: (name: string) => add(name, "bigint"),
-    float: (name: string) => add(name, "double precision"),
-    boolean: (name: string) => add(name, "boolean"),
-    date: (name: string) => add(name, "date"),
-    time: (name: string) => add(name, "time"),
-    timestamp: (name: string) => add(name, "timestamptz"),
-    json: (name: string) => add(name, "jsonb"),
-  } as Record<string, (...args: never[]) => TableColumnBuilder>;
+    timestamps: () => {
+      for (const name of ["created_at", "updated_at"]) {
+        spec.columns.push({ name, type: "timestamptz", nullable: true });
+      }
+    },
+    softDeletes: (column = "deleted_at") => {
+      if (column === "") throw new Error("column name must not be empty");
+      spec.columns.push({ name: column, type: "timestamptz", nullable: true });
+    },
+    addColumn: (name: string, build: (c: ColumnTypeBuilder) => void) => {
+      if (name === "") throw new Error("column name must not be empty");
+      const column: ColumnSpec = { name, type: "", nullable: false };
+      spec.columns.push(column);
+      pending = column;
+      try {
+        build(types);
+      } finally {
+        pending = undefined;
+      }
+      if (column.type === "") {
+        throw new Error(`column "${name}": no type selected`);
+      }
+    },
+  };
+  return api;
 }
 
 /** Field kind → Postgres column type (kysely-pglite-bunsql.md D10). */
@@ -133,7 +247,9 @@ function literal(value: unknown): string {
   return `'${JSON.stringify(value).replace(/'/g, "''")}'`;
 }
 
-/** Enum CHECK name + definition (`text` + `CHECK (col IN (...))`, D9). */
+/** Enum CHECK name + bare boolean expression (`text` + CHECK, D9).
+ * The `CHECK (...)` wrapper is added by the emitter (Kysely's `.check()`),
+ * so the definition stays a plain expression for drift comparison. */
 export function enumCheck(
   table: string,
   column: string,
@@ -141,7 +257,7 @@ export function enumCheck(
 ): { name: string; definition: string } {
   const name = `${table}_${column}_check`;
   const list = values.map((v) => `'${v.replace(/'/g, "''")}'`).join(", ");
-  return { name, definition: `CHECK ((${column} IN (${list})))` };
+  return { name, definition: `(${column} IN (${list}))` };
 }
 
 /** Apply one column spec to a Kysely create-table / add-column chain. */
@@ -179,7 +295,10 @@ export function columnsFromIR(ir: ModelDefinition): ColumnSpec[] {
       ...(field.unique ? { unique: true } : {}),
       ...(field.hasDefault ? { default: field.default } : {}),
       ...(field.kind === "enum" && field.enumValues !== undefined
-        ? { check: enumCheck("", field.column, field.enumValues).definition }
+        ? {
+            check: enumCheck("", field.column, field.enumValues).definition,
+            enumValues: [...field.enumValues],
+          }
         : {}),
     });
   }

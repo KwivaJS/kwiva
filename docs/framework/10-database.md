@@ -553,14 +553,24 @@ dialect-correct for both drivers without dialect conditionals in the file:
 export default defineMigration("create_posts_table", (db) => {
   db.createTable("posts", (t) => {
     t.id().primary();
-    t.string("title").unique();
-    t.string("slug").nullable().unique();
-    t.text("body").nullable();
-    t.timestamp("published_at").nullable();
-    t.integer("views").default(0);
+    t.addColumn("title", (c) => c.string().unique());
+    t.addColumn("slug", (c) => c.string().nullable().unique());
+    t.addColumn("body", (c) => c.text().nullable());
+    t.addColumn("published_at", (c) => c.timestamp().nullable());
+    t.addColumn("views", (c) => c.integer().default(0));
   });
+  db.addComment("posts", "Blog posts and pages.");
 });
 ```
+
+Columns are name-first: `t.addColumn(name, (c) => c.{type}().chain())` with
+types `uuid/string/text/integer/bigint/float/boolean/date/time/timestamp/
+json/ulid/enum(...)` and chains `.primary()/.nullable()/.unique()/
+.default(v)/.references(table)/.comment(text)` (exactly one type per
+column). Shorthands: `t.id()` (uuid PK), `t.timestamps()`
+(`created_at`/`updated_at`, nullable), `t.softDeletes()` (`deleted_at`,
+nullable). `db.addComment(table, text)` writes `COMMENT ON TABLE`
+(`down()` resets it with `IS NULL` explicitly).
 
 Workflow:
 

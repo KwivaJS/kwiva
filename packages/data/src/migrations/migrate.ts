@@ -40,10 +40,38 @@ async function ensureMigrationsTable(db: AnyDb): Promise<void> {
     .execute();
 }
 
+/** Resolve DSL `enum()` values to CHECK definitions (needs the table name). */
+function materializeEnums(table: string, spec: TableSpec): void {
+  for (const col of spec.columns) {
+    if (col.enumValues !== undefined && col.check === undefined) {
+      col.check = enumCheck(table, col.name, col.enumValues).definition;
+    }
+  }
+}
+
+function escapeLiteral(text: string): string {
+  return `'${text.replace(/'/g, "''")}'`;
+}
+
+/** Emit `COMMENT ON COLUMN` for commented specs (Postgres). */
+async function applyComments(
+  db: AnyDb,
+  table: string,
+  spec: TableSpec
+): Promise<void> {
+  for (const col of spec.columns) {
+    if (col.comment === undefined) continue;
+    await sql`comment on column ${sql.table(table)}.${sql.ref(col.name)} is ${sql.raw(
+      escapeLiteral(col.comment)
+    )}`.execute(db);
+  }
+}
+
 /** Build a `MigrationSchema` that queues ops against `schema`. */
 function makeSchema(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  schema: any
+  schema: any,
+  db: AnyDb
 ): { api: MigrationSchema; drain: () => Promise<void> } {
   const queue: Array<() => Promise<unknown>> = [];
   const api: MigrationSchema = {
@@ -51,15 +79,18 @@ function makeSchema(
       queue.push(async () => {
         const spec: TableSpec = { columns: [] };
         build(makeTableBuilder(spec) as unknown as TableBuilder);
+        materializeEnums(name, spec);
         let q = schema.createTable(name);
         for (const col of spec.columns) q = applyColumn(q, col);
         await q.execute();
+        await applyComments(db, name, spec);
       });
     },
     addColumn: (table, build) => {
       queue.push(async () => {
         const spec: TableSpec = { columns: [] };
         build(makeTableBuilder(spec) as unknown as TableBuilder);
+        materializeEnums(table, spec);
         let alter = schema.alterTable(table);
         for (const col of spec.columns) {
           alter = alter.addColumn(
@@ -76,11 +107,13 @@ function makeSchema(
                 c = c.references(
                   `${col.references.table}.${col.references.column ?? "id"}`
                 );
+              if (col.check !== undefined) c = c.check(sql.raw(col.check));
               return c;
             }) as never
           ) as typeof alter;
         }
         await alter.execute();
+        await applyComments(db, table, spec);
       });
     },
     dropTable: (name) => {
@@ -99,6 +132,13 @@ function makeSchema(
     dropColumn: (table, column) => {
       queue.push(async () => {
         await schema.alterTable(table).dropColumn(column).execute();
+      });
+    },
+    addComment: (table, comment) => {
+      queue.push(async () => {
+        await sql`comment on table ${sql.table(table)} is ${sql.raw(escapeLiteral(comment))}`.execute(
+          db
+        );
       });
     },
   };
@@ -137,7 +177,7 @@ export async function migrate(
     const batch = (batchRows[0]?.maxBatch ?? 0) + 1;
     for (const migration of pending) {
       await database.transaction().execute(async (trx) => {
-        const { api, drain } = makeSchema(trx.schema);
+        const { api, drain } = makeSchema(trx.schema, trx as AnyDb);
         await migration.up(api);
         await drain();
         await trx
@@ -207,7 +247,7 @@ export async function migrateDown(
           `migration "${migration.name}" has no down() for rollback`
         );
       await database.transaction().execute(async (trx) => {
-        const { api, drain } = makeSchema(trx.schema);
+        const { api, drain } = makeSchema(trx.schema, trx as AnyDb);
         await migration.down?.(api);
         await drain();
         await trx
@@ -437,20 +477,24 @@ function renderMigration(
 }
 
 function renderColumnCall(spec: ColumnSpec): string {
-  const method =
-    spec.type === "uuid" && spec.primary === true
-      ? "t.id()"
-      : `t.${tsMethod(spec.type)}('${spec.name}')`;
+  if (spec.type === "uuid" && spec.primary === true) {
+    return "t.id()";
+  }
+  const typeCall =
+    spec.enumValues !== undefined
+      ? `c.enum(${spec.enumValues.map((v) => `'${v}'`).join(", ")})`
+      : `c.${tsMethod(spec.type)}()`;
   const chains: string[] = [];
-  if (spec.primary === true && !method.endsWith("id()"))
-    chains.push(".primary()");
+  if (spec.primary === true) chains.push(".primary()");
   if (spec.nullable === true) chains.push(".nullable()");
   if (spec.unique === true) chains.push(".unique()");
   if (spec.default !== undefined)
     chains.push(`.default(${JSON.stringify(spec.default)})`);
   if (spec.references !== undefined)
     chains.push(`.references('${spec.references.table}')`);
-  return `${method}${chains.join("")}`;
+  if (spec.comment !== undefined)
+    chains.push(`.comment(${JSON.stringify(spec.comment)})`);
+  return `t.addColumn('${spec.name}', (c) => ${typeCall}${chains.join("")})`;
 }
 
 function tsMethod(type: string): string {
