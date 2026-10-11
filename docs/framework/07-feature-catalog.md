@@ -304,24 +304,30 @@ Domain events with broadcast channels and typed payloads.
 **Const names must end with `Event` suffix.**
 
 ```ts
-const MessagePostedEvent = defineEvent(
-  (f) => ({
-    roomId: f.uuid(),
-    messageId: f.uuid(),
-    tenantId: f.uuid().optional(),
-  }),
-  {
-    broadcast: (e) => `chat.${e.roomId}`,
-    listeners: ["send-webhook", "update-stats"],
-    queued: true,
-  }
-);
+type MessagePosted = { roomId: string; messageId: string };
+
+const MessagePostedEvent = defineEvent<MessagePosted>({
+  broadcast: (e) => `chat.${e.roomId}`,
+  listeners: ["send-webhook", "update-stats"],
+  queued: true,
+});
+
+await MessagePostedEvent.emit({ roomId: "room-1", messageId: "msg-1" });
+MessagePostedEvent.on("send-webhook", (e) => {
+  /* ... */
+});
+MessagePostedEvent.channelFor({ roomId: "room-1", messageId: "msg-1" });
+// → "chat.room-1"
 ```
 
-Events emit with `EventName.emit(data)` and subscribe with
-`EventName.on('listener', handler)`. Transactional outbox support is planned.
+The const reference is the identity — no string name argument. Payloads are
+generic records (`defineEvent<T extends Record<string, unknown>>`); runtime
+schema validation is out of scope for M7 (no field builder). `emit` delivers
+in-process to every subscriber; `queued: true` and the transactional outbox
+are accepted with pass-through behavior until the broker lands. `EventsConfig`
+(`@kwiva/events`) is the future `src/config/events.ts` section type.
 
-Docs: scheduled with the events milestone.
+Docs: `06-package-map.md#kwivaevents`.
 
 ### defineJob
 
@@ -356,14 +362,26 @@ const CleanupTask = defineTask({
 
 ```ts
 const WelcomeMail = defineMail({
-  to: (user) => user.email,
-  subject: 'Welcome to Kwiva',
-  render: (data) => <WelcomeTemplate {...data} />,
-})
+  to: (user: { email: string }) => user.email,
+  subject: "Welcome to Kwiva",
+  render: (data: { name: string }) => `Hello ${data.name}!`,
+});
+
+await WelcomeMail.to(user).send({ name: "Ada" });
 ```
 
-Docs: scheduled with their implementing milestones; job/task/mail surfaces land
-in the feature catalog as their wrappers ship.
+The const reference is the identity — no string name argument. `subject`
+accepts a string or a data-derived function; `render` returns a string
+(helpers: `renderString`, `escapeHtml` from `@kwiva/mail`). JSX templates are
+future — `react` is sealed to ui/client, so mail stays string-based in M7.
+Dispatch runs over the `Transport` seam (`MemoryTransport`,
+`ConsoleTransport`; SMTP/SendGrid/Resend are documented future transports):
+pass a transport to `send(data, transport)` or set the default with
+`setTransport()`. Empty recipients throw `ValidationError`; transport failures
+surface as typed `KwivaError`. `MailConfig` (`@kwiva/mail`) is the future
+`src/config/mail.ts` section type.
+
+Docs: `06-package-map.md#kwivamail`.
 
 ## defineCommand
 

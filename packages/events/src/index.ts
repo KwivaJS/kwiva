@@ -1,1 +1,3 @@
-export {}
+// @kwiva/events — domain events: defineEvent pub/sub (broker engine ADR
+// scheduled; no engine imports — @kwiva/core + node: builtins only).
+export * from "./event";

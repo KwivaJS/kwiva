@@ -84,15 +84,29 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 ## @kwiva/events — domain events
 
 - **Owns**: `defineEvent`, publish/subscribe, outbox, consumer dispatch
-  (broker engine ADR scheduled).
+  (broker engine ADR scheduled). M7 delivers in-process: `EventName.emit(data)`
+  fans out to handlers registered via `EventName.on(listener, handler)`;
+  `broadcast` derives a channel per payload via `channelFor(data)`. `queued` and
+  the transactional outbox are accepted options with pass-through behavior.
 - **Depends on**: `@kwiva/core`.
-- **Public surface**: `defineEvent`.
+- **Public surface**: `defineEvent`, `KwivaEvent` (`emit`/`on`/`channelFor`),
+  `EventOptions`, `EventHandler`, `EventsConfig` (the future
+  `src/config/events.ts` section type, ADR-0013).
 
 ## @kwiva/mail — mailables
 
-- **Owns**: `defineMail`, transports, template rendering.
+- **Owns**: `defineMail`, transports, template rendering. Dispatch is
+  `Mail.to(recipient).send(data)` over the `Transport` seam; M7 ships memory
+  (assertion-friendly) and console (framework-logger-backed) transports, plus
+  string-template rendering (`renderString`, `escapeHtml`). SMTP/SendGrid/Resend
+  are documented future transports (interface only, no engines). Templates are
+  string-returning functions, not JSX (`react` is sealed to ui/client).
 - **Depends on**: `@kwiva/core`.
-- **Public surface**: `defineMail`.
+- **Public surface**: `defineMail`, `Mailable`/`PendingMail`,
+  `DefineMailOptions`, `Transport`, `OutgoingMessage`, `MemoryTransport`,
+  `ConsoleTransport`, `setTransport`/`getTransport`/`resetTransport`,
+  `renderString`, `escapeHtml`, `MailConfig` (the future `src/config/mail.ts`
+  section type, ADR-0013).
 
 ## @kwiva/cli — commands, generators, toolchain
 
