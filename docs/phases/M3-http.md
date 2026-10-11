@@ -9,15 +9,15 @@
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — engine seal (Elysia) |
-| `api-and-interface-design` | Batch 3.2 — route builder API |
-| `nodejs-backend-patterns` | Batch 3.3 — middleware pipeline |
-| `error-handling-patterns` | Batch 3.4 — error mapping |
-| `typescript-advanced-types` | Batch 3.2 — route type inference |
-| `security-and-hardening` | Batch 3.5 — CORS, rate limiting |
-| `verification-before-completion` | M3 gate — final verification |
+| Skill                            | When                               |
+| -------------------------------- | ---------------------------------- |
+| `clean-architecture`             | All batches — engine seal (Elysia) |
+| `api-and-interface-design`       | Batch 3.2 — route builder API      |
+| `nodejs-backend-patterns`        | Batch 3.3 — middleware pipeline    |
+| `error-handling-patterns`        | Batch 3.4 — error mapping          |
+| `typescript-advanced-types`      | Batch 3.2 — route type inference   |
+| `security-and-hardening`         | Batch 3.5 — CORS, rate limiting    |
+| `verification-before-completion` | M3 gate — final verification       |
 
 ---
 
@@ -33,17 +33,18 @@ app, wire the request pipeline, and expose the `AppServer` lifecycle.
 - [ ] Install `elysia` (pin `elysia@^2.0.0-beta` per ADR-0011; if the beta
       line fails the gate, fall back to `elysia@1.4.30` and note it in
       `ADR-0011-elysia-http-engine.md`)
-- [ ] Create `packages/http/src/server.ts`
+- [ ] Create `packages/http/src/server/server.ts`
 - [ ] `createServer(app)` — builds the Elysia app and routes requests through
-  the pipeline:
+      the pipeline:
   - Hooks map 1:1 to the documented lifecycle
     (`onRequest → onParse → onTransform → beforeHandle → handler →
-    afterHandle → mapResponse → onError → onStop`)
+afterHandle → mapResponse → onError → onStop`)
   - WebSocket upgrade is served by Elysia `.ws()` for `api.ws()` routes
-  - Serves static assets in production (Elysia static plugin, sealed here)
+  - Production static assets mount at a documented mount point (serving
+    implementation lands with the M4 toolchain; M3 proves `app.handle`)
 - [ ] `AppServer` type: `{ start(), stop(), port, url }`
-- [ ] Dev mode: serve through the CLI dev middleware (HMR)
-- [ ] Production mode: serve built assets
+- [ ] Dev entry: `app.handle` (fetch) is the web-standard entry the dev edge
+      and tests invoke; the CLI dev middleware mounts here at M4 (HMR)
 - [ ] Integration test: start server, make HTTP request, verify response
 
 ### Documentation
@@ -70,22 +71,28 @@ IS the identity — no string name argument. Const names must end with
 
 ### Checklist
 
-- [ ] Create `packages/http/src/define-controller.ts`
+- [ ] Create `packages/http/src/controller/define-controller.ts`
 - [ ] `defineController(options)` (ADR-0007):
   - Single object form: `const PostsController = defineController({ prefix, middleware, routes: (api) => void })`
   - No string name argument — const reference is the identity
   - Const names must end with `Controller` suffix
-  - Route ids derive from const name + verb + path
+  - Route ids derive from const name + verb + path (`11-server.md#route-ids` verb table)
 - [ ] Route builder: `api.get(path, route)`, `api.post(path, route)`, etc.,
-  compiling to Elysia `get`/`post`/... registrations
+      compiling to Elysia `get`/`post`/... registrations
+- [ ] Three-arg route form: `api.get(path, handler, { auth: true })` — macro
+      options expanded from `defineApp({ macros })`
+- [ ] Guards: `api.guard({ middleware, beforeHandle, ... }, (g) => ({...}))` —
+      scoped accumulation onto inner routes
 - [ ] WebSocket: `api.ws(path, options)` — async generator handler, compiled
-  to Elysia `.ws()`
+      to Elysia `.ws()`
 - [ ] Route-options object: `{ input?, output?, middleware?, handler, summary?, tags?, deprecated?, openAPI? }`
 - [ ] `input`/`output` are Standard Schema contracts (Valibot by default,
-  Zod permitted; no TypeBox `t` in app-facing surface) — validated by Elysia's
-  `onParse`/`onValidation` hooks (ADR-0011)
+      Zod permitted; no TypeBox `t` in app-facing surface) — validated by Elysia's
+      `onParse`/`onValidation` hooks (ADR-0011)
 - [ ] Route id derivation: `controllerConstName.verb` from path segment
-- [ ] Create `packages/http/src/define-middleware.ts`
+- [ ] Model CRUD auto-routes: mount `@kwiva/data`'s `restRoutes()` specs for
+      every registered model (permission recorded on the manifest; enforced at M5)
+- [ ] Create `packages/http/src/middleware/define-middleware.ts`
 - [ ] `defineMiddleware(step)` factory — no string name, const is identity
   - Const names must end with `Middleware` suffix
 - [ ] Types: `Controller`, `RouteDefinition`, `MiddlewareDefinition`
@@ -115,15 +122,19 @@ in order, as Elysia hooks mapped 1:1 to the documented phase names.
 
 ### Checklist
 
-- [ ] Create `packages/http/src/pipeline.ts`
+- [ ] Create `packages/http/src/pipeline/lifecycle.ts`
 - [ ] Map lifecycle phases to Elysia hooks in order:
-  `onRequest → onParse → onTransform → beforeHandle → [handler] → afterHandle → mapResponse → onError → onStop`
+      `onRequest → onParse → onTransform → beforeHandle → [handler] → afterHandle → mapResponse → onError → onStop`
+- [ ] `onRequest`: build the Kwiva ctx (M1 `RequestContext` + `AppContext`):
+      apply `state`/`decorate`, run `resolve` entries, attach nullable
+      `session`/`user` slots (populated at M5), `requestId` + child logger
 - [ ] `onParse`: validate input against the route's Standard Schema contract
 - [ ] `onTransform`: apply defaults, casts, normalization
 - [ ] `beforeHandle` / `afterHandle`: middleware pre/post pass
 - [ ] `mapResponse`: serialize output, set headers, commit session
 - [ ] `onError`: map exceptions to error contract, log via core logger
 - [ ] `onStop`: release resources, flush logs
+- [ ] `ctx.redirect()`, `ctx.waitUntil()` helpers on the request context
 - [ ] `error()` helper: return error response from any phase
 - [ ] Integration tests: full lifecycle with mock middleware
 
@@ -149,7 +160,7 @@ and validation error formatting.
 
 ### Checklist
 
-- [ ] Create `packages/http/src/error-map.ts`
+- [ ] Create `packages/http/src/pipeline/error-map.ts`
 - [ ] Map `KwivaError` codes → HTTP status codes
 - [ ] Standard error response shape: `{ error: { code, message, requestId, fields? } }`
 - [ ] Validation error shape: `{ error: { code: 'VALIDATION', fields: { ... } } }`
@@ -179,21 +190,21 @@ presence tracking, and pub/sub channels.
 
 ### Checklist
 
-- [ ] Create `packages/http/src/websocket.ts`
-- [ ] `api.ws(path, options)` route declaration on the builder, served by
+- [x] Create `packages/http/src/websocket/websocket.ts`
+- [x] `api.ws(path, options)` route declaration on the builder, served by
       Elysia `.ws()` (ADR-0011)
-- [ ] WebSocket handler as async generator (adapter over Elysia's
+- [x] WebSocket handler as async generator (adapter over Elysia's
       message/open/close hooks)
-- [ ] Auth on WS: middleware runs during HTTP upgrade handshake
-- [ ] Create `packages/http/src/presence.ts`:
+- [x] Auth on WS: middleware runs during HTTP upgrade handshake
+- [x] Create `packages/http/src/websocket/presence.ts`:
   - `presence(channel)` — join/leave tracking
   - `.onJoin(callback)`, `.onLeave(callback)`
   - `.join(roomId, user)`, `.leave(roomId, user)`, `.members(roomId)`
-- [ ] Create `packages/http/src/channel.ts`:
+- [x] Create `packages/http/src/websocket/channel.ts`:
   - `channel(name)` — pub/sub topic
   - `.policy(check)` — access control
   - `broadcast(channel, event)` — server-side emit
-- [ ] Integration test: connect WS, receive events, disconnect
+- [x] Integration test: connect WS, receive events, disconnect
 
 ### Documentation
 
@@ -218,19 +229,23 @@ finalize all package exports.
 
 ### Checklist
 
-- [ ] Create `packages/http/src/openapi.ts`:
+- [x] Create `packages/http/src/openapi.ts`:
   - Render OpenAPI 3.1 spec from route manifest (IR)
   - `/openapi.json` endpoint
   - `/docs` endpoint (Scalar UI)
-- [ ] Create `packages/http/src/stream.ts`:
+- [x] Create `packages/http/src/stream.ts`:
   - `stream(controller => ...)` helper for SSE routes (async iterables
     streamed as server-sent events)
   - Heartbeat, event IDs, reconnection
-- [ ] Export all public surface from `packages/http/src/index.ts`:
-  `defineController`, `defineMiddleware`, `defineRoute`, `AppServer`,
-  `channel`, `broadcast`, `presence`, `error`, `stream`
-- [ ] Verify engine-seal test passes (`elysia` only in sealed files)
-- [ ] Verify graph gate passes
+- [x] Create `packages/http/src/manifest.ts`:
+  - Route manifest assembled from controllers + auto-routes (route ids,
+    paths, verbs, schemas, middleware, permission, WS flags)
+  - Feeds OpenAPI rendering, `kwiva route:list`, and M4's typed client
+- [x] Export all public surface from `packages/http/src/index.ts`:
+      `defineController`, `defineMiddleware`, `defineRoute`, `AppServer`,
+      `channel`, `broadcast`, `presence`, `error`, `stream`
+- [x] Verify engine-seal test passes (`elysia` only in sealed files)
+- [x] Verify graph gate passes
 
 ### Documentation
 
@@ -260,15 +275,16 @@ Create changeset: `@kwiva/http` — minor bump — "Elysia routes, pipeline, Web
 
 ### What DONE looks like
 
-- `packages/http/src/server.ts` exports `createServer`, `AppServer`
-- `packages/http/src/define-controller.ts` exports `defineController` (convention-based naming, `Controller` suffix)
-- `packages/http/src/define-middleware.ts` exports `defineMiddleware` (convention-based naming, `Middleware` suffix)
-- `packages/http/src/pipeline.ts` exports pipeline with all lifecycle phases
-- `packages/http/src/websocket.ts` exports WS route support
-- `packages/http/src/presence.ts` exports `presence`
-- `packages/http/src/channel.ts` exports `channel`, `broadcast`
+- `packages/http/src/server/server.ts` exports `createServer`, `AppServer`
+- `packages/http/src/controller/define-controller.ts` exports `defineController` (convention-based naming, `Controller` suffix)
+- `packages/http/src/middleware/define-middleware.ts` exports `defineMiddleware` (convention-based naming, `Middleware` suffix)
+- `packages/http/src/pipeline/lifecycle.ts` exports pipeline with all lifecycle phases
+- `packages/http/src/websocket/websocket.ts` exports WS route support
+- `packages/http/src/websocket/presence.ts` exports `presence`
+- `packages/http/src/websocket/channel.ts` exports `channel`, `broadcast`
 - `packages/http/src/openapi.ts` exports OpenAPI rendering
 - `packages/http/src/stream.ts` exports SSE `stream` helper
+- `packages/http/src/manifest.ts` exports the route manifest
 - `elysia` imports sealed in their respective files
 - All type-check and pass tests
 - Engine-seal and graph gates pass

@@ -16,17 +16,17 @@ onRequest → onParse → onTransform → onBeforeHandle → [handler]
 
 ### Phases
 
-| Phase | Responsibility |
-| --- | --- |
-| `onRequest` | Receive the `Request`, resolve session and request context, set up log context (request id, route id). Runs for every request, including unmatched paths. |
-| `onParse` | Turn the body into typed input. Driven by the route's `input` contract (Standard Schema, ADR-0011): JSON body, params, and query are parsed and validated here. |
-| `onTransform` | Shape parsed input into what handlers receive: defaults, casts, and per-route normalization. Handler arguments are fully typed at this point. |
-| `onBeforeHandle` | Middleware pre-pass: authentication, policy checks, rate limiting, caching. Middleware can short-circuit with a response (ADR-0011). |
-| `[handler]` | The route handler or page renderer runs and returns a result or a `Response`. |
-| `onAfterHandle` | Middleware post-pass and result normalization: wrap or inspect what the handler returned before serialization. |
-| `onResponse` | Serialize the result per the `output` schema, set status/headers, commit session cookie, write the response. Pages serialize to HTML here. |
-| `onError` | Catch anything thrown in earlier phases, normalize it to the error contract, and log it with full context. Produces the error `Response`. |
-| `onStop` | Always runs last: release request-scoped resources, flush request logs, finalize metrics. Runs for success and failure alike. |
+| Phase            | Responsibility                                                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onRequest`      | Receive the `Request`, resolve session and request context, set up log context (request id, route id). Runs for every request, including unmatched paths.       |
+| `onParse`        | Turn the body into typed input. Driven by the route's `input` contract (Standard Schema, ADR-0011): JSON body, params, and query are parsed and validated here. |
+| `onTransform`    | Shape parsed input into what handlers receive: defaults, casts, and per-route normalization. Handler arguments are fully typed at this point.                   |
+| `onBeforeHandle` | Middleware pre-pass: authentication, policy checks, rate limiting, caching. Middleware can short-circuit with a response (ADR-0011).                            |
+| `[handler]`      | The route handler or page renderer runs and returns a result or a `Response`.                                                                                   |
+| `onAfterHandle`  | Middleware post-pass and result normalization: wrap or inspect what the handler returned before serialization.                                                  |
+| `onResponse`     | Serialize the result per the `output` schema, set status/headers, commit session cookie, write the response. Pages serialize to HTML here.                      |
+| `onError`        | Catch anything thrown in earlier phases, normalize it to the error contract, and log it with full context. Produces the error `Response`.                       |
+| `onStop`         | Always runs last: release request-scoped resources, flush request logs, finalize metrics. Runs for success and failure alike.                                   |
 
 ### Ordering guarantees
 
@@ -41,14 +41,14 @@ The pipeline order is the contract middleware and guards rely on:
 
 Each stage is an OTel span; `kwiva dev` shows the waterfall in the dev overlay:
 
-| Stage | Budget |
-| --- | --- |
-| request → pipeline entry | < 1ms |
-| session + tenant resolve | < 2ms (db/redis hit) |
-| validation | < 0.5ms (compiled schema) |
-| handler (model list, 20 rows) | < 5ms |
-| full API round-trip (local) | < 15ms |
-| SSR shell (stream start) | < 50ms |
+| Stage                         | Budget                    |
+| ----------------------------- | ------------------------- |
+| request → pipeline entry      | < 1ms                     |
+| session + tenant resolve      | < 2ms (db/redis hit)      |
+| validation                    | < 0.5ms (compiled schema) |
+| handler (model list, 20 rows) | < 5ms                     |
+| full API round-trip (local)   | < 15ms                    |
+| SSR shell (stream start)      | < 50ms                    |
 
 These are p50 targets for the example app, not hard guarantees — they set the
 performance floor each route must not silently drift past.
@@ -103,13 +103,13 @@ the CLI (`kwiva dev` restarts on server-file changes).
   must not extend the response: cache warming, webhooks, audit writes.
 
 ```ts
-api.post('/posts', {
+api.post("/posts", {
   handler: (ctx) => {
-    const post = PostsService.create(ctx.input.body)
-    ctx.waitUntil(notifyWebhooks(post))   // settles after the response is sent
-    return post
+    const post = PostsService.create(ctx.input.body);
+    ctx.waitUntil(notifyWebhooks(post)); // settles after the response is sent
+    return post;
   },
-})
+});
 ```
 
 ## Routing
@@ -120,7 +120,7 @@ Controllers group routes under one signature (ADR-0007). **Const names must end
 with `Controller` suffix:**
 
 ```ts
-const PostsController = defineController(options)
+const PostsController = defineController(options);
 ```
 
 - The `const` name **is** the controller identity — no string name argument.
@@ -130,25 +130,28 @@ const PostsController = defineController(options)
 
 ```ts
 const PostsController = defineController({
-  prefix: '/posts',
+  prefix: "/posts",
   middleware: [requireAuthMiddleware],
   routes: (api) => {
-    api.get('/:id', getPost)
-    api.post('/:id/comments', { input: createCommentInput, handler: createComment })
+    api.get("/:id", getPost);
+    api.post("/:id/comments", {
+      input: createCommentInput,
+      handler: createComment,
+    });
   },
-})
+});
 ```
 
 ### The route builder
 
 The builder exposes one method per HTTP verb (ADR-0007):
 
-| Verb | Builder method |
-| --- | --- |
-| GET | `api.get(path, route)` |
-| POST | `api.post(path, route)` |
-| PUT | `api.put(path, route)` |
-| PATCH | `api.patch(path, route)` |
+| Verb   | Builder method            |
+| ------ | ------------------------- |
+| GET    | `api.get(path, route)`    |
+| POST   | `api.post(path, route)`   |
+| PUT    | `api.put(path, route)`    |
+| PATCH  | `api.patch(path, route)`  |
 | DELETE | `api.delete(path, route)` |
 
 Each call takes a path and a `route`, where a route is either a handler or a
@@ -156,15 +159,15 @@ route-options object:
 
 ```ts
 // handler only
-api.get('/:id', getPost)
+api.get("/:id", getPost);
 
 // route options: schemas, middleware, handler
-api.post('/', {
+api.post("/", {
   input: createPostInput,
   output: postView,
   middleware: [validateCsrf],
   handler: createPost,
-})
+});
 ```
 
 `input` and `output` are contracts; they drive parse and serialization
@@ -177,7 +180,10 @@ Paths use `:param` segments. Parameters are declared in the `input` schema and
 reach the handler typed:
 
 ```ts
-api.get('/:id', { input: { params: postParams }, handler: (ctx) => ctx.input.params.id })
+api.get("/:id", {
+  input: { params: postParams },
+  handler: (ctx) => ctx.input.params.id,
+});
 ```
 
 `ctx.input` carries validated `params`, `query`, and `body` merged from the
@@ -194,7 +200,21 @@ Every route has a route id: `ControllerName.verb`. `PostsController.get`,
 - disambiguate pages and RPC in routing.
 
 Verbs for route ids derive from the builder method and the final path segment,
-so IDs are stable and predictable.
+so IDs are stable and predictable:
+
+| Builder        | Path                           | Route id verb                                                         |
+| -------------- | ------------------------------ | --------------------------------------------------------------------- |
+| `get`          | `/`                            | `list`                                                                |
+| `get`          | `/:id` (or any trailing param) | `get`                                                                 |
+| `post`         | `/`                            | `create`                                                              |
+| `patch`, `put` | `/:id`                         | `update`                                                              |
+| `delete`       | `/:id`                         | `remove`                                                              |
+| any            | any other static segment       | verb prefix + PascalCase segment (`post` + `/comment` → `addComment`) |
+
+Verb prefixes: `get` → `get`, `post` → `add`, `patch`/`put` → `update`,
+`delete` → `remove`. `PostsController.get`, `PostsController.create`, and
+`PostsController.addComment` follow from this table; custom action names
+come from the path, never from a string argument.
 
 ### Prefix, middleware, and resolution order
 
@@ -219,22 +239,22 @@ ADR-0012):
 
 ```ts
 const ChatController = defineController({
-  prefix: '/chat',
+  prefix: "/chat",
   routes: (api) => {
-    api.ws('/:roomId', {
+    api.ws("/:roomId", {
       input: v.object({ roomId: v.string() }),
       handler: async function* ({ input, session }) {
-        if (!session.user) throw new ForbiddenError()
+        if (!session.user) throw new ForbiddenError();
 
         // Server → client: yield events to the connected client
-        yield { type: 'joined', user: session.user.name }
+        yield { type: "joined", user: session.user.name };
 
         // Client → server: messages arrive as the iterator yields
         // The framework handles WS plumbing; the handler is an async iterator
       },
-    })
+    });
   },
-})
+});
 ```
 
 The handler is an **async generator**. It yields values to the client (server →
@@ -249,12 +269,12 @@ resolved before the handler starts, so `session` and `user` are available in
 the handler context:
 
 ```ts
-api.ws('/feed', {
-  middleware: [requireAuth],              // runs on upgrade
+api.ws("/feed", {
+  middleware: [requireAuth], // runs on upgrade
   handler: async function* ({ session }) {
-    yield { type: 'welcome', user: session.user.name }
+    yield { type: "welcome", user: session.user.name };
   },
-})
+});
 ```
 
 If middleware short-circuits (no session), the upgrade is rejected with the
@@ -266,44 +286,48 @@ The framework provides a presence primitive for join/leave tracking on WebSocket
 connections:
 
 ```ts
-import { presence } from '@kwiva/http'
+import { presence } from "@kwiva/http";
 
-const room = presence('chat:{roomId}')
-  .onJoin(({ user, roomId }) => broadcast(roomId, { type: 'join', user }))
-  .onLeave(({ user, roomId }) => broadcast(roomId, { type: 'leave', user }))
+const room = presence("chat:{roomId}")
+  .onJoin(({ user, roomId }) => broadcast(roomId, { type: "join", user }))
+  .onLeave(({ user, roomId }) => broadcast(roomId, { type: "leave", user }));
 
-api.ws('/:roomId', {
+api.ws("/:roomId", {
   middleware: [requireAuth],
   handler: async function* ({ input, session, presence }) {
-    await presence.join(input.roomId, session.user)
+    await presence.join(input.roomId, session.user);
 
-    yield { type: 'members', members: await presence.members(input.roomId) }
+    yield { type: "members", members: await presence.members(input.roomId) };
 
     // Cleanup runs when the client disconnects
-    return () => presence.leave(input.roomId, session.user)
+    return () => presence.leave(input.roomId, session.user);
   },
-})
+});
 ```
+
+Joins made through the connection handle are tracked: when the socket
+closes, the connection auto-leaves every room it joined (idempotent with
+an explicit `leave`). `try/finally` inside the handler runs on disconnect
+as well.
 
 #### Broadcast and channels
 
 For pub/sub patterns where multiple clients subscribe to a shared stream:
 
 ```ts
-import { channel, broadcast } from '@kwiva/http'
+import { channel, broadcast } from "@kwiva/http";
 
-const posts = channel('posts')
-  .policy(({ session }) => session.user !== null)
+const posts = channel("posts").policy(({ session }) => session.user !== null);
 
-api.ws('/feed', {
+api.ws("/feed", {
   handler: async function* ({ channel }) {
     // Subscribe this connection to the 'posts' channel
-    yield* channel.subscribe('posts')
+    yield* channel.subscribe("posts");
   },
-})
+});
 
 // Server-side emit (from services, jobs, or other controllers)
-broadcast('posts', { type: 'created', post })
+broadcast("posts", { type: "created", post });
 ```
 
 #### Client consumption
@@ -314,28 +338,27 @@ WebSocket options live in the `client` config section (ADR-0013):
 ```ts
 // src/config/client.ts
 export default defineConfig({
-  baseUrl: 'http://localhost:3000',
-  websocket: { url: 'ws://localhost:3000' },
-})
+  baseUrl: "http://localhost:3000",
+  websocket: { url: "ws://localhost:3000" },
+});
 
 // RPC call over WS — the singleton
-import { client } from '@kwiva/client'
-const result = await client.Chat.send({ body: { text: 'hello' } })
+import { client } from "@kwiva/client";
+const result = await client.Chat.send({ body: { text: "hello" } });
 ```
 
 React hooks for subscriptions:
 
 ```tsx
-import { useWsSubscription, useConnectionState } from '@kwiva/client'
+import { useWsSubscription, useConnectionState } from "@kwiva/client";
 
 function ChatRoom({ roomId }: { roomId: string }) {
-  const { status } = useConnectionState(client)
-  const { data: event } = useWsSubscription(
-    client,
-    (rpc, signal) => rpc.Chat.feed({ params: { roomId } }, { signal }),
-  )
+  const { status } = useConnectionState(client);
+  const { data: event } = useWsSubscription(client, (rpc, signal) =>
+    rpc.Chat.feed({ params: { roomId } }, { signal })
+  );
 
-  return <p>{event?.type === 'message' ? event.text : 'Connected'}</p>
+  return <p>{event?.type === "message" ? event.text : "Connected"}</p>;
 }
 ```
 
@@ -350,16 +373,20 @@ and compose:
 
 ```ts
 const Admin = defineController({
-  routes: (api) => api.guard({
-    middleware: ['auth'],
-    beforeHandle: ({ session }) => {
-      if (session.user?.role !== 'admin') return error('FORBIDDEN')
-    },
-  }, (g) => ({
-    users: g.get('/users', listUsers),
-    settings: g.get('/settings', getSettings),
-  }))
-})
+  routes: (api) =>
+    api.guard(
+      {
+        middleware: ["auth"],
+        beforeHandle: ({ session }) => {
+          if (session.user?.role !== "admin") return error("FORBIDDEN");
+        },
+      },
+      (g) => ({
+        users: g.get("/users", listUsers),
+        settings: g.get("/settings", getSettings),
+      })
+    ),
+});
 ```
 
 Everything inside the guard scope inherits its middleware, `beforeHandle`,
@@ -374,16 +401,16 @@ against the route builder:
 defineApp({
   macros: {
     auth: (required: boolean, { beforeHandle }) => {
-      if (required) beforeHandle.push(requireAuth)
+      if (required) beforeHandle.push(requireAuth);
     },
     cache: (seconds: number, { afterHandle }) => {
-      afterHandle.push(setCache(seconds))
+      afterHandle.push(setCache(seconds));
     },
   },
-})
+});
 
 // Per-route usage
-api.get('/:id', handler, { auth: true, cache: 60 })
+api.get("/:id", handler, { auth: true, cache: 60 });
 ```
 
 #### State, decoration, resolution
@@ -392,13 +419,13 @@ App-level typed context injection:
 
 ```ts
 defineApp({
-  state: { startTime: Date.now() },           // app-wide mutable store types
-  decorate: { client: createClient() },       // singletons, available on ctx
+  state: { startTime: Date.now() }, // app-wide mutable store types
+  decorate: { client: createClient() }, // singletons, available on ctx
   resolve: [
-    ['tenant', async ({ headers }) => resolveTenant(headers)],
-    ['logger', ({ store }) => logger.child({ requestId: store.requestId })],
+    ["tenant", async ({ headers }) => resolveTenant(headers)],
+    ["logger", ({ store }) => logger.child({ requestId: store.requestId })],
   ],
-})
+});
 ```
 
 Handlers see `ctx.tenant`, `ctx.logger` with correct types. State is
@@ -415,13 +442,13 @@ Middleware wraps the request pipeline (`#request-lifecycle`, phases
 
 ```ts
 const AuthMiddleware = defineMiddleware(async (ctx, next) => {
-  const user = await resolveUser(ctx)
-  if (!user) return ctx.redirect('/login')   // short-circuit
+  const user = await resolveUser(ctx);
+  if (!user) return ctx.redirect("/login"); // short-circuit
   return next({
     ...ctx,
-    user,                                    // value carried downstream
-  })
-})
+    user, // value carried downstream
+  });
+});
 ```
 
 Rules:
@@ -451,10 +478,10 @@ A session is the authenticated state attached to a request, resolved in
 `onRequest` and committed in `onResponse`:
 
 ```ts
-api.get('/me', {
+api.get("/me", {
   middleware: [requireAuth],
   handler: (ctx) => ctx.user,
-})
+});
 ```
 
 `ctx.session` and `ctx.user` are typed once the auth section exists
@@ -478,7 +505,7 @@ checks, keeping permission logic reviewable in one file per resource.
 const PostPolicy = definePolicy({
   manage: (user, post) => user.id === post.author.id,
   view: () => true,
-})
+});
 ```
 
 Policies are referenced from services and routes (`#api-design`)
@@ -495,23 +522,23 @@ checked: routes, gates, channels, and client code.
 
 ```ts
 const PostPolicy = definePolicy({
-  read:   () => true,
+  read: () => true,
   create: (user) => user.id != null,
   update: (user, post) => post.authorId === user.id,
   delete: (user, post) => post.authorId === user.id,
-  publish: (user) => user.role === 'editor',
-})
+  publish: (user) => user.role === "editor",
+});
 ```
 
 #### Checking abilities
 
 ```ts
-ctx.can('posts.publish')                  // resource-less ability check
-ctx.can('posts.update', post)             // resource check
-await authorize('posts.update', post)     // throws ForbiddenError
+ctx.can("posts.publish"); // resource-less ability check
+ctx.can("posts.update", post); // resource check
+await authorize("posts.update", post); // throws ForbiddenError
 
 // client
-const canPublish = useCan('posts.publish')
+const canPublish = useCan("posts.publish");
 ```
 
 `whereCan('posts.update')` scopes a result set by the policy
@@ -519,12 +546,12 @@ const canPublish = useCan('posts.publish')
 
 #### Enforcement points
 
-| Surface | Rule |
-| --- | --- |
+| Surface                | Rule                                                |
+| ---------------------- | --------------------------------------------------- |
 | Generated model routes | `{permission}.{action}` checked in `onBeforeHandle` |
-| Controller routes | `permission` option → policy |
-| Channels | subscribe policy |
-| Seeders/tasks | explicit `authorize()` calls |
+| Controller routes      | `permission` option → policy                        |
+| Channels               | subscribe policy                                    |
+| Seeders/tasks          | explicit `authorize()` calls                        |
 
 #### Roles vs policies
 
@@ -539,10 +566,12 @@ full policy file. **Const names follow the `Gate` suffix:**
 
 ```ts
 // src/app/policies/gates.ts
-import { defineGate } from '@kwiva/auth'
+import { defineGate } from "@kwiva/auth";
 
-export const onlyEditors = defineGate((user) => user.role === 'editor')
-export const tenantOwner = defineGate((user, tenant) => tenant.ownerId === user.id)
+export const onlyEditors = defineGate((user) => user.role === "editor");
+export const tenantOwner = defineGate(
+  (user, tenant) => tenant.ownerId === user.id
+);
 ```
 
 Use on routes and pages with `gate: onlyEditors`. Gates compose with policies:
@@ -567,11 +596,11 @@ source for parsing, validation,
 typing, and the client call:
 
 ```ts
-api.post('/posts', {
+api.post("/posts", {
   input: createPostInput,
   output: postView,
   handler: createPost,
-})
+});
 ```
 
 `createPostInput` declares params, query, and body; `postView` declares the
@@ -627,11 +656,11 @@ translate to `INTERNAL` while logging full context (ADR-0004).
 List routes follow one envelope (ADR-0006 hooks rely on it):
 
 ```ts
-api.get('/posts', {
-  input: { query: listQuerySchema },        // page, perPage
+api.get("/posts", {
+  input: { query: listQuerySchema }, // page, perPage
   output: listEnvelope(postView),
   handler: posts.list,
-})
+});
 ```
 
 The client's `useList` and `useInfiniteList` are typed against it.
@@ -642,11 +671,11 @@ Controller handlers resolve input, call a service method, and return the
 result (ADR-0008). Business logic lives in `defineService`:
 
 ```ts
-api.post('/posts', {
+api.post("/posts", {
   input: createPostInput,
   output: postView,
   handler: (ctx) => PostsService.create(ctx.input.body),
-})
+});
 ```
 
 This keeps routes declarative, services testable, and policy checks adjacent to
@@ -666,13 +695,13 @@ Each `defineModel` automatically exposes 5 REST endpoints at
 `/api/{pluralized-model-name}`, eliminating the need for manual CRUD
 controllers:
 
-| Method | Path | Operation | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/posts` | List | Query with filters, pagination |
-| `GET` | `/api/posts/:id` | Get | Fetch single resource |
-| `POST` | `/api/posts` | Create | Create new resource |
-| `PATCH` | `/api/posts/:id` | Update | Partial update |
-| `DELETE` | `/api/posts/:id` | Delete | Remove resource |
+| Method   | Path             | Operation | Description                    |
+| -------- | ---------------- | --------- | ------------------------------ |
+| `GET`    | `/api/posts`     | List      | Query with filters, pagination |
+| `GET`    | `/api/posts/:id` | Get       | Fetch single resource          |
+| `POST`   | `/api/posts`     | Create    | Create new resource            |
+| `PATCH`  | `/api/posts/:id` | Update    | Partial update                 |
+| `DELETE` | `/api/posts/:id` | Delete    | Remove resource                |
 
 ```ts
 // Just this:
@@ -680,7 +709,7 @@ const Post = defineModel((f) => ({
   id: f.id(),
   title: f.string().unique(),
   body: f.text().optional(),
-}))
+}));
 
 // Automatically gives you:
 // GET    /api/posts
@@ -697,29 +726,31 @@ Custom routes can extend or override the auto-generated ones via a controller.
 
 ### The taxonomy
 
-| Code | HTTP | Meaning | Thrown by |
-| --- | --- | --- | --- |
-| `BAD_REQUEST` | 400 | Malformed input that isn't schema-validatable | framework |
-| `UNAUTHORIZED` | 401 | No session or invalid credentials | auth, guards |
-| `FORBIDDEN` | 403 | Policy denial | policies, `permission` |
-| `NOT_FOUND` | 404 | Missing resource or route | `findOrFail`, router |
-| `CONFLICT` | 409 | Uniqueness or optimistic-concurrency violations | model layer |
-| `VALIDATION` | 422 | Schema failures | validation stage |
-| `RATE_LIMITED` | 429 | Rate limit tripped | middleware |
-| `INTERNAL` | 500 | Unhandled | catch-all |
+| Code           | HTTP | Meaning                                         | Thrown by              |
+| -------------- | ---- | ----------------------------------------------- | ---------------------- |
+| `BAD_REQUEST`  | 400  | Malformed input that isn't schema-validatable   | framework              |
+| `UNAUTHORIZED` | 401  | No session or invalid credentials               | auth, guards           |
+| `FORBIDDEN`    | 403  | Policy denial                                   | policies, `permission` |
+| `NOT_FOUND`    | 404  | Missing resource or route                       | `findOrFail`, router   |
+| `CONFLICT`     | 409  | Uniqueness or optimistic-concurrency violations | model layer            |
+| `VALIDATION`   | 422  | Schema failures                                 | validation stage       |
+| `RATE_LIMITED` | 429  | Rate limit tripped                              | middleware             |
+| `INTERNAL`     | 500  | Unhandled                                       | catch-all              |
 
 ### Authoring errors
 
 ```ts
-import { error, NotFoundError, ForbiddenError } from '@kwiva/http'
+import { error, NotFoundError, ForbiddenError } from "@kwiva/http";
 
 // Helper return (preferred in handlers)
-return error('NOT_FOUND', { message: 'no such post' })
-return error('VALIDATION', { issues: [{ path: 'title', message: 'too long' }] })
+return error("NOT_FOUND", { message: "no such post" });
+return error("VALIDATION", {
+  issues: [{ path: "title", message: "too long" }],
+});
 
 // Typed exceptions (preferred in services/models)
-throw new NotFoundError('post', id)
-throw new ForbiddenError('posts.publish')
+throw new NotFoundError("post", id);
+throw new ForbiddenError("posts.publish");
 ```
 
 Custom codes register in `src/config/errors.ts` with a status mapping. Extend
@@ -732,8 +763,8 @@ the taxonomy; never bypass it.
   "error": {
     "code": "NOT_FOUND",
     "message": "no such post",
-    "requestId": "req_..."
-  }
+    "requestId": "req_...",
+  },
 }
 ```
 
@@ -747,9 +778,9 @@ Validation errors include field-level messages:
     "requestId": "req_...",
     "fields": {
       "title": ["required", "too long"],
-      "body": ["optional"]
-    }
-  }
+      "body": ["optional"],
+    },
+  },
 }
 ```
 
@@ -772,11 +803,11 @@ Production hides internals for `INTERNAL`; dev shows the full stack.
 ### Client-side typing
 
 ```ts
-const res = await client.PostsController.get(id)
+const res = await client.PostsController.get(id);
 if (res.error) {
   switch (res.error.code) {
-    case 'NOT_FOUND': // handle
-    case 'FORBIDDEN': // handle
+    case "NOT_FOUND": // handle
+    case "FORBIDDEN": // handle
   }
 }
 ```
@@ -791,7 +822,7 @@ Every route declares its contract with Standard Schema (Valibot, Zod, or
 equivalent). Validation runs in `onParse` before the handler:
 
 ```ts
-import * as v from 'valibot'
+import * as v from "valibot";
 
 const createPostInput = v.object({
   body: v.object({
@@ -801,21 +832,21 @@ const createPostInput = v.object({
   query: v.object({
     draft: v.optional(v.string()),
   }),
-})
+});
 
-api.post('/posts', {
+api.post("/posts", {
   input: createPostInput,
-  handler: (ctx) => ctx.input.body.title,  // typed as string
-})
+  handler: (ctx) => ctx.input.body.title, // typed as string
+});
 ```
 
 ### What validates where
 
-| Phase | Validates | Short-circuits to |
-| --- | --- | --- |
-| `onParse` | body, query, params, headers, cookies against route schemas | 422 `VALIDATION` |
-| `onBeforeHandle` | auth, policies, custom guards | 401/403 |
-| Handler | business rules | throws typed exceptions |
+| Phase            | Validates                                                   | Short-circuits to       |
+| ---------------- | ----------------------------------------------------------- | ----------------------- |
+| `onParse`        | body, query, params, headers, cookies against route schemas | 422 `VALIDATION`        |
+| `onBeforeHandle` | auth, policies, custom guards                               | 401/403                 |
+| Handler          | business rules                                              | throws typed exceptions |
 
 Validation errors return 422 with field-level messages, making form
 integration straightforward.
@@ -825,13 +856,13 @@ integration straightforward.
 Headers and cookies can be schema-validated:
 
 ```ts
-api.get('/data', {
+api.get("/data", {
   input: {
-    headers: v.object({ 'x-tenant-id': v.string() }),
+    headers: v.object({ "x-tenant-id": v.string() }),
     cookies: v.object({ session: v.string() }),
   },
-  handler: (ctx) => ctx.input.headers['x-tenant-id'],
-})
+  handler: (ctx) => ctx.input.headers["x-tenant-id"],
+});
 ```
 
 ## OpenAPI
@@ -849,16 +880,16 @@ from the manifest, not by visiting routes at runtime:
 Every route contributes to the manifest:
 
 ```ts
-api.post('/posts', {
+api.post("/posts", {
   input: createPostInput,
   output: postView,
-  summary: 'Create a new post',
-  description: 'Creates a post with the given title and body.',
-  tags: ['posts'],
+  summary: "Create a new post",
+  description: "Creates a post with the given title and body.",
+  tags: ["posts"],
   deprecated: false,
-  operationId: 'createPost',
-  openAPI: { security: [{ bearerAuth: [] }] },  // escape hatch
-})
+  operationId: "createPost",
+  openAPI: { security: [{ bearerAuth: [] }] }, // escape hatch
+});
 ```
 
 ### Model schemas
@@ -878,29 +909,31 @@ consumers.
 For one-directional feeds where WebSocket is overkill:
 
 ```ts
-api.get('/feed', {
-  handler: ({ stream }) => stream((controller) => {
-    const unsub = posts.on('created', (post) => controller.enqueue(post))
-    return () => unsub()
-  }),
-})
+api.get("/feed", {
+  handler: ({ stream }) =>
+    stream((controller) => {
+      const unsub = posts.on("created", (post) => controller.enqueue(post));
+      return () => unsub();
+    }),
+});
 ```
 
 SSE routes use the same lifecycle as HTTP routes but stay open. The
-`stream` helper manages heartbeats, event IDs, and reconnection.
+`stream` helper manages heartbeats, event IDs, and reconnection; call
+`controller.close()` to end a finite feed (the setup cleanup still runs).
 
 ### Async generators
 
 Any handler that returns an `AsyncIterable` streams to the client:
 
 ```ts
-api.get('/logs', {
+api.get("/logs", {
   handler: async function* () {
     for await (const line of tailLog()) {
-      yield line
+      yield line;
     }
   },
-})
+});
 ```
 
 Async iterables stream as server-sent events by default (ADR-0011).
@@ -914,18 +947,18 @@ file name is the section key (ADR-0013):
 
 ```ts
 export default defineConfig({
-  '/products/**': { isr: 300, cache: { tags: ['catalog'] } },
-  '/pricing/**':  { static: true },
-  '/news/**':     { swr: 60 },
-})
+  "/products/**": { isr: 300, cache: { tags: ["catalog"] } },
+  "/pricing/**": { static: true },
+  "/news/**": { swr: 60 },
+});
 ```
 
-| Rule | Behavior |
-| --- | --- |
-| `cache: n` | Serve cached response for n seconds |
-| `swr: n` | Stale-while-revalidate: serve stale, refresh in background |
-| `isr: n` | Regenerate static page on interval |
-| `static` / `prerender` | Build-time only |
+| Rule                   | Behavior                                                   |
+| ---------------------- | ---------------------------------------------------------- |
+| `cache: n`             | Serve cached response for n seconds                        |
+| `swr: n`               | Stale-while-revalidate: serve stale, refresh in background |
+| `isr: n`               | Regenerate static page on interval                         |
+| `static` / `prerender` | Build-time only                                            |
 
 Public pages only; never session-bearing responses.
 
@@ -934,10 +967,10 @@ Public pages only; never session-bearing responses.
 Routes can declare cache rules inline:
 
 ```ts
-api.get('/products', {
-  cache: { maxAge: 300, swr: true, tags: ['catalog'] },
+api.get("/products", {
+  cache: { maxAge: 300, swr: true, tags: ["catalog"] },
   handler: () => products.list(),
-})
+});
 ```
 
 ### Conditional requests
@@ -948,10 +981,10 @@ headers.
 
 ### Invalidation
 
-| Trigger | Effect |
-| --- | --- |
-| Model write (auto) | Purge that model's cache keys |
-| `invalidateTags([...])` | Purge tagged keys and route-rule caches |
+| Trigger                       | Effect                                  |
+| ----------------------------- | --------------------------------------- |
+| Model write (auto)            | Purge that model's cache keys           |
+| `invalidateTags([...])`       | Purge tagged keys and route-rule caches |
 | `invalidate(Model)` on client | Refresh data-hook queries for the model |
 
 ### Session and personalization

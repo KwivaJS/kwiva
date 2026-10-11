@@ -31,6 +31,11 @@ engine:
 - **Version**: the v2 line — pin `elysia@^2.0.0-beta` (beta channel until v2
   stabilizes; `1.4.30` is the current stable fallback). Re-verify stability and
   the `@elysiajs/*` plugin ecosystem at M3 before implementation lands.
+  - _M3 re-verify (2026-10-07):_ `^2.0.0-beta` resolves to the `2.0.0-exp.*`
+    line, whose hook API is rewritten (no `on*` methods) and breaks the 1:1
+    lifecycle mapping — rejected. Pinned exact `2.0.0-beta.30` (beta channel
+    tip, full hook API verified on Bun 1.4/Windows). The `1.4.30` fallback was
+    not needed.
 - **Bun stays the runtime and package manager.** Elysia runs on Bun.serve
   under the hood, but Kwiva code no longer imports `Bun.serve` (or any `bun`
   runtime API) inside `@kwiva/http`; Bun.SQL in `@kwiva/data` (ADR-0010) is
@@ -46,7 +51,7 @@ engine:
   lifecycle maps 1:1 onto Elysia's hooks; `api.ws(path, handler)` compiles to
   an Elysia `.ws()` route with the async-generator handler the docset already
   documents; async-iterable handlers stream via Elysia responses; `app.handle`
-   (fetch) is the web-standard entry point that the dev edge and tests invoke.
+  (fetch) is the web-standard entry point that the dev edge and tests invoke.
 - **OpenAPI** stays generated from Kwiva's route manifest (default);
   `@elysiajs/openapi` is an option to evaluate at M3, not a commitment.
 - **Logging and traces are unchanged**: evlog (ADR-0004) remains the logger;

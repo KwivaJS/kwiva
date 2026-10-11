@@ -9,6 +9,8 @@ import { readdirSync } from "node:fs";
 import { join, relative, resolve, extname, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { RequestContext } from "../context/context";
+
 // ---------------------------------------------------------------------------
 // Unit definitions — opaque registration seams owned by the defining packages
 // (models/services → data, controllers/middleware → http, pages → ui, …).
@@ -33,7 +35,8 @@ export interface PageDefinition {
 
 export interface MacroDefinition {}
 
-export interface Resolver {}
+/** Per-request resolver: pairs with a name to populate `ctx.<name>` each request. */
+export type Resolver = (context: RequestContext) => unknown;
 
 // ---------------------------------------------------------------------------
 // AppDefinition + defineApp

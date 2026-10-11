@@ -30,6 +30,7 @@
   "dependencies": {
     "@kwiva/core": "0.1.0",
     "@kwiva/data": "0.1.0",
+    "elysia": "2.0.0-beta.30",
     "valibot": "^1.0.0"
   },
   "devDependencies": {

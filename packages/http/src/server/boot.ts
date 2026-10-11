@@ -1,0 +1,55 @@
+// Boot — compose a server from an app definition (the M8 CLI seam).
+//
+// Binds route ids, mounts controllers + model auto-routes, registers the
+// pipeline hooks, and returns the route manifest. Discovery (which units)
+// stays in M1's `assembleApp` / the CLI; boot takes explicit units.
+
+import type { AppContext, Resolver } from "@kwiva/core";
+
+import { bindRouteIds, type Controller } from "../controller/define-controller";
+import { expandMacros, type MacroDefinition } from "../controller/macros";
+import { assembleManifest, type ManifestEntry } from "../manifest";
+import { mountRoutes, registerPipeline } from "../pipeline/lifecycle";
+import { mountAutoRoutes } from "../rest";
+import { mountOpenAPI, type OpenAPIOptions } from "../openapi";
+import { mountWsRoutes } from "../websocket/websocket";
+import { getElysia, type AppServer } from "./server";
+
+export interface BootOptions {
+  controllers?: Array<{ name: string; controller: Controller }>;
+  models?: object[];
+  macros?: Record<string, MacroDefinition>;
+  resolvers?: Array<[string, Resolver]>;
+  appCtx: AppContext;
+  openAPI?: OpenAPIOptions;
+}
+
+/** Boot an AppServer: pipeline hooks, controllers, auto-routes → manifest. */
+export function bootApp(
+  server: AppServer,
+  options: BootOptions
+): ManifestEntry[] {
+  const elysia = getElysia(server);
+  registerPipeline(elysia);
+  const bound: ManifestEntry[][] = [];
+  for (const { name, controller } of options.controllers ?? []) {
+    const routes = bindRouteIds(name, controller);
+    // Expand app macros recorded raw on each route.
+    for (const route of routes) {
+      const expanded = expandMacros(options.macros, route.macros);
+      route.middleware.push(...expanded.middleware);
+      route.beforeHandle.push(...expanded.beforeHandle);
+      route.afterHandle.push(...expanded.afterHandle);
+    }
+    mountRoutes(elysia, routes, options.appCtx, options.resolvers);
+    mountWsRoutes(elysia, routes, options.appCtx, options.resolvers);
+    bound.push(routes);
+  }
+  if (options.models !== undefined) {
+    const specs = mountAutoRoutes(elysia, options.models);
+    void specs;
+  }
+  const manifest = assembleManifest(bound);
+  mountOpenAPI(elysia, manifest, options.openAPI);
+  return manifest;
+}

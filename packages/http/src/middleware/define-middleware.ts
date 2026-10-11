@@ -1,0 +1,35 @@
+// defineMiddleware — pipeline step factory.
+//
+// `defineMiddleware(async (ctx, next) => ...)` — const name IS the identity;
+// const names must end with `Middleware`. `next(extended)` proceeds with a
+// merged context; returning a `Response` short-circuits. Post-`next()` logic
+// is not supported — post-pass behavior belongs in `afterHandle` hooks.
+
+import type { HttpContext } from "../pipeline/context";
+
+export type MiddlewareNext = (extended?: Partial<HttpContext>) => unknown;
+
+export type MiddlewareStep = (
+  ctx: HttpContext,
+  next: MiddlewareNext
+) => unknown;
+
+export interface Middleware {
+  step: MiddlewareStep;
+}
+
+/** Define a middleware step (pre-pass; short-circuit via `Response`). */
+export function defineMiddleware(step: MiddlewareStep): Middleware {
+  return { step };
+}
+
+/** Resolve a middleware reference (object or registry name). */
+export function resolveMiddleware(
+  registry: Map<string, Middleware>,
+  ref: Middleware | string
+): Middleware {
+  if (typeof ref !== "string") return ref;
+  const found = registry.get(ref);
+  if (found === undefined) throw new Error(`unknown middleware "${ref}"`);
+  return found;
+}

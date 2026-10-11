@@ -1,4 +1,4 @@
-// @kwiva/core — app domain: defineApp, discovery, assembly.
+// @kwiva/core — app domain: defineApp, defineService, discovery, assembly.
 export {
   defineApp,
   assembleApp,
@@ -23,3 +23,5 @@ export type {
   MacroDefinition,
   Resolver,
 } from "./define-app";
+export { defineService, instantiateServices } from "./define-service";
+export type { ServiceFactory } from "./define-service";
