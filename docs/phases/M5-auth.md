@@ -9,12 +9,12 @@
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — engine seal |
-| `security-and-hardening` | Batch 5.1 — session security |
-| `api-and-interface-design` | Batch 5.3 — auth API surface |
-| `typescript-advanced-types` | Batch 5.1 — session types |
+| Skill                            | When                         |
+| -------------------------------- | ---------------------------- |
+| `clean-architecture`             | All batches — engine seal    |
+| `security-and-hardening`         | Batch 5.1 — session security |
+| `api-and-interface-design`       | Batch 5.3 — auth API surface |
+| `typescript-advanced-types`      | Batch 5.1 — session types    |
 | `verification-before-completion` | M5 gate — final verification |
 
 ---
@@ -29,16 +29,16 @@ the session management system (cookie-based, signed, httpOnly).
 
 ### Checklist
 
-- [ ] Create `packages/auth/src/auth-config.ts`
-- [ ] `AuthConfig` type (validated by `loadConfig` for `src/config/auth.ts`):
+- [x] Create `packages/auth/src/auth-config.ts`
+- [x] `AuthConfig` type (validated by `loadConfig` for `src/config/auth.ts`):
   - `{ providers: [...], session: { secret, maxAge, cookie } }`
   - Providers: `emailPassword()`, `magicLink()`, `oauth(provider)`
-- [ ] Session management:
+- [x] Session management:
   - Cookie-based sessions (signed, httpOnly, secure)
   - Session store interface (pluggable)
   - `createSession(user)`, `destroySession(sessionId)`, `refreshSession(sessionId)`
-- [ ] Password hashing: bcrypt/argon2 via sealed engine
-- [ ] Create `packages/auth/src/session.ts`:
+- [x] Password hashing: bcrypt/argon2 via sealed engine
+- [x] Create `packages/auth/src/session.ts`:
   - `getSession(request)` — extract from cookie
   - `commitSession(session, response)` — set cookie
   - `destroySession(session, response)` — clear cookie
@@ -68,18 +68,18 @@ feat(auth): implement auth config section and session management
 
 ### Checklist
 
-- [ ] Create `packages/auth/src/require-auth.ts`
-- [ ] `requireAuth` — middleware that:
+- [x] Create `packages/auth/src/require-auth.ts`
+- [x] `requireAuth` — middleware that:
   - Extracts session from request
   - Resolves user from session
   - Attaches `ctx.user` and `ctx.session`
   - Short-circuits to `UNAUTHORIZED` if no session
-- [ ] Create `packages/auth/src/use-session.ts`
-- [ ] `useSession()` — client-side hook:
+- [x] Create `packages/auth/src/use-session.ts`
+- [x] `useSession()` — client-side hook:
   - Reads session from cookie
   - Returns `{ session, user, isLoading }`
   - Pairs with the session endpoint
-- [ ] Export `requireAuth`, `useSession`
+- [x] Export `requireAuth`, `useSession`
 
 ### Documentation
 
@@ -104,19 +104,19 @@ argument. Const names must end with `Policy` suffix.
 
 ### Checklist
 
-- [ ] Create `packages/auth/src/define-policy.ts`
-- [ ] `definePolicy(rules)`:
+- [x] Create `packages/auth/src/define-policy.ts`
+- [x] `definePolicy(rules)`:
   ```ts
   const PostPolicy = definePolicy({
     manage: (user, post) => user.id === post.authorId,
     view: () => true,
-  })
+  });
   ```
   - No string name argument — const reference is the identity
   - Const names must end with `Policy` suffix
-- [ ] `can(user, action, resource)` — check authorization
-- [ ] `cannot(user, action, resource)` — inverse check
-- [ ] Policies are testable directly (no request context needed)
+- [x] `can(user, action, resource)` — check authorization
+- [x] `cannot(user, action, resource)` — inverse check
+- [x] Policies are testable directly (no request context needed)
 
 ### Documentation
 
@@ -139,12 +139,12 @@ feat(auth): implement definePolicy for authorization
 
 ### Checklist
 
-- [ ] Export all from `packages/auth/src/index.ts`:
-  `AuthConfig`, `definePolicy`, `requireAuth`, `useSession`, `can`, `cannot`
-- [ ] `AuthConfig` consumed by `loadConfig` for `src/config/auth.ts`
+- [x] Export all from `packages/auth/src/index.ts`:
+      `AuthConfig`, `definePolicy`, `requireAuth`, `useSession`, `can`, `cannot`
+- [x] `AuthConfig` consumed by `loadConfig` for `src/config/auth.ts`
       (validated section, ADR-0013)
-- [ ] Verify engine-seal test passes
-- [ ] Verify graph gate passes
+- [x] Verify engine-seal test passes
+- [x] Verify graph gate passes
 
 ### Documentation
 

@@ -9,13 +9,13 @@
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — engine seal |
-| `error-handling-patterns` | Batch 6.1 — retry/backoff |
+| Skill                             | When                                  |
+| --------------------------------- | ------------------------------------- |
+| `clean-architecture`              | All batches — engine seal             |
+| `error-handling-patterns`         | Batch 6.1 — retry/backoff             |
 | `workflow-orchestration-patterns` | Batch 6.1 — saga patterns (reference) |
-| `typescript-advanced-types` | Batch 6.2 — task type inference |
-| `verification-before-completion` | M6 gate — final verification |
+| `typescript-advanced-types`       | Batch 6.2 — task type inference       |
+| `verification-before-completion`  | M6 gate — final verification          |
 
 ---
 
@@ -29,8 +29,8 @@ identity — no string name argument. Const names must end with `Job` suffix.
 
 ### Checklist
 
-- [ ] Create `packages/jobs/src/define-job.ts`
-- [ ] `defineJob(options)`:
+- [x] Create `packages/jobs/src/define-job.ts`
+- [x] `defineJob(options)`:
   ```ts
   const SendEmailJob = defineJob({
     input: sendEmailInput,
@@ -40,10 +40,13 @@ identity — no string name argument. Const names must end with `Job` suffix.
   ```
   - No string name argument — const reference is the identity
   - Const names must end with `Job` suffix
-- [ ] `dispatch(job, input)` — enqueue a job
-- [ ] Worker: poll queue, execute job, handle retries
-- [ ] Queue engine interface (pluggable: in-memory, Redis, etc.)
-- [ ] Export `defineJob`, `dispatch`
+  - (Superset shipped: `tries`/`backoff`/`backoffMs`+`baseMs`/`maxBackoffMs`/
+    `jitter`/`timeoutMs`/`queue`/`middleware`/`onSuccess`/`onFailure`;
+    `retry.attempts` spelling from this spec maps to `tries`.)
+- [x] `dispatch(job, input)` — enqueue a job (+ `delayMs`/`runAt`/`queue` opts)
+- [x] Worker: poll queue, execute job, handle retries
+- [x] Queue engine interface (pluggable: in-memory, Redis, etc.)
+- [x] Export `defineJob`, `dispatch`
 
 ### Documentation
 
@@ -69,8 +72,8 @@ name argument. Const names must end with `Task` suffix.
 
 ### Checklist
 
-- [ ] Create `packages/jobs/src/define-task.ts`
-- [ ] `defineTask(options)`:
+- [x] Create `packages/jobs/src/define-task.ts`
+- [x] `defineTask(options)`:
   ```ts
   const CleanupTask = defineTask({
     schedule: '0 2 * * *',  // cron expression
@@ -79,9 +82,9 @@ name argument. Const names must end with `Task` suffix.
   ```
   - No string name argument — const reference is the identity
   - Const names must end with `Task` suffix
-- [ ] Scheduler: evaluate cron, dispatch on schedule
-- [ ] CLI wiring: `kwiva task <name>`
-- [ ] Export `defineTask`
+- [x] Scheduler: evaluate cron, dispatch on schedule
+- [x] CLI wiring: `kwiva task <name>` — DEFERRED to M8 (noted in code + catalog)
+- [x] Export `defineTask`
 
 ### Documentation
 
@@ -104,10 +107,12 @@ feat(jobs): implement defineTask with scheduler
 
 ### Checklist
 
-- [ ] Export from `packages/jobs/src/index.ts`: `defineJob`, `defineTask`, `dispatch`
-- [ ] Config schema: queue driver, scheduler settings
-- [ ] Verify engine-seal test passes
-- [ ] Verify graph gate passes
+- [x] Export from `packages/jobs/src/index.ts`: `defineJob`, `defineTask`, `dispatch`
+      (+ `dispatchSync`/`dispatchChain`/`dispatchBatch`, `startWorker`,
+      `startScheduler`, `runTask`, `fakeQueue`, cron/config/failure helpers + types)
+- [x] Config schema: queue driver, scheduler settings
+- [x] Verify engine-seal test passes
+- [x] Verify graph gate passes
 
 ### Documentation
 

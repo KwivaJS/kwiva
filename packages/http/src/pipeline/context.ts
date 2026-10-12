@@ -9,6 +9,8 @@ import {
   createContext,
   type AppContext,
   type RequestContextWith,
+  type Session,
+  type User,
 } from "@kwiva/core";
 
 import { stream, type StreamOptions, type StreamSetup } from "../stream";
@@ -24,6 +26,10 @@ export type HttpContext = RequestContextWith<{
   input: HttpInput;
   headers: Record<string, string | undefined>;
   cookies: Record<string, string | undefined>;
+  /** Auth session (M5): null until `requireAuth` resolves one. */
+  session: Session | null;
+  /** Auth user (M5): null until `requireAuth` resolves one. */
+  user: User | null;
   redirect(path: string, status?: number): Response;
   waitUntil(promise: Promise<unknown>): void;
   /** Open an SSE stream (`handler: ({ stream }) => stream((events) => …)`). */
@@ -83,6 +89,8 @@ export function buildCtx(
     input,
     headers: headersRecord(request.headers),
     cookies: parseCookies(request.headers.get("cookie")),
+    session: null,
+    user: null,
     store: (elysia.store ?? {}) as Record<string, unknown>,
     redirect: (path: string, status = 302) =>
       new Response(null, { status, headers: { location: path } }),

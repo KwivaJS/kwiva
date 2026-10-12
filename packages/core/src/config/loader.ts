@@ -106,7 +106,8 @@ export async function loadConfig(
   env: Record<string, string | undefined> = process.env as Record<
     string,
     string | undefined
-  >
+  >,
+  validators: Record<string, (section: unknown) => void> = {}
 ): Promise<ConfigDefinition> {
   const abs = resolve(root, dir);
   const merged: Record<string, unknown> = {};
@@ -136,6 +137,14 @@ export async function loadConfig(
   for (const [section, value] of Object.entries(merged)) {
     if (typeof value === "object" && value !== null) {
       applyEnvOverrides(value as Record<string, unknown>, section, env);
+    }
+  }
+
+  // Section validators (e.g. auth's `validateAuthConfig` for
+  // `src/config/auth.ts`). Each throws on an invalid shape; throws propagate.
+  for (const [section, validator] of Object.entries(validators)) {
+    if (merged[section] !== undefined) {
+      validator(merged[section]);
     }
   }
 

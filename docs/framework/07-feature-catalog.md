@@ -335,13 +335,54 @@ Docs: `06-package-map.md#kwivaevents`.
 
 ```ts
 const SendEmailJob = defineJob({
-  input: sendEmailInput,
-  retry: { attempts: 3, backoff: "exponential" },
+  input: sendEmailInput, // Standard Schema contract, validated on dispatch
+  queue: "mail", // default 'default'
+  tries: 3, // total attempts (default 1)
+  backoff: "exponential", // 'fixed' | 'exponential' (default 'exponential')
+  backoffMs: 1000, // base delay (`baseMs` alias); maxBackoffMs caps it
+  jitter: true, // randomize delays (default true)
+  timeoutMs: 5000, // per-attempt timeout (race; handler is abandoned)
+  middleware: [onlyOnce], // (ctx, next) => … wrap execution, outermost-first
+  onSuccess: async ({ result }) => {},
+  onFailure: async ({ error, attempts }) => {},
   handler: async (input) => {
     /* ... */
   },
 });
 ```
+
+The const reference is the identity — no string name argument, no
+serialization keys (the memory engine holds refs). Dispatch and
+orchestration from `@kwiva/jobs`:
+
+```ts
+await dispatch(SendEmailJob, { to: "ada@example.com" }); // enqueue → id
+await dispatch(SendEmailJob, input, { queue: "urgent", delayMs: 60_000 });
+await dispatchSync(SendEmailJob, input); // one inline attempt (tests/flows)
+await dispatchChain(
+  [
+    { job: ResizeJob, input: { id } },
+    { job: NotifyJob, input: { id } },
+  ],
+  { catch: async (error, entry, index) => {} } // short-circuits, no throw
+);
+await dispatchBatch({
+  jobs: [{ job: ResizeJob, input }],
+  then: async (results) => {},
+  catch: async (errors) => {},
+  finally: async () => {},
+  allowFailures: true,
+});
+startWorker({ queues: ["default"], concurrency: 4 }); // → { stop() } (drains)
+failedJobs(); // terminally failed records
+pruneFailed(7 * 24 * 3600_000); // age out old failures
+fakeQueue(); // Bus::fake equivalent: assertDispatched / assertNotDispatched /
+// assertNothingDispatched / assertDispatchedCount + restore()
+```
+
+`dispatchAfterResponse` is deferred to M8 (needs the HTTP lifecycle hook).
+Crash-recovery redelivery (visibility timeouts) is deferred to a durable
+driver. Rate limiting and unique-jobs are future work.
 
 ### defineTask
 
@@ -349,12 +390,24 @@ const SendEmailJob = defineJob({
 
 ```ts
 const CleanupTask = defineTask({
-  schedule: "0 2 * * *", // cron expression
-  handler: async () => {
+  schedule: "0 2 * * *", // 5-field cron or @daily/@hourly/… macro (undefined = manual-only)
+  description: "Nightly cleanup",
+  handler: async ({ now, logger }) => {
     /* ... */
   },
 });
+await runTask(CleanupTask); // programmatic/CLI invocation
+withoutOverlapping(CleanupTask); // skip a tick while the previous run is in flight
+startScheduler({ tasks: [CleanupTask], tickMs: 60_000 }); // → { tick, stop }
+nextRun("0 2 * * *", new Date()); // pure cron helpers
+isDue("0 2 * * *", new Date());
 ```
+
+The const reference is the identity — no string name argument. Ticks wrap
+each due task as an ad-hoc job and dispatch it through the 6.1 queue (the
+worker executes it); `JobsConfig.scheduler.timezone` is accepted but
+evaluation stays local-time until a TZ-aware clock lands. `kwiva task`
+CLI wiring is deferred to M8.
 
 ### defineMail
 

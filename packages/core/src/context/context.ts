@@ -38,6 +38,28 @@ export interface RequestContext {
 /** Extend the request context additively (e.g. `RequestContextWith<{ input: … }>`). */
 export type RequestContextWith<T> = RequestContext & T;
 
+/**
+ * Auth session record (M5). Frozen additive-only: `@kwiva/http` and
+ * `@kwiva/auth` compile against this shape — add optional fields only,
+ * never rename or remove.
+ */
+export interface Session {
+  id: string;
+  userId: string;
+  /** Expiry as a unix millisecond timestamp. */
+  expiresAt: number;
+  [k: string]: unknown;
+}
+
+/**
+ * Auth user record (M5). Frozen additive-only (same contract as `Session`):
+ * the identity a session resolves to; apps narrow it with their own fields.
+ */
+export interface User {
+  id: string;
+  [k: string]: unknown;
+}
+
 /** Build the app-scoped kernel from the assembled app and merged config. */
 export function createAppContext(
   config: ConfigDefinition,

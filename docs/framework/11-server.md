@@ -475,25 +475,34 @@ auth reads stay local to the code that needs them.
 ### Sessions
 
 A session is the authenticated state attached to a request, resolved in
-`onRequest` and committed in `onResponse`:
+`onRequest` and committed in `onResponse`. Sessions travel in a signed,
+httpOnly cookie (`<sessionId>.<hmac>`, HMAC-SHA256); `commitSession` and
+`destroySessionCookie` return `Set-Cookie` header strings for handlers to
+apply — middleware never auto-commits:
 
 ```ts
 api.get("/me", {
-  middleware: [requireAuth],
+  middleware: [requireAuth({ secret, store, users })],
   handler: (ctx) => ctx.user,
 });
 ```
 
-`ctx.session` and `ctx.user` are typed once the auth section exists
-(`src/config/auth.ts`). If authentication is required and absent,
-`requireAuth` short-circuits to the standard unauthorized error.
+Unset options fall back to the `auth` config section (`src/config/auth.ts`,
+validated). `ctx.session` and `ctx.user` start null on every request; if
+authentication is required and absent, `requireAuth` short-circuits to the
+standard unauthorized error.
 
 ### requireAuth and useSession
 
-- `requireAuth` — a ready-made middleware that attaches the authenticated user
-  and short-circuits otherwise. Applied per controller or per route.
-- `useSession()` — the client-side hook that reads the session for UI code; it
-  pairs with the session endpoint the auth provider mounts.
+- `requireAuth(options)` — a ready-made middleware that attaches the
+  authenticated session and user (`ctx.session`, `ctx.user`) and
+  short-circuits to `UNAUTHORIZED` otherwise. Applied per controller or per
+  route; `options` (`secret`, `store`, `users`) fall back to the `auth`
+  config section where unset. Without a user store, `ctx.user` is the
+  minimal `{ id }`.
+- `useSession()` — the client-side hook that reads the session for UI code
+  (`{ session, user, isLoading, refresh }`, cookies included); it pairs with
+  the session endpoint (`GET /session` → `{ user, session }`, else 401).
 
 ### Policies
 
@@ -580,11 +589,14 @@ precondition.
 
 ### Auth providers
 
-The auth config section (`src/config/auth.ts`) configures identity:
-email/password, magic links, and OAuth
-connectors are shaped by the auth core, sealed inside `@kwiva/auth`
-(engine ADR scheduled with the auth milestone). Sessions, password hashing, and
-verification flows surface as framework APIs only.
+The auth config section (`src/config/auth.ts`) configures identity as
+`AuthConfig`: `{ providers, session: { secret, maxAge, cookie } }`.
+Providers are descriptors — `emailPassword()`, `magicLink()`,
+`oauth(provider)` — each carrying optional `resolveUser`/`verify` hooks;
+`oauth()` is descriptor-only, flows land in M8. `loadConfig` validates the
+section via `validateAuthConfig`. Sessions, password hashing (scrypt), and
+verification flows surface as framework APIs only, sealed inside
+`@kwiva/auth`.
 
 ## API design
 
@@ -869,11 +881,20 @@ api.get("/data", {
 
 ### Spec rendering
 
-The route manifest (IR) powers OpenAPI 3.1. The spec is rendered at boot
+The route manifest (IR) powers OpenAPI 3.1. The spec is served at boot
 from the manifest, not by visiting routes at runtime:
 
 - `/openapi.json` — the OpenAPI 3.1 spec
-- `/docs` — optional Scalar/Swagger UI
+- `/docs` — Scalar API reference (customizable via `OpenAPIOptions.scalar`)
+
+Rendering uses Elysia's OpenAPI plugin with Scalar as the provider. Routes
+carry docs-only `detail` metadata (summary, description, tags, operation id)
+— no runtime schemas, so the Kwiva pipeline stays the only validator. Route
+contracts reach the spec through the plugin's `references` map, built from
+each route's `input`/`output` Standard Schemas and converted by
+`@valibot/to-json-schema`; model `components.schemas` derive from the model
+IR. WebSocket routes are hidden from the spec and listed under
+`x-kwiva-websockets`.
 
 ### Route metadata
 

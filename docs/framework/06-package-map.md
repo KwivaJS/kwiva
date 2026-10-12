@@ -27,7 +27,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   Schema, Valibot by default). Engine seal: `elysia` is imported only here.
 - **Depends on**: `@kwiva/core`, `@kwiva/data`.
 - **Public surface**: `defineController`, `defineMiddleware`, `defineRoute`,
-  `AppServer`, pipeline hooks, `channel`, `broadcast`, `presence`.
+  `AppServer`, pipeline hooks, `channel`, `broadcast`, `presence`, `v`
+  (valibot builders re-exported so app code imports only `@kwiva/*`), and
+  Scalar OpenAPI docs (`mountOpenAPI`, `manifestReferences`, `modelSchemas`).
 
 ## @kwiva/data — persistence
 
@@ -48,8 +50,12 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   (engine ADR scheduled), `definePolicy` authorization, `requireAuth`, session
   helpers, client-side `useSession`.
 - **Depends on**: `@kwiva/core`, `@kwiva/http`, `@kwiva/data`.
-- **Public surface**: `definePolicy`, `requireAuth`, `useSession`,
-  `AuthConfig` (the `src/config/auth.ts` section type, ADR-0013).
+- **Public surface**: `AuthConfig` (the `src/config/auth.ts` section type,
+  ADR-0013) + `validateAuthConfig`, provider descriptors (`emailPassword`,
+  `magicLink`, `oauth`), session helpers (`createSession`, `getSession`,
+  `refreshSession`, `destroySession`, `commitSession`, stores, scrypt
+  passwords), `requireAuth`, `sessionController` (`GET /session`),
+  `definePolicy` + `can`/`cannot`, `useSession`.
 
 ## @kwiva/client — typed client, data hooks
 
@@ -76,10 +82,22 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 ## @kwiva/jobs — queued work
 
-- **Owns**: `defineJob`, `defineTask`, worker dispatch, retries, and the queue
-  engine (engine ADR scheduled).
+- **Owns**: `defineJob` (Standard Schema input, named queues, tries/backoff/
+  jitter/timeout, middleware, `onSuccess`/`onFailure`), `defineTask` (cron +
+  `@macros`, manual-only tasks), worker dispatch with retries, chains,
+  batches, the failed-job registry, `fakeQueue` test helper, the pure cron
+  parser (`parseCron`/`nextRun`/`isDue`), the scheduler
+  (`startScheduler`/`tick`/`withoutOverlapping`, dispatching through the
+  queue), and `JobsConfig`/`validateJobsConfig` (the `src/config/jobs.ts`
+  section type, ADR-0013). Memory engine only (engine ADR scheduled).
+  Deferred to M8: `dispatchAfterResponse` (HTTP lifecycle hook),
+  crash-recovery redelivery (durable driver), `kwiva task` wiring.
 - **Depends on**: `@kwiva/core`, `@kwiva/data`.
-- **Public surface**: `defineJob`, `defineTask`, `queue` helpers.
+- **Public surface**: `defineJob`, `defineTask`, `dispatch`, `dispatchSync`,
+  `dispatchChain`, `dispatchBatch`, `startWorker`, `executeWithRetry`,
+  `startScheduler`, `tick`, `withoutOverlapping`, `runTask`, `fakeQueue`,
+  `failedJobs`, `pruneFailed`, `parseCron`, `nextRun`, `isDue`,
+  `validateJobsConfig`, `JobsConfig`, `QueueEngine`, `queue` helpers.
 
 ## @kwiva/events — domain events
 
