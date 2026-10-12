@@ -12,7 +12,10 @@ import { Elysia } from "elysia";
 import { KwivaError, type AppContext } from "@kwiva/core";
 import { issuesToFields, toErrorResponse } from "./error-map";
 import type { MacroExpansion, MacroHooks } from "../controller/macros";
-import type { RouteDefinition } from "../controller/define-controller";
+import {
+  routeDetail,
+  type RouteDefinition,
+} from "../controller/define-controller";
 import type { Middleware } from "../middleware/define-middleware";
 import { buildCtx, type HttpContext } from "./context";
 import { toSSEResponse } from "../stream";
@@ -360,6 +363,9 @@ export function mountRoutes(
       app,
       route.fullPath,
       {
+        // Docs-only metadata: no runtime schemas, so Elysia never validates
+        // (the pipeline in `beforeHandle` stays authoritative).
+        detail: routeDetail(route),
         beforeHandle: compileBeforeHandle(route, appCtx, resolvers),
         afterHandle:
           route.afterHandle.length > 0 ? compileAfterHandle(route) : undefined,

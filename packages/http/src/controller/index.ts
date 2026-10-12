@@ -1,5 +1,9 @@
 // @kwiva/http — controller domain: defineController, guards, macros, route ids.
-export { defineController, bindRouteIds } from "./define-controller";
+export {
+  defineController,
+  bindRouteIds,
+  routeDetail,
+} from "./define-controller";
 export type {
   Controller,
   ControllerBuilder,

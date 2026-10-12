@@ -27,6 +27,7 @@ export interface RouteOptions {
   middleware?: Middleware[];
   handler?: RouteHandler;
   summary?: string;
+  description?: string;
   tags?: string[];
   deprecated?: boolean;
   openAPI?: Record<string, unknown>;
@@ -56,6 +57,7 @@ export interface RouteDefinition {
   handler?: RouteHandler;
   ws?: WsOptions["handler"];
   summary?: string;
+  description?: string;
   tags?: string[];
   deprecated?: boolean;
   openAPI?: Record<string, unknown>;
@@ -186,6 +188,24 @@ export type MacroExpansion = {
   afterHandle: Array<(ctx: HttpContext) => unknown>;
 };
 
+/**
+ * Elysia `detail` metadata for a route (docs-only — carries no runtime
+ * schema, so Elysia never validates; the pipeline stays authoritative).
+ * The `openAPI` escape hatch spreads last and wins over derived fields.
+ */
+export function routeDetail(route: RouteDefinition): Record<string, unknown> {
+  return {
+    ...(route.routeId !== undefined ? { operationId: route.routeId } : {}),
+    ...(route.summary !== undefined ? { summary: route.summary } : {}),
+    ...(route.description !== undefined
+      ? { description: route.description }
+      : {}),
+    ...(route.tags !== undefined ? { tags: route.tags } : {}),
+    ...(route.deprecated === true ? { deprecated: true } : {}),
+    ...route.openAPI,
+  };
+}
+
 function makeBuilder(
   prefix: string,
   scope: GuardScope,
@@ -225,6 +245,7 @@ function makeBuilder(
       handler: (opts as RouteOptions).handler,
       ws: isWs ? (opts as WsOptions).handler : undefined,
       summary: (opts as RouteOptions).summary,
+      description: (opts as RouteOptions).description,
       tags: (opts as RouteOptions).tags,
       deprecated: (opts as RouteOptions).deprecated,
       openAPI: (opts as RouteOptions).openAPI,

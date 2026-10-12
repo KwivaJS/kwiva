@@ -1,72 +1,188 @@
-// OpenAPI — spec rendering from the manifest plus the served endpoints.
+// OpenAPI — Scalar docs via the Elysia plugin: valibot contracts surface as
+// request/response schemas, route metadata as operations, models as
+// components, WS routes stay hidden, and Kwiva validation stays authoritative.
 
 import { describe, expect, test } from "bun:test";
 
 import { createAppContext, createLogger } from "@kwiva/core";
+import { defineModel, registerModel, resetRegistry } from "@kwiva/data";
+import * as v from "valibot";
 
-import { defineController } from "./index";
+import { defineController, v as schema } from "./index";
+import type { OpenAPIOptions } from "./openapi";
 import { bootApp } from "./server/boot";
 import { createServer } from "./server/server";
-import { renderOpenAPI } from "./openapi";
 
 function testApp() {
   const logger = createLogger({ level: "error" });
   return createAppContext({} as never, {}, { started: true }, {}, {}, logger);
 }
 
-describe("openapi", () => {
-  test("renders paths with operation ids; WS routes listed separately", () => {
-    const PostsController = defineController({
-      prefix: "/posts",
-      routes: (api) => {
-        api.get("/", () => ({ ok: true }));
-        api.get("/:id", () => ({ ok: true }));
-        api.ws("/feed", {
-          handler: async function* () {
-            yield 1;
-          },
-        });
+const TodoInput = v.object({
+  body: v.object({ title: v.pipe(v.string(), v.minLength(1)) }),
+  query: v.object({ draft: v.optional(v.string()) }),
+});
+const TodoView = v.object({ id: v.string(), title: v.string() });
+
+const TodosController = defineController({
+  prefix: "/todos",
+  routes: (api) => {
+    api.post("/", {
+      input: TodoInput,
+      output: TodoView,
+      summary: "Create a todo",
+      description: "Creates a todo with the given title.",
+      tags: ["todos"],
+      handler: (ctx) => ({
+        id: "1",
+        title: (ctx.input.body as { title: string }).title,
+      }),
+    });
+    api.get("/:id", (ctx) => ({ id: ctx.params.id }));
+    api.ws("/feed", {
+      handler: async function* () {
+        yield 1;
       },
     });
-    const server = createServer({ port: 0 });
-    const manifest = bootApp(server, {
-      appCtx: testApp(),
-      controllers: [{ name: "PostsController", controller: PostsController }],
-    });
-    const spec = renderOpenAPI(manifest) as {
-      paths: Record<string, Record<string, { operationId: string }>>;
-      "x-kwiva-websockets": Array<{ routeId: string; path: string }>;
-    };
-    expect(spec.paths["/posts"]?.get?.operationId).toBe("PostsController.list");
-    expect(spec.paths["/posts/{id}"]?.get?.operationId).toBe(
-      "PostsController.get"
-    );
-    expect(spec["x-kwiva-websockets"]).toHaveLength(1);
+  },
+});
+
+function bootTodos(openAPI?: OpenAPIOptions) {
+  const server = createServer({ port: 0 });
+  bootApp(server, {
+    appCtx: testApp(),
+    controllers: [{ name: "TodosController", controller: TodosController }],
+    openAPI,
   });
+  return server;
+}
 
-  test("/openapi.json and /docs are served", async () => {
-    const PostsController = defineController({
-      prefix: "/posts",
-      routes: (api) => {
-        api.get("/", () => ({ ok: true }));
-      },
-    });
-    const server = createServer({ port: 0 });
-    bootApp(server, {
-      appCtx: testApp(),
-      controllers: [{ name: "PostsController", controller: PostsController }],
-    });
-
+describe("openapi", () => {
+  test("documents valibot contracts with operation metadata", async () => {
+    const server = bootTodos();
     const res = await server.handle(
       new Request("http://localhost/openapi.json")
     );
     expect(res.status).toBe(200);
-    const spec = (await res.json()) as { openapi: string; paths: unknown };
-    expect(spec.openapi).toBe("3.1.0");
-    expect(spec.paths).toHaveProperty("/posts");
+    const spec = (await res.json()) as {
+      openapi: string;
+      paths: Record<string, Record<string, Record<string, unknown>>>;
+      "x-kwiva-websockets": Array<{ routeId: string; path: string }>;
+    };
+    expect(spec.openapi.startsWith("3.1.")).toBe(true);
+    const post = spec.paths["/todos"]?.post as unknown as {
+      operationId: string;
+      summary: string;
+      description: string;
+      tags: string[];
+      parameters: Array<{ name: string; in: string; required: boolean }>;
+      requestBody: {
+        content: Record<string, { schema: Record<string, unknown> }>;
+      };
+      responses: Record<string, { content: Record<string, unknown> }>;
+    };
+    expect(post.operationId).toBe("TodosController.create");
+    expect(post.summary).toBe("Create a todo");
+    expect(post.description).toBe("Creates a todo with the given title.");
+    expect(post.tags).toEqual(["todos"]);
+    const bodySchema = post.requestBody.content["application/json"]?.schema as {
+      properties: Record<string, { type: string; minLength: number }>;
+      required: string[];
+    };
+    expect(bodySchema.properties.title?.type).toBe("string");
+    expect(bodySchema.properties.title?.minLength).toBe(1);
+    expect(bodySchema.required).toContain("title");
+    const draft = post.parameters.find((p) => p.name === "draft");
+    expect(draft?.in).toBe("query");
+    expect(draft?.required).toBe(false);
+    const view = (
+      post.responses["200"] as unknown as {
+        content: Record<string, { schema: Record<string, unknown> }>;
+      }
+    ).content["application/json"]?.schema as {
+      properties: Record<string, unknown>;
+    };
+    expect(view.properties).toHaveProperty("id");
+    expect(view.properties).toHaveProperty("title");
+    // WS routes have no HTTP operation but stay discoverable.
+    expect(spec.paths).not.toHaveProperty("/todos/feed");
+    expect(spec["x-kwiva-websockets"]).toHaveLength(1);
+  });
 
+  test("/docs serves the Scalar UI", async () => {
+    const server = bootTodos({ scalar: { withDefaultFonts: false } });
     const docs = await server.handle(new Request("http://localhost/docs"));
     expect(docs.status).toBe(200);
     expect(docs.headers.get("content-type")).toContain("text/html");
+    const html = await docs.text();
+    expect(html.includes("scalar") || html.includes("api-reference")).toBe(
+      true
+    );
+  });
+
+  test("Kwiva validation stays authoritative (422, not Elysia's error)", async () => {
+    const server = bootTodos();
+    const res = await server.handle(
+      new Request("http://localhost/todos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      })
+    );
+    expect(res.status).toBe(422);
+    const json = (await res.json()) as {
+      error: { code: string; fields?: Record<string, unknown> };
+    };
+    expect(json.error.code).toBe("VALIDATION");
+    expect(json.error.fields).toHaveProperty("title");
+  });
+
+  test("emits model component schemas", async () => {
+    resetRegistry();
+    try {
+      const Todo = defineModel((f) => ({
+        id: f.id(),
+        title: f.string(),
+        done: f.boolean().default(false),
+      }));
+      registerModel("Todo", Todo as never);
+      const server = createServer({ port: 0 });
+      bootApp(server, {
+        appCtx: testApp(),
+        controllers: [{ name: "TodosController", controller: TodosController }],
+        models: [Todo as unknown as object],
+      });
+      const res = await server.handle(
+        new Request("http://localhost/openapi.json")
+      );
+      const spec = (await res.json()) as {
+        components: {
+          schemas: Record<
+            string,
+            {
+              type: string;
+              properties: Record<string, unknown>;
+              required?: string[];
+            }
+          >;
+        };
+      };
+      const todo = spec.components.schemas.Todo;
+      expect(todo).toMatchObject({
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          done: { type: "boolean" },
+        },
+      });
+      expect(todo?.required).toContain("title");
+    } finally {
+      resetRegistry();
+    }
+  });
+
+  test("schema builders re-export via @kwiva/http (v)", () => {
+    expect(typeof schema.object).toBe("function");
+    expect(typeof schema.string).toBe("function");
   });
 });

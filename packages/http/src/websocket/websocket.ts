@@ -275,6 +275,8 @@ export function mountWsRoutes(
     if (route.method !== "WS" || route.ws === undefined) continue;
     const beforeHandle = compileWsBeforeHandle(route, appCtx, resolvers);
     wsMethod.call(app, route.fullPath, {
+      // Hidden from the OpenAPI plugin (WS has no HTTP operation).
+      detail: { hide: true },
       beforeHandle,
       open: (ws: object) => {
         const elysia = (ws as { data?: { elysia?: UpgradeSource } }).data

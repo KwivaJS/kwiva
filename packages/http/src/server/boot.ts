@@ -50,6 +50,9 @@ export function bootApp(
     void specs;
   }
   const manifest = assembleManifest(bound);
-  mountOpenAPI(elysia, manifest, options.openAPI);
+  mountOpenAPI(elysia, manifest, {
+    ...options.openAPI,
+    models: options.models,
+  });
   return manifest;
 }
