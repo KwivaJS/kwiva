@@ -23,6 +23,7 @@ kwiva-app/
 │   │   ├── services/            # defineService declarations (business logic)
 │   │   ├── http/
 │   │   │   ├── controllers/     # defineController declarations (routes)
+│   │   │   ├── contracts/       # defineContract declarations (request/response)
 │   │   │   └── middleware/      # defineMiddleware declarations
 │   │   ├── policies/            # definePolicy declarations (authorization)
 │   │   ├── jobs/                # defineJob declarations (queued work)
@@ -107,7 +108,8 @@ export default defineConfig({ level: "info", sink: "console" });
   (`posts-controller.ts` exports `postsController`).
 - Discovered folders (models, services, http/controllers, http/middleware,
   policies, jobs, events, tasks, commands, pages) are registered by folder
-  scan — no imports in `bootstrap/app.ts`.
+  scan — no imports in `bootstrap/app.ts`. `http/contracts/` holds plain
+  `defineContract` modules imported by controllers (never discovered).
 - `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
   path-mirrored files scope their subtree (`admin/users.tsx` →
   `/admin/users/**`); the deepest match wraps first, ancestors compose

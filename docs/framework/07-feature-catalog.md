@@ -229,16 +229,23 @@ An authorization rule attached to a resource.
 **Const names must end with `Policy` suffix.**
 
 ```ts
-const PostPolicy = definePolicy({
-  manage: (user, post) => user.id === post.authorId,
-  view: () => true,
-});
+const PostPolicy = definePolicy(
+  {
+    manage: (user, post) => user.id === post.authorId,
+    view: () => true,
+  },
+  { before: (user) => (user?.role === "admin" ? true : null) }
+);
 ```
 
 Abilities are named `{resource}.{action}` where action is
 `read | create | update | delete` or a custom controller action (`publish`,
-`archive`, …). Checked via `ctx.can('posts.update', post)` or
-`await authorize('posts.update', post)` (`11-server.md#policies`).
+`archive`, …). Absent users reach the rule (guest-aware rules decide);
+`before` short-circuits (`true`/`false` win, `null` falls through) and is a
+reserved key. Checked via `ctx.can('posts.update', post)`,
+`can('posts.update', post)` (ambient), `can(PostPolicy, user, 'update',
+post)` (explicit), or enforced with `await authorize('posts.update', post)`
+(throws `ForbiddenError`). `whereCan` filters rows per-row.
 
 Docs: `11-server.md#middleware-and-auth`.
 
@@ -252,28 +259,55 @@ const onlyEditors = defineGate((user) => user.role === "editor");
 ```
 
 Used on routes and pages with `gate: onlyEditors`. Gates compose with policies
-and never depend on request context (`11-server.md#gates`).
+and never depend on request context (`11-server.md#gates`). Check with
+`checkGate(gate, user, resource?)`, enforce with `authorizeGate(gate, user,
+resource?)`. Gates receive the possibly-absent user (guest gates allowed);
+assuming checks fail closed.
 
 Docs: `11-server.md#gates`, `11-server.md#middleware-and-auth`.
 
+## Identity flows (login, logout, register)
+
+Fortify-style session establishment over the auth config section
+(`11-server.md#login-logout-and-register-endpoints`):
+
+```ts
+await attempt({ email, password, remember }); // → { ok, user, session, setCookie, rememberCookie? }
+await login(user, { remember }); // post-register / OAuth (no verification)
+await logout(sessionId); // → both clear-cookie headers
+await rotateSession(sessionId); // fixation protection
+```
+
+`createAuthController()` mounts `POST /auth/login` (uniform 401, 429
+lockout, 5/60s default per IP+email), `POST /auth/logout`, and
+`POST /auth/register` (requires `auth.register.createUser`; auto-login).
+`guestOnly()` guards login/register surfaces (anonymous proceeds,
+authenticated redirects or 409s).
+
+Docs: `11-server.md#sessions`, `11-server.md#requireauth-guestonly-and-usesession`.
+
 ## definePage and layouts
 
-Renderable UI units with server rendering and HMR. Discovered pages derive
-their route from the file path (`definePage({ load, render })`, ADR-0014);
-additive/out-of-tree pages keep the explicit form
+Renderable UI units with server rendering and soft navigation. Discovered
+pages derive their route from the file path (`definePage({ load, render })`,
+ADR-0014); additive/out-of-tree pages keep the explicit form
 (`definePage(path, { load, render })`), where the explicit path wins. Pages
 never name a layout. Layouts are plain components in `src/ui/layouts/`:
 `root.tsx` wraps every page, a path-mirrored file scopes its subtree, and the
 deepest match wraps first with ancestors composing outward (ADR-0013).
+`load` prefetches (server first, client on soft visits); `head` fills the
+document head; `middleware` runs before `load`; `redirect()`/`notFound()`
+map to 302/404. Navigation: `Link`, `useRouter` (`visit`/`reload`/`back` +
+progress events), `usePage` (ADR-0017); `hydrateApp` owns the browser tree.
 
 Docs: `12-ui.md#pages-and-server-rendering`, `12-ui.md#file-based-routing`,
-`12-ui.md#layouts`, ADR-0014.
+`12-ui.md#layouts`, `12-ui.md#navigation`, ADR-0014, ADR-0017.
 
 ## The client (configuration, not a factory)
 
 The typed client and data hooks ship from `@kwiva/client` as a **singleton**
 built from the `client` section of `src/config/` (ADR-0013; engines Eden +
-TanStack Query, ADR-0012). There is no `defineClient` — configure and import:
+TanStack Query, ADR-0012, ADR-0016). There is no `defineClient` — configure and import:
 
 ```ts
 // src/config/client.ts
@@ -286,10 +320,13 @@ import {
   useResource,
   useMutation,
   useInfiniteList,
+  useForm,
   invalidate,
 } from "@kwiva/client";
-await client.PostsController.get(id); // typed input/output
+await client.PostsController.get({ params: { id } }); // typed input/output
 const posts = useList("PostsController.list", { query: { page: 1 } });
+const form = useForm({ title: "" });
+await form.post("PostsController.create"); // 422 → form.errors
 ```
 
 Docs: `09-client.md#rpc-client`, `09-client.md#data-hooks`.
@@ -321,13 +358,77 @@ MessagePostedEvent.channelFor({ roomId: "room-1", messageId: "msg-1" });
 ```
 
 The const reference is the identity — no string name argument. Payloads are
-generic records (`defineEvent<T extends Record<string, unknown>>`); runtime
-schema validation is out of scope for M7 (no field builder). `emit` delivers
-in-process to every subscriber; `queued: true` and the transactional outbox
-are accepted with pass-through behavior until the broker lands. `EventsConfig`
+generic records (`defineEvent<T extends Record<string, unknown>>`); an
+optional Standard Schema `schema` validates payloads before fan-out
+(`ValidationError` with `fields`). `emit` delivers in-process to every
+subscriber; `emitUntil` resolves the first non-`undefined` response in
+registration order (aborting on error); `emitIf`/`emitUnless` gate on a
+boolean. `queued: true` and the transactional outbox are accepted with
+pass-through behavior until the broker lands. `EventsConfig`
 (`@kwiva/events`) is the future `src/config/events.ts` section type.
 
 Docs: `06-package-map.md#kwivaevents`.
+
+### defineListener
+
+Named listener units with auto-subscription.
+**Const names must end with `Listener` suffix.**
+
+```ts
+const SendWebhookListener = defineListener({
+  on: MessagePostedEvent,
+  shouldHandle: (e) => e.roomId !== "muted",
+  handle: async (e) => {
+    /* ... */
+  },
+  failed: (e, error) => {
+    /* ... */
+  },
+  queue: { tries: 3, backoff: "exponential" },
+});
+```
+
+Defining a listener subscribes it to its event; `unsubscribe()` detaches it.
+`failed` observes handle failures (which still surface from `emit`); `queue`
+records deferred-delivery metadata honored by the M6 dispatcher (in-process
+until then).
+
+### Event broadcasting
+
+Declarative broadcasting on `defineEvent`, mapped onto `@kwiva/http`
+channels by `broadcastEvent` (the events package stays transport-agnostic):
+
+```ts
+const MessagePostedEvent = defineEvent<MessagePosted>({
+  broadcastOn: [{ private: "chat.room-1" }, "chat.global"],
+  broadcastAs: "MessagePosted",
+  broadcastWith: (e) => ({ messageId: e.messageId }),
+  broadcastWhen: (e) => e.roomId !== "muted",
+});
+
+await emitAndBroadcast(MessagePostedEvent, {
+  roomId: "room-1",
+  messageId: "m",
+});
+```
+
+`broadcastOn` takes public names or private/presence markers; `channelFor`
+still works as the fallback. Private/presence markers declare the topic —
+attach subscription policies via `channel(name).policy(...)`.
+
+### Event fakes
+
+```ts
+import { fakeEvents, assertEmitted, restoreEvents } from "@kwiva/events";
+
+fakeEvents(MessagePostedEvent);
+await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+assertEmitted(MessagePostedEvent, (e) => e.roomId === "r");
+restoreEvents();
+```
+
+Emissions are recorded instead of delivered while faked; `assertNotEmitted`
+and `assertNothingEmitted` complete the set.
 
 ### defineJob
 
@@ -342,7 +443,10 @@ const SendEmailJob = defineJob({
   backoffMs: 1000, // base delay (`baseMs` alias); maxBackoffMs caps it
   jitter: true, // randomize delays (default true)
   timeoutMs: 5000, // per-attempt timeout (race; handler is abandoned)
-  middleware: [onlyOnce], // (ctx, next) => … wrap execution, outermost-first
+  middleware: [throttle("mail", { max: 10, windowMs: 60_000 })], // (ctx, next) => … outermost-first
+  unique: { key: (input) => input.to, ttlMs: 3_600_000 }, // at most one pending per key
+  afterCommit: true, // enqueue on transaction commit (per-dispatch wins)
+  priority: 10, // drain priority (call → job → connection → 0)
   onSuccess: async ({ result }) => {},
   onFailure: async ({ error, attempts }) => {},
   handler: async (input) => {
@@ -366,23 +470,36 @@ await dispatchChain(
   ],
   { catch: async (error, entry, index) => {} } // short-circuits, no throw
 );
-await dispatchBatch({
+const batch = await dispatchBatch({
   jobs: [{ job: ResizeJob, input }],
   then: async (results) => {},
   catch: async (errors) => {},
   finally: async () => {},
   allowFailures: true,
 });
-startWorker({ queues: ["default"], concurrency: 4 }); // → { stop() } (drains)
+batch.handle.cancel(); // unstarted members skip; in-retry aborts via skipIfBatchCancelled
+batch.handle.progress(); // { total, pending, completed, failed, skipped, cancelled }
+await retryFailed(failedId); // re-enqueue a failed record (Laravel queue:retry)
+await retryAllFailed(); // re-enqueue every retryable failure
+startWorker({ queues: ["default"], concurrency: 4 }); // → { stop(), stopWhenEmpty() } (drains)
 failedJobs(); // terminally failed records
 pruneFailed(7 * 24 * 3600_000); // age out old failures
+queueMetrics(); // pending (+by queue), failed, processed, workers
+onJobEvent("failed", ({ job, error }) => {}); // processing | retrying | processed | failed
 fakeQueue(); // Bus::fake equivalent: assertDispatched / assertNotDispatched /
 // assertNothingDispatched / assertDispatchedCount + restore()
 ```
 
+Built-in middleware: `throttle(key, …)` (over-limit attempts release and
+rerun without consuming a try), `withoutOverlap(key, …)` (the job-level
+counterpart of the scheduler's `withoutOverlapping(task)`), and
+`skipIfBatchCancelled()` (throws `BatchCancelledError`, which propagates
+through retries untouched so batches mark the member skipped).
+
 `dispatchAfterResponse` is deferred to M8 (needs the HTTP lifecycle hook).
 Crash-recovery redelivery (visibility timeouts) is deferred to a durable
-driver. Rate limiting and unique-jobs are future work.
+driver. No `engine.release` — in-process retry subsumes it; durable drivers
+add lease ops later.
 
 ### defineTask
 
@@ -398,15 +515,20 @@ const CleanupTask = defineTask({
 });
 await runTask(CleanupTask); // programmatic/CLI invocation
 withoutOverlapping(CleanupTask); // skip a tick while the previous run is in flight
-startScheduler({ tasks: [CleanupTask], tickMs: 60_000 }); // → { tick, stop }
-nextRun("0 2 * * *", new Date()); // pure cron helpers
+startScheduler({
+  tasks: [CleanupTask],
+  tickMs: 60_000,
+  timeZone: "America/New_York",
+}); // → { tick, stop }
+nextRun("0 2 * * *", new Date()); // pure cron helpers (optional IANA zone)
 isDue("0 2 * * *", new Date());
 ```
 
 The const reference is the identity — no string name argument. Ticks wrap
 each due task as an ad-hoc job and dispatch it through the 6.1 queue (the
-worker executes it); `JobsConfig.scheduler.timezone` is accepted but
-evaluation stays local-time until a TZ-aware clock lands. `kwiva task`
+worker executes it); `startScheduler({ timeZone })` (wired from
+`JobsConfig.scheduler.timezone` at boot) evaluates cron in that IANA zone's
+wall clock, unset means local time. `kwiva task`
 CLI wiring is deferred to M8.
 
 ### defineMail
@@ -424,15 +546,34 @@ await WelcomeMail.to(user).send({ name: "Ada" });
 ```
 
 The const reference is the identity — no string name argument. `subject`
-accepts a string or a data-derived function; `render` returns a string
-(helpers: `renderString`, `escapeHtml` from `@kwiva/mail`). JSX templates are
-future — `react` is sealed to ui/client, so mail stays string-based in M7.
-Dispatch runs over the `Transport` seam (`MemoryTransport`,
-`ConsoleTransport`; SMTP/SendGrid/Resend are documented future transports):
-pass a transport to `send(data, transport)` or set the default with
-`setTransport()`. Empty recipients throw `ValidationError`; transport failures
-surface as typed `KwivaError`. `MailConfig` (`@kwiva/mail`) is the future
-`src/config/mail.ts` section type.
+accepts a string or a data-derived function; `render` returns the text body
+(helpers: `renderString`, `escapeHtml` from `@kwiva/mail`). `html`/`text`
+alternatives and `markdown` sources (rendered with string components
+`mailButton`, `mailPanel`, `mailTable` — no JSX) build the HTML body.
+The envelope carries `from` (defaults to `MailConfig.from`), `cc`, `bcc`,
+`replyTo` (named addresses supported), plus `tags`, `metadata`, and
+`attachments` (`Attachment.fromPath`/`fromData`). Dispatch runs over the
+`Transport` seam (`MemoryTransport`, `ConsoleTransport`;
+SMTP/SendGrid/Resend are documented future transports):
+`Mail.to(user).send(data)` delivers now, `.queue(data)` records background
+intent (in-process until M6), `.later(ms, data)` waits first; pass a
+transport per call or set the default with `setTransport()`. Empty recipients
+throw `ValidationError`; transport failures surface as typed `KwivaError`.
+`MailConfig` (`@kwiva/mail`) is the future `src/config/mail.ts` section type.
+
+```ts
+const ReportMail = defineMail({
+  to: (user: { email: string }) => user.email,
+  from: { address: "reports@example.com", name: "Reports" },
+  subject: (data: { title: string }) => `Report: ${data.title}`,
+  render: (data: { title: string }) => `See ${data.title}`,
+  markdown: "See **{{ title }}**!",
+  attachments: [Attachment.fromPath("/tmp/report.pdf")],
+});
+
+await ReportMail.to(user).send({ title: "Q3" });
+await ReportMail.to(user).queue({ title: "Q3" });
+```
 
 Docs: `06-package-map.md#kwivamail`.
 

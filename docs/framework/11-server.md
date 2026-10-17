@@ -174,20 +174,56 @@ api.post("/", {
 (`#request-lifecycle`) and type the client call end to end
 (ADR-0011, ADR-0006).
 
-### Paths and parameters
+### Request/response contracts
 
-Paths use `:param` segments. Parameters are declared in the `input` schema and
-reach the handler typed:
+`defineContract` bundles a route's request and response in one reusable,
+typed unit (ADR-0015) — the analogue of Laravel's FormRequest plus API
+Resource, and of NestJS DTOs:
 
 ```ts
+const createPost = defineContract({
+  request: {
+    body: v.object({ title: v.pipe(v.string(), v.minLength(1)) }),
+    authorize: (ctx) => ctx.user !== null,
+  },
+  response: { schema: postView, status: 201 },
+});
+
+api.post("/", { contract: createPost, handler: createPostHandler });
+```
+
+- `request` — sectioned schemas (`body`, `query`, `params`, `headers`,
+  `cookie`), every declared section validated by the pipeline;
+  `authorize` runs after middleware and rejects with `FORBIDDEN`;
+  `prepare` normalizes raw input before validation.
+- `response` — `schema` validates the handler result; `transform` maps
+  domain objects to the wire shape first; `status` sets the success status
+  (raw `Response` returns and SSE streams bypass the contract).
+- Handlers receive typed `ctx.input` inferred from the contract; raw
+  `input`/`output` schemas keep working untyped (backward compatible).
+- Contracts live in `src/app/http/contracts/` and are imported by
+  controllers — plain modules, not discovered units.
+
+### Paths and parameters
+
+Paths use `:param` segments. Every declared `input` section is validated,
+and the parsed values reach the handler on `ctx.input`:
+
+```ts
+const showPost = defineContract({
+  request: { params: v.object({ id: v.string() }) },
+  response: { schema: postView, transform: (row) => viewOf(row) },
+});
+
 api.get("/:id", {
-  input: { params: postParams },
-  handler: (ctx) => ctx.input.params.id,
+  contract: showPost,
+  handler: (ctx) => ctx.input.params.id, // string — no cast
 });
 ```
 
-`ctx.input` carries validated `params`, `query`, and `body` merged from the
-route schema.
+Route params also infer from the path template: `/:id` types
+`ctx.params.id` as `string` even without a `params` schema, and an explicit
+schema overrides the template (including coercions via `v.transform`).
 
 ### Route ids
 
@@ -492,17 +528,59 @@ validated). `ctx.session` and `ctx.user` start null on every request; if
 authentication is required and absent, `requireAuth` short-circuits to the
 standard unauthorized error.
 
-### requireAuth and useSession
+#### Session rotation
+
+`rotateSession(oldId, options)` swaps the session id (fixation protection —
+Laravel `Session::regenerate`): a fresh record for the same user is created
+and the old one deleted. The remember flag carries over unless overridden.
+`login` rotates automatically when handed a previous session id.
+
+#### Remember-me
+
+Remember-me is a long-lived session (365-day default) committed under a
+separate cookie (`kwiva_remember`) via `commitRememberCookie`; `getSession`
+falls back to it when the session cookie is absent, and `logout` clears both
+(`destroyRememberCookie`). `honorRemember: false` stops honoring outstanding
+remember cookies without touching the store. The record carries
+`remember: true` (`Session.remember`, additive).
+
+### requireAuth, guestOnly, and useSession
 
 - `requireAuth(options)` — a ready-made middleware that attaches the
   authenticated session and user (`ctx.session`, `ctx.user`) and
   short-circuits to `UNAUTHORIZED` otherwise. Applied per controller or per
-  route; `options` (`secret`, `store`, `users`) fall back to the `auth`
-  config section where unset. Without a user store, `ctx.user` is the
-  minimal `{ id }`.
+  route; `options` (`secret`, `store`, `users`, `policies`) fall back to the
+  `auth` config section where unset. Without a user store, `ctx.user` is the
+  minimal `{ id }`. Downstream runs inside the ambient auth scope, and
+  `ctx.can(ability, resource?)` is attached as a bound closure.
+- `guestOnly(options)` — the inverse: anonymous requests proceed (null
+  session/user attached for uniform downstream code, still inside an auth
+  scope); authenticated requests short-circuit to `redirectTo` (page flows)
+  or the typed `CONFLICT` error (API calls). Stale sessions (unknown user id)
+  proceed as anonymous.
 - `useSession()` — the client-side hook that reads the session for UI code
   (`{ session, user, isLoading, refresh }`, cookies included); it pairs with
   the session endpoint (`GET /session` → `{ user, session }`, else 401).
+
+### Login, logout, and register endpoints
+
+`createAuthController(options)` mounts the Fortify-style suite
+(`POST /auth/login`, `POST /auth/logout` behind `requireAuth`,
+`POST /auth/register`); it pairs with `sessionController` (`GET /session`):
+
+- **Login** — `attempt({ email, password, remember? })` orchestrates
+  rate-limit → resolve → verify → session. Failures are uniform (`invalid`
+  never reveals whether the email or password was wrong); lockout returns
+  `429`. Success returns `{ user, session }` with `Set-Cookie` headers
+  (plus the remember cookie when requested). Rate window defaults to 5
+  attempts / 60s per IP+email (`auth.rateLimit.login`, `X-Forwarded-For`
+  aware).
+- **Logout** — destroys the record and clears both cookies.
+- **Register** — requires `auth.register.createUser` (the app persists the
+  user; the framework hashes the password with scrypt into
+  `user.password`, 8-char minimum default). Success auto-logs-in (201);
+  unconfigured registration answers `INTERNAL`; duplicate emails should
+  throw `KwivaError("CONFLICT", …)` from the hook.
 
 ### Policies
 
@@ -519,7 +597,19 @@ const PostPolicy = definePolicy({
 
 Policies are referenced from services and routes (`#api-design`)
 and are testable directly. Middleware combos like `can('manage', post)` keep
-request-time checks thin.
+request-time checks thin. Absent users reach the rule (Laravel `?User`):
+guest-aware rules decide, e.g. `(user) => user === null || …`. A `before`
+hook runs first and may short-circuit — `true`/`false` win, `null` falls
+through to the rule (super-admin bypass lives here):
+
+```ts
+const PostPolicy = definePolicy(
+  { update: (user, post) => post.authorId === user.id },
+  { before: (user) => (user?.role === "admin" ? true : null) }
+);
+```
+
+`before` is a reserved key — no ability may be named `before`.
 
 #### Ability naming
 
@@ -545,10 +635,19 @@ const PostPolicy = definePolicy({
 ctx.can("posts.publish"); // resource-less ability check
 ctx.can("posts.update", post); // resource check
 await authorize("posts.update", post); // throws ForbiddenError
+authorize(PostPolicy, user, "update", post); // explicit form
+authorizeGate(onlyEditors, user); // gate form (throws ForbiddenError)
 
 // client
 const canPublish = useCan("posts.publish");
 ```
+
+Two call styles everywhere: explicit (policy object first) and ambient
+(`"{resource}.{action}"`, resolved from the ambient scope the `requireAuth`
+pipeline establishes — `runWithAuth` for seeders/tasks, the default registry
+otherwise). `authorize` throws `ForbiddenError` (the pipeline maps it to
+403); `useCan` reads the server-seeded ability map (`usePage().can` in M4),
+fail-closed.
 
 `whereCan('posts.update')` scopes a result set by the policy
 (query-level filtering, applied per row).
@@ -585,16 +684,24 @@ export const tenantOwner = defineGate(
 
 Use on routes and pages with `gate: onlyEditors`. Gates compose with policies:
 a policy decides what a resource allows, a gate decides a narrower
-precondition.
+precondition. Gates are functions branded `kind: "gate"` (frozen); check
+with `checkGate(gate, user, resource?)`, enforce with
+`authorizeGate(gate, user, resource?)`. Gates receive the possibly-absent
+user, so guest gates (`(user) => user === null`) work; checks that assume a
+user fail closed.
 
 ### Auth providers
 
 The auth config section (`src/config/auth.ts`) configures identity as
-`AuthConfig`: `{ providers, session: { secret, maxAge, cookie } }`.
+`AuthConfig`: `{ providers, session: { secret, maxAge, cookie } }` plus the
+optional `register` (`createUser` hook + password minimum — presence enables
+`POST /auth/register`), `remember` (lifetime + cookie overrides), and
+`rateLimit.login` (window override) subsections.
 Providers are descriptors — `emailPassword()`, `magicLink()`,
-`oauth(provider)` — each carrying optional `resolveUser`/`verify` hooks;
-`oauth()` is descriptor-only, flows land in M8. `loadConfig` validates the
-section via `validateAuthConfig`. Sessions, password hashing (scrypt), and
+`oauth(provider)` — each carrying optional `resolveUser`/`verify` hooks
+consumed by `attempt()`; `oauth()` is descriptor-only, flows land in M8.
+`loadConfig` validates the section via `validateAuthConfig`. Sessions,
+password hashing (scrypt, stored in `user.password` by convention), and
 verification flows surface as framework APIs only, sealed inside
 `@kwiva/auth`.
 
