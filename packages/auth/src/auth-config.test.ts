@@ -119,4 +119,48 @@ describe("validateAuthConfig", () => {
       })
     ).toThrow(TypeError);
   });
+
+  test("accepts register/remember/rateLimit sections", () => {
+    const section: unknown = {
+      ...goodConfig(),
+      register: { createUser: () => ({ id: "u1" }), minPasswordLength: 10 },
+      remember: { maxAge: 999, cookie: { name: "remember_me" } },
+      rateLimit: { login: { max: 3, windowMs: 30_000 } },
+    };
+    expect(() => validateAuthConfig(section)).not.toThrow();
+  });
+
+  test("rejects malformed register/remember/rateLimit sections", () => {
+    const base = goodConfig();
+    expect(() =>
+      validateAuthConfig({ ...base, register: { minPasswordLength: 8 } })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateAuthConfig({
+        ...base,
+        register: { createUser: () => null, minPasswordLength: 0 },
+      })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateAuthConfig({ ...base, remember: { maxAge: -1 } })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateAuthConfig({
+        ...base,
+        remember: { cookie: { sameSite: "sometimes" } },
+      })
+    ).toThrow(/remember\.cookie\.sameSite/);
+    expect(() =>
+      validateAuthConfig({
+        ...base,
+        rateLimit: { login: { max: 0, windowMs: 1_000 } },
+      })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateAuthConfig({
+        ...base,
+        rateLimit: { login: { max: 5, windowMs: 0 } },
+      })
+    ).toThrow(TypeError);
+  });
 });

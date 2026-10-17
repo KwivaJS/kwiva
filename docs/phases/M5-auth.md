@@ -1,6 +1,6 @@
 # M5 — Auth
 
-**Goal:** `@kwiva/auth` package: `AuthConfig` section type, sessions, `requireAuth`, `definePolicy`, `useSession`.
+**Goal:** `@kwiva/auth` package: `AuthConfig` section type, sessions, `requireAuth`, `definePolicy`, `useSession` — plus the upgrade batches: the authorization API (`defineGate`, ambient `authorize`/`can`, `whereCan`, `useSession`-paired `useCan`) and the core identity flows (login/logout/register, session rotation, remember-me, rate limiting, `guestOnly`).
 
 **Depends on:** M2 (data), M3 (http).
 **Enables:** M4 (UI uses session).
@@ -9,13 +9,13 @@
 
 ## Skills to load
 
-| Skill                            | When                         |
-| -------------------------------- | ---------------------------- |
-| `clean-architecture`             | All batches — engine seal    |
-| `security-and-hardening`         | Batch 5.1 — session security |
-| `api-and-interface-design`       | Batch 5.3 — auth API surface |
-| `typescript-advanced-types`      | Batch 5.1 — session types    |
-| `verification-before-completion` | M5 gate — final verification |
+| Skill                            | When                                          |
+| -------------------------------- | --------------------------------------------- |
+| `clean-architecture`             | All batches — engine seal                     |
+| `security-and-hardening`         | Batches 5.1, 5.5, 5.6 — session/auth security |
+| `api-and-interface-design`       | Batches 5.3, 5.5, 5.6 — auth API surface      |
+| `typescript-advanced-types`      | Batch 5.1 — session types                     |
+| `verification-before-completion` | M5 gate — final verification                  |
 
 ---
 
@@ -165,10 +165,14 @@ cd packages/auth
 bun run typecheck
 bun test
 cd ../..
+cd packages/core
+bun run typecheck
+bun test
+cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/auth` — minor bump — "Authentication, sessions, policies, and useSession hook."
+Create changesets: `@kwiva/auth` — minor bump — "Gates, ambient authorization, login flows, session rotation, rate limiting."; `@kwiva/core` — patch — "Ambient auth scope + session remember flag."; `@kwiva/http` — patch — "Re-enter stashed auth scope around downstream pipeline phases; optional ctx.can."
 
 ### What DONE looks like
 
@@ -178,7 +182,111 @@ Create changeset: `@kwiva/auth` — minor bump — "Authentication, sessions, po
 - `packages/auth/src/require-auth.ts` exports `requireAuth` middleware
 - `packages/auth/src/use-session.ts` exports `useSession` hook
 - `packages/auth/src/define-policy.ts` exports `definePolicy`, `can`, `cannot`
+- `packages/auth/src/define-gate.ts` exports `defineGate`, `checkGate`
+- `packages/auth/src/policy-registry.ts` exports the registry +
+  `policiesFromModules`
+- `packages/auth/src/abilities.ts` exports ambient/explicit `authorize`,
+  `authorizeGate`, `whereCan`
+- `packages/auth/src/use-can.ts` exports `useCan` + seeding surface
+- `packages/auth/src/login.ts` exports `attempt`, `login`, `logout`,
+  `clientIp`
+- `packages/auth/src/rate-limit.ts` exports the fixed-window limiter
+- `packages/auth/src/guest-only.ts` exports `guestOnly`
+- `packages/auth/src/auth-controller.ts` exports `createAuthController`
+  (`POST /auth/login`, `POST /auth/logout`, `POST /auth/register`)
 - Auth config schema integrated with `@kwiva/core`
 - All type-check and pass tests
 - Engine-seal and graph gates pass
-- Changeset created
+- Changesets created
+
+---
+
+## Batch 5.5 — Authorization API (upgrade)
+
+**Skills:** `security-and-hardening`, `api-and-interface-design`
+
+**Description:** Close the documented-but-missing gap: `defineGate` (const
+`Gate` suffix, frozen + branded), policy `before` hooks (non-null
+short-circuits, `null` falls through), guest-aware rules (absent users reach
+the rule — Laravel `?User`), the policy registry (`PostPolicy` → `post` /
+`posts`, plural-tolerant, `policiesFromModules` for `defineApp` discovery),
+and the ambient scope (`runWithAuth` / `currentAuth` in `@kwiva/core` via
+`AsyncLocalStorage`; `requireAuth` establishes it, stashes it on the ctx,
+and attaches a bound `ctx.can`; the pipeline re-enters it around route
+hooks, resolvers, and the handler).
+`authorize` (ambient + explicit, throws `ForbiddenError`), `authorizeGate`,
+`whereCan` (ambient + explicit per-row filtering), and `useCan` (reads the
+server-seeded ability map: explicit prop → React context → ambient map →
+false).
+
+### Checklist
+
+- [x] Create `packages/auth/src/define-gate.ts`
+- [x] `definePolicy(rules, { before })` + guest pass-through
+- [x] Create `packages/auth/src/policy-registry.ts` (+ default registry)
+- [x] Core `packages/core/src/context/auth-als.ts` (+ stash helpers)
+- [x] `requireAuth` establishes scope, stashes it, attaches `ctx.can`
+- [x] http pipeline re-enters the stashed scope downstream (`HttpContext.can?`)
+- [x] Create `packages/auth/src/abilities.ts` + `use-can.ts`
+- [x] Export the full surface from `packages/auth/src/index.ts`
+
+### Documentation
+
+- `docs/framework/11-server.md#policies` — `before` hook, guest-aware rules
+- `docs/framework/11-server.md#gates` — `defineGate` final surface
+- `docs/framework/11-server.md#checking-abilities` — ambient semantics
+- `docs/framework/07-feature-catalog.md#definegate` — entry
+- `docs/framework/06-package-map.md` — @kwiva/auth surface
+
+### Commit
+
+```
+feat(auth): implement defineGate and the ambient authorization API
+```
+
+---
+
+## Batch 5.6 — Login / logout / register flow (upgrade)
+
+**Skills:** `security-and-hardening`, `api-and-interface-design`
+
+**Description:** Fortify-style identity flows. `rotateSession` (fixation
+protection, preserves remember unless overridden); remember-me as long-lived
+sessions under a separate cookie (`kwiva_remember`, 365-day default,
+`honorRemember` kill-switch); `attempt` (rate-limit → resolve → verify →
+session; uniform `invalid` reason; provider hooks override resolution and
+verification; `user.password` scrypt-hash convention); `login` (no
+verification, rotates a previous id when given); `logout` (destroys + both
+clear-cookie headers); in-memory fixed-window `RateLimiter` (default 5/60s
+per IP+email); `guestOnly` (anonymous proceeds with null identity;
+authenticated short-circuits to `redirectTo` or `CONFLICT`); `AuthConfig`
+gains `register` (presence enables; app-supplied `createUser`, hashed
+password in, 8-char minimum default), `remember`, and `rateLimit`
+subsections; `createAuthController` mounts `POST /auth/login` (200 +
+cookies / 401 uniform / 429 locked / 422 shape), `POST /auth/logout`
+(behind `requireAuth`, clears both cookies), `POST /auth/register` (201 +
+auto-login; 501-shaped `INTERNAL` when unconfigured).
+
+### Checklist
+
+- [x] `session.ts`: `rotateSession`, remember cookies, `getSession` fallback
+- [x] Core `Session.remember?` (additive optional field)
+- [x] Create `packages/auth/src/login.ts` + `rate-limit.ts`
+- [x] Create `packages/auth/src/guest-only.ts`
+- [x] `auth-config.ts`: `register` / `remember` / `rateLimit` + validation
+- [x] Create `packages/auth/src/auth-controller.ts`
+- [x] Export the full surface; `SessionManager` extended
+
+### Documentation
+
+- `docs/framework/11-server.md#sessions` — rotation, remember-me
+- `docs/framework/11-server.md#auth-providers` — attempt orchestration
+- `docs/framework/11-server.md` — new login/logout/register subsection
+- `docs/framework/07-feature-catalog.md` — attempt/login entries
+- `docs/framework/06-package-map.md` — auth surface
+
+### Commit
+
+```
+feat(auth): implement login, logout, register flows with rotation and rate limiting
+```

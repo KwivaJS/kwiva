@@ -11,6 +11,7 @@ import {
 import { bootApp, createServer, defineController } from "@kwiva/http";
 
 import { requireAuth, type RequireAuthOptions } from "./require-auth";
+import { definePolicy } from "./define-policy";
 import {
   commitSession,
   createMemorySessionStore,
@@ -171,5 +172,100 @@ describe("requireAuth", () => {
       })
     );
     expect(res.status).toBe(200);
+  });
+
+  test("attaches ctx.can and establishes the ambient scope", async () => {
+    const PostPolicy = definePolicy({
+      manage: (user: User, post: { authorId: string }) =>
+        user.id === post.authorId,
+    });
+    const store = createMemorySessionStore();
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/can", {
+          middleware: [
+            requireAuth({
+              ...authed(store),
+              policies: { posts: PostPolicy },
+            }),
+          ],
+          handler: (ctx) => ({
+            viaCtx: ctx.can?.("posts.manage", { authorId: "u1" }) ?? null,
+            viaCtxDenied:
+              ctx.can?.("posts.manage", { authorId: "other" }) ?? null,
+            viaCtxUnknown: ctx.can?.("nope.view", {}) ?? null,
+          }),
+        });
+      },
+    });
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx: appCtxWith({ app: { name: "kwiva" } }),
+      controllers: [{ name: "CanController", controller }],
+    });
+    const res = await server.handle(
+      new Request("http://localhost/can", {
+        headers: { cookie: await cookieFor(store) },
+      })
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      viaCtx: true,
+      viaCtxDenied: false,
+      viaCtxUnknown: false,
+    });
+  });
+
+  test("ambient authorize resolves inside the requireAuth scope", async () => {
+    const PostPolicy = definePolicy({
+      manage: (user: User, post: { authorId: string }) =>
+        user.id === post.authorId,
+    });
+    const { authorize } = await import("./abilities");
+    const store = createMemorySessionStore();
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/scoped", {
+          middleware: [
+            requireAuth({
+              ...authed(store),
+              policies: { posts: PostPolicy },
+            }),
+          ],
+          handler: () => {
+            authorize("posts.manage", { authorId: "u1" });
+            return { ok: true };
+          },
+        });
+        api.get("/scoped-deny", {
+          middleware: [
+            requireAuth({
+              ...authed(store),
+              policies: { posts: PostPolicy },
+            }),
+          ],
+          handler: () => {
+            authorize("posts.manage", { authorId: "other" });
+            return { ok: true };
+          },
+        });
+      },
+    });
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx: appCtxWith({ app: { name: "kwiva" } }),
+      controllers: [{ name: "ScopedController", controller }],
+    });
+    const cookie = await cookieFor(store);
+    const ok = await server.handle(
+      new Request("http://localhost/scoped", { headers: { cookie } })
+    );
+    expect(ok.status).toBe(200);
+    const denied = await server.handle(
+      new Request("http://localhost/scoped-deny", { headers: { cookie } })
+    );
+    expect(denied.status).toBe(403);
+    const body = (await denied.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("FORBIDDEN");
   });
 });

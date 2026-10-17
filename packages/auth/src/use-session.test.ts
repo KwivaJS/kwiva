@@ -10,7 +10,12 @@ import type { Session, User } from "@kwiva/core";
 
 import { useSession, type UseSessionResult } from "./use-session";
 
-await GlobalRegistrator.register();
+try {
+  await GlobalRegistrator.register();
+} catch {
+  // Sibling test files share the bun:test module registry — happy-dom may
+  // already be registered (same guard as use-can.test.ts).
+}
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
 const USER: User = { id: "u1", email: "ada@example.com" };

@@ -80,6 +80,42 @@ export const DEFAULT_SESSION_COOKIE: ResolvedSessionCookie = {
 /** Session lifetime default (seconds): 7 days. */
 export const DEFAULT_SESSION_MAX_AGE: number = 60 * 60 * 24 * 7;
 
+// ---------------------------------------------------------------------------
+// Remember-me (long-lived sessions under a separate cookie name)
+// ---------------------------------------------------------------------------
+
+/** Remember-me cookie defaults (overrides via `rememberCookie`). */
+export const DEFAULT_REMEMBER_COOKIE: ResolvedSessionCookie = {
+  ...DEFAULT_SESSION_COOKIE,
+  name: "kwiva_remember",
+};
+
+/** Remember-me session lifetime default (seconds): 365 days. */
+export const DEFAULT_REMEMBER_MAX_AGE: number = 60 * 60 * 24 * 365;
+
+/** Remember-me subsection of the session options. */
+export interface RememberOptions {
+  /** Honor/set remember cookies (default true — presence enables). */
+  enabled?: boolean;
+  /** Remember-me lifetime in seconds (default `DEFAULT_REMEMBER_MAX_AGE`). */
+  maxAge?: number;
+  cookie?: AuthCookieOptions;
+}
+
+/** Merge configured remember-cookie options over the framework defaults. */
+export function resolveRememberCookie(
+  cookie?: AuthCookieOptions
+): ResolvedSessionCookie {
+  return {
+    name: cookie?.name ?? DEFAULT_REMEMBER_COOKIE.name,
+    httpOnly: cookie?.httpOnly ?? DEFAULT_REMEMBER_COOKIE.httpOnly,
+    secure: cookie?.secure ?? DEFAULT_REMEMBER_COOKIE.secure,
+    sameSite: cookie?.sameSite ?? DEFAULT_REMEMBER_COOKIE.sameSite,
+    path: cookie?.path ?? DEFAULT_REMEMBER_COOKIE.path,
+    ...(cookie?.domain !== undefined ? { domain: cookie.domain } : {}),
+  };
+}
+
 /** Merge configured cookie options over the framework defaults. */
 export function resolveSessionCookie(
   cookie?: AuthCookieOptions
@@ -103,6 +139,19 @@ export interface SessionOptions {
   store: SessionStore;
   /** Clock seam (tests pin time; defaults to `Date.now`). */
   now?: () => number;
+  /**
+   * Create a remember-me session: long expiry (`rememberMaxAge`) flagged
+   * `remember: true` on the record. Committed via `commitRememberCookie`.
+   */
+  remember?: boolean;
+  /** Remember-me lifetime in seconds (default `DEFAULT_REMEMBER_MAX_AGE`). */
+  rememberMaxAge?: number;
+  rememberCookie?: AuthCookieOptions;
+  /**
+   * Honor the remember cookie in `getSession` (default true). Turn off to
+   * invalidate outstanding remember-me sessions without touching the store.
+   */
+  honorRemember?: boolean;
 }
 
 function clock(options: SessionOptions): number {
@@ -159,24 +208,62 @@ function setCookieHeader(
   return parts.join("; ");
 }
 
+function rememberLifetime(options: SessionOptions): number {
+  return options.rememberMaxAge ?? DEFAULT_REMEMBER_MAX_AGE;
+}
+
 /** Create a session for a user and persist it to the store. */
 export async function createSession(
   user: User,
   options: SessionOptions
 ): Promise<Session> {
+  const remember = options.remember === true;
   const session: Session = {
     id: randomBytes(32).toString("hex"),
     userId: user.id,
-    expiresAt: clock(options) + lifetime(options) * 1000,
+    expiresAt:
+      clock(options) +
+      (remember ? rememberLifetime(options) : lifetime(options)) * 1000,
+    ...(remember ? { remember: true } : {}),
   };
   await options.store.set(session);
   return session;
 }
 
 /**
+ * Rotate a session id (fixation protection — Laravel `Session::regenerate`):
+ * create a fresh session for the same user, delete the old record. Preserves
+ * the remember flag unless overridden. Returns null for unknown/expired ids.
+ */
+export async function rotateSession(
+  sessionId: string,
+  options: SessionOptions & { remember?: boolean }
+): Promise<Session | null> {
+  const current = await options.store.get(sessionId);
+  if (current === null) return null;
+  if (current.expiresAt <= clock(options)) {
+    await options.store.delete(sessionId);
+    return null;
+  }
+  const remember = options.remember ?? current.remember === true;
+  const rotated: Session = {
+    id: randomBytes(32).toString("hex"),
+    userId: current.userId,
+    expiresAt:
+      clock(options) +
+      (remember ? rememberLifetime(options) : lifetime(options)) * 1000,
+    ...(remember ? { remember: true } : {}),
+  };
+  await options.store.set(rotated);
+  await options.store.delete(sessionId);
+  return rotated;
+}
+
+/**
  * Extract the session from a request's cookies: verify the HMAC signature
  * (tampered cookies resolve to null), load the record, and drop it when
- * expired.
+ * expired. Falls back to the remember-me cookie when the session cookie is
+ * absent (unless `honorRemember: false`).
  */
 export async function getSession(
   request: Request,
@@ -184,7 +271,24 @@ export async function getSession(
 ): Promise<Session | null> {
   const cookie = resolveSessionCookie(options.cookie);
   const raw = parseCookies(request.headers.get("cookie"))[cookie.name];
-  if (raw === undefined) return null;
+  if (raw !== undefined) {
+    const found = await loadCookieSession(raw, options);
+    if (found !== null) return found;
+  }
+  if (options.honorRemember === false) return null;
+  const rememberCookie = resolveRememberCookie(options.rememberCookie);
+  if (rememberCookie.name === cookie.name) return null;
+  const remembered = parseCookies(request.headers.get("cookie"))[
+    rememberCookie.name
+  ];
+  if (remembered === undefined) return null;
+  return loadCookieSession(remembered, options);
+}
+
+async function loadCookieSession(
+  raw: string,
+  options: SessionOptions
+): Promise<Session | null> {
   const sessionId = parseSessionValue(raw, options.secret);
   if (sessionId === null) return null;
   const session = await options.store.get(sessionId);
@@ -251,6 +355,32 @@ export function destroySessionCookie(cookie?: AuthCookieOptions): string {
   );
 }
 
+/**
+ * Serialize the `Set-Cookie` header committing a remember-me session
+ * (long-lived cookie name + lifetime). Handlers apply it; pair with
+ * `destroyRememberCookie` on logout.
+ */
+export function commitRememberCookie(
+  session: Session,
+  options: SessionOptions
+): string {
+  const cookie = resolveRememberCookie(options.rememberCookie);
+  return setCookieHeader(
+    cookie.name,
+    serializeSessionValue(session.id, options.secret),
+    cookie,
+    rememberLifetime(options)
+  );
+}
+
+/** Serialize the `Set-Cookie` header clearing the remember-me cookie. */
+export function destroyRememberCookie(cookie?: AuthCookieOptions): string {
+  const resolved = resolveRememberCookie(cookie);
+  return setCookieHeader(resolved.name, "", resolved, 0).concat(
+    "; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+  );
+}
+
 const SCRYPT_KEYLEN = 64;
 
 function scryptAsync(
@@ -312,6 +442,9 @@ export interface SessionManager {
   destroySession(sessionId: string): Promise<void>;
   commitSession(session: Session): string;
   destroySessionCookie(): string;
+  rotateSession(sessionId: string): Promise<Session | null>;
+  commitRememberCookie(session: Session): string;
+  destroyRememberCookie(): string;
 }
 
 /** Bind `SessionOptions` once; every method delegates to the standalone fn. */
@@ -328,6 +461,12 @@ export function createSessionManager(options: SessionOptions): SessionManager {
     commitSession: (session: Session): string =>
       commitSession(session, options),
     destroySessionCookie: (): string => destroySessionCookie(options.cookie),
+    rotateSession: (sessionId: string): Promise<Session | null> =>
+      rotateSession(sessionId, options),
+    commitRememberCookie: (session: Session): string =>
+      commitRememberCookie(session, options),
+    destroyRememberCookie: (): string =>
+      destroyRememberCookie(options.rememberCookie),
   };
 }
 

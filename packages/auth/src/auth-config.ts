@@ -86,6 +86,43 @@ export interface AuthSessionConfig {
 export interface AuthConfig {
   providers: AuthProviderConfig[];
   session: AuthSessionConfig;
+  /**
+   * Registration: presence enables `POST /auth/register`. The app supplies
+   * persistence (the data-model adapter lands in M8); the framework hashes
+   * the password, creates the user, and logs them in.
+   */
+  register?: RegisterConfig;
+  /** Remember-me: presence enables long-lived sessions (default 365 days). */
+  remember?: RememberConfig;
+  /** Rate limits: presence overrides the login window (default 5 / 60s). */
+  rateLimit?: RateLimitConfig;
+}
+
+/** Input handed to the app's `createUser` hook (password already hashed). */
+export interface RegisterInput {
+  email: string;
+  /** Scrypt hash (`hashPassword`) — store verbatim in `user.password`. */
+  password: string;
+}
+
+/** Registration subsection. */
+export interface RegisterConfig {
+  /** Persist the user; throw `KwivaError("CONFLICT", …)` when taken. */
+  createUser: (input: RegisterInput) => Promise<User> | User;
+  /** Minimum password length (default 8). */
+  minPasswordLength?: number;
+}
+
+/** Remember-me subsection. */
+export interface RememberConfig {
+  /** Remember-me lifetime in seconds (default 365 days). */
+  maxAge?: number;
+  cookie?: AuthCookieOptions;
+}
+
+/** Rate-limit subsection. */
+export interface RateLimitConfig {
+  login?: { max: number; windowMs: number };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,17 +168,17 @@ function checkProvider(
   }
 }
 
-function checkCookie(cookie: unknown): void {
+function checkCookie(cookie: unknown, path = "session.cookie"): void {
   if (cookie === undefined) return;
-  if (!isRecord(cookie)) fail("session.cookie", "an object", cookie);
+  if (!isRecord(cookie)) fail(path, "an object", cookie);
   if (cookie.name !== undefined && typeof cookie.name !== "string") {
-    fail("session.cookie.name", "a string", cookie.name);
+    fail(`${path}.name`, "a string", cookie.name);
   }
   if (cookie.httpOnly !== undefined && typeof cookie.httpOnly !== "boolean") {
-    fail("session.cookie.httpOnly", "a boolean", cookie.httpOnly);
+    fail(`${path}.httpOnly`, "a boolean", cookie.httpOnly);
   }
   if (cookie.secure !== undefined && typeof cookie.secure !== "boolean") {
-    fail("session.cookie.secure", "a boolean", cookie.secure);
+    fail(`${path}.secure`, "a boolean", cookie.secure);
   }
   if (
     cookie.sameSite !== undefined &&
@@ -150,16 +187,16 @@ function checkCookie(cookie: unknown): void {
     cookie.sameSite !== "none"
   ) {
     fail(
-      "session.cookie.sameSite",
+      `${path}.sameSite`,
       'one of "lax" | "strict" | "none"',
       cookie.sameSite
     );
   }
   if (cookie.path !== undefined && typeof cookie.path !== "string") {
-    fail("session.cookie.path", "a string", cookie.path);
+    fail(`${path}.path`, "a string", cookie.path);
   }
   if (cookie.domain !== undefined && typeof cookie.domain !== "string") {
-    fail("session.cookie.domain", "a string", cookie.domain);
+    fail(`${path}.domain`, "a string", cookie.domain);
   }
 }
 
@@ -195,4 +232,63 @@ export function validateAuthConfig(
     );
   }
   checkCookie(section.session.cookie);
+  checkRegister(section.register);
+  checkRemember(section.remember);
+  checkRateLimit(section.rateLimit);
+}
+
+function checkRegister(register: unknown): void {
+  if (register === undefined) return;
+  if (!isRecord(register)) fail("register", "an object", register);
+  if (typeof register.createUser !== "function") {
+    fail("register.createUser", "a function", register.createUser);
+  }
+  if (
+    register.minPasswordLength !== undefined &&
+    (!Number.isInteger(register.minPasswordLength) ||
+      (register.minPasswordLength as number) < 1)
+  ) {
+    fail(
+      "register.minPasswordLength",
+      "an integer >= 1",
+      register.minPasswordLength
+    );
+  }
+}
+
+function checkRemember(remember: unknown): void {
+  if (remember === undefined) return;
+  if (!isRecord(remember)) fail("remember", "an object", remember);
+  if (
+    remember.maxAge !== undefined &&
+    (typeof remember.maxAge !== "number" ||
+      !Number.isFinite(remember.maxAge) ||
+      (remember.maxAge as number) <= 0)
+  ) {
+    fail("remember.maxAge", "a positive number of seconds", remember.maxAge);
+  }
+  if (remember.cookie !== undefined) {
+    checkCookie(remember.cookie, "remember.cookie");
+  }
+}
+
+function checkRateLimit(rateLimit: unknown): void {
+  if (rateLimit === undefined) return;
+  if (!isRecord(rateLimit)) fail("rateLimit", "an object", rateLimit);
+  if (rateLimit.login !== undefined) {
+    if (!isRecord(rateLimit.login)) {
+      fail("rateLimit.login", "an object", rateLimit.login);
+    }
+    const login = rateLimit.login;
+    if (!Number.isInteger(login.max) || (login.max as number) < 1) {
+      fail("rateLimit.login.max", "an integer >= 1", login.max);
+    }
+    if (
+      typeof login.windowMs !== "number" ||
+      !Number.isFinite(login.windowMs) ||
+      (login.windowMs as number) <= 0
+    ) {
+      fail("rateLimit.login.windowMs", "a positive number", login.windowMs);
+    }
+  }
 }

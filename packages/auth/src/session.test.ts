@@ -6,18 +6,23 @@ import { describe, expect, test } from "bun:test";
 import type { Session, User } from "@kwiva/core";
 
 import {
+  commitRememberCookie,
   commitSession,
   createMemorySessionStore,
   createMemoryUserStore,
   createSession,
   createSessionManager,
+  DEFAULT_REMEMBER_COOKIE,
   DEFAULT_SESSION_COOKIE,
+  destroyRememberCookie,
   destroySession,
   destroySessionCookie,
   getSession,
   hashPassword,
   refreshSession,
+  resolveRememberCookie,
   resolveSessionCookie,
+  rotateSession,
   verifyPassword,
   type SessionOptions,
 } from "./session";
@@ -155,6 +160,84 @@ describe("session manager", () => {
     await manager.destroySession(session.id);
     expect(await manager.getSession(requestWith(header))).toBeNull();
     expect(manager.destroySessionCookie()).toContain("Max-Age=0");
+  });
+
+  test("manager rotates and commits remember cookies", async () => {
+    const manager = createSessionManager(options());
+    const session = await manager.createSession(USER);
+    const rotated = await manager.rotateSession(session.id);
+    expect(rotated?.id).not.toBe(session.id);
+    expect(manager.commitRememberCookie(session)).toContain("kwiva_remember=");
+    expect(manager.destroyRememberCookie()).toContain("Max-Age=0");
+  });
+});
+
+describe("session rotation", () => {
+  test("rotateSession swaps the id and deletes the old record", async () => {
+    const opts = options();
+    const session = await createSession(USER, opts);
+    const rotated = await rotateSession(session.id, opts);
+    expect(rotated).not.toBeNull();
+    expect(rotated?.id).not.toBe(session.id);
+    expect(rotated?.userId).toBe("u1");
+    expect(await opts.store.get(session.id)).toBeNull();
+    expect(await opts.store.get(rotated?.id ?? "")).not.toBeNull();
+  });
+
+  test("rotation preserves the remember flag by default", async () => {
+    const opts = options({ remember: true, rememberMaxAge: 999 });
+    const session = await createSession(USER, opts);
+    expect(session.remember).toBe(true);
+    const rotated = await rotateSession(session.id, opts);
+    expect(rotated?.remember).toBe(true);
+    // Explicit override drops it.
+    const plain = await rotateSession(rotated?.id ?? "", {
+      ...opts,
+      remember: false,
+    });
+    expect(plain?.remember).toBeUndefined();
+  });
+
+  test("rotation of unknown or expired ids returns null", async () => {
+    const opts = options();
+    expect(await rotateSession("missing", opts)).toBeNull();
+    const session = await createSession(USER, opts);
+    const expired = await rotateSession(session.id, {
+      ...opts,
+      now: () => Date.now() + 10_000_000,
+    });
+    expect(expired).toBeNull();
+    expect(await opts.store.get(session.id)).toBeNull();
+  });
+});
+
+describe("remember-me", () => {
+  test("remember sessions commit under the remember cookie", async () => {
+    const opts = options({ remember: true, rememberMaxAge: 999 });
+    const session = await createSession(USER, opts);
+    expect(session.remember).toBe(true);
+    const header = commitRememberCookie(session, opts);
+    expect(header).toContain(`${DEFAULT_REMEMBER_COOKIE.name}=`);
+    expect(header).toContain("Max-Age=999");
+    expect(resolveRememberCookie()).toEqual(DEFAULT_REMEMBER_COOKIE);
+  });
+
+  test("getSession falls back to the remember cookie", async () => {
+    const opts = options();
+    const session = await createSession(USER, { ...opts, remember: true });
+    const header = commitRememberCookie(session, opts);
+    expect(await getSession(requestWith(header), opts)).toEqual(session);
+  });
+
+  test("honorRemember: false ignores the remember cookie", async () => {
+    const opts = options({ honorRemember: false });
+    const session = await createSession(USER, { ...opts, remember: true });
+    const header = commitRememberCookie(session, opts);
+    expect(await getSession(requestWith(header), opts)).toBeNull();
+  });
+
+  test("destroyRememberCookie clears the remember cookie", () => {
+    expect(destroyRememberCookie()).toContain("kwiva_remember=;");
   });
 });
 
