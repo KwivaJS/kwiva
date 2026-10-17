@@ -20,6 +20,7 @@ export interface HttpInput {
   query: Record<string, unknown>;
   body: unknown;
   headers?: Record<string, string | undefined>;
+  cookies?: Record<string, string>;
 }
 
 export type HttpContext = RequestContextWith<{
@@ -30,6 +31,11 @@ export type HttpContext = RequestContextWith<{
   session: Session | null;
   /** Auth user (M5): null until `requireAuth` resolves one. */
   user: User | null;
+  /**
+   * Ability check (M5): populated by `requireAuth` (`ctx.can("posts.update",
+   * post)`); undefined on requests that never passed through auth.
+   */
+  can?: (ability: string, resource?: unknown) => boolean;
   redirect(path: string, status?: number): Response;
   waitUntil(promise: Promise<unknown>): void;
   /** Open an SSE stream (`handler: ({ stream }) => stream((events) => …)`). */

@@ -9,15 +9,26 @@
 
 import { Elysia } from "elysia";
 
-import { KwivaError, type AppContext } from "@kwiva/core";
+import {
+  authScopeOf,
+  KwivaError,
+  runWithAuth,
+  type AppContext,
+} from "@kwiva/core";
 import { issuesToFields, toErrorResponse } from "./error-map";
 import type { MacroExpansion, MacroHooks } from "../controller/macros";
 import {
   routeDetail,
   type RouteDefinition,
 } from "../controller/define-controller";
+import type { ContractRawInput } from "../controller/define-contract";
 import type { Middleware } from "../middleware/define-middleware";
-import { buildCtx, type HttpContext } from "./context";
+import {
+  buildCtx,
+  headersRecord,
+  parseCookies,
+  type HttpContext,
+} from "./context";
 import { toSSEResponse } from "../stream";
 
 const KWIVA = Symbol.for("kwiva.ctx");
@@ -72,24 +83,101 @@ interface PartResult {
   params: Record<string, string>;
   query: Record<string, unknown>;
   body: unknown;
+  headers?: Record<string, string | undefined>;
+  cookies?: Record<string, string>;
+}
+
+function headersOf(
+  request: Request | undefined
+): Record<string, string | undefined> {
+  if (request === undefined) return {};
+  return headersRecord(request.headers);
+}
+
+function cookiesOf(request: Request | undefined): Record<string, string> {
+  if (request === undefined) return {};
+  return parseCookies(request.headers.get("cookie"));
 }
 
 /** Validate each declared part; returns parsed values (throws VALIDATION). */
 export function validateInput(
   context: ElysiaContextSource,
-  route: RouteDefinition
+  route: RouteDefinition,
+  overrides?: Partial<ContractRawInput>
 ): PartResult {
   const parts = route.input === undefined ? undefined : splitInput(route.input);
-  let body = context.body;
-  let query = context.query as Record<string, unknown>;
-  const params = paramsOf(context.params);
+  const rawBody = overrides?.body ?? context.body;
+  const rawQuery = (overrides?.query ?? context.query) as Record<
+    string,
+    unknown
+  >;
+  let body = rawBody;
+  let query = rawQuery;
+  let params = overrides?.params ?? paramsOf(context.params);
+  let headers: Record<string, string | undefined> | undefined;
+  let cookies: Record<string, string> | undefined;
   if (parts !== undefined) {
-    if (parts.body !== undefined)
-      body = parsePart("body", parts.body, context.body);
+    if (parts.body !== undefined) body = parsePart("body", parts.body, rawBody);
     if (parts.query !== undefined)
-      query = parsePart("query", parts.query, query) as Record<string, unknown>;
+      query = parsePart("query", parts.query, rawQuery) as Record<
+        string,
+        unknown
+      >;
+    if (parts.params !== undefined)
+      params = parsePart("params", parts.params, params) as Record<
+        string,
+        string
+      >;
+    if (parts.headers !== undefined)
+      headers = parsePart(
+        "headers",
+        parts.headers,
+        overrides?.headers ?? headersOf(context.request)
+      ) as Record<string, string | undefined>;
+    if (parts.cookie !== undefined)
+      cookies = parsePart(
+        "cookie",
+        parts.cookie,
+        overrides?.cookies ?? cookiesOf(context.request)
+      ) as Record<string, string>;
   }
-  return { params, query, body: body === undefined ? null : body };
+  return {
+    params,
+    query,
+    body: body === undefined ? null : body,
+    ...(headers !== undefined ? { headers } : {}),
+    ...(cookies !== undefined ? { cookies } : {}),
+  };
+}
+
+/** Raw request parts handed to a contract `prepare` hook. */
+function rawInputOf(source: {
+  request?: Request;
+  params?: Record<string, string | undefined>;
+  query?: Record<string, unknown>;
+  body?: unknown;
+}): ContractRawInput {
+  return {
+    params: paramsOf(source.params),
+    query: (source.query ?? {}) as Record<string, unknown>,
+    body: source.body,
+    headers: headersOf(source.request),
+    cookies: cookiesOf(source.request),
+  };
+}
+
+/** Merge a `prepare` result over raw input (defined values win). */
+function definedOverrides(
+  prepared: Partial<ContractRawInput> | void
+): Partial<ContractRawInput> | undefined {
+  if (prepared === undefined) return undefined;
+  const out: Partial<ContractRawInput> = {};
+  if (prepared.params !== undefined) out.params = prepared.params;
+  if (prepared.query !== undefined) out.query = prepared.query;
+  if (prepared.body !== undefined) out.body = prepared.body;
+  if (prepared.headers !== undefined) out.headers = prepared.headers;
+  if (prepared.cookies !== undefined) out.cookies = prepared.cookies;
+  return out;
 }
 
 /** Validate one part against a Standard Schema; throws VALIDATION on issues. */
@@ -213,7 +301,12 @@ export function compileBeforeHandle(
   return async (elysiaCtx: object) => {
     const source = sourceOf(elysiaCtx);
     source.body = await resolveBody(source);
-    const input = validateInput(source, route);
+    const prepare = route.contract?.request?.prepare;
+    const overrides =
+      prepare === undefined
+        ? undefined
+        : definedOverrides(await prepare(rawInputOf(source)));
+    const input = validateInput(source, route, overrides);
     const kwiva = buildCtx(
       {
         request: source.request,
@@ -231,13 +324,33 @@ export function compileBeforeHandle(
     // Middleware pre-pass (Laravel-order: before middleware).
     const shortCircuit = await runMiddleware(route.middleware, kwiva);
     if (shortCircuit !== null) return shortCircuit;
-    // Route-level beforeHandle hooks.
-    for (const fn of route.beforeHandle) {
-      const result = await fn(kwiva);
-      if (result instanceof Response) return result;
+    // Contract authorization: after middleware established the auth context,
+    // before route hooks, resolvers, and the handler.
+    const authorize = route.contract?.request?.authorize;
+    if (authorize !== undefined) {
+      const allowed = await authorize(kwiva);
+      if (allowed !== true) throw new KwivaError("FORBIDDEN", "Forbidden");
     }
-    // Per-request resolvers (app `resolve`).
-    await applyResolvers(kwiva, resolvers);
+    // Downstream phases run inside the stashed auth scope (when middleware
+    // established one), so ambient `authorize()` keeps working in hooks,
+    // resolvers, and the handler.
+    const scope = authScopeOf(kwiva);
+    const downstream = async (): Promise<Response | void> => {
+      // Route-level beforeHandle hooks.
+      for (const fn of route.beforeHandle) {
+        const result = await fn(kwiva);
+        if (result instanceof Response) return result;
+      }
+      // Per-request resolvers (app `resolve`).
+      await applyResolvers(kwiva, resolvers);
+    };
+    if (scope === undefined) {
+      const done = await downstream();
+      if (done !== undefined) return done;
+    } else {
+      const done = await runWithAuth(scope, downstream);
+      if (done !== undefined) return done;
+    }
   };
 }
 
@@ -252,7 +365,12 @@ function wrapHandler(
     const source = sourceOf(elysiaCtx);
     const kwiva = getKwiva(elysiaCtx);
     void source;
-    const result = await route.handler?.(kwiva);
+    // Re-enter the stashed auth scope around the handler (ambient checks).
+    const scope = authScopeOf(kwiva);
+    const result =
+      scope === undefined
+        ? await route.handler?.(kwiva)
+        : await runWithAuth(scope, () => route.handler?.(kwiva));
     if (result instanceof Response) return result;
     // Async iterables stream as SSE by default (output schemas don't apply).
     if (
@@ -263,14 +381,25 @@ function wrapHandler(
     ) {
       return toSSEResponse(result as AsyncIterable<unknown>);
     }
+    const response = route.contract?.response;
+    let value = result;
+    if (response?.transform !== undefined) {
+      value = await response.transform(value);
+    }
     if (route.output !== undefined) {
-      const validated = await validateOutput(route.output, result);
+      const validated = await validateOutput(route.output, value);
       if (!validated.ok) {
         throw new KwivaError("INTERNAL", "Route output failed validation");
       }
-      return validated.value;
+      value = validated.value;
     }
-    return result === undefined ? null : result;
+    if (response?.status !== undefined) {
+      if (response.status === 204) return new Response(null, { status: 204 });
+      return Response.json(value === undefined ? null : value, {
+        status: response.status,
+      });
+    }
+    return value === undefined ? null : value;
   };
 }
 

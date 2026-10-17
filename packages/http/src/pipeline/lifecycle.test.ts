@@ -230,6 +230,121 @@ describe("validation + errors", () => {
     expect(Object.keys(json.error.fields)).toContain("age");
   });
 
+  test("params validation failure maps to 422 with fields", async () => {
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/orders/:id", {
+          input: v.object({
+            params: v.object({ id: v.pipe(v.string(), v.minLength(5)) }),
+          }),
+          handler: () => ({ ok: true }),
+        });
+      },
+    });
+    const appCtx = testApp();
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx,
+      controllers: [{ name: "OrderController", controller }],
+    });
+
+    const res = await server.handle(
+      new Request("http://localhost/orders/nope")
+    );
+    expect(res.status).toBe(422);
+    const json = (await res.json()) as {
+      error: { code: string; fields: Record<string, string[]> };
+    };
+    expect(json.error.code).toBe("VALIDATION");
+    expect(Object.keys(json.error.fields)).toContain("id");
+  });
+
+  test("validated params, headers, and cookies reach ctx.input", async () => {
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/tenants/:tenant", {
+          input: v.object({
+            params: v.object({
+              tenant: v.pipe(
+                v.string(),
+                v.transform((value: string) => value.toUpperCase())
+              ),
+            }),
+            headers: v.object({ "x-tenant": v.string() }),
+            cookie: v.object({ session: v.string() }),
+          }),
+          handler: (ctx) => ({
+            params: ctx.input.params,
+            headers: ctx.input.headers,
+            cookies: ctx.input.cookies,
+          }),
+        });
+      },
+    });
+    const appCtx = testApp();
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx,
+      controllers: [{ name: "TenantController", controller }],
+    });
+
+    const res = await server.handle(
+      new Request("http://localhost/tenants/acme", {
+        headers: { "x-tenant": "acme", cookie: "session=s3; other=1" },
+      })
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      params: { tenant: "ACME" },
+      headers: { "x-tenant": "acme" },
+      cookies: { session: "s3" },
+    });
+  });
+
+  test("missing header and cookie values map to 422 with fields", async () => {
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/secure", {
+          input: v.object({
+            headers: v.object({ "x-tenant": v.string() }),
+            cookie: v.object({ session: v.string() }),
+          }),
+          handler: () => ({ ok: true }),
+        });
+      },
+    });
+    const appCtx = testApp();
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx,
+      controllers: [{ name: "SecureController", controller }],
+    });
+
+    const missingHeader = await server.handle(
+      new Request("http://localhost/secure", {
+        headers: { cookie: "session=s3" },
+      })
+    );
+    expect(missingHeader.status).toBe(422);
+    const headerJson = (await missingHeader.json()) as {
+      error: { code: string; fields: Record<string, string[]> };
+    };
+    expect(headerJson.error.code).toBe("VALIDATION");
+    expect(Object.keys(headerJson.error.fields)).toContain("x-tenant");
+
+    const missingCookie = await server.handle(
+      new Request("http://localhost/secure", {
+        headers: { "x-tenant": "acme" },
+      })
+    );
+    expect(missingCookie.status).toBe(422);
+    const cookieJson = (await missingCookie.json()) as {
+      error: { code: string; fields: Record<string, string[]> };
+    };
+    expect(cookieJson.error.code).toBe("VALIDATION");
+    expect(Object.keys(cookieJson.error.fields)).toContain("session");
+  });
+
   test("output validation strips on success", async () => {
     const controller = defineController({
       routes: (api) => {

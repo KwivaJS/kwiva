@@ -153,7 +153,10 @@ export function manifestReferences(
       if (parts.params !== undefined) entry.params = parts.params;
       if (parts.headers !== undefined) entry.headers = parts.headers;
     }
-    if (route.output !== undefined) entry.response = { 200: route.output };
+    if (route.output !== undefined)
+      entry.response = {
+        [route.contract?.response?.status ?? 200]: route.output,
+      };
     if (Object.keys(entry).length === 0) continue;
     (references[route.fullPath] ??= {})[route.method.toLowerCase()] = entry;
   }

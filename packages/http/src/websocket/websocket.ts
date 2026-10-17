@@ -255,6 +255,15 @@ async function drive(state: ConnState, route: RouteDefinition): Promise<void> {
     if (step.value !== undefined) send(ws, step.value);
     input = state.closed ? undefined : await state.inbound.take();
   }
+  // A returned generator completes the stream: close cleanly so neither side
+  // lingers (the client's close event still runs its own teardown).
+  if (!state.closed) {
+    try {
+      ws.close(1000, "stream completed");
+    } catch {
+      // Socket already gone — teardown is best-effort.
+    }
+  }
 }
 
 /** Mount `api.ws()` routes: upgrade pipeline + generator bridge. */

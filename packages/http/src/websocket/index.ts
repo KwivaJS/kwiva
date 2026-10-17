@@ -1,4 +1,5 @@
 export * from "./channel.js";
+export * from "./event-bridge.js";
 export * from "./presence.js";
 export * from "./queue.js";
 export * from "./websocket.js";

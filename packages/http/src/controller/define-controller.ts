@@ -6,6 +6,7 @@
 
 import type { HttpContext } from "../pipeline/context";
 import type { Middleware } from "../middleware/define-middleware";
+import type { Contract, ContractRouteOptions } from "./define-contract";
 import { deriveRouteId } from "./route-ids";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -24,6 +25,8 @@ export type RouteHandler = (ctx: HttpContext) => unknown;
 export interface RouteOptions {
   input?: StandardSchema;
   output?: StandardSchema;
+  /** Typed request/response contract (populates `input`/`output`). */
+  contract?: Contract;
   middleware?: Middleware[];
   handler?: RouteHandler;
   summary?: string;
@@ -51,6 +54,8 @@ export interface RouteDefinition {
   routeId?: string;
   input?: StandardSchema;
   output?: StandardSchema;
+  /** Typed request/response contract (hooks + status live here). */
+  contract?: Contract;
   middleware: Middleware[];
   beforeHandle: Array<(ctx: HttpContext) => unknown>;
   afterHandle: Array<(ctx: HttpContext) => unknown>;
@@ -94,6 +99,11 @@ export interface ControllerBuilder {
     handler: RouteHandler,
     macros?: Record<string, unknown>
   ): RouteDefinition;
+  get<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
   get(
     path: string,
     options: RouteOptions & { handler: RouteHandler },
@@ -104,6 +114,11 @@ export interface ControllerBuilder {
     handler: RouteHandler,
     macros?: Record<string, unknown>
   ): RouteDefinition;
+  post<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
   post(
     path: string,
     options: RouteOptions & { handler: RouteHandler },
@@ -114,6 +129,11 @@ export interface ControllerBuilder {
     handler: RouteHandler,
     macros?: Record<string, unknown>
   ): RouteDefinition;
+  put<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
   put(
     path: string,
     options: RouteOptions & { handler: RouteHandler },
@@ -124,6 +144,11 @@ export interface ControllerBuilder {
     handler: RouteHandler,
     macros?: Record<string, unknown>
   ): RouteDefinition;
+  patch<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
   patch(
     path: string,
     options: RouteOptions & { handler: RouteHandler },
@@ -132,6 +157,11 @@ export interface ControllerBuilder {
   delete(
     path: string,
     handler: RouteHandler,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
+  delete<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
     macros?: Record<string, unknown>
   ): RouteDefinition;
   delete(
@@ -221,7 +251,10 @@ function makeBuilder(
     method: RouteDefinition["method"],
     path: string,
     handlerOrOptions:
-      RouteHandler | (RouteOptions & { handler: RouteHandler }) | WsOptions,
+      | RouteHandler
+      | (RouteOptions & { handler: RouteHandler })
+      | ContractRouteOptions<Contract, string>
+      | WsOptions,
     macros?: Record<string, unknown>
   ): RouteDefinition => {
     const isWs = method === "WS";
@@ -234,8 +267,9 @@ function makeBuilder(
       method,
       path,
       fullPath: fullPath(path),
-      input: opts.input ?? scope.input,
-      output: opts.output ?? scope.output,
+      input: opts.contract?.input ?? opts.input ?? scope.input,
+      output: opts.contract?.output ?? opts.output ?? scope.output,
+      contract: isWs ? undefined : opts.contract,
       middleware: [
         ...scope.middleware,
         ...((opts as RouteOptions).middleware ?? []),
@@ -254,17 +288,37 @@ function makeBuilder(
     collect(route);
     return route;
   };
+  type BuilderHandlerOrOptions =
+    | RouteHandler
+    | (RouteOptions & { handler: RouteHandler })
+    | ContractRouteOptions<Contract, string>
+    | WsOptions;
   const builder: ControllerBuilder = {
-    get: (path, handlerOrOptions, macros) =>
-      register("GET", path, handlerOrOptions as never, macros),
-    post: (path, handlerOrOptions, macros) =>
-      register("POST", path, handlerOrOptions as never, macros),
-    put: (path, handlerOrOptions, macros) =>
-      register("PUT", path, handlerOrOptions as never, macros),
-    patch: (path, handlerOrOptions, macros) =>
-      register("PATCH", path, handlerOrOptions as never, macros),
-    delete: (path, handlerOrOptions, macros) =>
-      register("DELETE", path, handlerOrOptions as never, macros),
+    get: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("GET", path, handlerOrOptions as never, macros),
+    post: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("POST", path, handlerOrOptions as never, macros),
+    put: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("PUT", path, handlerOrOptions as never, macros),
+    patch: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("PATCH", path, handlerOrOptions as never, macros),
+    delete: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("DELETE", path, handlerOrOptions as never, macros),
     ws: (path, options, macros) => register("WS", path, options, macros),
     guard: (options, setup) => {
       setup(makeBuilder(prefix, mergeScope(scope, options), collect));
