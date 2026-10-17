@@ -18,16 +18,43 @@ export type {
   JobSuccessContext,
   JobFailureContext,
   DefineJobOptions,
+  UniqueJobOptions,
   Job,
   AnyJob,
   JobRunRef,
 } from "./define-job";
 
 export {
+  BatchCancelledError,
+  clearOverlapLocks,
+  clearThrottleBuckets,
+  JobReleaseError,
+  skipIfBatchCancelled,
+  throttle,
+  withoutOverlap,
+} from "./middleware";
+export type {
+  JobKeyInput,
+  ThrottleOptions,
+  WithoutOverlapOptions,
+} from "./middleware";
+
+export {
+  claimUnique,
+  clearUnique,
+  releaseUnique,
+  settleUnique,
+  uniqueOwner,
+} from "./unique";
+
+export {
   createMemoryQueue,
+  getConnectionPriority,
   getDefaultEngine,
-  setDefaultEngine,
+  resetConnectionPriorities,
   resetDefaultEngine,
+  setConnectionPriorities,
+  setDefaultEngine,
 } from "./queue";
 export type {
   QueueEngine,
@@ -43,6 +70,8 @@ export {
   dispatchSync,
   dispatchChain,
   dispatchBatch,
+  retryFailed,
+  retryAllFailed,
   setDispatcher,
   resetDispatcher,
 } from "./dispatch";
@@ -54,9 +83,27 @@ export type {
   ChainOptions,
   ChainResult,
   BatchEntry,
+  BatchHandle,
   BatchOptions,
   BatchResult,
+  RetryFailedOptions,
 } from "./dispatch";
+
+export {
+  batchProgress,
+  cancelBatch,
+  clearBatchRecord,
+  clearBatchRecords,
+  createBatchRecord,
+  getBatchRecord,
+  isBatchRecordCancelled,
+} from "./batches";
+export type { BatchProgress, BatchRecord } from "./batches";
+export {
+  clearBatchCancelled,
+  isBatchCancelled,
+  markBatchCancelled,
+} from "./batch-state";
 
 export { startWorker, executeWithRetry, defaultSleeper } from "./worker";
 export type {
@@ -70,12 +117,28 @@ export type {
 
 export {
   recordFailed,
+  removeFailed,
   failedJobs,
   pruneFailed,
   clearFailed,
   describeFailure,
 } from "./failed";
 export type { FailedJob } from "./failed";
+
+export {
+  emitJobEvent,
+  onJobEvent,
+  offJobEvent,
+  clearJobEvents,
+} from "./job-events";
+export type { JobEvent, JobEventHandler, JobEventPayload } from "./job-events";
+
+export {
+  queueMetrics,
+  registerWorkerStats,
+  unregisterWorkerStats,
+} from "./metrics";
+export type { QueueMetrics } from "./metrics";
 
 export { fakeQueue } from "./fakes";
 export type { QueueFake, DispatchedEntry } from "./fakes";
@@ -88,8 +151,15 @@ export type {
   RunTaskOptions,
 } from "./define-task";
 
-export { parseCron, isDue, nextRun } from "./cron";
-export type { CronSchedule } from "./cron";
+export {
+  assertValidTimeZone,
+  isDue,
+  localParts,
+  nextRun,
+  parseCron,
+  tzParts,
+} from "./cron";
+export type { CronSchedule, CronWallClock } from "./cron";
 
 export { startScheduler, withoutOverlapping } from "./scheduler";
 export type {
@@ -99,4 +169,8 @@ export type {
 } from "./scheduler";
 
 export { validateJobsConfig, defaultJobsConfig } from "./jobs-config";
-export type { JobsConfig, SchedulerConfig } from "./jobs-config";
+export type {
+  ConnectionConfig,
+  JobsConfig,
+  SchedulerConfig,
+} from "./jobs-config";

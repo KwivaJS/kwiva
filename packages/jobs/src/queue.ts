@@ -16,6 +16,10 @@ export interface QueuedJobRecord {
   readonly runAt: number;
   readonly attempts: number;
   readonly enqueuedAt: number;
+  /** Unique-job dedupe key (when the job declares `unique`). */
+  readonly uniqueKey?: string;
+  /** Drain priority (higher runs first; default `0`). */
+  readonly priority: number;
 }
 
 /** Shape accepted by `enqueue` (the engine stamps the id). */
@@ -26,18 +30,27 @@ export interface NewJobRecord {
   readonly runAt: number;
   readonly attempts: number;
   readonly enqueuedAt: number;
+  /**
+   * Pre-generated id (deferred afterCommit dispatch): honored when present,
+   * stamped otherwise.
+   */
+  readonly id?: string;
+  readonly uniqueKey?: string;
+  readonly priority?: number;
 }
 
 /** Pluggable queue contract. Implementations must be safe for one process. */
 export interface QueueEngine {
   /** Store a record, returning it with its stamped id. */
   enqueue(record: NewJobRecord): QueuedJobRecord;
-  /** Records runnable at `now` (runAt <= now), oldest first. */
+  /** Records runnable at `now` (runAt <= now), priority-first then oldest. */
   due(now: number, queue?: string): QueuedJobRecord[];
   /** Drop a record after successful execution. */
   ack(id: string): void;
   /** Drop a record after terminal failure (engine keeps the error). */
   fail(id: string, error: unknown): void;
+  /** True while the record is still pending (unique-key liveness). */
+  has(id: string): boolean;
   /** Pending count, optionally scoped to one named queue. */
   size(queue?: string): number;
 }
@@ -76,7 +89,8 @@ export function createMemoryQueue(
     enqueue(record: NewJobRecord): QueuedJobRecord {
       const stored: QueuedJobRecord = {
         ...record,
-        id: crypto.randomUUID(),
+        id: record.id ?? crypto.randomUUID(),
+        priority: record.priority ?? 0,
       };
       pending.set(stored.id, stored);
       return stored;
@@ -88,7 +102,12 @@ export function createMemoryQueue(
             record.runAt <= now &&
             (queue === undefined || record.queue === queue)
         )
-        .sort((a, b) => a.runAt - b.runAt || a.enqueuedAt - b.enqueuedAt);
+        .sort(
+          (a, b) =>
+            b.priority - a.priority ||
+            a.runAt - b.runAt ||
+            a.enqueuedAt - b.enqueuedAt
+        );
     },
     ack(id: string): void {
       pending.delete(id);
@@ -98,6 +117,9 @@ export function createMemoryQueue(
       if (record === undefined) return;
       pending.delete(id);
       failed.push({ record, error, failedAt: clock() });
+    },
+    has(id: string): boolean {
+      return pending.has(id);
     },
     size(queue?: string): number {
       if (queue === undefined) return pending.size;
@@ -139,4 +161,29 @@ export function setDefaultEngine(engine: QueueEngine): void {
 /** Restore a fresh memory engine (tests). */
 export function resetDefaultEngine(): void {
   defaultEngine = createMemoryQueue();
+}
+
+// ---------------------------------------------------------------------------
+// Connection priorities (JobsConfig.connections → per-queue drain priority)
+// ---------------------------------------------------------------------------
+
+let connectionPriorities: Record<string, number> = {};
+
+/**
+ * Set per-queue drain priorities (boot wires `JobsConfig.connections` here).
+ * `dispatch` falls back to these when neither the call nor the job sets a
+ * priority; `due()` drains higher priorities first.
+ */
+export function setConnectionPriorities(map: Record<string, number>): void {
+  connectionPriorities = { ...map };
+}
+
+/** Drain priority for `queue` (default `0`). */
+export function getConnectionPriority(queue: string): number {
+  return connectionPriorities[queue] ?? 0;
+}
+
+/** Reset connection priorities (tests). */
+export function resetConnectionPriorities(): void {
+  connectionPriorities = {};
 }

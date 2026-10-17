@@ -69,4 +69,31 @@ describe("validateJobsConfig", () => {
       validateJobsConfig({ driver: "memory", scheduler: { timezone: 7 } })
     ).toThrow(TypeError);
   });
+
+  test("accepts per-queue connection priorities", () => {
+    expect(() =>
+      validateJobsConfig({
+        driver: "memory",
+        connections: { urgent: { priority: 100 }, default: {} },
+      })
+    ).not.toThrow();
+  });
+
+  test("rejects malformed connections", () => {
+    expect(() =>
+      validateJobsConfig({ driver: "memory", connections: "urgent" })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateJobsConfig({
+        driver: "memory",
+        connections: { urgent: "high" },
+      })
+    ).toThrow(TypeError);
+    expect(() =>
+      validateJobsConfig({
+        driver: "memory",
+        connections: { urgent: { priority: Number.NaN } },
+      })
+    ).toThrow(TypeError);
+  });
 });

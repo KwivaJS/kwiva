@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { isDue, nextRun, parseCron } from "./cron";
+import { assertValidTimeZone, isDue, nextRun, parseCron } from "./cron";
 
 // 2026-10-12 is a Monday.
 const monday9am = new Date(2026, 9, 12, 9, 0, 0);
@@ -109,5 +109,41 @@ describe("nextRun", () => {
 
   test("throws for impossible schedules instead of looping forever", () => {
     expect(() => nextRun("0 0 30 2 *", new Date(2026, 9, 12))).toThrow();
+  });
+});
+
+describe("time zones", () => {
+  // 2026-01-15T14:00:00Z is 09:00 in New York (EST, UTC-5) and 14:00 UTC.
+  const nineInNewYork = new Date("2026-01-15T14:00:00Z");
+
+  test("isDue evaluates in the zone wall clock", () => {
+    expect(isDue("0 9 * * *", nineInNewYork, "America/New_York")).toBe(true);
+    expect(isDue("0 14 * * *", nineInNewYork, "America/New_York")).toBe(false);
+    expect(isDue("0 14 * * *", nineInNewYork, "UTC")).toBe(true);
+  });
+
+  test("nextRun finds zone wall-clock slots", () => {
+    const from = new Date("2026-01-15T13:00:00Z"); // 08:00 EST
+    expect(nextRun("0 9 * * *", from, "America/New_York")).toEqual(
+      new Date("2026-01-15T14:00:00Z")
+    );
+  });
+
+  test("day boundaries follow the zone", () => {
+    // 2026-01-15T04:00:00Z is still Jan 14 in New York (23:00 EST).
+    const late = new Date("2026-01-15T04:00:00Z");
+    expect(isDue("0 23 14 1 *", late, "America/New_York")).toBe(true);
+    expect(isDue("0 23 14 1 *", late, "UTC")).toBe(false);
+  });
+
+  test("unknown zones throw TypeError", () => {
+    expect(() => isDue("* * * * *", new Date(), "Nope/Nowhere")).toThrow(
+      TypeError
+    );
+    expect(() => nextRun("* * * * *", new Date(), "Nope/Nowhere")).toThrow(
+      TypeError
+    );
+    expect(() => assertValidTimeZone("Nope/Nowhere")).toThrow(TypeError);
+    expect(() => assertValidTimeZone("America/New_York")).not.toThrow();
   });
 });

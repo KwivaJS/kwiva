@@ -16,8 +16,12 @@ import type { Logger } from "@kwiva/core";
 import { computeBackoffDelay, executeJobOnce } from "./define-job";
 import type { AnyJob, Job } from "./define-job";
 import { ValidationError } from "@kwiva/core";
+import { BatchCancelledError, JobReleaseError } from "./middleware";
+import { emitJobEvent } from "./job-events";
 import { getDefaultEngine } from "./queue";
 import type { QueueEngine, QueuedJobRecord } from "./queue";
+import { registerWorkerStats, unregisterWorkerStats } from "./metrics";
+import { settleUnique } from "./unique";
 import { describeFailure, recordFailed } from "./failed";
 
 /** Injectable delay (`(ms) => Promise`) — swap for a recorder in tests. */
@@ -48,8 +52,12 @@ export type RetryResult =
 /**
  * Run a job through its full retry policy in-process: up to `tries` total
  * attempts with backoff+jitter sleeps between them. Validation failures are
- * fail-fast (no retries). Returns the outcome — never throws for job
- * failure (only for sleeper/hook misuse).
+ * fail-fast (no retries). `JobReleaseError` (throttle/overlap contention)
+ * sleeps `delayMs` and reruns the SAME attempt without consuming a try
+ * (bounded by `tries` releases, then the normal policy applies).
+ * `BatchCancelledError` propagates untouched (control flow, not failure).
+ * Returns the outcome — never throws for job failure (only for
+ * sleeper/hook misuse and batch cancellation).
  */
 export async function executeWithRetry<TInput>(
   job: Job<TInput>,
@@ -73,7 +81,10 @@ export async function executeWithRetry(
   const queue = opts.queue ?? job.queue;
   const start = opts.startAttempt ?? 1;
 
-  for (let attempt = start; attempt < start + job.tries; attempt += 1) {
+  let attempt = start;
+  let releases = 0;
+  for (;;) {
+    await emitJobEvent("processing", { job, id, queue, attempt });
     try {
       const value = await executeJobOnce(job, rawInput, {
         id,
@@ -81,17 +92,45 @@ export async function executeWithRetry(
         attempt,
         logger,
       });
+      await emitJobEvent("processed", {
+        job,
+        id,
+        queue,
+        attempt,
+        result: value,
+      });
       return { ok: true, value, attempts: attempt };
     } catch (err) {
+      if (err instanceof BatchCancelledError) throw err;
+      if (err instanceof JobReleaseError && releases < job.tries) {
+        releases += 1;
+        await emitJobEvent("retrying", {
+          job,
+          id,
+          queue,
+          attempt,
+          delayMs: err.delayMs,
+        });
+        await sleeper(err.delayMs);
+        continue;
+      }
       const last = attempt >= start + job.tries - 1;
       if (err instanceof ValidationError || last) {
+        await emitJobEvent("failed", { job, id, queue, attempt, error: err });
         return { ok: false, error: err, attempts: attempt };
       }
-      await sleeper(computeBackoffDelay(job, attempt, random));
+      const delay = computeBackoffDelay(job, attempt, random);
+      await emitJobEvent("retrying", {
+        job,
+        id,
+        queue,
+        attempt,
+        delayMs: delay,
+      });
+      await sleeper(delay);
+      attempt += 1;
     }
   }
-  // Unreachable: the loop always returns on its final iteration.
-  throw new Error("executeWithRetry exhausted without an outcome");
 }
 
 export interface WorkerOptions {
@@ -99,8 +138,18 @@ export interface WorkerOptions {
   readonly queues?: ReadonlyArray<string>;
   /** Max parallel in-flight jobs (default `4`). */
   readonly concurrency?: number;
-  /** Poll interval in ms (default `100`). */
+  /** Base poll interval in ms (default `100`). */
   readonly pollMs?: number;
+  /**
+   * Idle backoff cap in ms (default: `pollMs` = disabled). When a poll finds
+   * nothing due, the interval doubles up to this cap and resets on work.
+   */
+  readonly maxPollMs?: number;
+  /**
+   * Stop scheduling after this many terminal outcomes (default: unbounded).
+   * In-flight jobs drain; the count may overshoot while they settle.
+   */
+  readonly maxJobs?: number;
   readonly sleeper?: Sleeper;
   readonly engine?: QueueEngine;
   readonly logger?: Logger;
@@ -119,6 +168,11 @@ export interface WorkerStats {
 export interface WorkerHandle {
   readonly stop: () => Promise<void>;
   readonly stats: () => WorkerStats;
+  /**
+   * Stop once the visible queues drain (nothing due, nothing in flight).
+   * Delayed (`runAt` future) records are NOT awaited — quiescence only.
+   */
+  readonly stopWhenEmpty: () => void;
 }
 
 /** Start polling `engine` and executing due jobs. */
@@ -138,6 +192,18 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
       `startWorker \`pollMs\` must be an integer >= 1, got ${String(pollMs)}`
     );
   }
+  const maxPollMs = options.maxPollMs ?? pollMs;
+  if (!Number.isInteger(maxPollMs) || maxPollMs < pollMs) {
+    throw new TypeError(
+      `startWorker \`maxPollMs\` must be an integer >= pollMs, got ${String(maxPollMs)}`
+    );
+  }
+  const maxJobs = options.maxJobs;
+  if (maxJobs !== undefined && (!Number.isInteger(maxJobs) || maxJobs < 1)) {
+    throw new TypeError(
+      `startWorker \`maxJobs\` must be an integer >= 1, got ${String(maxJobs)}`
+    );
+  }
   const sleeper = options.sleeper ?? defaultSleeper;
   const now = options.now ?? (() => Date.now());
 
@@ -145,6 +211,8 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
   const tasks = new Set<Promise<void>>();
   const counts = { processed: 0, succeeded: 0, failed: 0 };
   let stopped = false;
+  let emptyStop = false;
+  let interval = pollMs;
 
   const track = (pending: Promise<void>): Promise<void> => {
     const tracked = pending
@@ -174,6 +242,9 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
       const attempts = record.attempts + outcome.attempts;
       if (outcome.ok) {
         engine.ack(record.id);
+        if (record.uniqueKey !== undefined) {
+          settleUnique(record.uniqueKey, record.id, record.job.unique?.ttlMs);
+        }
         counts.processed += 1;
         counts.succeeded += 1;
         logger.info("job succeeded", { queue: record.queue });
@@ -193,12 +264,16 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
         }
       } else {
         engine.fail(record.id, outcome.error);
+        if (record.uniqueKey !== undefined) {
+          settleUnique(record.uniqueKey, record.id, record.job.unique?.ttlMs);
+        }
         const failure = describeFailure(outcome.error);
         recordFailed({
           id: record.id,
           queue: record.queue,
           attempts,
           input: record.input,
+          job: record.job,
           error: failure.error,
           ...(failure.errorCode !== undefined
             ? { errorCode: failure.errorCode }
@@ -233,10 +308,14 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
     }
   };
 
-  const poll = async (): Promise<void> => {
-    if (stopped) return;
+  const poll = async (): Promise<boolean> => {
+    if (stopped) return false;
+    if (maxJobs !== undefined && counts.processed >= maxJobs) {
+      stopped = true;
+      return false;
+    }
     const slots = concurrency - inFlight.size;
-    if (slots <= 0) return;
+    if (slots <= 0) return true;
     const candidates = engine
       .due(now())
       .filter(
@@ -247,34 +326,59 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
       )
       .slice(0, slots);
     for (const record of candidates) {
-      if (stopped) return;
+      if (stopped) return false;
       inFlight.add(record.id);
       track(process(record));
     }
+    if (emptyStop && candidates.length === 0 && inFlight.size === 0) {
+      stopped = true;
+      return false;
+    }
+    return candidates.length > 0 || inFlight.size > 0;
   };
 
-  const timer = setInterval(() => {
-    void poll().catch((err: unknown) => {
-      logger.error("worker poll failed", {
-        error: err instanceof Error ? err.message : String(err),
-      });
-    });
-  }, pollMs);
-  const withUnref = timer as unknown as { unref?: () => void };
-  if (typeof withUnref.unref === "function") withUnref.unref();
-  void poll();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = (): void => {
+    if (stopped) return;
+    timer = setTimeout(() => {
+      void poll()
+        .then((worked) => {
+          interval = worked ? pollMs : Math.min(interval * 2, maxPollMs);
+          schedule();
+        })
+        .catch((err: unknown) => {
+          logger.error("worker poll failed", {
+            error: err instanceof Error ? err.message : String(err),
+          });
+          schedule();
+        });
+    }, interval);
+    const withUnref = timer as unknown as { unref?: () => void };
+    if (typeof withUnref.unref === "function") withUnref.unref();
+  };
+  void poll().then((worked) => {
+    interval = worked ? pollMs : Math.min(interval * 2, maxPollMs);
+    schedule();
+  });
+
+  const readStats = (): WorkerStats => ({
+    processed: counts.processed,
+    succeeded: counts.succeeded,
+    failed: counts.failed,
+    inFlight: inFlight.size,
+  });
+  registerWorkerStats(readStats);
 
   return {
     stop: async (): Promise<void> => {
       stopped = true;
-      clearInterval(timer);
+      if (timer !== undefined) clearTimeout(timer);
+      unregisterWorkerStats(readStats);
       await Promise.allSettled(tasks);
     },
-    stats: (): WorkerStats => ({
-      processed: counts.processed,
-      succeeded: counts.succeeded,
-      failed: counts.failed,
-      inFlight: inFlight.size,
-    }),
+    stats: readStats,
+    stopWhenEmpty: (): void => {
+      emptyStop = true;
+    },
   };
 }

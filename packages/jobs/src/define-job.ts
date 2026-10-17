@@ -107,6 +107,16 @@ export interface DefineJobOptions<TInput = unknown> {
   readonly timeoutMs?: number;
   /** Middleware wrapping execution, outermost-first. */
   readonly middleware?: ReadonlyArray<JobMiddleware>;
+  /**
+   * Deduplicate pending dispatches (`ShouldBeUnique`): at most one pending
+   * record per resolved key; duplicates return the existing record id.
+   * `ttlMs` holds the key past completion (duplicates drop until it lapses).
+   */
+  readonly unique?: UniqueJobOptions;
+  /** Dispatch-after-commit default for this job (per-dispatch wins). */
+  readonly afterCommit?: boolean;
+  /** Priority default for this job (per-dispatch wins; higher runs first). */
+  readonly priority?: number;
   /** Terminal hook after the final successful attempt. */
   readonly onSuccess?: (ctx: JobSuccessContext<TInput>) => void | Promise<void>;
   /** Terminal hook after retries are exhausted. */
@@ -116,6 +126,14 @@ export interface DefineJobOptions<TInput = unknown> {
     input: TInput,
     ctx: JobExecutionContext<TInput>
   ) => unknown | Promise<unknown>;
+}
+
+/** Options for `defineJob({ unique })`. */
+export interface UniqueJobOptions {
+  /** Resolve the dedupe key from the (validated) input. */
+  readonly key: (input: unknown) => string;
+  /** Hold the key past completion in ms (duplicates drop meanwhile). */
+  readonly ttlMs?: number;
 }
 
 /** A defined job. Identity is the object reference. */
@@ -143,6 +161,10 @@ export interface JobCore {
   readonly jitter: boolean;
   readonly timeoutMs: number | undefined;
   readonly middleware: ReadonlyArray<JobMiddleware>;
+  readonly unique: UniqueJobOptions | undefined;
+  readonly afterCommit: boolean;
+  /** Priority override (undefined → connection priority → `0`). */
+  readonly priority: number | undefined;
 }
 
 /**
@@ -200,6 +222,27 @@ export function defineJob<TInput = unknown>(
       `defineJob \`timeoutMs\` must be a positive integer, got ${String(timeoutMs)}`
     );
   }
+  const unique = options.unique;
+  if (unique !== undefined) {
+    if (typeof unique.key !== "function") {
+      throw new TypeError("defineJob `unique.key` must be a function");
+    }
+    if (
+      unique.ttlMs !== undefined &&
+      (!Number.isInteger(unique.ttlMs) || unique.ttlMs <= 0)
+    ) {
+      throw new TypeError(
+        `defineJob \`unique.ttlMs\` must be a positive integer, got ${String(unique.ttlMs)}`
+      );
+    }
+  }
+  const afterCommit = options.afterCommit ?? false;
+  const priority = options.priority;
+  if (priority !== undefined && !Number.isFinite(priority)) {
+    throw new TypeError(
+      `defineJob \`priority\` must be a finite number, got ${String(priority)}`
+    );
+  }
   return Object.freeze({
     kind: "job" as const,
     inputSchema: options.input,
@@ -211,6 +254,9 @@ export function defineJob<TInput = unknown>(
     jitter: options.jitter ?? true,
     timeoutMs,
     middleware: Object.freeze([...(options.middleware ?? [])]),
+    unique,
+    afterCommit,
+    priority,
     onSuccess: options.onSuccess,
     onFailure: options.onFailure,
     handler: options.handler,

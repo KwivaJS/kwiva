@@ -7,12 +7,12 @@
 // second tick skips while the previous run is still in flight. Tasks without
 // `schedule` are manual-only and always skipped by `tick`.
 //
-// Timezone: `JobsConfig.scheduler.timezone` is accepted and validated, but
-// cron evaluation uses local time until a TZ-aware clock lands (post-M6).
+// Timezone: `timeZone` (wired from `JobsConfig.scheduler.timezone` at boot)
+// evaluates cron in that IANA zone's wall clock; unset means local time.
 
 import { createLogger } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
-import { isDue } from "./cron";
+import { assertValidTimeZone, isDue } from "./cron";
 import { defineJob } from "./define-job";
 import { dispatch } from "./dispatch";
 import type { Task } from "./define-task";
@@ -25,6 +25,11 @@ export interface SchedulerOptions {
   readonly tickMs?: number;
   /** Clock for `now` (injectable for tests). */
   readonly clock?: () => Date;
+  /**
+   * IANA zone for cron evaluation (default: local time). Invalid zones
+   * throw `TypeError` at startup (fail fast).
+   */
+  readonly timeZone?: string;
   readonly engine?: QueueEngine;
   readonly logger?: Logger;
 }
@@ -58,6 +63,10 @@ export function startScheduler(options: SchedulerOptions): SchedulerHandle {
   const clock = options.clock ?? (() => new Date());
   const engine = options.engine ?? getDefaultEngine();
   const locks = new Set<Task>();
+  if (options.timeZone !== undefined) {
+    assertValidTimeZone(options.timeZone);
+  }
+  const timeZone = options.timeZone;
 
   const tick = async (now: Date = clock()): Promise<TickResult> => {
     const dispatched: Task[] = [];
@@ -69,7 +78,7 @@ export function startScheduler(options: SchedulerOptions): SchedulerHandle {
       }
       let due = false;
       try {
-        due = isDue(task.schedule, now);
+        due = isDue(task.schedule, now, timeZone);
       } catch (err: unknown) {
         logger.error("task has an invalid schedule", {
           error: err instanceof Error ? err.message : String(err),

@@ -5,6 +5,7 @@
 // The worker records here; `clearFailed()` exists for test isolation.
 
 import { KwivaError } from "@kwiva/core";
+import type { AnyJob } from "./define-job";
 
 /** A terminally failed job. */
 export interface FailedJob {
@@ -13,6 +14,8 @@ export interface FailedJob {
   /** Total attempts made (including the first). */
   readonly attempts: number;
   readonly input: unknown;
+  /** The job reference (present when recorded by the worker; enables retry). */
+  readonly job?: AnyJob;
   /** Human-readable failure message. */
   readonly error: string;
   /** Stable `KwivaError` code when the failure is typed. */
@@ -46,6 +49,17 @@ export function recordFailed(job: FailedJob): FailedJob {
 /** Snapshot of failed jobs, oldest first. */
 export function failedJobs(): FailedJob[] {
   return [...registry];
+}
+
+/**
+ * Remove one failed record by id (retry takes ownership). Returns the
+ * removed record, or undefined for unknown ids.
+ */
+export function removeFailed(id: string): FailedJob | undefined {
+  const index = registry.findIndex((entry) => entry.id === id);
+  if (index === -1) return undefined;
+  const [removed] = registry.splice(index, 1);
+  return removed;
 }
 
 /**

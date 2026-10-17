@@ -1,6 +1,6 @@
 # M6 — Jobs
 
-**Goal:** `@kwiva/jobs` package: `defineJob`, `defineTask`, queue, scheduler.
+**Goal:** `@kwiva/jobs` package: `defineJob`, `defineTask`, queue, scheduler — plus the upgrade batches: built-in job middleware + release semantics + unique jobs (6.4), batch handles with cancellation/progress + `afterCommit` (6.5), worker limits + failed retry + lifecycle events + metrics (6.6), and timezone-aware scheduling + connection priorities (6.7).
 
 **Depends on:** M2 (data), M3 (http).
 **Enables:** M8 (CLI commands, example app).
@@ -133,16 +133,164 @@ cd packages/jobs
 bun run typecheck
 bun test
 cd ../..
+cd packages/data
+bun run typecheck
+bun test
+cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/jobs` — minor bump — "Background jobs and scheduled tasks with queue engine."
+Create changesets: `@kwiva/jobs` — minor bump — "Job middleware, unique jobs, batches with cancellation, afterCommit, worker limits, failed retry, lifecycle events, metrics, timezone-aware scheduling."; `@kwiva/core` — patch — "Ambient batch + transaction scopes."; `@kwiva/data` — patch — "afterCommit flush in transaction()."
 
 ### What DONE looks like
 
 - `packages/jobs/src/define-job.ts` exports `defineJob`, `dispatch`
 - `packages/jobs/src/define-task.ts` exports `defineTask`
+- `packages/jobs/src/middleware.ts` exports `throttle`, `withoutOverlap`,
+  `skipIfBatchCancelled`, `JobReleaseError`, `BatchCancelledError`
+- `packages/jobs/src/unique.ts` exports the unique-key tracker
+- `packages/jobs/src/batches.ts` exports the batch registry + handles
+- `packages/jobs/src/job-events.ts` exports the lifecycle emitter
+- `packages/jobs/src/metrics.ts` exports `queueMetrics`
+- `dispatch` supports unique dedupe, priorities, and `afterCommit`
+- `dispatchBatch` returns handles with cancel/progress
+- `retryFailed` / `retryAllFailed` re-enqueue failed records
+- Worker supports `maxJobs`, idle backoff, `stopWhenEmpty`
+- Cron + scheduler are timezone-aware; `JobsConfig.connections` validated
 - Config schema integrated with `@kwiva/core`
 - All type-check and pass tests
 - Engine-seal and graph gates pass
-- Changeset created
+- Changesets created
+
+---
+
+## Batch 6.4 — Job middleware built-ins + release + unique (upgrade)
+
+**Skills:** `error-handling-patterns`
+
+**Description:** Laravel job-middleware equivalents as `JobMiddleware`:
+`throttle(key, { max, windowMs })` (over-limit attempts throw
+`JobReleaseError`), `withoutOverlap(key)` (the job-level counterpart of the
+scheduler's `withoutOverlapping(task)`; contention releases), and
+`skipIfBatchCancelled()` (throws `BatchCancelledError` inside cancelled
+batches — propagates through `executeWithRetry` untouched). Release
+semantics: `JobReleaseError(delayMs)` sleeps and reruns the SAME attempt
+without consuming a try (bounded by `tries`). Unique jobs:
+`defineJob({ unique: { key, ttlMs? } })` — at most one pending record per
+key (duplicates return the owning id; `ttlMs` holds past completion); the
+engine-agnostic tracker lives in `unique.ts` (liveness via new
+`QueueEngine.has(id)`), records carry `uniqueKey`, the worker settles keys
+on ack/fail. `defineJob` also gains `afterCommit` and `priority` (no
+`engine.release` — in-process retry subsumes it; durable drivers add lease
+ops later).
+
+### Checklist
+
+- [x] Create `packages/jobs/src/middleware.ts` + `batch-state.ts`
+- [x] Core `packages/core/src/context/batch-als.ts`
+- [x] `executeWithRetry`: release handling + cancel propagation
+- [x] Create `packages/jobs/src/unique.ts`; `QueueEngine.has(id)`
+- [x] `defineJob({ unique, afterCommit, priority })` + validation
+- [x] Worker settles unique keys on ack/fail
+
+### Commit
+
+```
+feat(jobs): add built-in job middleware, release semantics, and unique jobs
+```
+
+---
+
+## Batch 6.5 — Batches upgrade + afterCommit (upgrade)
+
+**Skills:** `workflow-orchestration-patterns` (reference)
+
+**Description:** `dispatchBatch` creates a registry record and returns it on
+the result (`BatchResult.handle`): `cancel()` marks the batch (unstarted
+members skip; `skipIfBatchCancelled` aborts retries), `progress()` snapshots
+counts, `skipped` joins the outcome (skips never fail). Members run through
+a pool (`concurrency` option, default all-at-once) inside `runWithBatch`.
+`afterCommit`: core `transaction-als.ts` (`runInTransaction`,
+`onTransactionCommit/Rollback`, flushers); `@kwiva/data`'s `transaction()`
+establishes the outermost scope and flushes on commit/rollback; `dispatch`
+with `afterCommit` (job default, per-call wins) pre-generates the id,
+pre-claims the unique key, enqueues on commit, and releases the claim on
+rollback. Outside a transaction it enqueues at once.
+
+### Checklist
+
+- [x] Create `packages/jobs/src/batches.ts`
+- [x] Rewrite `dispatchBatch` (pool, handles, cancel, progress, skipped)
+- [x] Core `packages/core/src/context/transaction-als.ts`
+- [x] Data `transaction()` establishes + flushes the scope
+- [x] `dispatch(..., { afterCommit, priority })`; connection priorities
+
+### Commit
+
+```
+feat(jobs): add batch handles with cancellation and progress, afterCommit dispatch
+```
+
+---
+
+## Batch 6.6 — Worker upgrades, failed retry, lifecycle events, metrics (upgrade)
+
+**Skills:** `error-handling-patterns`
+
+**Description:** Worker: `maxJobs` (stop scheduling after N terminal
+outcomes), idle backoff (`maxPollMs`, doubling when empty, reset on work),
+`stopWhenEmpty()` (quiescence halt — delayed records not awaited), live
+stats registration. Failed retry: `FailedJob.job?` recorded by the worker;
+`retryFailed(id)` / `retryAllFailed()` re-enqueue with a fresh budget
+(Laravel `queue:retry`; hand-recorded entries return null). Lifecycle
+events: `onJobEvent('processing' | 'retrying' | 'processed' | 'failed')`
+fired from `executeWithRetry` (all paths incl. `dispatchSync`) and batch
+cancellation emits nothing. Metrics: `queueMetrics()` (pending + by-queue,
+failed, processed/succeeded/in-flight, worker count).
+
+### Checklist
+
+- [x] Worker options + `stopWhenEmpty` + stats registry
+- [x] `FailedJob.job?`; `retryFailed` / `retryAllFailed` in `dispatch.ts`
+- [x] Create `packages/jobs/src/job-events.ts`; emit everywhere
+- [x] Create `packages/jobs/src/metrics.ts`
+
+### Commit
+
+```
+feat(jobs): worker limits, failed-job retry, lifecycle events, and queue metrics
+```
+
+---
+
+## Batch 6.7 — Scheduler timezone + connection priorities (upgrade)
+
+**Skills:** `clean-architecture`
+
+**Description:** Timezone-aware cron (`isDue` / `nextRun` accept an IANA
+zone via Intl wall-clock; invalid zones throw `TypeError`; DST-safe by
+absolute-minute marching); `startScheduler({ timeZone })` validated eagerly
+(wired from `JobsConfig.scheduler.timezone` at boot). `JobsConfig`
+gains `connections` (per-queue `{ priority }`); `setConnectionPriorities`
+feeds dispatch fallback (call → job → connection → 0); memory `due()`
+orders priority-desc, runAt, enqueuedAt.
+
+### Checklist
+
+- [x] `cron.ts`: `tzParts` / `assertValidTimeZone` + zone params
+- [x] `scheduler.ts`: `timeZone` option + validation
+- [x] `jobs-config.ts`: `connections` + validation
+- [x] `queue.ts`: connection priority map + priority-ordered `due()`
+
+### Documentation
+
+- `docs/framework/07-feature-catalog.md#definejob` — middleware built-ins,
+  unique, afterCommit, release, events, metrics
+- `docs/framework/07-feature-catalog.md#deftask` — timezone
+- `docs/framework/06-package-map.md` — @kwiva/jobs surface
+
+### Commit
+
+```
+feat(jobs): add timezone-aware scheduling and connection priorities
+```

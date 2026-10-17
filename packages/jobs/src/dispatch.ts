@@ -15,12 +15,29 @@
 // DEFERRED (M8): `dispatchAfterResponse` needs the HTTP lifecycle hook —
 // not stubbed here.
 
-import { createLogger } from "@kwiva/core";
+import {
+  createLogger,
+  currentTransactionId,
+  onTransactionCommit,
+  onTransactionRollback,
+  runWithBatch,
+} from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 import { executeJobOnce, validateJobInput } from "./define-job";
 import type { AnyJob, Job } from "./define-job";
-import { getDefaultEngine } from "./queue";
+import {
+  batchProgress,
+  cancelBatch,
+  createBatchRecord,
+  type BatchProgress,
+} from "./batches";
+import { isBatchCancelled } from "./batch-state";
+import { getConnectionPriority, getDefaultEngine } from "./queue";
 import type { QueueEngine } from "./queue";
+import { BatchCancelledError } from "./middleware";
+import { emitJobEvent } from "./job-events";
+import { claimUnique, releaseUnique, uniqueOwner } from "./unique";
+import { failedJobs, removeFailed } from "./failed";
 import { executeWithRetry } from "./worker";
 import type { RetryRunOptions } from "./worker";
 
@@ -33,6 +50,18 @@ export interface DispatchOptions {
   readonly runAt?: number;
   readonly engine?: QueueEngine;
   readonly now?: () => number;
+  /**
+   * Enqueue only after the ambient transaction commits (default: the job's
+   * `afterCommit` flag). Outside a transaction the job enqueues at once.
+   * The returned id is pre-generated and honored on commit; on rollback the
+   * dispatch is dropped.
+   */
+  readonly afterCommit?: boolean;
+  /**
+   * Drain priority for this dispatch (default: the job's `priority`, then
+   * the connection priority, then `0`). Higher runs first.
+   */
+  readonly priority?: number;
 }
 
 /** Swappable dispatch implementation (the `fakeQueue` seam). */
@@ -54,14 +83,61 @@ async function realDispatch<TInput>(
   if (opts.delayMs !== undefined) runAt = Math.max(runAt, at + opts.delayMs);
   if (opts.runAt !== undefined) runAt = Math.max(runAt, opts.runAt);
   const engine = opts.engine ?? getDefaultEngine();
-  return engine.enqueue({
+  const queue = opts.queue ?? job.queue;
+  const priority =
+    opts.priority ?? job.priority ?? getConnectionPriority(queue);
+  const uniqueKey =
+    job.unique === undefined
+      ? undefined
+      : `job:${queue}:${job.unique.key(validated)}`;
+  if (uniqueKey !== undefined) {
+    const owner = uniqueOwner(uniqueKey, at);
+    if (owner !== undefined && engine.has(owner)) return owner;
+    if (owner !== undefined) {
+      // Settled within its ttl hold (or claimed by a deferred dispatch):
+      // drop the duplicate and report the owning id.
+      return owner;
+    }
+  }
+  const afterCommit = opts.afterCommit ?? job.afterCommit;
+  if (afterCommit && currentTransactionId() !== undefined) {
+    // Deferred: pre-generate the id (honored on commit), pre-claim the
+    // unique key so twins dedupe against the future record.
+    const id = crypto.randomUUID();
+    if (uniqueKey !== undefined) claimUnique(uniqueKey, id);
+    const record = {
+      job,
+      input: validated,
+      queue,
+      runAt,
+      attempts: 0,
+      enqueuedAt: at,
+      id,
+      ...(uniqueKey !== undefined ? { uniqueKey } : {}),
+      priority,
+    };
+    onTransactionCommit(() => {
+      engine.enqueue(record);
+    });
+    if (uniqueKey !== undefined) {
+      onTransactionRollback(() => {
+        releaseUnique(uniqueKey, id);
+      });
+    }
+    return id;
+  }
+  const stored = engine.enqueue({
     job,
     input: validated,
-    queue: opts.queue ?? job.queue,
+    queue,
     runAt,
     attempts: 0,
     enqueuedAt: at,
-  }).id;
+    ...(uniqueKey !== undefined ? { uniqueKey } : {}),
+    priority,
+  });
+  if (uniqueKey !== undefined) claimUnique(uniqueKey, stored.id);
+  return stored.id;
 }
 
 let dispatcher: DispatchFn = realDispatch;
@@ -108,12 +184,21 @@ export async function dispatchSync<TInput>(
   const queue = opts.queue ?? job.queue;
   const id = crypto.randomUUID();
   const validated = await validateJobInput(job, input);
+  const anyJob: AnyJob = job as unknown as AnyJob;
   try {
+    await emitJobEvent("processing", { job: anyJob, id, queue, attempt: 1 });
     const result = await executeJobOnce(job, validated, {
       id,
       queue,
       attempt: 1,
       logger,
+    });
+    await emitJobEvent("processed", {
+      job: anyJob,
+      id,
+      queue,
+      attempt: 1,
+      result,
     });
     await job.onSuccess?.({
       id,
@@ -125,6 +210,13 @@ export async function dispatchSync<TInput>(
     });
     return result;
   } catch (err: unknown) {
+    await emitJobEvent("failed", {
+      job: anyJob,
+      id,
+      queue,
+      attempt: 1,
+      error: err,
+    });
     await job.onFailure?.({
       id,
       queue,
@@ -211,12 +303,26 @@ export interface BatchEntry {
   readonly input: unknown;
 }
 
+/** Live handle for a running batch (also on the settled `BatchResult`). */
+export interface BatchHandle {
+  readonly id: string;
+  /** Cancel: unstarted members skip, `skipIfBatchCancelled` aborts flight. */
+  cancel(): void;
+  /** Progress snapshot (undefined once the record is cleared). */
+  progress(): BatchProgress | undefined;
+}
+
 export interface BatchOptions {
   readonly jobs: ReadonlyArray<BatchEntry>;
   readonly queue?: string;
   readonly logger?: Logger;
   readonly sleeper?: RetryRunOptions["sleeper"];
   readonly random?: RetryRunOptions["random"];
+  /**
+   * Max parallel members (default: all at once). Lower values let
+   * `cancel()` skip members that have not started yet.
+   */
+  readonly concurrency?: number;
   /**
    * When true, failures are tolerated: `then` still fires and `ok` is true.
    * Default `false` (failures mark the batch failed; `catch` fires).
@@ -236,30 +342,83 @@ export interface BatchResult {
   /** Per-entry results in input order (`undefined` for failed entries). */
   readonly results: unknown[];
   readonly errors: unknown[];
+  /** Members skipped by cancellation. */
+  readonly skipped: number;
+  /** Live handle (cancel/progress stay usable after settle). */
+  readonly handle: BatchHandle;
 }
 
 /**
- * Run entries concurrently (each with its own retry policy), then fire
- * Laravel-style callbacks: `catch` on any failure, `then` when everything
- * succeeded (or `allowFailures`), `finally` always.
+ * Run entries (each with its own retry policy) through a small pool, then
+ * fire Laravel-style callbacks: `catch` on any failure, `then` when
+ * everything succeeded (or `allowFailures`), `finally` always. Skipped
+ * members (cancellation) never fail the batch.
  */
 export async function dispatchBatch(batch: BatchOptions): Promise<BatchResult> {
-  const outcomes = await Promise.all(
-    batch.jobs.map((entry) =>
-      executeWithRetry(entry.job, entry.input, {
-        sleeper: batch.sleeper,
-        random: batch.random,
-        logger: batch.logger,
-        queue: batch.queue,
-      })
-    )
+  const record = createBatchRecord(batch.jobs.length);
+  const handle: BatchHandle = {
+    id: record.id,
+    cancel: (): void => {
+      cancelBatch(record.id);
+    },
+    progress: (): BatchProgress | undefined => batchProgress(record.id),
+  };
+  const results: unknown[] = new Array<unknown>(batch.jobs.length);
+  const errors: unknown[] = [];
+  const concurrency = Math.max(
+    1,
+    Math.min(batch.concurrency ?? batch.jobs.length, batch.jobs.length)
   );
-  const results: unknown[] = outcomes.map((outcome) =>
-    outcome.ok ? outcome.value : undefined
-  );
-  const errors: unknown[] = outcomes
-    .filter((outcome) => !outcome.ok)
-    .map((outcome) => (outcome.ok ? undefined : outcome.error));
+
+  const runMember = async (index: number): Promise<void> => {
+    const entry = batch.jobs[index] as BatchEntry;
+    if (isBatchCancelled(record.id)) {
+      record.skipped += 1;
+      results[index] = undefined;
+    } else {
+      try {
+        const outcome = await runWithBatch({ batchId: record.id }, () =>
+          executeWithRetry(entry.job, entry.input, {
+            sleeper: batch.sleeper,
+            random: batch.random,
+            logger: batch.logger,
+            queue: batch.queue,
+          })
+        );
+        if (outcome.ok) {
+          record.completed += 1;
+          results[index] = outcome.value;
+        } else {
+          record.failed += 1;
+          errors.push(outcome.error);
+          results[index] = undefined;
+        }
+      } catch (error: unknown) {
+        if (error instanceof BatchCancelledError) {
+          record.skipped += 1;
+          results[index] = undefined;
+        } else {
+          throw error;
+        }
+      }
+    }
+    record.pending -= 1;
+  };
+
+  let next = 0;
+  const runPool = async (): Promise<void> => {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= batch.jobs.length) return;
+      await runMember(index);
+    }
+  };
+  const pool: Array<Promise<void>> = [];
+  for (let worker = 0; worker < concurrency; worker += 1) {
+    pool.push(runPool());
+  }
+  await Promise.all(pool);
   try {
     if (errors.length > 0) {
       await batch.catch?.(errors);
@@ -273,8 +432,58 @@ export async function dispatchBatch(batch: BatchOptions): Promise<BatchResult> {
       ok: errors.length === 0 || batch.allowFailures === true,
       results,
       errors,
+      skipped: record.skipped,
+      handle,
     };
   } finally {
     await batch.finally?.();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Failed-job retry (Laravel `queue:retry`)
+// ---------------------------------------------------------------------------
+
+/** Options for `retryFailed` / `retryAllFailed`. */
+export interface RetryFailedOptions {
+  readonly engine?: QueueEngine;
+  readonly logger?: Logger;
+  readonly now?: () => number;
+}
+
+/**
+ * Re-enqueue one failed record with a fresh attempt budget (queue
+ * preserved). Records without a job reference (hand-recorded) cannot retry.
+ * Returns the new record id, or null for unknown/unretryable ids.
+ */
+export async function retryFailed(
+  id: string,
+  opts: RetryFailedOptions = {}
+): Promise<string | null> {
+  const failed = failedJobs().find((entry) => entry.id === id);
+  if (failed === undefined || failed.job === undefined) return null;
+  removeFailed(id);
+  // `AnyJob` erases the input to `never` (execution re-validates at
+  // runtime); the cast restores dispatchability of the recorded pair.
+  const job = failed.job as Job<unknown>;
+  return dispatch(job, failed.input, {
+    queue: failed.queue,
+    ...(opts.engine !== undefined ? { engine: opts.engine } : {}),
+    ...(opts.now !== undefined ? { now: opts.now } : {}),
+  });
+}
+
+/**
+ * Re-enqueue every retryable failed record. Returns the new record ids in
+ * registry order (oldest first).
+ */
+export async function retryAllFailed(
+  opts: RetryFailedOptions = {}
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const failed of failedJobs()) {
+    const id = await retryFailed(failed.id, opts);
+    if (id !== null) ids.push(id);
+  }
+  return ids;
 }

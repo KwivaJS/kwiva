@@ -13,8 +13,14 @@
 export interface SchedulerConfig {
   readonly enabled?: boolean;
   readonly tickMs?: number;
-  /** Accepted now; evaluation stays local-time until a TZ clock lands. */
+  /** IANA zone for cron evaluation (default: local time). */
   readonly timezone?: string;
+}
+
+/** One named connection (queue drain defaults). */
+export interface ConnectionConfig {
+  /** Drain priority for the queue (higher runs first; default `0`). */
+  readonly priority?: number;
 }
 
 /** The `jobs` config section (`src/config/jobs.ts`). */
@@ -23,6 +29,12 @@ export interface JobsConfig {
   readonly defaultQueue?: string;
   readonly concurrency?: number;
   readonly scheduler?: SchedulerConfig;
+  /**
+   * Per-queue drain priorities, keyed by queue name. Boot wires these via
+   * `setConnectionPriorities`; `dispatch` falls back to them when neither
+   * the call nor the job sets a priority.
+   */
+  readonly connections?: Record<string, ConnectionConfig>;
 }
 
 /** Defaults applied when no `jobs.ts` section exists. */
@@ -87,6 +99,28 @@ export function validateJobsConfig(section: unknown): void {
       typeof scheduler["timezone"] !== "string"
     ) {
       throw new TypeError("config.jobs.scheduler.timezone must be a string");
+    }
+  }
+  if (section["connections"] !== undefined) {
+    const connections = section["connections"];
+    if (!isRecord(connections)) {
+      throw new TypeError("config.jobs.connections must be an object");
+    }
+    for (const [name, connection] of Object.entries(connections)) {
+      if (!isRecord(connection)) {
+        throw new TypeError(
+          `config.jobs.connections["${name}"] must be an object`
+        );
+      }
+      if (
+        connection["priority"] !== undefined &&
+        (typeof connection["priority"] !== "number" ||
+          !Number.isFinite(connection["priority"] as number))
+      ) {
+        throw new TypeError(
+          `config.jobs.connections["${name}"].priority must be a finite number`
+        );
+      }
     }
   }
 }

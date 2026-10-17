@@ -226,7 +226,20 @@ describe("dispatchBatch", () => {
         events.push("finally");
       },
     });
-    expect(result).toEqual({ ok: true, results: [10, 20], errors: [] });
+    expect(result.ok).toBe(true);
+    expect(result.results).toEqual([10, 20]);
+    expect(result.errors).toEqual([]);
+    expect(result.skipped).toBe(0);
+    expect(typeof result.handle.id).toBe("string");
+    expect(result.handle.progress()).toEqual({
+      id: result.handle.id,
+      total: 2,
+      pending: 0,
+      completed: 2,
+      failed: 0,
+      skipped: 0,
+      cancelled: false,
+    });
     expect(events).toEqual(["then:10,20", "finally"]);
   });
 

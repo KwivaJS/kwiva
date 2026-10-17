@@ -228,3 +228,45 @@ describe("withoutOverlapping", () => {
     }
   });
 });
+
+describe("scheduler timeZone", () => {
+  // 2026-01-15T14:00:00Z is 09:00 in New York (EST).
+  const nineInNewYork = new Date("2026-01-15T14:00:00Z");
+
+  test("tick evaluates cron in the zone wall clock", async () => {
+    const engine = createMemoryQueue();
+    const NineAmTask = defineTask({
+      schedule: "0 9 * * *",
+      handler: async () => "nine",
+    });
+    const scheduler = startScheduler({
+      tasks: [NineAmTask],
+      engine,
+      timeZone: "America/New_York",
+    });
+    try {
+      const result = await scheduler.tick(nineInNewYork);
+      expect(result.dispatched).toEqual([NineAmTask]);
+      // Same instant is 14:00 UTC, not 09:00 — a UTC scheduler skips it.
+      const utc = startScheduler({
+        tasks: [NineAmTask],
+        engine,
+        timeZone: "UTC",
+      });
+      try {
+        const missed = await utc.tick(nineInNewYork);
+        expect(missed.dispatched).toEqual([]);
+      } finally {
+        utc.stop();
+      }
+    } finally {
+      scheduler.stop();
+    }
+  });
+
+  test("invalid zones fail fast at startup", () => {
+    expect(() =>
+      startScheduler({ tasks: [], timeZone: "Nope/Nowhere" })
+    ).toThrow(TypeError);
+  });
+});
