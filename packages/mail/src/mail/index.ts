@@ -1,8 +1,14 @@
 // @kwiva/mail — mail domain: defineMail + dispatch.
-export { defineMail } from "./define-mail";
+export {
+  defineMail,
+  getMailConfig,
+  resetMailConfig,
+  setMailConfig,
+} from "./define-mail";
 export type {
   DefineMailOptions,
   MailConfig,
+  MailField,
   Mailable,
   PendingMail,
 } from "./define-mail";

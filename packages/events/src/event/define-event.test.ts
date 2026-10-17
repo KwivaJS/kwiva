@@ -108,4 +108,129 @@ describe("defineEvent", () => {
     expect((err as KwivaError).code).toBe("INTERNAL");
     expect(siblingRan).toBe(true);
   });
+
+  test("emitUntil returns the first non-undefined response in order", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({});
+    const order: string[] = [];
+    MessagePostedEvent.on("first", () => {
+      order.push("first");
+      return undefined;
+    });
+    MessagePostedEvent.on("second", () => {
+      order.push("second");
+      return { handled: true };
+    });
+    MessagePostedEvent.on("third", () => {
+      order.push("third");
+      return { handled: false };
+    });
+    const result = await MessagePostedEvent.emitUntil({
+      roomId: "r",
+      messageId: "m",
+    });
+    expect(result).toEqual({ handled: true });
+    expect(order).toEqual(["first", "second"]);
+  });
+
+  test("emitUntil resolves undefined when every handler is void", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({});
+    MessagePostedEvent.on("only", () => {});
+    const result = await MessagePostedEvent.emitUntil({
+      roomId: "r",
+      messageId: "m",
+    });
+    expect(result).toBeUndefined();
+  });
+
+  test("emitUntil aborts on error without running later handlers", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({});
+    let laterRan = false;
+    MessagePostedEvent.on("bad", () => {
+      throw new Error("boom");
+    });
+    MessagePostedEvent.on("later", () => {
+      laterRan = true;
+    });
+    const err = await MessagePostedEvent.emitUntil({
+      roomId: "r",
+      messageId: "m",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(KwivaError);
+    expect(laterRan).toBe(false);
+  });
+
+  test("exposes declarative broadcast config for the http bridge", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({
+      broadcastOn: [{ private: "chat.r" }, "chat.global"],
+      broadcastAs: "MessagePosted",
+      broadcastWith: (e) => ({ messageId: e.messageId }),
+      broadcastWhen: (e) => e.roomId !== "muted",
+    });
+    expect(MessagePostedEvent.broadcastOn).toEqual([
+      { private: "chat.r" },
+      "chat.global",
+    ]);
+    expect(MessagePostedEvent.broadcastAs).toBe("MessagePosted");
+    expect(
+      MessagePostedEvent.broadcastWith?.({ roomId: "r", messageId: "m" })
+    ).toEqual({ messageId: "m" });
+    expect(
+      await MessagePostedEvent.broadcastWhen?.({ roomId: "r", messageId: "m" })
+    ).toBe(true);
+    expect(
+      await MessagePostedEvent.broadcastWhen?.({
+        roomId: "muted",
+        messageId: "m",
+      })
+    ).toBe(false);
+  });
+
+  test("emitIf/emitUnless gate delivery on a boolean", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({});
+    let calls = 0;
+    MessagePostedEvent.on("counter", () => {
+      calls += 1;
+    });
+    await MessagePostedEvent.emitIf(false, { roomId: "r", messageId: "m" });
+    await MessagePostedEvent.emitIf(true, { roomId: "r", messageId: "m" });
+    await MessagePostedEvent.emitUnless(true, { roomId: "r", messageId: "m" });
+    await MessagePostedEvent.emitUnless(false, { roomId: "r", messageId: "m" });
+    expect(calls).toBe(2);
+  });
+
+  test("schema validates payloads before fan-out", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>({
+      schema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: (value: unknown) => {
+            const record = value as Record<string, unknown>;
+            if (typeof record["roomId"] !== "string") {
+              return {
+                issues: [{ message: "roomId required", path: ["roomId"] }],
+              };
+            }
+            return { value };
+          },
+        },
+      },
+    });
+    let calls = 0;
+    MessagePostedEvent.on("counter", () => {
+      calls += 1;
+    });
+    await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+    expect(calls).toBe(1);
+    const err = await MessagePostedEvent.emit({
+      roomId: 42 as never,
+      messageId: "m",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(KwivaError);
+    expect((err as KwivaError).code).toBe("VALIDATION");
+    expect(
+      (err as KwivaError & { fields?: Record<string, unknown> }).fields
+    ).toHaveProperty("roomId");
+    expect(calls).toBe(1);
+  });
 });

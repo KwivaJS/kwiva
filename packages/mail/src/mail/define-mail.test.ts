@@ -5,7 +5,9 @@ import { describe, expect, test } from "bun:test";
 import { KwivaError, ValidationError } from "@kwiva/core";
 
 import { defineMail } from "./define-mail";
+import { getMailConfig, resetMailConfig, setMailConfig } from "./define-mail";
 import {
+  Attachment,
   MemoryTransport,
   resetTransport,
   setTransport,
@@ -114,5 +116,164 @@ describe("defineMail", () => {
     await expect(
       WelcomeMail.to({ email: "a@example.com" }).send({ name: "Ada" })
     ).rejects.toThrow("No mail transport configured");
+  });
+
+  test("envelope carries from/cc/bcc/replyTo with named addresses", async () => {
+    const memory = new MemoryTransport();
+    const TeamMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      from: { address: "no-reply@example.com", name: "Kwiva" },
+      cc: ["lead@example.com", { address: "cc@example.com", name: "CC" }],
+      bcc: "audit@example.com",
+      replyTo: "support@example.com",
+      subject: "Hi",
+      render: () => "body",
+    });
+    const sent = await TeamMail.to({ email: "ada@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.from).toBe("Kwiva <no-reply@example.com>");
+    expect(sent.cc).toEqual(["lead@example.com", "CC <cc@example.com>"]);
+    expect(sent.bcc).toEqual(["audit@example.com"]);
+    expect(sent.replyTo).toBe("support@example.com");
+  });
+
+  test("tags and metadata travel on the message", async () => {
+    const memory = new MemoryTransport();
+    const TaggedMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: () => "body",
+      tags: ["welcome"],
+      metadata: (data) => ({ name: data.name }),
+    });
+    const sent = await TaggedMail.to({ email: "a@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.tags).toEqual(["welcome"]);
+    expect(sent.metadata).toEqual({ name: "Ada" });
+  });
+
+  test("html and text alternatives render from data", async () => {
+    const memory = new MemoryTransport();
+    const RichMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: (data) => `Hello ${data.name}`,
+      html: (data) => `<p>Hello ${data.name}</p>`,
+      text: (data) => `Hello ${data.name} (text)`,
+    });
+    const sent = await RichMail.to({ email: "a@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.body).toBe("Hello Ada (text)");
+    expect(sent.html).toBe("<p>Hello Ada</p>");
+  });
+
+  test("markdown renders to the HTML alternative", async () => {
+    const memory = new MemoryTransport();
+    const MarkdownMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: (data) => `Hello ${data.name}`,
+      markdown: "Hello **{{ name }}**!",
+    });
+    const sent = await MarkdownMail.to({ email: "a@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.body).toBe("Hello Ada");
+    expect(sent.html).toContain("<strong>Ada</strong>");
+  });
+
+  test("attachments travel on the message", async () => {
+    const memory = new MemoryTransport();
+    const ReportMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: () => "body",
+      attachments: (data) => [
+        Attachment.fromPath("/tmp/report.pdf"),
+        Attachment.fromData(`name: ${data.name}`, "hello.txt", "text/plain"),
+      ],
+    });
+    const sent = await ReportMail.to({ email: "a@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.attachments).toHaveLength(2);
+    expect(sent.attachments?.[0]).toMatchObject({
+      filename: "report.pdf",
+      path: "/tmp/report.pdf",
+    });
+    expect(sent.attachments?.[1]?.filename).toBe("hello.txt");
+    expect(sent.attachments?.[1]?.contentType).toBe("text/plain");
+    const text = new TextDecoder().decode(sent.attachments?.[1]?.data);
+    expect(text).toBe("name: Ada");
+  });
+
+  test("queue delivers in-process (declarative until M6)", async () => {
+    const memory = new MemoryTransport();
+    const QueuedMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: (data) => `Hello ${data.name}`,
+    });
+    const sent = await QueuedMail.to({ email: "a@example.com" }).queue(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.subject).toBe("Hi");
+    expect(memory.sent).toHaveLength(1);
+  });
+
+  test("later waits before delivering in-process", async () => {
+    const memory = new MemoryTransport();
+    const LaterMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi",
+      render: () => "body",
+    });
+    const sent = await LaterMail.to({ email: "a@example.com" }).later(
+      20,
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.to).toEqual(["a@example.com"]);
+    expect(memory.sent).toHaveLength(1);
+  });
+
+  test("MailConfig.from is the default sender", async () => {
+    const memory = new MemoryTransport();
+    resetMailConfig();
+    setMailConfig({ transport: "memory", from: "app@example.com" });
+    try {
+      expect(getMailConfig()?.from).toBe("app@example.com");
+      const PlainMail = defineMail<User, WelcomeData>({
+        to: (user) => user.email,
+        subject: "Hi",
+        render: () => "body",
+      });
+      const sent = await PlainMail.to({ email: "a@example.com" }).send(
+        { name: "Ada" },
+        memory
+      );
+      expect(sent.from).toBe("app@example.com");
+      const OverrideMail = defineMail<User, WelcomeData>({
+        to: (user) => user.email,
+        from: "other@example.com",
+        subject: "Hi",
+        render: () => "body",
+      });
+      const overridden = await OverrideMail.to({
+        email: "a@example.com",
+      }).send({ name: "Ada" }, memory);
+      expect(overridden.from).toBe("other@example.com");
+    } finally {
+      resetMailConfig();
+    }
   });
 });
