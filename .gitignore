@@ -11,3 +11,4 @@ coverage/
 .DS_Store
 **/.kwiva/
 *.tsbuildinfo
+**/var/pgdata/

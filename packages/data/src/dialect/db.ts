@@ -11,6 +11,14 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Kysely } from "kysely";
 
+import {
+  createLogger,
+  currentTransactionId,
+  flushTransactionCommit,
+  flushTransactionRollback,
+  runInTransaction,
+} from "@kwiva/core";
+
 import { getKysely, mapDbError } from "./kysely";
 
 type AnyDb = Kysely<Record<string, Record<string, unknown>>>;
@@ -26,18 +34,36 @@ export function getDb(): AnyDb {
  * Run `fn` in a transaction. Nested calls reuse the ambient transaction
  * (Kysely turns the inner call into a savepoint), so service methods compose
  * safely. Kysely transactions are builder-style (`.transaction().execute`).
+ *
+ * The outermost call establishes the ambient transaction scope
+ * (`@kwiva/core`): `onTransactionCommit` callbacks (e.g. `afterCommit`
+ * dispatches) flush after the driver commits, rollback callbacks on throw.
+ * Nested calls join the scope without flushing.
  */
 export async function transaction<R>(fn: () => Promise<R>): Promise<R> {
   const existing = ambientTx.getStore();
   try {
-    if (existing !== undefined) {
-      return await existing
+    if (existing !== undefined || currentTransactionId() !== undefined) {
+      return await (existing ?? getKysely())
         .transaction()
         .execute((trx) => ambientTx.run(trx as AnyDb, fn));
     }
-    return await getKysely()
-      .transaction()
-      .execute((trx) => ambientTx.run(trx as AnyDb, fn));
+    return await runInTransaction(crypto.randomUUID(), async () => {
+      try {
+        const result = await getKysely()
+          .transaction()
+          .execute((trx) => ambientTx.run(trx as AnyDb, fn));
+        await flushTransactionCommit((error, phase) => {
+          createLogger().error(`transaction ${phase} hook failed`, {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+        return result;
+      } catch (error) {
+        await flushTransactionRollback();
+        throw error;
+      }
+    });
   } catch (error) {
     throw mapDbError(error);
   }

@@ -1,10 +1,14 @@
 # M4 — UI
 
 **Goal:** `@kwiva/ui` and `@kwiva/client` packages: `definePage`, layout
-resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, WebSocket hooks.
+resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, WebSocket hooks — plus the upgrade batches: the Eden-backed typed proxy, Inertia-style `useForm`, typed soft navigation (`Link`/`useRouter`/`usePage`, ADR-0015), and the Bun-native dev/build/test toolchain with route-tree codegen (ADR-0014).
 
 **Depends on:** M3 (http), M5 (auth).
 **Enables:** M8 (example app uses pages).
+
+> Implementation order differs from batch numbering: 4.2 (page factory) →
+> 4.3/4.4 (client) → 4.6 (renderer) → 4.5 (navigation) → 4.1 (toolchain,
+> which serves the renderer). Batches keep their planned numbers below.
 
 ---
 
@@ -14,11 +18,10 @@ resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, 
 | --- | --- |
 | `clean-architecture` | All batches — renderer engine seal |
 | `frontend-ui-engineering` | Batch 4.2 — component patterns |
-| `react-modernization` | Batches 4.2, 4.3, 4.4 — React 18+ features, hooks |
-| `react-state-management` | Batch 4.3 — cache/state for data hooks |
-| `typescript-advanced-types` | Batch 4.3 — typed proxy generation |
+| `react-modernization` | Batches 4.2, 4.4, 4.5, 4.6 — React 18+ features, hooks |
+| `react-state-management` | Batch 4.4 — cache/state for data hooks |
+| `typescript-advanced-types` | Batches 4.3, 4.1 — proxy + codegen types |
 | `api-and-interface-design` | Batch 4.3 — client API surface |
-| `nextjs-app-router-patterns` | Batch 4.5 — SSR patterns (reference) |
 | `verification-before-completion` | M4 gate — final verification |
 
 ---
@@ -27,29 +30,43 @@ resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, 
 
 **Skills:** `clean-architecture`
 
-**Description:** Implement the dev/build/test toolchain inside `@kwiva/cli`:
-dev server with HMR middleware inside the Elysia server (ADR-0011),
-production build, and test runner on the Bun runtime.
+**Description:** Bun-native dev/build/test toolchain inside `@kwiva/cli`
+(no Vite — ADR-0005 withdrawn): `kwiva dev` supervises a child server
+(`.kwiva/serve.gen.ts` → `bootDevServer`), `kwiva build` emits the
+production bundle, `kwiva test` passes through to `bun test`. Route-tree
+codegen (ADR-0014): `dev`/`build` emit the derived page registry + RPC
+route map + introspected input/output types into
+`src/.kwiva/types/route-tree.gen.ts` (valibot default, zod best-effort,
+`unknown` fallback); regenerated on page/route add/rename/remove. The
+browser entry (`.kwiva/entry.client.tsx`) wires client config + route map
+into `initClient` and pages + layouts into `hydrateApp`; Bun.build bundles
+it (automatic JSX, workspace-symlink resolver plugin). Dev loop is
+full-page reload over SSE (`/__kwiva/reload`, generation counter) —
+Laravel-parity; Fast Refresh is future work.
 
 ### Checklist
 
-- [ ] Dev server: CLI-owned dev middleware inside the Elysia server (ADR-0011)
-- [ ] Build: production build pipeline
-- [ ] Test: `bun test` runner wiring
-- [ ] Route-tree codegen (ADR-0014): `dev`/`build` emit the derived page
-      registry + types into `src/.kwiva/types/route-tree.gen.ts`; regenerate on
-      page add/rename/remove
-- [ ] HMR configuration: page/layout/client hot reload
-- [ ] Server-file changes trigger CLI restart
+- [x] `kwiva dev` — child supervision (respawn on server files, rebuild on
+      UI files), SSE reload, generation counter
+- [x] `kwiva build` — route tree + minified bundle to `dist/`
+- [x] `kwiva test` — `bun test` passthrough
+- [x] Route-tree codegen (`collectRoutes`/`collectPages`/`emitRouteTree`)
+- [x] Schema introspection (valibot + zod, purity tracking)
+- [x] Generated browser entry + Bun.build pipeline
+- [x] `bootDevServer` (assemble, policies, pages, layouts, dev assets,
+      database-when-configured)
+- [x] Core discovery recurses into nested page folders (ADR-0014)
 
 ### Documentation
 
 - `docs/framework/06-package-map.md` — @kwiva/cli surface
+- `docs/framework/12-ui.md#dev-experience-with-hmr` — reload semantics
+- `docs/framework/adr/ADR-0016-client-transport.md` — transport note
 
 ### Commit
 
 ```
-feat(cli): implement dev/build/test toolchain integration
+feat(cli): implement dev/build/test toolchain with route-tree codegen
 ```
 
 ---
@@ -58,30 +75,21 @@ feat(cli): implement dev/build/test toolchain integration
 
 **Skills:** `frontend-ui-engineering`, `react-modernization`
 
-**Description:** Implement `definePage` for server-rendered
-UI units with load/render pattern, plus layout resolution over
-`src/ui/layouts/` — plain components, no `defineLayout` factory (ADR-0013).
-Convention-based naming: const name IS the
-identity — no string name argument.
+**Description:** `definePage` two forms (ADR-0014; explicit path wins),
+`load`/`render`/`head`/`middleware`, `redirect()`/`notFound()` control
+flow, and layout resolution over `src/ui/layouts/` — plain components
+(default export, else first function export; no `defineLayout`, ADR-0013).
+Concrete-pathname matching (deepest last, ancestors compose outward);
+`root.tsx` is the `[]` mirror. `matchPath` extracts params (splats
+included). Convention-based naming: const name IS the identity — no string
+name argument.
 
 ### Checklist
 
-- [ ] Create `packages/ui/src/define-page.ts`
-- [ ] `definePage(path?, options)` (ADR-0014):
-  - Discovered pages: `definePage({ load, render })` — route derived from file
-  - Additive pages: `definePage(path, { load, render })` — explicit path wins
-  - `{ load, render }` — no `layout` option (ADR-0013)
-  - `load(ctx)` — prefetch data on server (or client)
-  - `render({ ...loadResult })` — React component
-  - Typed by derived path params and load result
-- [ ] Create `packages/ui/src/layout-resolution.ts`
-- [ ] Layout resolution (ADR-0013):
-  - `root.tsx` wraps every page
-  - Path-mirrored files scope their subtree (`admin/users.tsx` →
-    `/admin/users/**`)
-  - Deepest path match wraps first; ancestors compose outward
-  - Renderer injects `{ children, session, ...ctx }` props (`LayoutProps`)
-- [ ] Pages participate in the request pipeline (same as routes)
+- [x] `packages/ui/src/define-page.ts` — factory, head, control flow
+- [x] `packages/ui/src/layout-resolution.ts` — mirrors, `LayoutProps`,
+      `matchPath`
+- [x] Export `definePage`, `LayoutProps` from `@kwiva/ui`
 
 ### Documentation
 
@@ -101,39 +109,31 @@ feat(ui): implement definePage and layout resolution
 
 **Skills:** `clean-architecture`, `typescript-advanced-types`, `api-and-interface-design`
 
-**Description:** Implement the config-built `client` singleton in the
-standalone `@kwiva/client`
-package (ADR-0013; ADR-0012 — ADR-0006's factory superseded): a typed proxy
-over the app's routes,
-with WS support. The transport is Eden Treaty and is sealed inside this
-package.
+**Description:** The config-built `client` singleton (`ClientConfig`:
+`baseUrl`, `headers`, `credentials`, `fetch`, `onError`, `websocket`).
+Transport is Eden Treaty at runtime (ADR-0012, ADR-0016), sealed here: the
+proxy walks treaty paths from generated route templates
+(`client.PostsController.get({ params })`), so app code never touches Eden.
+Static types come from the route tree (`ClientRegister` augmentation), not
+Eden's Elysia-1.x inference. Per-call `{ headers, query, fetch }`
+overrides; errors normalize to the framework shape and throw (after
+`onError`); in-process `instance` transport for SSR/tests.
 
 ### Checklist
 
-- [ ] Install `@elysia/eden` (version-lockstep with Elysia) and
-      `@tanstack/react-query` in `packages/client`
-- [ ] Create `packages/client/src/client.ts`
-- [ ] `ClientConfig` type + `buildClient(config)`:
-  - Config: `{ headers?, credentials?, fetch?, baseUrl?, onError?, websocket? }`
-    (from `src/config/client.ts`)
-  - WebSocket options: `{ url, reconnect: { enabled, delay, maxAttempt }, headers }`
-  - Returns a proxy over the app's routes; exported as the `client` singleton
-- [ ] Route proxy: `client.Posts.get({ params: { id } })` → typed fetch over
-      Eden Treaty (ADR-0012)
-- [ ] Per-call option overrides
-- [ ] Error handling: throw on non-success with framework error shape
-- [ ] WS transport: RPC calls over WebSocket use same typed interface
-- [ ] Export `client`, `ClientConfig`, and types from
-      `packages/client/src/index.ts`
-- [ ] Verify engine-seal test passes (`@elysia/eden` only in `@kwiva/client`)
+- [x] `@elysia/eden` + `@tanstack/react-query` installed in `packages/client`
+- [x] `packages/client/src/client-config.ts` — `ClientConfig` + validation
+- [x] `packages/client/src/route-tree.ts` — `RouteRecord`,
+      `ClientRegister`, `TypedClient`, `CallOptions`
+- [x] `packages/client/src/client.ts` — `initClient`, `client` proxy,
+      error normalization, bracket-walked Eden transport
+- [x] Verify engine-seal test passes (`@elysia/eden` only in `@kwiva/client`)
 
 ### Documentation
 
 - `docs/framework/09-client.md#the-client` — singleton + config
 - `docs/framework/09-client.md#configuration` — config table
-- `docs/framework/09-client.md#websocket` — WS connection
-- `docs/framework/adr/ADR-0013-convention-based-assembly.md` — client design
-- `docs/framework/adr/ADR-0012-client-stack.md` — Eden + TanStack Query
+- `docs/framework/adr/ADR-0016-client-transport.md` — Eden runtime note
 
 ### Commit
 
@@ -147,37 +147,26 @@ feat(client): implement config-built client singleton with typed proxy
 
 **Skills:** `react-modernization`, `react-state-management`
 
-**Description:** Implement the four data hooks (useList, useResource,
-useMutation, useInfiniteList), invalidate, and WebSocket hooks
-(useWsSubscription, useConnectionState) in `@kwiva/client`. The data hooks
-are backed by TanStack Query (ADR-0012) — app code sees only Kwiva hooks.
+**Description:** `useList`/`useResource` (shared keys `["kwiva",
+controller, method, args]`, SWR), `useMutation` (family invalidation by
+default, per-call override, single invalidation point), `useInfiniteList`
+(page-param merging, structural flattening), `invalidate` (family or
+route), `ClientProvider` + `getQueryClient`/`dehydrateClient` (browser
+singleton, per-render server clients). `useWsSubscription`
+(`{ data, error, status, send }`, reconnect with backoff, abort teardown)
+and `useConnectionState` (aggregate) over native WebSocket — the M3
+protocol is lockstep (each server yield awaits one client message) and the
+server now closes on generator return. Inertia-style `useForm` (errors
+mapped from `fields`, `progress: null` — fetch has no upload progress).
 
 ### Checklist
 
-- [ ] Create `packages/client/src/hooks/use-list.ts`
-- [ ] Create `packages/client/src/hooks/use-resource.ts`
-- [ ] Create `packages/client/src/hooks/use-mutation.ts`
-- [ ] Create `packages/client/src/hooks/use-infinite-list.ts`
-- [ ] Create `packages/client/src/hooks/invalidate.ts`
-- [ ] Each data hook:
-  - Keys by route id + arguments (shared cache entries)
-  - Stale-while-revalidate semantics
-  - `refetch()` force refresh
-  - `invalidate(key)` mark stale
-- [ ] Mutations invalidate dependent paths (default: route family)
-- [ ] SSR hydration support: server prefetch binds initial data
-- [ ] Create `packages/client/src/hooks/use-ws-subscription.ts`
-- [ ] `useWsSubscription(subscribe)` — `rpc` argument is the `client` singleton
-      (no client parameter, ADR-0013):
-  - Returns `{ data, error, status }`
-  - Status: `'idle'` | `'active'` | `'error'` | `'completed'`
-  - Auto re-subscribe on reconnect
-  - Abort teardown on unmount
-- [ ] Create `packages/client/src/hooks/use-connection-state.ts`
-- [ ] `useConnectionState()`:
-  - Returns `{ status }` where status: `'connecting'` | `'connected'` | `'disconnected'`
-- [ ] Export all hooks from `packages/client/src/index.ts`
-- [ ] Verify engine-seal test passes (`@tanstack/*` only in `@kwiva/client`)
+- [x] `packages/client/src/hooks/` — reads, mutation, infinite, invalidate,
+      query client, connection manager, WS hooks, `useForm`
+- [x] Segmented query keys (family prefix-matching that TanStack honors)
+- [x] SSR hydration support (`ClientProvider`, dehydration helpers)
+- [x] WS reconnect/backoff/status + aggregate connection state
+- [x] Verify engine-seal test passes (`@tanstack/*` only in `@kwiva/client`)
 
 ### Documentation
 
@@ -185,38 +174,72 @@ are backed by TanStack Query (ADR-0012) — app code sees only Kwiva hooks.
 - `docs/framework/09-client.md#refetch-and-staleness` — cache semantics
 - `docs/framework/09-client.md#usewssubscription` — subscription hook
 - `docs/framework/09-client.md#useconnectionstate` — connection state
-- `docs/framework/adr/ADR-0012-client-stack.md` — TanStack Query backing
+- `docs/framework/09-client.md#useform` — form helper
 
 ### Commit
 
 ```
-feat(client): implement data hooks and WebSocket subscription hooks
+feat(client): implement data hooks, WebSocket hooks, and useForm
 ```
 
 ---
 
-## Batch 4.5 — Server rendering + hydration + exports
+## Batch 4.5 — Typed navigation (ADR-0015)
 
-**Skills:** `nextjs-app-router-patterns` (reference)
+**Skills:** `react-modernization`
 
-**Description:** Implement SSR pipeline, hydration, and finalize all exports.
+**Description:** Soft navigation over the JSON envelope (`Accept:
+application/json` → `{ component, url, props }`): `visit` fetches,
+resolves the component by pattern, pushes history, re-renders — unknown
+patterns degrade to full reload. `Link` (same-origin left-clicks visit),
+`useRouter` (`visit`/`reload`/`back`/`on`), `usePage`
+(`{ url, component, props, session }`), `preserveState` merging,
+`start`/`finish`/`error` progress events, `popstate` support.
+`hydrateApp` reads the seed and owns the tree. Prefetching and partial
+reloads deferred (ADR-0015).
 
 ### Checklist
 
-- [ ] Create `packages/ui/src/renderer.ts`
-- [ ] SSR pipeline:
-  - Match page route through the derived registry (ADR-0014)
-  - Run `load` server-side
-  - Render React to HTML string
-  - Embed loaded data for hydration
-- [ ] Client-side hydration:
-  - Initialize data hooks from server-prefetched data
-  - Resume with SWR semantics
-- [ ] HTML shell: `<!DOCTYPE html>`, `<head>`, `<body>` structure
-- [ ] Export from `packages/ui/src/index.ts`:
-  `definePage`, `LayoutProps` (layout components are app code, not exports)
-- [ ] Verify engine-seal test passes (renderer sealed behind `@kwiva/ui`)
-- [ ] Verify graph gate passes
+- [x] `packages/ui/src/navigation.ts` — provider, hooks, router, `Link`,
+      `hydrateApp`, envelope fetching
+- [x] `docs/framework/adr/ADR-0015-typed-navigation.md`
+- [x] Seed carries `session` (layouts + `usePage` without round-trips)
+
+### Documentation
+
+- `docs/framework/12-ui.md#navigation` — Link/useRouter/usePage
+- `docs/framework/07-feature-catalog.md` — navigation entries
+
+### Commit
+
+```
+feat(ui): implement typed navigation with Link, useRouter, and usePage
+```
+
+---
+
+## Batch 4.6 — Server rendering + hydration + exports
+
+**Skills:** `clean-architecture`
+
+**Description:** `renderPage`: `load` server-side → layouts compose
+(deepest first) → `renderToString` → document shell (`<head>` from
+`PageHead`, XSS-escaped) + hydration seed (`{ props, session }`) + client
+script. `createPagesController` compiles discovered pages into an
+`@kwiva/http` controller (node-only `@kwiva/ui/server` subpath — the main
+barrel stays browser-parseable), so middleware/auth/`onError` behave like
+RPC routes. Additive pages keep explicit paths; duplicates throw
+(ADR-0014). `@kwiva/http` closes WS sockets on generator return (leak fix).
+
+### Checklist
+
+- [x] `packages/ui/src/renderer.ts` — SSR pipeline, shell, seed, envelopes
+- [x] `packages/ui/src/server.ts` — pages controller + layout discovery
+- [x] `@kwiva/ui/server` subpath export (node-only code isolated)
+- [x] HTML shell: `<!DOCTYPE html>`, `<head>`, `<body>` structure
+- [x] Export `definePage`, `LayoutProps`, `Link`, `useRouter`, `usePage`
+- [x] Verify engine-seal test passes (renderer sealed behind `@kwiva/ui`)
+- [x] Verify graph gate passes
 
 ### Documentation
 
@@ -243,21 +266,26 @@ cd packages/client
 bun run typecheck
 bun test
 cd ../..
+cd packages/cli
+bun run typecheck
+bun test
+cd ../..
 bun test test/functionality/
 ```
 
-Create changesets: `@kwiva/ui` — minor bump — "Pages, layout resolution, and SSR.";
-`@kwiva/client` — minor bump — "Typed client, data hooks, WebSocket hooks."
+Create changesets: `@kwiva/ui` — minor bump — "Pages, layout resolution, typed navigation, and SSR."; `@kwiva/client` — minor bump — "Typed client, data hooks, WebSocket hooks, useForm."; `@kwiva/cli` — minor bump — "dev/build/test toolchain with route-tree codegen."; `@kwiva/http` — patch — "Close WS sockets on generator return."; `@kwiva/core` — patch — "Recursive page discovery."
 
 ### What DONE looks like
 
 - `@kwiva/cli` wires the dev server, build pipeline, and test runner
 - `packages/ui/src/define-page.ts` exports `definePage`
 - `packages/ui/src/layout-resolution.ts` resolves `src/ui/layouts/` by path
+- `packages/ui/src/navigation.ts` exports `Link`, `useRouter`, `usePage`,
+  `hydrateApp`
+- `packages/ui/src/renderer.ts` exports the SSR pipeline
+- `packages/ui/src/server.ts` exports the pages controller (subpath)
 - `packages/client/src/client.ts` exports the config-built `client` singleton
-  with WS support
-- `packages/client/src/hooks/` exports all data hooks + WS hooks
-- `packages/ui/src/renderer.ts` exports SSR pipeline
+- `packages/client/src/hooks/` exports all data hooks + WS hooks + `useForm`
 - Renderer engine sealed behind `@kwiva/ui`
 - Eden and TanStack Query sealed behind `@kwiva/client`
 - All type-check and pass tests
