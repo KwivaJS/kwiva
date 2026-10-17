@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { closeDatabase, resetRegistry } from "@kwiva/data";
+import { assertEmitted, fakeEvents, restoreEvents } from "@kwiva/events";
 import { resetTransport } from "@kwiva/mail";
 
 import { createTodoServer } from "./src/bootstrap/server";
@@ -17,9 +18,7 @@ interface TodoView {
 
 describe("todo-app-m3", () => {
   test("CRUD over HTTP with events, mail, and OpenAPI docs", async () => {
-    const { server, transport } = createTodoServer();
-    const { syncTestSchema } = await import("./support");
-    await syncTestSchema();
+    const { server, transport } = await createTodoServer();
     const seen: Array<{ id: string; title: string }> = [];
     const off = TodoCreatedEvent.on("test", (event) => {
       seen.push(event);
@@ -32,7 +31,7 @@ describe("todo-app-m3", () => {
           body: JSON.stringify({ title: "Write docs" }),
         })
       );
-      expect(createdRes.status).toBe(200);
+      expect(createdRes.status).toBe(201);
       const created = (await createdRes.json()) as TodoView;
       expect(created.title).toBe("Write docs");
       expect(created.done).toBe(false);
@@ -44,6 +43,9 @@ describe("todo-app-m3", () => {
       expect(transport.sent).toHaveLength(1);
       expect(transport.sent[0]?.to).toEqual(["team@example.com"]);
       expect(transport.sent[0]?.subject).toContain("Write docs");
+      expect(transport.sent[0]?.from).toBe("Kwiva Todos <todos@example.com>");
+      expect(transport.sent[0]?.attachments).toHaveLength(1);
+      expect(transport.sent[0]?.attachments?.[0]?.filename).toBe("todo.txt");
 
       const listRes = await server.handle(
         new Request("http://localhost/todos")
@@ -126,6 +128,16 @@ describe("todo-app-m3", () => {
       await closeDatabase();
       resetRegistry();
       resetTransport();
+    }
+  });
+
+  test("emissions are fakeable without delivery", async () => {
+    fakeEvents(TodoCreatedEvent);
+    try {
+      await TodoCreatedEvent.emit({ id: "x", title: "Fake" });
+      assertEmitted(TodoCreatedEvent, (event) => event.id === "x");
+    } finally {
+      restoreEvents();
     }
   });
 });

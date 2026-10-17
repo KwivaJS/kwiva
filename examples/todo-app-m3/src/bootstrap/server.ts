@@ -2,33 +2,47 @@
 // App code imports only `@kwiva/*`; schemas come from `@kwiva/http`'s `v`.
 
 import { createAppContext, createLogger } from "@kwiva/core";
-import { configureDatabase, registerModel, resetRegistry } from "@kwiva/data";
+import {
+  configureDatabase,
+  migrate,
+  registerModel,
+  resetRegistry,
+} from "@kwiva/data";
 import { bootApp, createServer, type AppServer } from "@kwiva/http";
 import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
 
+import { migrations } from "../database/migrations";
 import { Todo } from "../app/models/todo";
 import { TodoController } from "../app/controllers/todo";
-import { TodoCreatedEvent } from "../app/events/todo-created";
-import { TodoMail, type TodoNotice } from "../app/mail/todo-mail";
-import { NOTIFY_TO } from "../app/controllers/todo";
+// Listener wiring: importing subscribes (defineListener auto-subscribes).
+import { NotifyTeamListener } from "../app/listeners/notify-team";
+
+void NotifyTeamListener;
 
 export interface TodoServer {
   server: AppServer;
   transport: MemoryTransport;
 }
 
+export interface TodoServerOptions {
+  /** PGLite persistence directory. Omit for in-memory (tests). */
+  dataDir?: string;
+}
+
 /** Boot the todo app (registered, but not listening — tests use `handle`). */
-export function createTodoServer(): TodoServer {
+export async function createTodoServer(
+  options: TodoServerOptions = {}
+): Promise<TodoServer> {
   resetRegistry();
   resetTransport();
   registerModel("Todo", Todo as never);
-  configureDatabase({ driver: "pglite" });
+  configureDatabase({
+    driver: "pglite",
+    ...(options.dataDir !== undefined ? { dataDir: options.dataDir } : {}),
+  });
+  await migrate(migrations);
   const transport = new MemoryTransport();
   setTransport(transport);
-  // Decoupled side effect: the controller emits, this subscriber notifies.
-  TodoCreatedEvent.on("notify", async (event: TodoNotice) => {
-    await TodoMail.send(NOTIFY_TO, event);
-  });
   const logger = createLogger({ level: "error" });
   const appCtx = createAppContext(
     { app: { name: "todo-app-m3" } } as never,
@@ -54,14 +68,18 @@ export function createTodoServer(): TodoServer {
 }
 
 /** Boot and listen (dev entry: `bun src/bootstrap/server.ts`). */
-export async function startTodoServer(port = 3000): Promise<TodoServer> {
-  const booted = createTodoServer();
+export async function startTodoServer(
+  port = 3000,
+  options: TodoServerOptions = { dataDir: "./var/pgdata" }
+): Promise<TodoServer> {
+  const booted = await createTodoServer(options);
   await booted.server.start(port);
   return booted;
 }
 
 if (import.meta.main) {
   const booted = await startTodoServer(3000);
+  console.debug("App booted on PORT: ", booted.server.port);
   process.on("SIGINT", () => {
     void booted.server.stop().then(() => process.exit(0));
   });

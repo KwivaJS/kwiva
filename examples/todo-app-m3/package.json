@@ -5,7 +5,7 @@
   "description": "Kwiva M3 example: HTTP controller, events, mail, Scalar OpenAPI docs.",
   "type": "module",
   "scripts": {
-    "dev": "bun src/bootstrap/server.ts",
+    "dev": "bun --bun --hot src/bootstrap/server.ts",
     "test": "bun test --pass-with-no-tests",
     "typecheck": "tsc --noEmit"
   },

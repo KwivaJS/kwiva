@@ -12,5 +12,6 @@ export const Todo = defineModel(
     scopes: {
       active: (q) => q.where((f) => f.done, false),
     },
+    routes: false,
   }
 );
