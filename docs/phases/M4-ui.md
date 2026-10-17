@@ -1,7 +1,7 @@
 # M4 — UI
 
 **Goal:** `@kwiva/ui` and `@kwiva/client` packages: `definePage`, layout
-resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, WebSocket hooks — plus the upgrade batches: the Eden-backed typed proxy, Inertia-style `useForm`, typed soft navigation (`Link`/`useRouter`/`usePage`, ADR-0015), and the Bun-native dev/build/test toolchain with route-tree codegen (ADR-0014).
+resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, WebSocket hooks — plus the upgrade batches: the Eden-backed typed proxy, Inertia-style `useForm`, typed soft navigation (`Link`/`useRouter`/`usePage`, ADR-0017), and the Bun-native dev/build/test toolchain with route-tree codegen (ADR-0014).
 
 **Depends on:** M3 (http), M5 (auth).
 **Enables:** M8 (example app uses pages).
@@ -14,15 +14,15 @@ resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, 
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — renderer engine seal |
-| `frontend-ui-engineering` | Batch 4.2 — component patterns |
-| `react-modernization` | Batches 4.2, 4.4, 4.5, 4.6 — React 18+ features, hooks |
-| `react-state-management` | Batch 4.4 — cache/state for data hooks |
-| `typescript-advanced-types` | Batches 4.3, 4.1 — proxy + codegen types |
-| `api-and-interface-design` | Batch 4.3 — client API surface |
-| `verification-before-completion` | M4 gate — final verification |
+| Skill                            | When                                                   |
+| -------------------------------- | ------------------------------------------------------ |
+| `clean-architecture`             | All batches — renderer engine seal                     |
+| `frontend-ui-engineering`        | Batch 4.2 — component patterns                         |
+| `react-modernization`            | Batches 4.2, 4.4, 4.5, 4.6 — React 18+ features, hooks |
+| `react-state-management`         | Batch 4.4 — cache/state for data hooks                 |
+| `typescript-advanced-types`      | Batches 4.3, 4.1 — proxy + codegen types               |
+| `api-and-interface-design`       | Batch 4.3 — client API surface                         |
+| `verification-before-completion` | M4 gate — final verification                           |
 
 ---
 
@@ -184,7 +184,7 @@ feat(client): implement data hooks, WebSocket hooks, and useForm
 
 ---
 
-## Batch 4.5 — Typed navigation (ADR-0015)
+## Batch 4.5 — Typed navigation (ADR-0017)
 
 **Skills:** `react-modernization`
 
@@ -196,13 +196,13 @@ patterns degrade to full reload. `Link` (same-origin left-clicks visit),
 (`{ url, component, props, session }`), `preserveState` merging,
 `start`/`finish`/`error` progress events, `popstate` support.
 `hydrateApp` reads the seed and owns the tree. Prefetching and partial
-reloads deferred (ADR-0015).
+reloads deferred (ADR-0017).
 
 ### Checklist
 
 - [x] `packages/ui/src/navigation.ts` — provider, hooks, router, `Link`,
       `hydrateApp`, envelope fetching
-- [x] `docs/framework/adr/ADR-0015-typed-navigation.md`
+- [x] `docs/framework/adr/ADR-0017-typed-navigation.md`
 - [x] Seed carries `session` (layouts + `usePage` without round-trips)
 
 ### Documentation

@@ -10,42 +10,55 @@ Configure once, import anywhere:
 
 ```ts
 // src/config/client.ts
-import { defineConfig } from '@kwiva/core'
+import { defineConfig } from "@kwiva/core";
 
 export default defineConfig({
-  baseUrl: 'http://localhost:3000',
-  headers: { 'X-Client-Version': '1.2.0' },
-  credentials: 'include',
-})
+  baseUrl: "http://localhost:3000",
+  headers: { "X-Client-Version": "1.2.0" },
+  credentials: "include",
+});
 ```
 
 ```ts
-import { client } from '@kwiva/client'
+import { client } from "@kwiva/client";
 
-const post = await client.PostsController.get({ params: { id } })
-const created = await client.PostsController.create({ body: { title: 'Hello' } })
+const post = await client.PostsController.get({ params: { id } });
+const created = await client.PostsController.create({
+  body: { title: "Hello" },
+});
 ```
 
 `client` is a proxy over the app's routes: every method is named by
 a route id (`PostsController.get`, `PostsController.create`) and typed by the route's `input`/
-`output` schemas (ADR-0011). A route contract change surfaces as a compile
+`output` schemas (ADR-0011) — types arrive via the generated route tree
+(`ClientRegister` augmentation from `route-tree.gen.ts`). A route contract change surfaces as a compile
 error here. One app has one client; alternate clients are not constructed
 (per-call options and env-backed config cover the real cases).
 
+Transport is Eden Treaty at runtime, sealed inside `@kwiva/client`
+(ADR-0012, ADR-0016): the proxy walks treaty paths from generated route
+templates, so app code never touches Eden. Eden's static types target
+Elysia 1.x — Kwiva supplies its own route-tree types over the untyped
+runtime proxy. Boot wires the singleton once via `initClient` (config
+section + generated route map; throws when unconfigured).
+
 ### Configuration
 
-| Option (`src/config/client.ts`) | Purpose |
-| --- | --- |
-| `headers` | Default headers attached to every call. |
-| `credentials` | Cookie behavior for session-based auth. |
-| `fetch` | Custom fetch adapter (tests, server rendering, edge). |
-| `baseUrl` | The app origin the client talks to. |
-| `onError` | Global error normalization hook (defaults to the error contract in `11-server.md#api-design`). |
+| Option (`src/config/client.ts`) | Purpose                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `headers`                       | Default headers attached to every call.                                                        |
+| `credentials`                   | Cookie behavior for session-based auth.                                                        |
+| `fetch`                         | Custom fetch adapter (tests, server rendering, edge).                                          |
+| `baseUrl`                       | The app origin the client talks to.                                                            |
+| `onError`                       | Global error normalization hook (defaults to the error contract in `11-server.md#api-design`). |
 
 Options can be overridden per call:
 
 ```ts
-await client.Posts.get({ params: { id } }, { headers: { Authorization: bearer } })
+await client.Posts.get(
+  { params: { id } },
+  { headers: { Authorization: bearer } }
+);
 ```
 
 ### Params, query, body
@@ -55,10 +68,10 @@ optional and present only when the route declares them:
 
 ```ts
 // GET /posts?page=1
-await client.PostsController.list({ query: { page: 1 } })
+await client.PostsController.list({ query: { page: 1 } });
 
 // PATCH /posts/:id with a body
-await client.PostsController.update({ params: { id }, body: { title: 'New' } })
+await client.PostsController.update({ params: { id }, body: { title: "New" } });
 ```
 
 ### Errors
@@ -68,7 +81,7 @@ Calls throw on non-success responses with the framework error shape
 
 ```ts
 try {
-  await client.PostsController.create({ body })
+  await client.PostsController.create({ body });
 } catch (err) {
   // err.code, err.message, err.requestId, err.fields
 }
@@ -84,7 +97,7 @@ via `credentials: 'include'`. The session hook reads the same identity the
 server sees (`11-server.md#middleware-and-auth`):
 
 ```ts
-const { session } = useSession()
+const { session } = useSession();
 // session.user, or null before login
 ```
 
@@ -106,19 +119,19 @@ through Eden's WebSocket link (ADR-0012), speaking to Elysia's `.ws()` routes
 ```ts
 // src/config/client.ts
 export default defineConfig({
-  baseUrl: 'http://localhost:3000',
+  baseUrl: "http://localhost:3000",
   websocket: {
-    url: 'ws://localhost:3000',
+    url: "ws://localhost:3000",
     reconnect: { enabled: true },
     headers: () => ({ Authorization: `Bearer ${token}` }),
   },
-})
+});
 ```
 
 RPC calls over WS use the same typed interface as HTTP calls:
 
 ```ts
-const result = await client.ChatController.send({ body: { text: 'hello' } })
+const result = await client.ChatController.send({ body: { text: "hello" } });
 ```
 
 ### Reconnection
@@ -129,16 +142,16 @@ in the same section:
 ```ts
 // src/config/client.ts
 export default defineConfig({
-  baseUrl: 'http://localhost:3000',
+  baseUrl: "http://localhost:3000",
   websocket: {
-    url: 'ws://localhost:3000',
+    url: "ws://localhost:3000",
     reconnect: {
       enabled: true,
-      delay: (info) => info.attempt === 1 ? 0 : 2000,
+      delay: (info) => (info.attempt === 1 ? 0 : 2000),
       maxAttempt: 10,
     },
   },
-})
+});
 ```
 
 When the connection drops, the link tears down in-flight calls and
@@ -146,31 +159,38 @@ reconnects automatically. Subscription hooks re-subscribe on reconnect.
 
 ### useWsSubscription
 
-Subscribe to a server-pushed stream (async generator route). The hook takes no
-client argument — `rpc` is the singleton (ADR-0013):
+Subscribe to a server-pushed stream (async generator route):
 
 ```tsx
-import { useWsSubscription, useConnectionState } from '@kwiva/client'
+import { useWsSubscription, useConnectionState } from "@kwiva/client";
 
 function ChatFeed({ roomId }: { roomId: string }) {
-  const { status } = useConnectionState()
-  const { data: event, error } = useWsSubscription(
-    (rpc, signal) => rpc.ChatController.feed({ params: { roomId } }, { signal }),
-  )
+  const { status } = useConnectionState();
+  const {
+    data: event,
+    error,
+    send,
+  } = useWsSubscription("ChatController.wsFeed", { params: { roomId } });
 
-  if (status !== 'connected') return <p>Connecting...</p>
-  if (error) return <p>Error: {error.message}</p>
+  if (status !== "connected") return <p>Connecting...</p>;
+  if (error) return <p>Error: {error.message}</p>;
 
   return (
     <div>
-      {event?.type === 'message' && <p>{event.user}: {event.text}</p>}
-      {event?.type === 'joined' && <p>{event.user} joined</p>}
+      {event?.type === "message" && (
+        <p>
+          {event.user}: {event.text}
+        </p>
+      )}
+      {event?.type === "joined" && <p>{event.user} joined</p>}
     </div>
-  )
+  );
 }
 ```
 
-The hook handles:
+Sockets are native WebSocket with reconnect/backoff owned by the connection
+manager (attempts, delay fn, maxAttempts from config; cookie sessions ride
+the upgrade). The hook handles:
 
 - **Connected-gating**: subscribes only when the WS is connected.
 - **Re-subscribe on reconnect**: tears down and re-opens the subscription
@@ -180,23 +200,28 @@ The hook handles:
 - **Error surfacing**: non-abort errors appear in `error`; abort-shaped
   rejections from connection drops are suppressed.
 
-Returns `{ data, error, status }` where:
+Returns `{ data, error, status, send }` where:
 
 - `data` is the latest event (persists across reconnects).
 - `error` is the last non-abort error.
-- `status` is `'idle'` (disconnected), `'active'`, `'error'`, or `'completed'`
-  (stream finished).
+- `status` is `'idle'` (connecting/waiting), `'active'`, `'error'`, or
+  `'completed'` (the server closed cleanly).
+- `send` pushes client→server messages (the generator's iterator side).
+
+Protocol note: WS routes are lockstep — each server yield awaits one client
+message, and the server closes when the generator returns (that close is
+what `completed` observes). Pure server-push streams ack each event.
 
 ### useConnectionState
 
 Track the WebSocket connection state:
 
 ```tsx
-import { useConnectionState } from '@kwiva/client'
+import { useConnectionState } from "@kwiva/client";
 
 function ConnectionBadge() {
-  const { status } = useConnectionState()
-  return <span>{status === 'connected' ? 'Online' : 'Offline'}</span>
+  const { status } = useConnectionState();
+  return <span>{status === "connected" ? "Online" : "Offline"}</span>;
 }
 ```
 
@@ -219,26 +244,35 @@ sees.
 
 ### The hook set
 
-All five hooks are direct exports of `@kwiva/client`, bound to the singleton:
+All hooks are direct exports of `@kwiva/client`, bound to the singleton:
 
 ```ts
-import { useList, useResource, useMutation, useInfiniteList,
-         invalidate } from '@kwiva/client'
+import {
+  useList,
+  useResource,
+  useMutation,
+  useInfiniteList,
+  invalidate,
+  useForm,
+} from "@kwiva/client";
 ```
 
-| Hook | Use for | Maps to |
-| --- | --- | --- |
-| `useResource` | one entity by id | a `get`-style route |
-| `useList` | a page of entities | a `list`-style route |
-| `useInfiniteList` | paged scrolling | a `list`-style route with `page` |
-| `useMutation` | create/update/remove | mutation routes |
-| `invalidate` | clear cached path(s) | anywhere |
+| Hook              | Use for              | Maps to                          |
+| ----------------- | -------------------- | -------------------------------- |
+| `useResource`     | one entity by id     | a `get`-style route              |
+| `useList`         | a page of entities   | a `list`-style route             |
+| `useInfiniteList` | paged scrolling      | a `list`-style route with `page` |
+| `useMutation`     | create/update/remove | mutation routes                  |
+| `useForm`         | Inertia-style forms  | mutation routes + field errors   |
+| `invalidate`      | clear cached path(s) | anywhere                         |
 
 ### useList
 
 ```tsx
 function PostList() {
-  const posts = useList('PostsController.list', { query: { page: 1, perPage: 20 } })
+  const posts = useList("PostsController.list", {
+    query: { page: 1, perPage: 20 },
+  });
   // posts.data.???, posts.isLoading, posts.refetch, posts.error
 }
 ```
@@ -249,7 +283,7 @@ share one cache entry.
 ### useResource
 
 ```tsx
-const post = useResource('PostsController.get', { params: { id } })
+const post = useResource("PostsController.get", { params: { id } });
 ```
 
 Refetches when `id` changes; participates in the same cache.
@@ -257,25 +291,46 @@ Refetches when `id` changes; participates in the same cache.
 ### useMutation
 
 ```tsx
-const createPost = useMutation('PostsController.create')
-await createPost.mutate({ body })   // returns the created entity
+const createPost = useMutation("PostsController.create");
+await createPost.mutate({ body }); // returns the created entity
 ```
 
 Mutations invalidate dependent paths, by default the shared route family
 (`Posts.*`), and accept an explicit key list for fine control:
 
 ```ts
-await createPost.mutate({ body }, { invalidate: ['PostsController.get', 'PostsController.list'] })
+await createPost.mutate(
+  { body },
+  { invalidate: ["PostsController.get", "PostsController.list"] }
+);
 ```
 
 ### useInfiniteList
 
 ```tsx
-const feed = useInfiniteList('PostsController.list', { query: { perPage: 10 } })
+const feed = useInfiniteList("PostsController.list", {
+  query: { perPage: 10 },
+});
 // feed.loadNext, feed.hasNext, feed.items
 ```
 
 Appends pages into one items array; `invalidate` resets it.
+
+### useForm
+
+Inertia-style form state bound to a mutation route — `data`, per-field
+`errors` (mapped from the framework `fields` shape), `processing`,
+`submit` (+ `post`/`patch`/`put`/`delete` aliases — the route's method
+wins), `transform`, `reset`, `clearErrors`, `setError`, `setData`:
+
+```tsx
+const form = useForm({ title: "" });
+await form.post("PostsController.create"); // 422 → form.errors, no throw
+```
+
+Validation-shaped failures (422 or a `fields` body) populate `errors` and
+resolve `undefined`; anything else throws. `progress` stays `null` — fetch
+has no upload progress (XHR uploads are future work).
 
 ### Refetch and staleness
 
@@ -292,7 +347,11 @@ The hooks are an optimistic, stale-while-revalidate cache:
 
 Hooks hydrate correctly under pages (`12-ui.md#pages-and-server-rendering`): the
 server prefetch binds each hook's initial data to the rendered page, and the
-client resumes from it without a repeat fetch.
+client resumes from it without a repeat fetch. `ClientProvider` binds the
+query client (browser singleton; per-render server clients, never shared
+across requests) plus the hydration boundary; query keys segment
+controller/method (`["kwiva", controller, method, args]`) so family
+invalidation prefix-matches every method — TanStack matches per segment.
 
 ### Type guarantees
 

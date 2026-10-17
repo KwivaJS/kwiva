@@ -28,12 +28,33 @@
     "lint": "oxlint src"
   },
   "dependencies": {
+    "@elysia/eden": "^1.4.10",
+    "@kwiva/auth": "0.0.1",
     "@kwiva/core": "0.1.0",
     "@kwiva/http": "0.0.1",
-    "@kwiva/auth": "0.0.1"
+    "@tanstack/react-query": "^5.104.2",
+    "elysia": "1.4.30"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": false
+    },
+    "react-dom": {
+      "optional": false
+    }
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "happy-dom": "^21.0.1",
     "oxlint": "^0.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
     "typescript": "^5.7.0"
   }
 }

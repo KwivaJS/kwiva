@@ -34,13 +34,23 @@
   "dependencies": {
     "@clack/core": "^0.4.0",
     "@clack/prompts": "^0.10.0",
+    "@kwiva/auth": "0.0.1",
+    "@kwiva/client": "0.0.1",
     "@kwiva/core": "0.1.0",
     "@kwiva/data": "0.1.0",
     "@kwiva/http": "0.0.1",
+    "@kwiva/jobs": "0.0.1",
+    "@kwiva/ui": "0.0.1",
     "leven": "^4.1.0"
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^0.16.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.7.0",
+    "valibot": "^1.5.0"
   }
 }
