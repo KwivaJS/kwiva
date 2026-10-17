@@ -5,7 +5,7 @@
 // imports every module, registers units, derives page routes from file paths
 // (ADR-0014), and merges the additive arrays.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, relative, resolve, extname, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -161,13 +161,9 @@ export async function discoverUnits(root: string): Promise<UnitRegistry> {
   for (const kind of Object.keys(DEFAULT_FOLDERS) as UnitKind[]) {
     const folder = DEFAULT_FOLDERS[kind];
     const abs = resolve(root, folder);
-    let entries: string[];
-    try {
-      entries = readdirSync(abs);
-    } catch {
-      continue; // folder absent — nothing to discover
-    }
-    const files = entries.filter(isSourceFile).sort();
+    // Pages nest by design (`posts/index.tsx` — ADR-0014); every other
+    // kind stays flat (subfolders are helpers, never units).
+    const files = kind === "pages" ? walkFiles(abs) : topFiles(abs);
     for (const file of files) {
       const absPath = join(abs, file);
       const mod = await importModule(file, absPath);
@@ -185,6 +181,39 @@ export async function discoverUnits(root: string): Promise<UnitRegistry> {
     }
   }
   return registry;
+}
+
+/** Top-level source files of a folder (absent folder → []). */
+function topFiles(abs: string): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(abs);
+  } catch {
+    return []; // folder absent — nothing to discover
+  }
+  return entries.filter(isSourceFile).sort();
+}
+
+/** Source files under a folder, recursively (relative POSIX paths). */
+function walkFiles(abs: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string, prefix: string): void => {
+    let entries: string[];
+    try {
+      entries = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of entries.sort()) {
+      if (statSync(join(dir, name)).isDirectory()) {
+        walk(join(dir, name), `${prefix}${name}/`);
+      } else if (isSourceFile(name)) {
+        out.push(`${prefix}${name}`);
+      }
+    }
+  };
+  walk(abs, "");
+  return out;
 }
 
 /**

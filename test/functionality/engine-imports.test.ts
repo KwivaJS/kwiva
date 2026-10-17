@@ -34,6 +34,7 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@clack/core": ["packages/cli"],
   "@clack/prompts": ["packages/cli"],
   leven: ["packages/cli"],
+  marked: ["packages/mail"],
   pluralize: ["packages/data", "packages/cli"],
   ulid: ["packages/data"],
 };
@@ -49,6 +50,9 @@ const IGNORED = [
   ".moon",
   ".test.ts",
   ".test-d.ts",
+  // Fixture apps (codegen/dev-server test data): app code, not framework
+  // source — apps import react and the sealed engines through wrappers.
+  "test-fixtures",
 ];
 
 function owningEngine(specifier: string): string | undefined {

@@ -1,0 +1,54 @@
+// Ambient auth scope — request-scoped identity without globals (M5, A1).
+//
+// `runWithAuth` establishes the authenticated identity for the dynamic extent
+// of `fn` (including async continuations created inside it). `requireAuth`
+// wraps `next()` in this scope, so `authorize()` / ambient `can()` resolve
+// the user without threading it through every call — Laravel's
+// `auth()->user()` ergonomics, but lexically scoped instead of global state.
+//
+// The `policies` bag is opaque here on purpose: the registry type lives in
+// `@kwiva/auth`, and core must not depend on auth (the package graph is
+// acyclic). Auth casts it to its own `PolicyRegistry`.
+
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import type { User } from "./context";
+
+/** Identity visible to ambient authorization checks. */
+export interface AuthScope {
+  /** Null = explicitly signed out; undefined = no auth ran for this scope. */
+  user: User | null | undefined;
+  /** Opaque policy bag — interpreted by `@kwiva/auth`. */
+  policies?: unknown;
+}
+
+const storage = new AsyncLocalStorage<AuthScope>();
+
+/** Run `fn` with `scope` visible to `currentAuth()` (sync or async). */
+export function runWithAuth<T>(scope: AuthScope, fn: () => T): T {
+  return storage.run(scope, fn);
+}
+
+/** The ambient auth scope, or undefined when no auth scope is active. */
+export function currentAuth(): AuthScope | undefined {
+  return storage.getStore();
+}
+
+/**
+ * Symbol key for carrying a scope on a request ctx object. Middleware that
+ * establishes identity (e.g. `@kwiva/auth`'s `requireAuth`) stashes the
+ * scope here; the pipeline re-enters it around downstream phases (route
+ * hooks, resolvers, handler) so ambient checks keep working after the
+ * middleware step returns.
+ */
+export const authScopeKey = Symbol.for("kwiva.authScope");
+
+/** Stash an auth scope on a ctx-like object. */
+export function stashAuthScope(ctx: object, scope: AuthScope): void {
+  (ctx as Record<symbol, AuthScope>)[authScopeKey] = scope;
+}
+
+/** Read a stashed auth scope, if any. */
+export function authScopeOf(ctx: object): AuthScope | undefined {
+  return (ctx as Record<symbol, AuthScope | undefined>)[authScopeKey];
+}

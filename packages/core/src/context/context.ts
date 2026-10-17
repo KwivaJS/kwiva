@@ -48,6 +48,8 @@ export interface Session {
   userId: string;
   /** Expiry as a unix millisecond timestamp. */
   expiresAt: number;
+  /** Remember-me sessions (long-lived, committed under a separate cookie). */
+  remember?: boolean;
   [k: string]: unknown;
 }
 

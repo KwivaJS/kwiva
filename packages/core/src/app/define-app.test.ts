@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { defineApp, derivePageRoute } from "../index";
+import { defineApp, derivePageRoute, discoverUnits } from "../index";
 
 describe("defineApp", () => {
   test("returns an AppDefinition record (not a server)", () => {
@@ -35,5 +38,33 @@ describe("derivePageRoute (ADR-0014)", () => {
 
   test("a lone index maps to the root", () => {
     expect(derivePageRoute("index.tsx")).toBe("/");
+  });
+});
+
+describe("discoverUnits pages", () => {
+  test("recurses into nested page folders; other kinds stay flat", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-discover-"));
+    try {
+      const pagesDir = join(root, "src", "ui", "pages", "posts");
+      mkdirSync(pagesDir, { recursive: true });
+      writeFileSync(
+        join(pagesDir, "index.ts"),
+        "export const PostsIndexPage = {};\n"
+      );
+      writeFileSync(
+        join(pagesDir, "$id.ts"),
+        "export const PostShowPage = {};\n"
+      );
+      // A helper nested under a flat kind is NOT a unit.
+      const modelsDir = join(root, "src", "app", "models", "helpers");
+      mkdirSync(modelsDir, { recursive: true });
+      writeFileSync(join(modelsDir, "util.ts"), "export const util = {};\n");
+      const registry = await discoverUnits(root);
+      const routes = registry.pages.map((unit) => unit.route).sort();
+      expect(routes).toEqual(["/posts", "/posts/:id"]);
+      expect(registry.models).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
