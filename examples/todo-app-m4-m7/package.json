@@ -1,0 +1,33 @@
+{
+  "name": "todo-app-m4-m7",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Kwiva M4–M7 example: SSR pages + typed client, auth (sessions, policies, gates), queued jobs, scheduled tasks, events, and markdown mail.",
+  "type": "module",
+  "scripts": {
+    "dev": "kwiva dev",
+    "build": "kwiva build",
+    "test": "bun test --pass-with-no-tests --timeout 30000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kwiva/auth": "0.0.1",
+    "@kwiva/client": "0.0.1",
+    "@kwiva/core": "0.1.0",
+    "@kwiva/data": "0.1.0",
+    "@kwiva/events": "0.0.1",
+    "@kwiva/http": "0.0.1",
+    "@kwiva/jobs": "0.0.1",
+    "@kwiva/mail": "0.0.1",
+    "@kwiva/ui": "0.0.1"
+  },
+  "devDependencies": {
+    "@kwiva/cli": "0.0.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "happy-dom": "^21.0.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.7.0"
+  }
+}

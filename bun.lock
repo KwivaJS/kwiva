@@ -39,6 +39,30 @@
         "typescript": "^5.7.0",
       },
     },
+    "examples/todo-app-m4-m7": {
+      "name": "todo-app-m4-m7",
+      "version": "0.0.1",
+      "dependencies": {
+        "@kwiva/auth": "0.0.1",
+        "@kwiva/client": "0.0.1",
+        "@kwiva/core": "0.1.0",
+        "@kwiva/data": "0.1.0",
+        "@kwiva/events": "0.0.1",
+        "@kwiva/http": "0.0.1",
+        "@kwiva/jobs": "0.0.1",
+        "@kwiva/mail": "0.0.1",
+        "@kwiva/ui": "0.0.1",
+      },
+      "devDependencies": {
+        "@kwiva/cli": "0.0.1",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "happy-dom": "^21.0.3",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/auth": {
       "name": "@kwiva/auth",
       "version": "0.0.1",
@@ -578,6 +602,8 @@
     "todo-app-m2": ["todo-app-m2@workspace:examples/todo-app-m2"],
 
     "todo-app-m3": ["todo-app-m3@workspace:examples/todo-app-m3"],
+
+    "todo-app-m4-m7": ["todo-app-m4-m7@workspace:examples/todo-app-m4-m7"],
 
     "token-types": ["token-types@6.1.2", "", { "dependencies": { "@borewit/text-codec": "^0.2.1", "@tokenizer/token": "^0.3.0", "ieee754": "^1.2.1" } }, "sha512-dRXchy+C0IgK8WPC6xvCHFRIWYUbqqdEIKPaKo/AcTUNzwLTK6AH7RjdLWsEZcAN/TBdtfUw3PYEgPr5VPr6ww=="],
 
