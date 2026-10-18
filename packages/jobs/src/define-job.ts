@@ -29,14 +29,17 @@ export type StandardResult<T> =
  * Minimal structural Standard Schema contract. Any schema library
  * implementing `~standard` (e.g. Valibot via `@kwiva/http`'s `v`) satisfies
  * this interface without `@kwiva/jobs` depending on it.
+ *
+ * `validate` returns `unknown` (the same seam `@kwiva/http` uses): schema
+ * libraries pin their own result unions, and a stricter signature here makes
+ * real schemas unassignable (valibot's `StandardIssue.path` is wider than the
+ * shape-only `StandardIssue` above). `validateJobInput` narrows the result.
  */
 export interface StandardSchema<TInput = unknown, TOutput = TInput> {
   readonly "~standard": {
     readonly version: 1;
     readonly vendor: string;
-    validate(
-      value: unknown
-    ): StandardResult<TOutput> | Promise<StandardResult<TOutput>>;
+    validate(value: unknown): unknown;
   };
 }
 
@@ -285,7 +288,9 @@ export async function validateJobInput(
   raw: unknown
 ): Promise<unknown> {
   if (job.inputSchema === undefined) return raw;
-  const result = await job.inputSchema["~standard"].validate(raw);
+  const result = (await job.inputSchema["~standard"].validate(raw)) as
+    | { readonly value: unknown }
+    | { readonly issues: ReadonlyArray<{ readonly message: string }> };
   if ("issues" in result) {
     const messages = result.issues.map((issue) => issue.message).join("; ");
     throw new ValidationError(
