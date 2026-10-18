@@ -200,10 +200,12 @@ export async function buildClientBundle(
   let clientConfigPath: string | undefined;
   const candidate = join(root, "src", "config", "client.ts");
   if (existsSync(candidate)) {
-    clientConfigPath = "../src/config/client";
+    // Entry lives in `src/.kwiva/`, so `../config/client` is `src/config/client`
+    // (mirroring the `../ui/pages/…` page imports).
+    clientConfigPath = "../config/client";
   } else {
     const candidateTsx = join(root, "src", "config", "client.tsx");
-    if (existsSync(candidateTsx)) clientConfigPath = "../src/config/client";
+    if (existsSync(candidateTsx)) clientConfigPath = "../config/client";
   }
   writeFileSync(entryFile, emitClientEntry(pages, layouts, clientConfigPath));
 

@@ -26,9 +26,9 @@ describe("emitClientEntry", () => {
     const entry = emitClientEntry(
       [{ pattern: "/posts", importPath: "../src/ui/pages/posts/index" }],
       ["root.tsx"],
-      "../src/config/client"
+      "../config/client"
     );
-    expect(entry).toContain('import clientConfig from "../src/config/client";');
+    expect(entry).toContain('import clientConfig from "../config/client";');
     expect(entry).toContain("initClient({");
     expect(entry).toContain("hydrateApp({");
     expect(entry).toContain('pattern: "/posts"');
@@ -66,6 +66,31 @@ describe("buildClientBundle", () => {
       expect(bundle).toContain("hydrateApp");
     } finally {
       cleanFixture();
+    }
+  });
+
+  test("imports the client config relative to the generated entry", async () => {
+    const { mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
+    const { mkdtempSync } = await import("node:fs");
+    // Inside the workspace so `@kwiva/*` (and react) resolve like a real app.
+    const root = mkdtempSync(join(dirname(FIXTURE), "tmp-client-config-"));
+    mkdirSync(join(root, "src", "config"), { recursive: true });
+    writeFileSync(
+      join(root, "src", "config", "client.ts"),
+      'export default { baseUrl: "http://localhost:3000" };\n'
+    );
+    try {
+      const built = await buildClientBundle(root);
+      expect(built.usedDefaultConfig).toBe(false);
+      const entry = readFileSync(built.entryFile, "utf8");
+      expect(entry).toContain('import clientConfig from "../config/client";');
+      // The emitted specifier must resolve from `src/.kwiva/` to the config.
+      expect(
+        existsSync(join(dirname(built.entryFile), "..", "config", "client.ts"))
+      ).toBe(true);
+      expect(existsSync(built.outFile)).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });
