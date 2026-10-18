@@ -131,9 +131,10 @@ export async function attempt(
 ): Promise<AttemptResult> {
   const limiter = options.limiter ?? defaultRateLimiter();
   const window = options.loginRateLimit ?? DEFAULT_LOGIN_RATE_LIMIT;
+  let limitKey: string | undefined;
   if (options.loginRateLimit !== null) {
-    const key = `login:${options.ip ?? "unknown"}:${credentials.email}`;
-    const verdict = limiter.check(key, window);
+    limitKey = `login:${options.ip ?? "unknown"}:${credentials.email}`;
+    const verdict = limiter.check(limitKey, window);
     if (!verdict.ok) {
       return { ok: false, reason: "rate_limited", resetAt: verdict.resetAt };
     }
@@ -151,6 +152,10 @@ export async function attempt(
     typeof stored === "string" &&
     (await verify(credentials.password, stored));
   if (!valid) return { ok: false, reason: "invalid" };
+  // A correct credential pair clears the window (Laravel's
+  // `RateLimiter::clear` after login): repeated successful logins must not
+  // lock the account out.
+  if (limitKey !== undefined) limiter.reset(limitKey);
   const resolved = user as User;
   const remember = credentials.remember === true;
   const session = await createSession(
