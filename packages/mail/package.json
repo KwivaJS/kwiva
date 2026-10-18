@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/mail",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Kwiva — defineMail, transports, template rendering.",
   "type": "module",
   "main": "./dist/index.js",
@@ -28,7 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.1.0",
+    "@kwiva/core": "0.1.1",
     "marked": "^18.1.1"
   },
   "devDependencies": {

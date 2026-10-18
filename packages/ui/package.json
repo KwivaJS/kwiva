@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/ui",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Kwiva — definePage, layout resolution, SSR, hydration.",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,10 +33,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "0.0.1",
-    "@kwiva/client": "0.0.1",
-    "@kwiva/core": "0.1.0",
-    "@kwiva/http": "0.0.1"
+    "@kwiva/auth": "0.1.0",
+    "@kwiva/client": "0.1.0",
+    "@kwiva/core": "0.1.1",
+    "@kwiva/http": "0.1.0"
   },
   "peerDependencies": {
     "react": ">=19.0.0",

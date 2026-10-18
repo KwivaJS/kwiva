@@ -1,5 +1,16 @@
 # @kwiva/data
 
+## 0.1.1
+
+### Patch Changes
+
+- 6404c55: afterCommit flush in transaction().
+- 6404c55: Fix PGLite filesystem persistence for nested `dataDir` paths. PGLite's NodeFS creates only the leaf directory, so a configured path like `./var/pgdata` failed on first boot with `ENOENT`. The dialect now creates parent directories (recursively) before opening the database.
+- Updated dependencies [1935cf5]
+- Updated dependencies [1935cf5]
+- Updated dependencies [1935cf5]
+  - @kwiva/core@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

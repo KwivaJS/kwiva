@@ -1,6 +1,6 @@
 {
   "name": "todo-app-m3",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Kwiva M3 example: HTTP controller, events, mail, Scalar OpenAPI docs.",
   "type": "module",
@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kwiva/core": "0.1.0",
-    "@kwiva/data": "0.1.0",
-    "@kwiva/events": "0.0.1",
-    "@kwiva/http": "0.0.1",
-    "@kwiva/mail": "0.0.1"
+    "@kwiva/core": "0.1.1",
+    "@kwiva/data": "0.1.1",
+    "@kwiva/events": "0.1.0",
+    "@kwiva/http": "0.1.0",
+    "@kwiva/mail": "0.1.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0"
