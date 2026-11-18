@@ -6,28 +6,28 @@ surface. Each engine choice is an accepted ADR.
 
 ## The stack
 
-| Area | Engine | Wrapper package | ADR |
-| --- | --- | --- | --- |
-| HTTP server / framework + routes | Elysia v2 (beta line until stable) | `@kwiva/http` | ADR-0011 |
-| Route contract validation | Valibot (Standard Schema; Zod permitted) | `@kwiva/http`, app-facing | ADR-0011 |
-| WebSocket transport | Elysia `.ws()` (Bun native WS) | `@kwiva/http` | ADR-0011 |
-| Client transport (HTTP + WS) | Eden Treaty | `@kwiva/client` | ADR-0012 |
-| Client data cache | TanStack Query v5 | `@kwiva/client` | ADR-0012 |
-| Query builder, schema builder, introspection | Kysely | `@kwiva/data` | ADR-0010 |
-| Dev/test database | PGLite (embedded Postgres) | `@kwiva/data` | ADR-0010 |
-| Production database (Postgres) | Bun.SQL (Bun native client) | `@kwiva/data` | ADR-0010 |
-| Full-text search | Postgres FTS (`tsvector` + GIN, `websearch_to_tsquery`) | `@kwiva/data` + `@kwiva/search` | ADR-0020 |
-| Cache / KV store | Keyv v6 (`@keyv/sqlite`, optional redis/postgres adapters) | `@kwiva/core` | ADR-0019 |
-| File storage | files-sdk v3 (`local`, `memory`, `s3`, `gcs`, `azure`, `vercel-blob` adapters) | `@kwiva/storage` | ADR-0018 |
-| Agent tools | MCP v2 (`@modelcontextprotocol/server`) | `@kwiva/mcp` | ADR-0021 |
-| Structured logging | evlog | `@kwiva/core` | ADR-0004 |
-| Toolchain (dev/build/test) | Bun-native dev server, build, `bun test` | `@kwiva/cli` | — |
-| Auth / identity / policies | auth core | `@kwiva/auth` | scheduled with the auth phase |
-| Background queue | queue core | `@kwiva/jobs` | scheduled with the jobs phase |
-| Event bus | broker core | `@kwiva/events` | scheduled with the events phase |
-| Scheduled tasks | scheduler core | `@kwiva/tasks` | scheduled with the tasks phase |
+| Area                                         | Engine                                                                         | Wrapper package                 | ADR                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------- | ------------------------------- |
+| HTTP server / framework + routes             | Elysia v2 (beta line until stable)                                             | `@kwiva/http`                   | ADR-0011                        |
+| Route contract validation                    | Valibot (Standard Schema; Zod permitted)                                       | `@kwiva/http`, app-facing       | ADR-0011                        |
+| WebSocket transport                          | Elysia `.ws()` (Bun native WS)                                                 | `@kwiva/http`                   | ADR-0011                        |
+| Client transport (HTTP + WS)                 | Eden Treaty                                                                    | `@kwiva/client`                 | ADR-0012                        |
+| Client data cache                            | TanStack Query v5                                                              | `@kwiva/client`                 | ADR-0012                        |
+| Query builder, schema builder, introspection | Kysely                                                                         | `@kwiva/data`                   | ADR-0010                        |
+| Dev/test database                            | PGLite (embedded Postgres)                                                     | `@kwiva/data`                   | ADR-0010                        |
+| Production database (Postgres)               | Bun.SQL (Bun native client)                                                    | `@kwiva/data`                   | ADR-0010                        |
+| Full-text search                             | Postgres FTS (`tsvector` + GIN, `websearch_to_tsquery`)                        | `@kwiva/data` + `@kwiva/search` | ADR-0020                        |
+| Cache / KV store                             | Keyv v6 (`@keyv/sqlite`, optional redis/postgres adapters)                     | `@kwiva/core`                   | ADR-0019                        |
+| File storage                                 | files-sdk v3 (`local`, `memory`, `s3`, `gcs`, `azure`, `vercel-blob` adapters) | `@kwiva/storage`                | ADR-0018                        |
+| Agent tools                                  | MCP v2 (`@modelcontextprotocol/server`)                                        | `@kwiva/mcp`                    | ADR-0021                        |
+| Structured logging                           | evlog                                                                          | `@kwiva/core`                   | ADR-0004                        |
+| Toolchain (dev/build/test)                   | Bun-native dev server, build, `bun test`                                       | `@kwiva/cli`                    | —                               |
+| Auth / identity / policies                   | auth core                                                                      | `@kwiva/auth`                   | scheduled with the auth phase   |
+| Background queue                             | queue core                                                                     | `@kwiva/jobs`                   | scheduled with the jobs phase   |
+| Event bus                                    | broker core                                                                    | `@kwiva/events`                 | scheduled with the events phase |
+| Scheduled tasks                              | scheduler core                                                                 | `@kwiva/tasks`                  | scheduled with the tasks phase  |
 
-Engines without an ADR yet are listed as *scheduled*: they land inside their
+Engines without an ADR yet are listed as _scheduled_: they land inside their
 wrapper with an ADR as part of the implementing milestone, per ADR-0009.
 
 ## Why these engines

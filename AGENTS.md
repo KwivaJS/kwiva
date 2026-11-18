@@ -52,13 +52,13 @@ functionality suite). The functionality suite runs as:
 bun test test/functionality/ --path-ignore-patterns="archive"
 ```
 
-| Gate | Guards |
-| --- | --- |
-| `engine-imports.test.ts` | Engine seals — an engine is imported only by the owning `@kwiva/*` package. |
-| `graph.test.ts` | `@kwiva/*` graph acyclic; core has zero `@kwiva/*` deps; no unused runtime deps (`KNOWN_UNUSED` may only shrink). |
-| `barrel-surface.test.ts` | Public barrel export snapshot (R1 is additive-only). |
-| `size-budget.test.ts` | File ≤400 lines, non-test function ≤80 lines, against a committed baseline that may only shrink. |
-| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`. |
+| Gate                        | Guards                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `engine-imports.test.ts`    | Engine seals — an engine is imported only by the owning `@kwiva/*` package.                                       |
+| `graph.test.ts`             | `@kwiva/*` graph acyclic; core has zero `@kwiva/*` deps; no unused runtime deps (`KNOWN_UNUSED` may only shrink). |
+| `barrel-surface.test.ts`    | Public barrel export snapshot (R1 is additive-only).                                                              |
+| `size-budget.test.ts`       | File ≤400 lines, non-test function ≤80 lines, against a committed baseline that may only shrink.                  |
+| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`.                                                                |
 
 ## Conventions
 

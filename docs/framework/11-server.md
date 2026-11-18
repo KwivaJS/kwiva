@@ -288,9 +288,12 @@ api.get("/posts/:post", {
 compose:
 
 ```ts
-api.group({ prefix: "/admin", name: "admin", middleware: [AuthMiddleware] }, (admin) => {
-  admin.get("/users/:user", { bind: { user: User }, handler: showUser });
-});
+api.group(
+  { prefix: "/admin", name: "admin", middleware: [AuthMiddleware] },
+  (admin) => {
+    admin.get("/users/:user", { bind: { user: User }, handler: showUser });
+  }
+);
 // path: /admin/users/:user · route id: admin.UsersController.get
 ```
 
@@ -590,14 +593,14 @@ api.get("/posts/:id", async (ctx) => {
 });
 ```
 
-| Helper | Effect |
-| --- | --- |
+| Helper                                            | Effect                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `ctx.header(name, value)` / `ctx.setHeaders({…})` | stage response headers (applied by the pipeline finalizer, including on `Response` results and `afterHandle` hooks) |
-| `ctx.json(data, init?)` | JSON `Response` |
-| `ctx.text(body, init?)` | `text/plain` `Response` |
-| `ctx.noContent()` | `204` `Response` |
-| `ctx.redirect(path, status?)` | redirect `Response` |
-| `ctx.ip` | client address (`x-forwarded-for` / `x-real-ip`) |
+| `ctx.json(data, init?)`                           | JSON `Response`                                                                                                     |
+| `ctx.text(body, init?)`                           | `text/plain` `Response`                                                                                             |
+| `ctx.noContent()`                                 | `204` `Response`                                                                                                    |
+| `ctx.redirect(path, status?)`                     | redirect `Response`                                                                                                 |
+| `ctx.ip`                                          | client address (`x-forwarded-for` / `x-real-ip`)                                                                    |
 
 ### Middleware order
 
@@ -1222,11 +1225,11 @@ headers.
 
 ### Invalidation
 
-| Trigger                       | Effect                                  |
-| ----------------------------- | --------------------------------------- |
-| Model write (auto)            | Purge that model's cache keys           |
+| Trigger                       | Effect                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| Model write (auto)            | Purge that model's cache keys                                           |
 | `invalidateTags([...])`       | Purge tagged keys in the Keyv-backed store, including route-rule caches |
-| `invalidate(Model)` on client | Refresh data-hook queries for the model |
+| `invalidate(Model)` on client | Refresh data-hook queries for the model                                 |
 
 ### Session and personalization
 

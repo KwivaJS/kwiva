@@ -22,7 +22,7 @@ would drift. The package graph rules (ADR-0009) rule out the obvious homes:
 - nothing may depend on `@kwiva/cli` (graph gate), so the seam cannot live
   there and be consumed by a test package.
 
-Only a package *below* `cli` that can depend on the whole framework remains,
+Only a package _below_ `cli` that can depend on the whole framework remains,
 and the archived repository already had `@kwiva/cli → @kwiva/testing` as a
 declared dependency.
 

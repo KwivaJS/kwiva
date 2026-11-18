@@ -29,7 +29,7 @@ provider adapters, presigned URLs, multipart rules and `FilesError` normalizatio
 
 ### D2 — Adapter registry, not raw SDK passthrough
 
-`driver` names map to `files-sdk/*` adapter factories through a *closed* static
+`driver` names map to `files-sdk/*` adapter factories through a _closed_ static
 registry (`local→fs`, `memory→memory`, `s3→s3`, `gcs→gcs`, `azure→azure`,
 `vercel-blob→vercelBlob`). Unknown `driver` names are a config error, never a
 silently missing module. Each adapter is imported dynamically, so an S3 disk
@@ -43,7 +43,7 @@ App code never sees `Files`, `FilesError`, `FileInfo`, or provider options:
 - Methods: `put`, `get`, `head`, `exists`, `delete`, `list`, `listAll`, `search`,
   `copy`, `move`, `url`, `signedUrl`, `signedUploadUrl`, `file`.
 - Errors map to Kwiva taxonomy: `STORAGE_NOT_FOUND | STORAGE_CONFLICT |
-  STORAGE_INVALID | STORAGE_UNAVAILABLE` over the shared `KwivaError` shape.
+STORAGE_INVALID | STORAGE_UNAVAILABLE` over the shared `KwivaError` shape.
 - `exists()` is `false` only on `NotFound`; auth/permission/transport failures
   throw — deleting an unreadable object is never silently "missing".
 

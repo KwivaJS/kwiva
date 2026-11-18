@@ -145,25 +145,28 @@ column descriptor; chain helpers refine it.
 Column storage and app-facing values are decoupled per model option:
 
 ```ts
-const Post = defineModel((f) => ({
-  id: f.id(),
-  meta: f.text(),
-  tags: f.text(),
-  title: f.string(),
-  publishedAt: f.dateTime().optional(),
-}), {
-  casts: {
-    meta: 'json',          // text column ⇄ object
-    tags: 'array',         // text column ⇄ string[]
-    publishedAt: 'date',
-  },
-  accessors: {
-    excerpt: (row) => String(row.title ?? '').slice(0, 80),
-  },
-  mutators: {
-    title: (value) => String(value).trim(),
-  },
-});
+const Post = defineModel(
+  (f) => ({
+    id: f.id(),
+    meta: f.text(),
+    tags: f.text(),
+    title: f.string(),
+    publishedAt: f.dateTime().optional(),
+  }),
+  {
+    casts: {
+      meta: "json", // text column ⇄ object
+      tags: "array", // text column ⇄ string[]
+      publishedAt: "date",
+    },
+    accessors: {
+      excerpt: (row) => String(row.title ?? "").slice(0, 80),
+    },
+    mutators: {
+      title: (value) => String(value).trim(),
+    },
+  }
+);
 ```
 
 - **Casts** (`int`, `float`, `bool`, `string`, `json`, `array`, `date`,
@@ -315,8 +318,8 @@ const done = await Post.active()
 
 ```ts
 Post.observe({
-  afterCreate: async (_ctx, row) => audit('post.created', row.id),
-  afterDelete: async (_ctx, row) => audit('post.deleted', row.id),
+  afterCreate: async (_ctx, row) => audit("post.created", row.id),
+  afterDelete: async (_ctx, row) => audit("post.deleted", row.id),
 });
 ```
 
@@ -550,17 +553,17 @@ relation:
 
 ```ts
 // At least one published comment (or `>= 3`)
-const commented = await Post.has('comments').get();
-const popular = await Post.has('comments', '>=', 3).get();
+const commented = await Post.has("comments").get();
+const popular = await Post.has("comments", ">=", 3).get();
 
 // Filter by related rows
-const byAda = await Post.whereHas('author', (q) =>
-  q.where((f) => f.name, 'Ada')
+const byAda = await Post.whereHas("author", (q) =>
+  q.where((f) => f.name, "Ada")
 ).get();
 
 // Attach counts/aggregates to every row (`commentsCount`, `viewsSum`, …)
-const posts = await Post.withCount('comments')
-  .withAggregate('comments', 'sum', 'views', 'viewsSum')
+const posts = await Post.withCount("comments")
+  .withAggregate("comments", "sum", "views", "viewsSum")
   .get();
 ```
 
@@ -873,10 +876,13 @@ requests). Pass `db: false` for DB-less unit tests.
 ```ts
 import { withApp } from "@kwiva/testing";
 
-test("create a post", withApp(async ({ client }) => {
-  await client.PostsController.create({ body: { title: "Hello" } });
-  expect(await client.PostsController.list()).toHaveLength(1);
-}));
+test(
+  "create a post",
+  withApp(async ({ client }) => {
+    await client.PostsController.create({ body: { title: "Hello" } });
+    expect(await client.PostsController.list()).toHaveLength(1);
+  })
+);
 ```
 
 Tenant-scoped requests (`app.asTenant(...)`) remain a follow-up of the tenancy

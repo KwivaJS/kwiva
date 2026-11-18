@@ -354,14 +354,14 @@ This lets `BlogModule` and `AdminModule` both export `PostsController`.
 
 ### 6.2 Collision rules
 
-| Collision | Behavior |
-| --- | --- |
-| Same key within one scope | Throw at assembly time with both source paths |
-| Same const name in different modules | Allowed; scoped keys differ |
-| Same const name global vs module | Allowed; scoped keys differ |
-| Same final HTTP route | Throw at boot with both source paths |
-| Same module folder scope | Impossible; folder names are unique |
-| Same module identity const in two folders | Throw; identity must be unique |
+| Collision                                 | Behavior                                      |
+| ----------------------------------------- | --------------------------------------------- |
+| Same key within one scope                 | Throw at assembly time with both source paths |
+| Same const name in different modules      | Allowed; scoped keys differ                   |
+| Same const name global vs module          | Allowed; scoped keys differ                   |
+| Same final HTTP route                     | Throw at boot with both source paths          |
+| Same module folder scope                  | Impossible; folder names are unique           |
+| Same module identity const in two folders | Throw; identity must be unique                |
 
 Route collisions are checked after module prefixes and page route derivation
 are applied.
@@ -428,13 +428,13 @@ should be declared outside a prefixed module.
 
 ### 7.4 Other constructs
 
-| Construct | Module behavior |
-| --- | --- |
-| Middleware | Module-scoped; module controllers can reference it |
-| Policies | Registered globally with scoped identity |
-| Models | No table prefix by default |
-| Jobs/events/tasks/commands/MCP tools | Global registration with scoped identity |
-| Services | Plain units; no routing effect |
+| Construct                            | Module behavior                                    |
+| ------------------------------------ | -------------------------------------------------- |
+| Middleware                           | Module-scoped; module controllers can reference it |
+| Policies                             | Registered globally with scoped identity           |
+| Models                               | No table prefix by default                         |
+| Jobs/events/tasks/commands/MCP tools | Global registration with scoped identity           |
+| Services                             | Plain units; no routing effect                     |
 
 ---
 
@@ -479,7 +479,7 @@ export default defineConfig({
 Available as:
 
 ```ts
-ctx.config.modules.blog.postsPerPage
+ctx.config.modules.blog.postsPerPage;
 ```
 
 ---
@@ -625,17 +625,17 @@ This is an additive contract; no current manifest entry is removed.
 
 ## 13. Docs to update
 
-| File | Change |
-| --- | --- |
-| `docs/framework/project-structure.md` | Add `src/modules/` tree and directory rules |
-| `docs/framework/07-feature-catalog.md` | Add `defineModule` entry and generator name |
-| `docs/framework/06-package-map.md` | Add module exports to `@kwiva/core` |
-| `docs/framework/adr/ADR-0038-app-feature-modules.md` | New ADR |
-| `docs/framework/adr/ADR-0039-module-aware-generated-manifest.md` | New ADR in M5 |
-| `docs/r1-r2-r3.md` or new cycle doc | Sequence module work separately |
-| `docs/integrations/neon.md` | Mention modules in generated manifest section |
-| `docs/integrations/cloudflare.md` | Mention modules in generated manifest section |
-| `docs/plans/modules.md` | This document; update with links after each phase |
+| File                                                             | Change                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------- |
+| `docs/framework/project-structure.md`                            | Add `src/modules/` tree and directory rules       |
+| `docs/framework/07-feature-catalog.md`                           | Add `defineModule` entry and generator name       |
+| `docs/framework/06-package-map.md`                               | Add module exports to `@kwiva/core`               |
+| `docs/framework/adr/ADR-0038-app-feature-modules.md`             | New ADR                                           |
+| `docs/framework/adr/ADR-0039-module-aware-generated-manifest.md` | New ADR in M5                                     |
+| `docs/r1-r2-r3.md` or new cycle doc                              | Sequence module work separately                   |
+| `docs/integrations/neon.md`                                      | Mention modules in generated manifest section     |
+| `docs/integrations/cloudflare.md`                                | Mention modules in generated manifest section     |
+| `docs/plans/modules.md`                                          | This document; update with links after each phase |
 
 ---
 
@@ -923,22 +923,22 @@ No live Neon or Cloudflare calls. No network-dependent tests.
 
 ## 18. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Modules become god-folders | Keep one construct per file and mirror existing folder rules |
-| Const name collisions across modules | Scope identity as `module:name` |
-| Route prefix collisions | Validate final routes at boot and fail with source paths |
-| Hidden cross-module imports | Defer `imports`/`exports`; document explicit service boundaries |
-| Config precedence confusion | Namespace module config under `config.modules` only |
-| Global config mutation | Reject module config writes to global sections |
-| Table naming surprises | No table prefix in v1; document this explicitly |
-| Bundled providers cannot see module folders | Extend generated manifest in M5 before provider work |
-| Size-budget violations | Split discovery, assembly, and routing into small files |
-| Generator output drift | One central path-resolution helper and snapshot tests |
-| Partial scaffold breaks dev | Ignore module folders with no `module.ts` |
-| Multiple module exports in one folder | Startup error with file and export names |
-| Module layouts needed earlier than planned | Keep page layout resolution global; revisit in M6 |
-| Migration ordering disputes | Fixed global → module → additive order with tests |
+| Risk                                        | Mitigation                                                      |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| Modules become god-folders                  | Keep one construct per file and mirror existing folder rules    |
+| Const name collisions across modules        | Scope identity as `module:name`                                 |
+| Route prefix collisions                     | Validate final routes at boot and fail with source paths        |
+| Hidden cross-module imports                 | Defer `imports`/`exports`; document explicit service boundaries |
+| Config precedence confusion                 | Namespace module config under `config.modules` only             |
+| Global config mutation                      | Reject module config writes to global sections                  |
+| Table naming surprises                      | No table prefix in v1; document this explicitly                 |
+| Bundled providers cannot see module folders | Extend generated manifest in M5 before provider work            |
+| Size-budget violations                      | Split discovery, assembly, and routing into small files         |
+| Generator output drift                      | One central path-resolution helper and snapshot tests           |
+| Partial scaffold breaks dev                 | Ignore module folders with no `module.ts`                       |
+| Multiple module exports in one folder       | Startup error with file and export names                        |
+| Module layouts needed earlier than planned  | Keep page layout resolution global; revisit in M6               |
+| Migration ordering disputes                 | Fixed global → module → additive order with tests               |
 
 ---
 

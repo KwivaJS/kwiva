@@ -51,7 +51,7 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `broadcastEvent`, `emitAndBroadcast` (domain-event bridge), `v`
   (valibot builders re-exported so app code imports only `@kwiva/*`), and
   Scalar OpenAPI docs (`mountOpenAPI`, `manifestReferences`, `modelSchemas`);
-   `redirect`, `back`, `away` free-function HTTP helpers (ADR-0023).
+  `redirect`, `back`, `away` free-function HTTP helpers (ADR-0023).
 
 ## @kwiva/data — persistence
 

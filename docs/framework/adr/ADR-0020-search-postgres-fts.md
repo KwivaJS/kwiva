@@ -15,7 +15,7 @@ supported drivers are Postgres only (ADR-0010): PGLite (dev/test) and Bun.SQL
 stemming, ranking, phrase handling, or partial-lingual tokenization.
 
 Replacing Kysely's public surface with a separate engine would violate the
-"one SQL compiler" rule. The right shape: Postgres *is* the search engine,
+"one SQL compiler" rule. The right shape: Postgres _is_ the search engine,
 used inside `@kwiva/data` (the only package importing Kysely), with a thin
 `@kwiva/search` package for config, validation, reindex CLI and federated
 dispatch.
@@ -46,8 +46,8 @@ const Post = defineModel((f) => ({ … }), {
 
 - The migration DSL gains `db.searchable(table, fields, options)`, emitting a
   **stored** generated column + GIN index (`ALTER TABLE … ADD COLUMN
-  search_vector tsvector GENERATED ALWAYS AS (...) STORED; CREATE INDEX …
-  USING GIN (search_vector);`).
+search_vector tsvector GENERATED ALWAYS AS (...) STORED; CREATE INDEX …
+USING GIN (search_vector);`).
 - `migrate:generate` emits `db.searchable(...)` when the model IR declares it.
 - No hidden SQL function: a stored generated column is self-healing (row
   updates propagate) and survives `pg_dump`.
@@ -57,7 +57,7 @@ const Post = defineModel((f) => ({ … }), {
 - `Post.search("graphql")` → bound builder scoped to search mode, with
   automatic `WHERE search_vector @@ websearch_to_tsquery(language, term)`.
 - Options: `{ orderBy?: "rank" | "createdAt" | …, limit?: number,
-  includeRank?: boolean, includeSnippet?: boolean }`.
+includeRank?: boolean, includeSnippet?: boolean }`.
   `rank` orders by `ts_rank()` desc; explicit `.orderBy(...)` wins.
   `includeRank` adds `searchRank`; `includeSnippet` adds `headline`.
 - `.get()` / `.first()` / `count()` work; `.paginate()` unchanged.
@@ -67,12 +67,12 @@ const Post = defineModel((f) => ({ … }), {
 
 ### D4 — Where the code lives
 
-| Concern | Package | Notes |
-|---|---|---|
-| `SearchConfig`, validation, federated helper, reindex | `@kwiva/search` | no Kysely |
-| `ModelDefinition.options.search`, types | `@kwiva/core` | additive IR only |
-| `search()` builder + `websearch_to_tsquery` SQL | `@kwiva/data` | `sql` template; Kysely stays sealed |
-| CLI `search:reindex` | `@kwiva/cli` | calls `@kwiva/search` |
+| Concern                                               | Package         | Notes                               |
+| ----------------------------------------------------- | --------------- | ----------------------------------- |
+| `SearchConfig`, validation, federated helper, reindex | `@kwiva/search` | no Kysely                           |
+| `ModelDefinition.options.search`, types               | `@kwiva/core`   | additive IR only                    |
+| `search()` builder + `websearch_to_tsquery` SQL       | `@kwiva/data`   | `sql` template; Kysely stays sealed |
+| CLI `search:reindex`                                  | `@kwiva/cli`    | calls `@kwiva/search`               |
 
 `@kwiva/search` may **not** import Kysely — it uses `@kwiva/data`'s exported
 `withDb((db) => …)` helper (or implements via `reindex('model')` API exported

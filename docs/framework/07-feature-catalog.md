@@ -21,19 +21,19 @@ from config sections — no wiring imports:
 export const app = defineApp({ name: "kwiva-app" });
 ```
 
-| Folder                     | Discovered  |
-| -------------------------- | ----------- |
-| `src/app/models`           | models      |
-| `src/app/services`         | services    |
-| `src/app/http/controllers` | controllers |
-| `src/app/http/middleware`  | middleware  |
-| `src/app/policies`         | policies    |
-| `src/app/jobs`             | jobs        |
-| `src/app/events`           | events      |
-| `src/app/tasks`            | tasks       |
-| `src/app/commands`         | commands    |
+| Folder                     | Discovered                            |
+| -------------------------- | ------------------------------------- |
+| `src/app/models`           | models                                |
+| `src/app/services`         | services                              |
+| `src/app/http/controllers` | controllers                           |
+| `src/app/http/middleware`  | middleware                            |
+| `src/app/policies`         | policies                              |
+| `src/app/jobs`             | jobs                                  |
+| `src/app/events`           | events                                |
+| `src/app/tasks`            | tasks                                 |
+| `src/app/commands`         | commands                              |
 | `src/app/mcp/tools`        | MCP tools (`defineMcpTool`, ADR-0021) |
-| `src/ui/pages`             | pages       |
+| `src/ui/pages`             | pages                                 |
 
 Explicit arrays (`models: [...]`, `controllers: [...]`, …) are **additive** —
 they register units that live outside the app tree (e.g. a controller shipped
@@ -89,9 +89,12 @@ const PostsController = defineController({
   middleware: ["web"],
   middlewareGroups: { web: [cors(), requireAuthMiddleware] },
   routes: (api) => {
-    api.group({ prefix: "/admin", name: "admin", bind: { post: Post } }, (admin) => {
-      admin.get("/posts/:post", { name: "show", handler: getPost });
-    });
+    api.group(
+      { prefix: "/admin", name: "admin", bind: { post: Post } },
+      (admin) => {
+        admin.get("/posts/:post", { name: "show", handler: getPost });
+      }
+    );
   },
 });
 ```
@@ -250,11 +253,14 @@ Model options also accept `casts` (json/array/date/scalars), `accessors`,
 `mutators`, and `globalScopes`; `.observe({...})` registers hook bundles:
 
 ```ts
-const Post = defineModel((f) => ({ id: f.id(), meta: f.text(), tenantId: f.uuid() }), {
-  casts: { meta: "json" },
-  accessors: { excerpt: (row) => String(row.title ?? "").slice(0, 80) },
-  globalScopes: [(q) => q.where((f) => f.tenantId, currentTenant())],
-}).observe({ afterCreate: async (_ctx, row) => audit("post.created", row.id) });
+const Post = defineModel(
+  (f) => ({ id: f.id(), meta: f.text(), tenantId: f.uuid() }),
+  {
+    casts: { meta: "json" },
+    accessors: { excerpt: (row) => String(row.title ?? "").slice(0, 80) },
+    globalScopes: [(q) => q.where((f) => f.tenantId, currentTenant())],
+  }
+).observe({ afterCreate: async (_ctx, row) => audit("post.created", row.id) });
 ```
 
 Docs: `10-database.md#models`, `10-database.md#query-builder`,
@@ -714,7 +720,9 @@ initStorage({
 });
 
 const result = await storage.disk("uploads").put("invoices/1.pdf", body);
-const url = await storage.disk("uploads").signedUrl("invoices/1.pdf", { expiresIn: 3600 });
+const url = await storage
+  .disk("uploads")
+  .signedUrl("invoices/1.pdf", { expiresIn: 3600 });
 const src = assetUrl("logo.svg"); // hashed build asset
 ```
 
@@ -743,7 +751,10 @@ const cache = getCache();
 const kv = getKv();
 
 await cache.set("posts:1", post, { ttl: 60_000, tags: ["posts"] });
-const post = await cache.wrap("posts:1", () => loadPost(1), { ttl: 60_000, swr: true });
+const post = await cache.wrap("posts:1", () => loadPost(1), {
+  ttl: 60_000,
+  swr: true,
+});
 await cache.invalidateTags(["posts"]);
 await kv.set("lock:job-1", owner, { ttl: 5_000 });
 const flags = kv.namespace("flags"); // scoped KvView: get/set/has/delete
@@ -834,40 +845,40 @@ the file into its default folder, refuses to overwrite an existing file, and
 derives the const name from the input (kebab-case file, catalog suffix on the
 const). Migrations are prefixed with a UTC-orderable timestamp.
 
-| Generator | Writes | Const |
-| --- | --- | --- |
-| `make:config` | `src/config/<name>.ts` | default export |
-| `make:service` | `src/app/services/` | `XService` |
-| `make:model` | `src/app/models/` | `X` (entity name) |
-| `make:controller` | `src/app/http/controllers/` | `XController` |
-| `make:middleware` | `src/app/http/middleware/` | `XMiddleware` |
-| `make:contract` | `src/app/http/contracts/` | `XContract` |
-| `make:policy` | `src/app/policies/` | `XPolicy` |
-| `make:gate` | `src/app/policies/` | `XGate` |
-| `make:job` | `src/app/jobs/` | `XJob` |
-| `make:task` | `src/app/tasks/` | `XTask` |
-| `make:event` | `src/app/events/` | `XEvent` |
-| `make:listener` | `src/app/events/` | `XListener` |
-| `make:mail` | `src/app/mail/` | `XMail` |
-| `make:factory` | `src/database/factories/` | `XFactory` |
-| `make:migration` | `src/database/migrations/` | `XMigration` |
-| `make:seeder` | `src/database/seeders/` | `XSeeder` |
-| `make:page` | `src/ui/pages/` (`.tsx`) | `XPage` |
-| `make:command` | `src/app/commands/` | `XCommand` |
-| `make:mcp-tool` | `src/app/mcp/tools/` | `XTool` |
+| Generator         | Writes                      | Const             |
+| ----------------- | --------------------------- | ----------------- |
+| `make:config`     | `src/config/<name>.ts`      | default export    |
+| `make:service`    | `src/app/services/`         | `XService`        |
+| `make:model`      | `src/app/models/`           | `X` (entity name) |
+| `make:controller` | `src/app/http/controllers/` | `XController`     |
+| `make:middleware` | `src/app/http/middleware/`  | `XMiddleware`     |
+| `make:contract`   | `src/app/http/contracts/`   | `XContract`       |
+| `make:policy`     | `src/app/policies/`         | `XPolicy`         |
+| `make:gate`       | `src/app/policies/`         | `XGate`           |
+| `make:job`        | `src/app/jobs/`             | `XJob`            |
+| `make:task`       | `src/app/tasks/`            | `XTask`           |
+| `make:event`      | `src/app/events/`           | `XEvent`          |
+| `make:listener`   | `src/app/events/`           | `XListener`       |
+| `make:mail`       | `src/app/mail/`             | `XMail`           |
+| `make:factory`    | `src/database/factories/`   | `XFactory`        |
+| `make:migration`  | `src/database/migrations/`  | `XMigration`      |
+| `make:seeder`     | `src/database/seeders/`     | `XSeeder`         |
+| `make:page`       | `src/ui/pages/` (`.tsx`)    | `XPage`           |
+| `make:command`    | `src/app/commands/`         | `XCommand`        |
+| `make:mcp-tool`   | `src/app/mcp/tools/`        | `XTool`           |
 
 ## Platform CLI commands
 
 The M11 wave adds commands beyond the generators:
 
-| Command | Purpose |
-| --- | --- |
-| `kwiva storage:sync <from> <to> [--prune] [--dry-run]` | Stream objects between named disks; skip unchanged, optionally prune extras, or preview. |
-| `kwiva storage:clear [disk] [--force]` | Empty a disk (default disk when omitted); `--force` skips confirmation. |
-| `kwiva search:reindex [model]` | Rebuild a searchable model's `search_vector`/GIN index (all searchable models when omitted). |
-| `kwiva mcp` | Serve MCP tools over stdio. |
-| `kwiva mcp:print-config` | Print the agent-side MCP client config. |
-| `kwiva doctor` | Validate storage, search, and MCP config and report missing peers/drift. |
+| Command                                                | Purpose                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `kwiva storage:sync <from> <to> [--prune] [--dry-run]` | Stream objects between named disks; skip unchanged, optionally prune extras, or preview.     |
+| `kwiva storage:clear [disk] [--force]`                 | Empty a disk (default disk when omitted); `--force` skips confirmation.                      |
+| `kwiva search:reindex [model]`                         | Rebuild a searchable model's `search_vector`/GIN index (all searchable models when omitted). |
+| `kwiva mcp`                                            | Serve MCP tools over stdio.                                                                  |
+| `kwiva mcp:print-config`                               | Print the agent-side MCP client config.                                                      |
+| `kwiva doctor`                                         | Validate storage, search, and MCP config and report missing peers/drift.                     |
 
 `kwiva config-sections` validates/initializes the `cache`, `kv`, `storage`,
 `search`, and `mcp` sections during app boot.
@@ -888,32 +899,32 @@ const adults = collect(users).where("age", ">=", 18).sortBy("name").all();
 
 ### Laravel → Kwiva mapping
 
-| Laravel | Kwiva / alternative | Status |
-| --- | --- | --- |
-| `blank`, `filled` | `blank`, `filled` | implemented |
-| `value`, `with`, `tap`, `transform`, `when` | `value`, `withValue`, `tap`, `transform`, `when` | implemented (`with` reserved in JS) |
-| `retry`, `rescue`, `throw_if`, `throw_unless` | `retry`, `rescue`, `throwIf`, `throwUnless` | implemented |
-| `abort`, `abort_if`, `abort_unless` | `abort`, `abortIf`, `abortUnless` → `KwivaError` codes | implemented |
-| `env`, `config` | `env`, `config` (+ `provideConfig` ALS scope) | implemented |
-| `auth` | `auth` (reads `auth-als.ts`) | implemented |
-| `request` | `request` (reads `request-als.ts`) | implemented |
-| `now`, `today` | `now`, `today` | implemented |
-| `dump`, `dd`, `info`, `logger` | `dump`, `dd` (throws `DumpError`), `info`, `logger` → core logger | implemented |
-| `data_get`, `data_set`, `data_fill`, `data_forget`, `data_has` | `dataGet`, `dataSet`, `dataFill`, `dataForget`, `dataHas` | implemented |
-| `head`, `last` | `head`, `last` (empty → `false`) | implemented |
-| `collect`, `Collection` (curated) | `collect`, `Collection`, `Collection.of/fromJson/times/range` | implemented (value-oriented, ADR-0023) |
-| `Arr::get/set/has/pluck/dot/undot/…` | `dataGet/dataSet/dataHas/…` + native `Object`/`Array` | covered by data helpers + JS |
-| `Str::*`, `str()`, `Stringable` | `lodash-es` (casing/truncate/deburr) + `pluralize` (inflection) | deferred to npm |
-| `view`, `route`, `asset`, `csrf_field`, `old` | app code / existing ctx helpers | deferred |
-| `back`, `redirect` | `redirect`, `back`, `away` from `@kwiva/http` | implemented |
-| `cache`, `session` sugar | `ctx`-level APIs | deferred |
-| `bcrypt`, `encrypt`, `decrypt` | auth/crypto packages | deferred |
-| `broadcast*`, `event`, `dispatch*`, `fake`, `report*` | domain packages | deferred |
-| `optional`, `once`, `literal`, `resolve`, `policy`, `validator`, `response` | native JS / existing factories | deferred |
-| `app`, `context`, `logger()` container | `AppContext` / `ctx.context` | deferred |
-| `class_uses_recursive`, `trait_uses_recursive`, `class_basename` | native JS reflection | n/a |
-| `e`, `htmlspecialchars` | `escapeHtml` from `@kwiva/core` | implemented |
-| `Benchmark`, `Lottery`, `Pipeline`, `Sleep`, `Timebox`, `URI`, deferred functions | — | deferred |
+| Laravel                                                                           | Kwiva / alternative                                               | Status                                 |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
+| `blank`, `filled`                                                                 | `blank`, `filled`                                                 | implemented                            |
+| `value`, `with`, `tap`, `transform`, `when`                                       | `value`, `withValue`, `tap`, `transform`, `when`                  | implemented (`with` reserved in JS)    |
+| `retry`, `rescue`, `throw_if`, `throw_unless`                                     | `retry`, `rescue`, `throwIf`, `throwUnless`                       | implemented                            |
+| `abort`, `abort_if`, `abort_unless`                                               | `abort`, `abortIf`, `abortUnless` → `KwivaError` codes            | implemented                            |
+| `env`, `config`                                                                   | `env`, `config` (+ `provideConfig` ALS scope)                     | implemented                            |
+| `auth`                                                                            | `auth` (reads `auth-als.ts`)                                      | implemented                            |
+| `request`                                                                         | `request` (reads `request-als.ts`)                                | implemented                            |
+| `now`, `today`                                                                    | `now`, `today`                                                    | implemented                            |
+| `dump`, `dd`, `info`, `logger`                                                    | `dump`, `dd` (throws `DumpError`), `info`, `logger` → core logger | implemented                            |
+| `data_get`, `data_set`, `data_fill`, `data_forget`, `data_has`                    | `dataGet`, `dataSet`, `dataFill`, `dataForget`, `dataHas`         | implemented                            |
+| `head`, `last`                                                                    | `head`, `last` (empty → `false`)                                  | implemented                            |
+| `collect`, `Collection` (curated)                                                 | `collect`, `Collection`, `Collection.of/fromJson/times/range`     | implemented (value-oriented, ADR-0023) |
+| `Arr::get/set/has/pluck/dot/undot/…`                                              | `dataGet/dataSet/dataHas/…` + native `Object`/`Array`             | covered by data helpers + JS           |
+| `Str::*`, `str()`, `Stringable`                                                   | `lodash-es` (casing/truncate/deburr) + `pluralize` (inflection)   | deferred to npm                        |
+| `view`, `route`, `asset`, `csrf_field`, `old`                                     | app code / existing ctx helpers                                   | deferred                               |
+| `back`, `redirect`                                                                | `redirect`, `back`, `away` from `@kwiva/http`                     | implemented                            |
+| `cache`, `session` sugar                                                          | `ctx`-level APIs                                                  | deferred                               |
+| `bcrypt`, `encrypt`, `decrypt`                                                    | auth/crypto packages                                              | deferred                               |
+| `broadcast*`, `event`, `dispatch*`, `fake`, `report*`                             | domain packages                                                   | deferred                               |
+| `optional`, `once`, `literal`, `resolve`, `policy`, `validator`, `response`       | native JS / existing factories                                    | deferred                               |
+| `app`, `context`, `logger()` container                                            | `AppContext` / `ctx.context`                                      | deferred                               |
+| `class_uses_recursive`, `trait_uses_recursive`, `class_basename`                  | native JS reflection                                              | n/a                                    |
+| `e`, `htmlspecialchars`                                                           | `escapeHtml` from `@kwiva/core`                                   | implemented                            |
+| `Benchmark`, `Lottery`, `Pipeline`, `Sleep`, `Timebox`, `URI`, deferred functions | —                                                                 | deferred                               |
 
 All 162 Collection methods, 24 higher-order messages and 128 fluent string
 methods are individually classified as implemented / native-JS / deferred in
@@ -929,20 +940,23 @@ this catalog entry, and tests (ADR-0024).
 ```ts
 import { withApp, defineFactory, fakeQueue } from "@kwiva/testing";
 
-test("create + list a todo", withApp(async ({ client, server, registry }) => {
-  await client.TodosController.create({ body: { title: "Ship v1" } });
-  const rows = await client.TodosController.list();
-  expect(rows[0].title).toBe("Ship v1");
-  // `server.handle(request)` is available for raw web-standard requests.
-}));
+test(
+  "create + list a todo",
+  withApp(async ({ client, server, registry }) => {
+    await client.TodosController.create({ body: { title: "Ship v1" } });
+    const rows = await client.TodosController.list();
+    expect(rows[0].title).toBe("Ship v1");
+    // `server.handle(request)` is available for raw web-standard requests.
+  })
+);
 ```
 
-| Surface | Purpose |
-| --- | --- |
-| `withApp(fn, options?)` | Boots the app in-process (config, discovery, controllers, pages, policies, DB), yields `{ server, handler, client, registry, config, manifest }`, then tears down every module global. Fresh PGLite by default; `db: false` opts out. Nested calls throw. |
-| `createTestClient(server, options?)` | Configures the `@kwiva/client` singleton with the in-process `instance` transport; route map from options or the generated `route-tree.gen.ts`. |
-| `@kwiva/testing/boot` → `bootAppFromRoot` | The shared boot seam used by `kwiva dev` and `withApp` (ADR-0024). |
-| Re-exports | `defineFactory` (`@kwiva/data`), `setupTestDb`/`teardownTestDb`/`truncateAll` (`@kwiva/data/testing`), `fakeQueue` (`@kwiva/jobs`), event fakes (`@kwiva/events`). |
+| Surface                                   | Purpose                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `withApp(fn, options?)`                   | Boots the app in-process (config, discovery, controllers, pages, policies, DB), yields `{ server, handler, client, registry, config, manifest }`, then tears down every module global. Fresh PGLite by default; `db: false` opts out. Nested calls throw. |
+| `createTestClient(server, options?)`      | Configures the `@kwiva/client` singleton with the in-process `instance` transport; route map from options or the generated `route-tree.gen.ts`.                                                                                                           |
+| `@kwiva/testing/boot` → `bootAppFromRoot` | The shared boot seam used by `kwiva dev` and `withApp` (ADR-0024).                                                                                                                                                                                        |
+| Re-exports                                | `defineFactory` (`@kwiva/data`), `setupTestDb`/`teardownTestDb`/`truncateAll` (`@kwiva/data/testing`), `fakeQueue` (`@kwiva/jobs`), event fakes (`@kwiva/events`).                                                                                        |
 
 Factories remain owned by `@kwiva/data` (`defineFactory`, F-DX-04 resolved) —
 the harness re-exports them, it does not reimplement them.

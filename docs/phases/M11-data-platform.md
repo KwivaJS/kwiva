@@ -11,8 +11,8 @@ ABAC with tenant scopes.
 
 **Out of scope (deferred):** `@kwiva/studio`, `@kwiva/ui-kit` (moved to M12);
 i18n; `PAT`/agent human–machine auth beyond MCP; any non-Postgres search
-engine; direct HTTP upload parsing in `@kwiva/http` (M11b covers the *storage
-contract* only; the multipart parser lands with the UploadedFile work, not here).
+engine; direct HTTP upload parsing in `@kwiva/http` (M11b covers the _storage
+contract_ only; the multipart parser lands with the UploadedFile work, not here).
 
 ---
 
@@ -115,7 +115,7 @@ feat(storage): @kwiva/storage package over files-sdk (sealed)
       `MigrationSchema`; stored generated column + GIN index;
       `migrate:generate` emits it when model declares search.
 - [x] Query builder: `.search(term)` + options `{ orderBy, includeRank,
-      includeSnippet }`; `WHERE search_vector @@ websearch_to_tsquery()`;
+  includeSnippet }`; `WHERE search_vector @@ websearch_to_tsquery()`;
       rank ordering by default; `compiler.ts` holds the FTS node;
       hydration emits `searchRank`/`headline` raw.
 - [x] Cross-model helper `searchAcross(models, term, limit)` in `@kwiva/search`

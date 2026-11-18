@@ -94,6 +94,7 @@ loose equality for `where` family, last-wins `keyBy`, negative `pad` pads left.
 ### D6 — Naming
 
 camelCase exports. Two deviations forced by JS:
+
 - `data_get` → `dataGet`, `abort_if` → `abortIf`, etc.
 - `with` → `withValue` (`with` is a reserved word in JS modules).
 - `abort()` is typed `never` (it throws a `KwivaError` mapped from the HTTP

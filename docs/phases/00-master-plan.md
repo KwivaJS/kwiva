@@ -83,38 +83,38 @@ seeded from the archived workspace's config and is under version control.
 
 ## Package structure (14 packages)
 
-| Package         | Owns                                                                                        | Depends on               |
-| --------------- | ------------------------------------------------------------------------------------------- | ------------------------ |
-| `@kwiva/core`   | defineApp, defineConfig, loadConfig, context, logger, errors, IR                            | nothing                  |
-| `@kwiva/data`   | defineModel (fluent typed query builder + auto-exposed REST endpoints), migrations, seeders | core                     |
-| `@kwiva/http`   | Elysia routes, pipeline, WebSocket, OpenAPI, model CRUD auto-routes                         | core, data               |
-| `@kwiva/auth`   | auth config section, sessions, requireAuth, definePolicy                                    | core, data, http         |
-| `@kwiva/client` | client singleton, data hooks, WS hooks (Eden + TanStack Query, ADR-0012)                    | core, http, auth         |
-| `@kwiva/ui`     | definePage, layout resolution, SSR                                                          | core, http, auth, client |
-| `@kwiva/jobs`   | defineJob, defineTask, queue, scheduler                                                     | core, data               |
-| `@kwiva/events` | defineEvent, pub/sub, outbox                                                                | core                     |
-| `@kwiva/mail`   | defineMail, transports, templates                                                           | core                     |
-| `@kwiva/cli`    | `kwiva` binary, all commands, generators, defineCommand, dev/build/test toolchain           | core, data, http, storage, search, mcp |
-| `@kwiva/testing`| in-process app harness, shared boot seam, DB-per-test lifecycle                             | core, data, http, auth, ui, client, jobs, events, mail |
-| `@kwiva/storage`| files-sdk disks API, storage config section, `assetUrl()`, fakes/assertions                 | core                     |
-| `@kwiva/search` | search config validation, `searchAcross`, reindex                                           | core, data               |
-| `@kwiva/mcp`    | MCP v2 tools from models/controllers, `defineMcpTool`, stdio + HTTP server                  | core, http, auth, data   |
+| Package          | Owns                                                                                        | Depends on                                             |
+| ---------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `@kwiva/core`    | defineApp, defineConfig, loadConfig, context, logger, errors, IR                            | nothing                                                |
+| `@kwiva/data`    | defineModel (fluent typed query builder + auto-exposed REST endpoints), migrations, seeders | core                                                   |
+| `@kwiva/http`    | Elysia routes, pipeline, WebSocket, OpenAPI, model CRUD auto-routes                         | core, data                                             |
+| `@kwiva/auth`    | auth config section, sessions, requireAuth, definePolicy                                    | core, data, http                                       |
+| `@kwiva/client`  | client singleton, data hooks, WS hooks (Eden + TanStack Query, ADR-0012)                    | core, http, auth                                       |
+| `@kwiva/ui`      | definePage, layout resolution, SSR                                                          | core, http, auth, client                               |
+| `@kwiva/jobs`    | defineJob, defineTask, queue, scheduler                                                     | core, data                                             |
+| `@kwiva/events`  | defineEvent, pub/sub, outbox                                                                | core                                                   |
+| `@kwiva/mail`    | defineMail, transports, templates                                                           | core                                                   |
+| `@kwiva/cli`     | `kwiva` binary, all commands, generators, defineCommand, dev/build/test toolchain           | core, data, http, storage, search, mcp                 |
+| `@kwiva/testing` | in-process app harness, shared boot seam, DB-per-test lifecycle                             | core, data, http, auth, ui, client, jobs, events, mail |
+| `@kwiva/storage` | files-sdk disks API, storage config section, `assetUrl()`, fakes/assertions                 | core                                                   |
+| `@kwiva/search`  | search config validation, `searchAcross`, reindex                                           | core, data                                             |
+| `@kwiva/mcp`     | MCP v2 tools from models/controllers, `defineMcpTool`, stdio + HTTP server                  | core, http, auth, data                                 |
 
 ## Phase summary
 
-| Phase     | Milestone   | Packages                       | Key constructs                                                                     | Batches        |
-| --------- | ----------- | ------------------------------ | ---------------------------------------------------------------------------------- | -------------- |
-| M0        | Foundation  | root scaffold                  | tooling, gates                                                                     | 3              |
-| M1        | Core        | `@kwiva/core`                  | defineApp, defineConfig, loadConfig, context, logger, IR                           | 4              |
-| M2        | Data        | `@kwiva/data`                  | defineModel (fluent query builder + REST endpoints), migration                     | 5              |
-| M3        | HTTP        | `@kwiva/http`                  | defineController, pipeline, WS                                                     | 6              |
-| M4        | UI/Client   | `@kwiva/ui`, `@kwiva/client`   | definePage, layout resolution, SSR, client singleton, hooks, navigation, toolchain | 6              |
-| M5        | Auth        | `@kwiva/auth`                  | auth config, sessions, policies, gates, login flows                                | 6              |
-| M6        | Jobs        | `@kwiva/jobs`                  | defineJob, defineTask, queue, middleware, batches, observability                   | 7              |
-| M7        | Events/Mail | `@kwiva/events`, `@kwiva/mail` | defineEvent, defineMail                                                            | 3              |
-| M8        | Release     | CLI, example, docs             | `kwiva` binary, defineCommand, smoke tests                                         | 4              |
-| M11       | Data platform | `@kwiva/storage`, `@kwiva/search`, `@kwiva/mcp`, core cache/KV | storage facade/config, Keyv cache/KV, `.search()`/`db.searchable`, `defineMcpTool`, platform CLI commands | 4 |
-| **Total** |             | **14 packages**                | **20 constructs**                                                                  | **48 batches** |
+| Phase     | Milestone     | Packages                                                       | Key constructs                                                                                            | Batches        |
+| --------- | ------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------- |
+| M0        | Foundation    | root scaffold                                                  | tooling, gates                                                                                            | 3              |
+| M1        | Core          | `@kwiva/core`                                                  | defineApp, defineConfig, loadConfig, context, logger, IR                                                  | 4              |
+| M2        | Data          | `@kwiva/data`                                                  | defineModel (fluent query builder + REST endpoints), migration                                            | 5              |
+| M3        | HTTP          | `@kwiva/http`                                                  | defineController, pipeline, WS                                                                            | 6              |
+| M4        | UI/Client     | `@kwiva/ui`, `@kwiva/client`                                   | definePage, layout resolution, SSR, client singleton, hooks, navigation, toolchain                        | 6              |
+| M5        | Auth          | `@kwiva/auth`                                                  | auth config, sessions, policies, gates, login flows                                                       | 6              |
+| M6        | Jobs          | `@kwiva/jobs`                                                  | defineJob, defineTask, queue, middleware, batches, observability                                          | 7              |
+| M7        | Events/Mail   | `@kwiva/events`, `@kwiva/mail`                                 | defineEvent, defineMail                                                                                   | 3              |
+| M8        | Release       | CLI, example, docs                                             | `kwiva` binary, defineCommand, smoke tests                                                                | 4              |
+| M11       | Data platform | `@kwiva/storage`, `@kwiva/search`, `@kwiva/mcp`, core cache/KV | storage facade/config, Keyv cache/KV, `.search()`/`db.searchable`, `defineMcpTool`, platform CLI commands | 4              |
+| **Total** |               | **14 packages**                                                | **20 constructs**                                                                                         | **48 batches** |
 
 M12 (derivation — `@kwiva/studio`, `@kwiva/ui-kit`) is deferred, not planned
 into this total.

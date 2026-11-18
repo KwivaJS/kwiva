@@ -59,15 +59,15 @@ This document mirrors `docs/integrations/neon.md`. The two providers share the
   MCP in production. Each needs its own ADR.
 - Committing or publishing any of this work.
 
-| Field | Value |
-| --- | --- |
-| Status | Proposed |
-| Research date | 2026-11-17 |
-| Source of truth | `https://developers.cloudflare.com/workers/llms.txt`, linked Cloudflare docs, `https://bun.com/docs/bundler.md` |
-| Related execution plan | `docs/r1-r2-r3.md` |
-| Related provider plan | `docs/integrations/neon.md` |
-| Sequence | After the Neon N0–N2 data dialect seam is settled |
-| Gate model | ADR-gated, like the R3 new-engine track |
+| Field                  | Value                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Status                 | Proposed                                                                                                        |
+| Research date          | 2026-11-17                                                                                                      |
+| Source of truth        | `https://developers.cloudflare.com/workers/llms.txt`, linked Cloudflare docs, `https://bun.com/docs/bundler.md` |
+| Related execution plan | `docs/r1-r2-r3.md`                                                                                              |
+| Related provider plan  | `docs/integrations/neon.md`                                                                                     |
+| Sequence               | After the Neon N0–N2 data dialect seam is settled                                                               |
+| Gate model             | ADR-gated, like the R3 new-engine track                                                                         |
 
 ## Source basis
 
@@ -126,19 +126,19 @@ Kwiva already seals Elysia, Kysely, PGLite, Bun.SQL, files-sdk, Keyv, and the
 MCP server behind `@kwiva/*` packages. The work is mapping Cloudflare services
 to those seams without leaking Cloudflare engines into app code.
 
-| Cloudflare capability | Kwiva owner and seam |
-| --- | --- |
-| Hyperdrive → Postgres | `@kwiva/data` dialect; `@kwiva/cloudflare` config helpers |
-| Worker build and deploy | `@kwiva/cloudflare/build`, `@kwiva/cloudflare/deploy` |
-| Bindings → config | `@kwiva/cloudflare/worker` → `@kwiva/core` config |
-| Static assets | `@kwiva/cloudflare/build` output → Wrangler `assets` |
-| Queues / Workflows | `@kwiva/cloudflare/queues`, `/workflows` → `@kwiva/jobs` contract |
-| R2 | `@kwiva/storage` `s3` disk configured by `@kwiva/cloudflare` |
-| Cache / KV | `@kwiva/core` Keyv drivers; Workers KV deferred |
-| Postgres FTS | `@kwiva/data` unchanged (ADR-0020) |
-| Kwiva MCP surface | `@kwiva/mcp` unchanged, runs inside the Worker (ADR-0021) |
-| Cloudflare management MCP | `@kwiva/cloudflare/mcp`, development-only |
-| Management API | `@kwiva/cloudflare/sdk` |
+| Cloudflare capability     | Kwiva owner and seam                                              |
+| ------------------------- | ----------------------------------------------------------------- |
+| Hyperdrive → Postgres     | `@kwiva/data` dialect; `@kwiva/cloudflare` config helpers         |
+| Worker build and deploy   | `@kwiva/cloudflare/build`, `@kwiva/cloudflare/deploy`             |
+| Bindings → config         | `@kwiva/cloudflare/worker` → `@kwiva/core` config                 |
+| Static assets             | `@kwiva/cloudflare/build` output → Wrangler `assets`              |
+| Queues / Workflows        | `@kwiva/cloudflare/queues`, `/workflows` → `@kwiva/jobs` contract |
+| R2                        | `@kwiva/storage` `s3` disk configured by `@kwiva/cloudflare`      |
+| Cache / KV                | `@kwiva/core` Keyv drivers; Workers KV deferred                   |
+| Postgres FTS              | `@kwiva/data` unchanged (ADR-0020)                                |
+| Kwiva MCP surface         | `@kwiva/mcp` unchanged, runs inside the Worker (ADR-0021)         |
+| Cloudflare management MCP | `@kwiva/cloudflare/mcp`, development-only                         |
+| Management API            | `@kwiva/cloudflare/sdk`                                           |
 
 One provider package gives one engine-seal owner, one config surface, and one
 place for `defineCloudflare`, `defineCloudflareProject`, `defineCloudflareWorker`,
@@ -177,7 +177,8 @@ import { defineCloudflareWorker } from "@kwiva/cloudflare/worker";
 import { createTodoServer } from "./server";
 
 // No top-level await: global scope must finish within 1 second.
-let bootPromise: Promise<Awaited<ReturnType<typeof createTodoServer>>> | undefined;
+let bootPromise:
+  Promise<Awaited<ReturnType<typeof createTodoServer>>> | undefined;
 
 function getBootedApp() {
   bootPromise ??= createTodoServer();
@@ -186,7 +187,9 @@ function getBootedApp() {
 
 export default defineCloudflareWorker({
   fetch: (request, env, ctx) =>
-    getBootedApp().then((booted) => booted.server.handle(request, { env, ctx })),
+    getBootedApp().then((booted) =>
+      booted.server.handle(request, { env, ctx })
+    ),
 });
 ```
 
@@ -231,30 +234,30 @@ uptime. Isolates are evicted; treat that as a process restart.
 Every row is a place where "works on Bun" does not automatically mean "works in
 a Worker". Each fix is a tracked change in the phases below.
 
-| Seam | Bun dev today | Cloudflare Workers | Fix |
-| --- | --- | --- | --- |
-| Entrypoint | `import.meta.main` → dev server | `fetch(request, env, ctx)` export | Add `src/bootstrap/worker.ts`; eliminate the dev block via `define` |
-| Startup | Immediate | Global scope must finish in 1 second | Lazy, memoized boot; no top-level `await boot()`; keep schema generation at build time |
-| DB driver | `bun-sql.ts` imports `{ SQL } from "bun"` | Hard failure: `bun` cannot resolve | Add sealed `cloudflare-hyperdrive` dialect in `@kwiva/data`; exclude `bun-sql.ts` via the `"kwiva-cloudflare"` condition |
-| Pool lifecycle | Bun.SQL owns pool | Hyperdrive owns the pool; transaction mode | No module-scope `pg` Pool. Create a `pg` Client per request/transaction from `env.HYPERDRIVE.connectionString` |
-| Transaction state | Session state persists | `SET` applies per transaction; session advisory locks unsupported | Use `pg_advisory_xact_lock`; detect session-level locks in tests; document constraint |
-| Read-after-write | Direct reads | Hyperdrive read cache does not invalidate on writes | Two bindings: cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH` |
-| Config loader | `loadConfig("src/config", APP_ROOT)` reads disk | `process.cwd()` is `/bundle`; no source tree | Generate a virtual config module with `Bun.build({ files })`; extend the shared boot seam with a manifest option |
-| App discovery | `assembleApp(app, APP_ROOT)` scans `src/` | Same problem | Bake units/layouts/assets into the generated manifest |
-| `APP_ROOT` | Derived from `import.meta.url` | Resolves relative to the bundle | Inject a literal with `define`; never derive it from `import.meta.url` in prod |
-| Bindings | `.env` → `process.env` | Objects arrive on `env`; text/secrets may mirror into `process.env` | `createWorkerEnv(env)` maps bindings into Kwiva config; never replace `process.env` wholesale |
-| HTTP server | `new Elysia()`, `elysia.listen()` | Only `handle()` is web-standard | Call `server.handle(request)` in the handler; spike C0 verifies Elysia under workerd |
-| `afterResponse` | `AsyncLocalStorage` seam | `ctx.waitUntil`, 30-second cap | Wire the existing seam to `ctx.waitUntil`; overflow to Queues |
-| Migrations | `await migrate()` on boot | No privileged DDL session in an isolate | Run migrations in the deploy step over a direct connection |
-| Memory | Bun heap | 128 MB per isolate | Stream bodies, avoid buffering, Zod ≥4.5.0, profile memory |
-| Concurrency | Local pool | 6 simultaneous connections waiting for headers; 10k subrequests on Paid | Bound per-request clients; document limits; honor `Retry-After` where applicable |
-| CPU / duration | No isolation | CPU 30 s default on Paid (up to 5 min); no HTTP wall limit while client is connected | Keep CPU work bounded; offload long work to Queues/Workflows |
-| WebSocket / SSE | Elysia native | WebSockets supported; DO hub needed for fan-out | Phase C5; not in the first ship |
-| Static assets | CLI writes browser bundle to disk | `assets.directory`, `ASSETS` binding, `run_worker_first` | Emit client bundle to `public/`; SSR routes run Worker first |
-| Cache / KV | Keyv memory or sqlite | Per-isolate memory, or `@keyv/postgres` over Hyperdrive | First wave uses memory or Postgres; Workers KV needs an ADR amendment to ADR-0019 |
-| Search | Postgres FTS in `@kwiva/data` | Same SQL over Hyperdrive | Keep the engine in `@kwiva/data`; use `HYPERDRIVE_FRESH` for search-after-write |
-| MCP | `@kwiva/mcp` HTTP mount | Same per-request stateless `json` handler | Keep `/mcp` in the Worker; Cloudflare management MCP stays dev-only |
-| Lifecycle | SIGINT stops Bun server | Isolate eviction; runtime updates drain up to 20 min | Idempotency keys, Postgres/Queue persistence, no in-memory guarantees |
+| Seam              | Bun dev today                                   | Cloudflare Workers                                                                   | Fix                                                                                                                      |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Entrypoint        | `import.meta.main` → dev server                 | `fetch(request, env, ctx)` export                                                    | Add `src/bootstrap/worker.ts`; eliminate the dev block via `define`                                                      |
+| Startup           | Immediate                                       | Global scope must finish in 1 second                                                 | Lazy, memoized boot; no top-level `await boot()`; keep schema generation at build time                                   |
+| DB driver         | `bun-sql.ts` imports `{ SQL } from "bun"`       | Hard failure: `bun` cannot resolve                                                   | Add sealed `cloudflare-hyperdrive` dialect in `@kwiva/data`; exclude `bun-sql.ts` via the `"kwiva-cloudflare"` condition |
+| Pool lifecycle    | Bun.SQL owns pool                               | Hyperdrive owns the pool; transaction mode                                           | No module-scope `pg` Pool. Create a `pg` Client per request/transaction from `env.HYPERDRIVE.connectionString`           |
+| Transaction state | Session state persists                          | `SET` applies per transaction; session advisory locks unsupported                    | Use `pg_advisory_xact_lock`; detect session-level locks in tests; document constraint                                    |
+| Read-after-write  | Direct reads                                    | Hyperdrive read cache does not invalidate on writes                                  | Two bindings: cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH`                                                  |
+| Config loader     | `loadConfig("src/config", APP_ROOT)` reads disk | `process.cwd()` is `/bundle`; no source tree                                         | Generate a virtual config module with `Bun.build({ files })`; extend the shared boot seam with a manifest option         |
+| App discovery     | `assembleApp(app, APP_ROOT)` scans `src/`       | Same problem                                                                         | Bake units/layouts/assets into the generated manifest                                                                    |
+| `APP_ROOT`        | Derived from `import.meta.url`                  | Resolves relative to the bundle                                                      | Inject a literal with `define`; never derive it from `import.meta.url` in prod                                           |
+| Bindings          | `.env` → `process.env`                          | Objects arrive on `env`; text/secrets may mirror into `process.env`                  | `createWorkerEnv(env)` maps bindings into Kwiva config; never replace `process.env` wholesale                            |
+| HTTP server       | `new Elysia()`, `elysia.listen()`               | Only `handle()` is web-standard                                                      | Call `server.handle(request)` in the handler; spike C0 verifies Elysia under workerd                                     |
+| `afterResponse`   | `AsyncLocalStorage` seam                        | `ctx.waitUntil`, 30-second cap                                                       | Wire the existing seam to `ctx.waitUntil`; overflow to Queues                                                            |
+| Migrations        | `await migrate()` on boot                       | No privileged DDL session in an isolate                                              | Run migrations in the deploy step over a direct connection                                                               |
+| Memory            | Bun heap                                        | 128 MB per isolate                                                                   | Stream bodies, avoid buffering, Zod ≥4.5.0, profile memory                                                               |
+| Concurrency       | Local pool                                      | 6 simultaneous connections waiting for headers; 10k subrequests on Paid              | Bound per-request clients; document limits; honor `Retry-After` where applicable                                         |
+| CPU / duration    | No isolation                                    | CPU 30 s default on Paid (up to 5 min); no HTTP wall limit while client is connected | Keep CPU work bounded; offload long work to Queues/Workflows                                                             |
+| WebSocket / SSE   | Elysia native                                   | WebSockets supported; DO hub needed for fan-out                                      | Phase C5; not in the first ship                                                                                          |
+| Static assets     | CLI writes browser bundle to disk               | `assets.directory`, `ASSETS` binding, `run_worker_first`                             | Emit client bundle to `public/`; SSR routes run Worker first                                                             |
+| Cache / KV        | Keyv memory or sqlite                           | Per-isolate memory, or `@keyv/postgres` over Hyperdrive                              | First wave uses memory or Postgres; Workers KV needs an ADR amendment to ADR-0019                                        |
+| Search            | Postgres FTS in `@kwiva/data`                   | Same SQL over Hyperdrive                                                             | Keep the engine in `@kwiva/data`; use `HYPERDRIVE_FRESH` for search-after-write                                          |
+| MCP               | `@kwiva/mcp` HTTP mount                         | Same per-request stateless `json` handler                                            | Keep `/mcp` in the Worker; Cloudflare management MCP stays dev-only                                                      |
+| Lifecycle         | SIGINT stops Bun server                         | Isolate eviction; runtime updates drain up to 20 min                                 | Idempotency keys, Postgres/Queue persistence, no in-memory guarantees                                                    |
 
 ## Package decision — `@kwiva/cloudflare`
 
@@ -277,18 +280,18 @@ Dependency direction:
 
 ### Subpath exports
 
-| Subpath | Responsibility | Engine |
-| --- | --- | --- |
-| `@kwiva/cloudflare` | `defineCloudflare`, `createCloudflareProvider`, `cloudflareDatabaseConfig`, R2 disk config helpers | none |
-| `@kwiva/cloudflare/build` | `buildCloudflareWorker`, generated manifest, bundle and startup gates | none |
-| `@kwiva/cloudflare/deploy` | `defineCloudflareProject`, Wrangler config generation, migrations, previews | Wrangler CLI |
-| `@kwiva/cloudflare/worker` | `defineCloudflareWorker`, `createWorkerEnv`, `waitUntil` bridge, lazy boot | `cloudflare:workers` |
-| `@kwiva/cloudflare/sdk` | `createCloudflareClient` with normalized results | Cloudflare Management API client |
-| `@kwiva/cloudflare/queues` | Queue producer/consumer adapter behind the `@kwiva/jobs` contract | Workers Queues bindings |
-| `@kwiva/cloudflare/workflows` | Durable step adapter behind the `@kwiva/jobs` contract | Workflows bindings |
-| `@kwiva/cloudflare/realtime` | Durable Object WebSocket hub and txid settlement helpers | `cloudflare:workers` |
-| `@kwiva/cloudflare/mcp` | Development-only Cloudflare management MCP config | none |
-| `@kwiva/cloudflare/ai` | Workers AI / AI Gateway client, deferred by ADR | `fetch` |
+| Subpath                       | Responsibility                                                                                     | Engine                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `@kwiva/cloudflare`           | `defineCloudflare`, `createCloudflareProvider`, `cloudflareDatabaseConfig`, R2 disk config helpers | none                             |
+| `@kwiva/cloudflare/build`     | `buildCloudflareWorker`, generated manifest, bundle and startup gates                              | none                             |
+| `@kwiva/cloudflare/deploy`    | `defineCloudflareProject`, Wrangler config generation, migrations, previews                        | Wrangler CLI                     |
+| `@kwiva/cloudflare/worker`    | `defineCloudflareWorker`, `createWorkerEnv`, `waitUntil` bridge, lazy boot                         | `cloudflare:workers`             |
+| `@kwiva/cloudflare/sdk`       | `createCloudflareClient` with normalized results                                                   | Cloudflare Management API client |
+| `@kwiva/cloudflare/queues`    | Queue producer/consumer adapter behind the `@kwiva/jobs` contract                                  | Workers Queues bindings          |
+| `@kwiva/cloudflare/workflows` | Durable step adapter behind the `@kwiva/jobs` contract                                             | Workflows bindings               |
+| `@kwiva/cloudflare/realtime`  | Durable Object WebSocket hub and txid settlement helpers                                           | `cloudflare:workers`             |
+| `@kwiva/cloudflare/mcp`       | Development-only Cloudflare management MCP config                                                  | none                             |
+| `@kwiva/cloudflare/ai`        | Workers AI / AI Gateway client, deferred by ADR                                                    | `fetch`                          |
 
 Subpaths keep engine loading narrow. An app that only uses Hyperdrive does not
 load the Queue, Workflow, R2, or AI helpers.
@@ -501,18 +504,18 @@ Generated `wrangler.jsonc` follows this shape:
   "assets": {
     "directory": "./public/",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "!/api/health"]
+    "run_worker_first": ["/api/*", "!/api/health"],
   },
   "hyperdrive": [
     { "binding": "HYPERDRIVE", "id": "<pooled-id>" },
-    { "binding": "HYPERDRIVE_FRESH", "id": "<cache-disabled-id>" }
+    { "binding": "HYPERDRIVE_FRESH", "id": "<cache-disabled-id>" },
   ],
   "queues": {
-    "producers": [{ "binding": "KWIVA_JOBS", "queue": "<queue-id>" }]
+    "producers": [{ "binding": "KWIVA_JOBS", "queue": "<queue-id>" }],
   },
   "vars": {
-    "APP_URL": "https://todo.example.com"
-  }
+    "APP_URL": "https://todo.example.com",
+  },
 }
 ```
 
@@ -651,7 +654,7 @@ Extend the shared boot seam additively:
 bootAppFromRoot({
   root: appRoot,
   manifest: generatedManifest, // new optional field
-  configureDb: false,          // the Worker dialect owns this
+  configureDb: false, // the Worker dialect owns this
 });
 ```
 
@@ -659,15 +662,15 @@ Dev and tests keep the existing disk-based path.
 
 ### Environment mapping
 
-| Cloudflare binding | Kwiva use |
-| --- | --- |
-| `env.HYPERDRIVE.connectionString` | Pooled Postgres for app traffic |
-| `env.HYPERDRIVE_FRESH.connectionString` | Cache-disabled reads and search-after-write |
-| `env.ASSETS` | Static asset fetch for SSR fallbacks |
-| `env.KWIVA_JOBS` | Queue producer for durable jobs |
-| `env.APP_URL`, `env.DATABASE_URL` | Text/secrets mirrored into Kwiva config |
-| `env.R2_*` | Values passed to `@kwiva/storage` R2 disk config |
-| `ctx.waitUntil` | `afterResponse` and short background work |
+| Cloudflare binding                      | Kwiva use                                        |
+| --------------------------------------- | ------------------------------------------------ |
+| `env.HYPERDRIVE.connectionString`       | Pooled Postgres for app traffic                  |
+| `env.HYPERDRIVE_FRESH.connectionString` | Cache-disabled reads and search-after-write      |
+| `env.ASSETS`                            | Static asset fetch for SSR fallbacks             |
+| `env.KWIVA_JOBS`                        | Queue producer for durable jobs                  |
+| `env.APP_URL`, `env.DATABASE_URL`       | Text/secrets mirrored into Kwiva config          |
+| `env.R2_*`                              | Values passed to `@kwiva/storage` R2 disk config |
+| `ctx.waitUntil`                         | `afterResponse` and short background work        |
 
 ### Tests
 
@@ -895,17 +898,17 @@ The commands and APIs below are proposed surfaces from phases C1 through C5.
 
 ### Topology
 
-| Component | Development | Production |
-| --- | --- | --- |
-| Kwiva HTTP app | Bun, direct source | Cloudflare Worker, ESM bundle |
-| Database | PGLite or local Postgres | Postgres via Hyperdrive |
-| Migrations | Local direct connection | Direct connection, deploy step |
-| Jobs | In-memory/local | Queue producer + portable Postgres queue |
-| Cache/KV | Keyv memory | Keyv memory per isolate, optional Postgres |
-| Search | Postgres FTS | Postgres FTS via Hyperdrive |
-| Storage | Local disk | R2 via files-sdk `s3` disk |
-| Static assets | CLI dev output | Workers Static Assets |
-| Preview environment | Local data dir | Worker Preview + preview database |
+| Component           | Development              | Production                                 |
+| ------------------- | ------------------------ | ------------------------------------------ |
+| Kwiva HTTP app      | Bun, direct source       | Cloudflare Worker, ESM bundle              |
+| Database            | PGLite or local Postgres | Postgres via Hyperdrive                    |
+| Migrations          | Local direct connection  | Direct connection, deploy step             |
+| Jobs                | In-memory/local          | Queue producer + portable Postgres queue   |
+| Cache/KV            | Keyv memory              | Keyv memory per isolate, optional Postgres |
+| Search              | Postgres FTS             | Postgres FTS via Hyperdrive                |
+| Storage             | Local disk               | R2 via files-sdk `s3` disk                 |
+| Static assets       | CLI dev output           | Workers Static Assets                      |
+| Preview environment | Local data dir           | Worker Preview + preview database          |
 
 ### Add the dependency
 
@@ -1015,7 +1018,8 @@ import { defineCloudflareWorker } from "@kwiva/cloudflare/worker";
 
 import { createTodoServer } from "./server";
 
-let bootPromise: Promise<Awaited<ReturnType<typeof createTodoServer>>> | undefined;
+let bootPromise:
+  Promise<Awaited<ReturnType<typeof createTodoServer>>> | undefined;
 
 function getBootedApp() {
   bootPromise ??= createTodoServer();
@@ -1024,7 +1028,9 @@ function getBootedApp() {
 
 export default defineCloudflareWorker({
   fetch: (request, env, ctx) =>
-    getBootedApp().then((booted) => booted.server.handle(request, { env, ctx })),
+    getBootedApp().then((booted) =>
+      booted.server.handle(request, { env, ctx })
+    ),
 });
 ```
 
@@ -1106,15 +1112,15 @@ Then verify on the deployed environment:
 
 ### Engine-seal map
 
-| Engine | Sole owner |
-| --- | --- |
-| `wrangler` | `packages/cloudflare` |
-| `cloudflare:workers` | `packages/cloudflare` |
+| Engine                           | Sole owner            |
+| -------------------------------- | --------------------- |
+| `wrangler`                       | `packages/cloudflare` |
+| `cloudflare:workers`             | `packages/cloudflare` |
 | Cloudflare Management API client | `packages/cloudflare` |
-| `pg` | `packages/data` |
-| `files-sdk` and provider peers | `packages/storage` |
-| `keyv`, `@keyv/*` | `packages/core` |
-| `@modelcontextprotocol/server` | `packages/mcp` |
+| `pg`                             | `packages/data`       |
+| `files-sdk` and provider peers   | `packages/storage`    |
+| `keyv`, `@keyv/*`                | `packages/core`       |
+| `@modelcontextprotocol/server`   | `packages/mcp`        |
 
 No Cloudflare engine import may appear in another package or in app code. Other
 packages may import `@kwiva/cloudflare` subpaths for Kwiva-shaped adapters.
@@ -1175,29 +1181,29 @@ integration suite guarded by environment variables and preview cleanup.
 
 ## Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Provider package becomes a god package | Keep to config, env, build, deploy, and engine adapters; do not reimplement Kwiva concerns. |
-| Elysia `handle()` depends on Bun internals under workerd | Spike C0 before committing; add a Node/worker adapter behind the condition if needed. |
-| Bun-only import leaks into the bundle | Bundle gate rejects any `bun` specifier; the `"kwiva-cloudflare"` condition keeps `bun-sql.ts` out of the graph. |
-| Startup exceeds 1 second | Lazy boot, generated manifest, no top-level schema work, `wrangler check startup` gate. |
-| `pg` resolves to a browser shim that cannot use Hyperdrive | Custom condition plus a dedicated Hyperdrive dialect; spike C0. |
-| Hyperdrive cache breaks read-after-write | Separate cache-disabled `HYPERDRIVE_FRESH` binding for those paths. |
-| Transaction pooling breaks session-state patterns | Ban session advisory locks; `SET` per transaction; contract tests. |
-| 128 MB isolate limit | Streaming responses, no large buffering, Zod ≥4.5.0, memory profiling. |
-| Six-connection cap and 10k subrequests | Per-request client with bounded concurrency; document limits. |
-| `ctx.waitUntil` 30-second cap | Queue overflow for anything longer. |
-| Isolate eviction mid-request | Treat as a restart; retries, idempotency, durable queues. |
-| Worker uptime treated as a queue guarantee | Keep durable work in `@kwiva/jobs`; require idempotency keys. |
-| Preview bindings are partially shared | Document the isolation matrix; dedicated preview Hyperdrive config. |
-| Static asset version skew | Use hashed assets; document `run_worker_first` and gradual deployment behavior. |
-| Search results stale after writes | Use `HYPERDRIVE_FRESH` for search-after-write paths. |
-| Keyv memory is per-isolate | Document it; use Postgres driver when a shared cache is required. |
-| Workers KV would break the Keyv seal | Defer to an ADR-0019 amendment and a single adapter file in `@kwiva/core`. |
-| R2 credentials leak into client code | Configure the existing `s3` disk only on the server; use signed URLs. |
-| Kwiva MCP and management MCP are conflated | Kwiva `/mcp` stays in the app; Cloudflare management MCP is development-only. |
-| `wrangler.jsonc` changes infrastructure | Require `kwiva cloudflare:deploy:plan` review before `kwiva cloudflare:deploy`. |
-| R2b work is uncommitted | Land R2b changesets before starting Cloudflare waves; keep separate changesets. |
+| Risk                                                       | Mitigation                                                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Provider package becomes a god package                     | Keep to config, env, build, deploy, and engine adapters; do not reimplement Kwiva concerns.                      |
+| Elysia `handle()` depends on Bun internals under workerd   | Spike C0 before committing; add a Node/worker adapter behind the condition if needed.                            |
+| Bun-only import leaks into the bundle                      | Bundle gate rejects any `bun` specifier; the `"kwiva-cloudflare"` condition keeps `bun-sql.ts` out of the graph. |
+| Startup exceeds 1 second                                   | Lazy boot, generated manifest, no top-level schema work, `wrangler check startup` gate.                          |
+| `pg` resolves to a browser shim that cannot use Hyperdrive | Custom condition plus a dedicated Hyperdrive dialect; spike C0.                                                  |
+| Hyperdrive cache breaks read-after-write                   | Separate cache-disabled `HYPERDRIVE_FRESH` binding for those paths.                                              |
+| Transaction pooling breaks session-state patterns          | Ban session advisory locks; `SET` per transaction; contract tests.                                               |
+| 128 MB isolate limit                                       | Streaming responses, no large buffering, Zod ≥4.5.0, memory profiling.                                           |
+| Six-connection cap and 10k subrequests                     | Per-request client with bounded concurrency; document limits.                                                    |
+| `ctx.waitUntil` 30-second cap                              | Queue overflow for anything longer.                                                                              |
+| Isolate eviction mid-request                               | Treat as a restart; retries, idempotency, durable queues.                                                        |
+| Worker uptime treated as a queue guarantee                 | Keep durable work in `@kwiva/jobs`; require idempotency keys.                                                    |
+| Preview bindings are partially shared                      | Document the isolation matrix; dedicated preview Hyperdrive config.                                              |
+| Static asset version skew                                  | Use hashed assets; document `run_worker_first` and gradual deployment behavior.                                  |
+| Search results stale after writes                          | Use `HYPERDRIVE_FRESH` for search-after-write paths.                                                             |
+| Keyv memory is per-isolate                                 | Document it; use Postgres driver when a shared cache is required.                                                |
+| Workers KV would break the Keyv seal                       | Defer to an ADR-0019 amendment and a single adapter file in `@kwiva/core`.                                       |
+| R2 credentials leak into client code                       | Configure the existing `s3` disk only on the server; use signed URLs.                                            |
+| Kwiva MCP and management MCP are conflated                 | Kwiva `/mcp` stays in the app; Cloudflare management MCP is development-only.                                    |
+| `wrangler.jsonc` changes infrastructure                    | Require `kwiva cloudflare:deploy:plan` review before `kwiva cloudflare:deploy`.                                  |
+| R2b work is uncommitted                                    | Land R2b changesets before starting Cloudflare waves; keep separate changesets.                                  |
 
 ## Production checklist coverage
 

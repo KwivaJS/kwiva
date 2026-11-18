@@ -9,14 +9,14 @@
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — CLI is final package |
-| `bash-defensive-patterns` | Batch 8.1 — CLI shell commands |
-| `changelog-automation` | Batch 8.4 — changelog generation |
-| `git-workflow-and-versioning` | Batch 8.4 — versioning |
-| `shipping-and-launch` | Batch 8.4 — release prep |
-| `verification-before-completion` | M8 gate — final verification |
+| Skill                            | When                               |
+| -------------------------------- | ---------------------------------- |
+| `clean-architecture`             | All batches — CLI is final package |
+| `bash-defensive-patterns`        | Batch 8.1 — CLI shell commands     |
+| `changelog-automation`           | Batch 8.4 — changelog generation   |
+| `git-workflow-and-versioning`    | Batch 8.4 — versioning             |
+| `shipping-and-launch`            | Batch 8.4 — release prep           |
+| `verification-before-completion` | M8 gate — final verification       |
 
 ---
 

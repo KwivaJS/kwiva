@@ -8,22 +8,22 @@ change is documented before it is built.
 
 ## Reading order
 
-| Path | What it answers |
-| --- | --- |
-| `01-executive-summary.md` | What Kwiva is, in five minutes |
-| `02-naming-and-brand.md` | Names, vocabulary, glossary |
-| `03-architecture-overview.md` | Layers, request flow, package topology |
-| `04-stack-decision.md` | Engines and where each sits |
-| `05-responsibility-matrix.md` | Who owns what, engine by engine |
-| `06-package-map.md` | Every `@kwiva/*` package and its surface |
-| `07-feature-catalog.md` | Every app-facing construct, with signatures |
-| `08-use-cases.md` | Who builds what with Kwiva |
-| `09-client.md` | Typed client and data hooks |
-| `10-database.md` | Database, models, migrations, seeding |
-| `11-server.md` | Request lifecycle, routing, middleware, auth, API design |
-| `12-ui.md` | Pages, layouts, rendering |
-| `project-structure.md` | The Laravel-shaped application layout |
-| `adr/` | Architecture decision records (ADR-0001–0024) |
+| Path                          | What it answers                                          |
+| ----------------------------- | -------------------------------------------------------- |
+| `01-executive-summary.md`     | What Kwiva is, in five minutes                           |
+| `02-naming-and-brand.md`      | Names, vocabulary, glossary                              |
+| `03-architecture-overview.md` | Layers, request flow, package topology                   |
+| `04-stack-decision.md`        | Engines and where each sits                              |
+| `05-responsibility-matrix.md` | Who owns what, engine by engine                          |
+| `06-package-map.md`           | Every `@kwiva/*` package and its surface                 |
+| `07-feature-catalog.md`       | Every app-facing construct, with signatures              |
+| `08-use-cases.md`             | Who builds what with Kwiva                               |
+| `09-client.md`                | Typed client and data hooks                              |
+| `10-database.md`              | Database, models, migrations, seeding                    |
+| `11-server.md`                | Request lifecycle, routing, middleware, auth, API design |
+| `12-ui.md`                    | Pages, layouts, rendering                                |
+| `project-structure.md`        | The Laravel-shaped application layout                    |
+| `adr/`                        | Architecture decision records (ADR-0001–0024)            |
 
 The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
 `@kwiva/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwiva/core`),
