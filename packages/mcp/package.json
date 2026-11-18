@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/mcp",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Kwiva — MCP v2 tools derived from models and controllers.",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,10 +33,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "0.1.0",
-    "@kwiva/core": "0.1.1",
-    "@kwiva/data": "0.1.1",
-    "@kwiva/http": "0.1.0",
+    "@kwiva/auth": "0.2.0",
+    "@kwiva/core": "0.2.0",
+    "@kwiva/data": "0.2.0",
+    "@kwiva/http": "0.2.0",
     "@modelcontextprotocol/server": "^2.0.0"
   },
   "devDependencies": {

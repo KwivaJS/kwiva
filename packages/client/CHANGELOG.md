@@ -1,5 +1,35 @@
 # @kwiva/client
 
+## 0.2.0
+
+### Minor Changes
+
+- 511f51f: R2b Wave 3: client & UI depth.
+
+  `@kwiva/client` adds optimistic mutations with rollback, `useUpload`,
+  `prefetchRoute`, cache persistence, and a single-flight token-refresh fetch;
+  polling rides the query option passthrough. `@kwiva/ui` adds error boundaries
+  and error pages, streaming SSR, islands, an asset manifest, link prefetch,
+  scroll restoration, and SEO helpers (canonical/robots/JSON-LD, sitemap,
+  robots.txt).
+
+### Patch Changes
+
+- 511f51f: R1: move the client config into `config/` and the route-tree types into
+  `route-types.ts`, and add the `hooks/` domain barrel. Removes the unused
+  `@kwiva/auth` and `elysia` dependencies. Public barrel unchanged.
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+  - @kwiva/core@0.2.0
+  - @kwiva/http@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

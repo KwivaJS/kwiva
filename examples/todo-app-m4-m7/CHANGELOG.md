@@ -1,5 +1,42 @@
 # todo-app-m4-m7
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+  - @kwiva/data@0.2.0
+  - @kwiva/core@0.2.0
+  - @kwiva/http@0.2.0
+  - @kwiva/auth@0.2.0
+  - @kwiva/client@0.2.0
+  - @kwiva/events@0.2.0
+  - @kwiva/jobs@0.2.0
+  - @kwiva/mail@0.2.0
+  - @kwiva/ui@0.2.0
+
 ## 0.0.2
 
 ### Patch Changes

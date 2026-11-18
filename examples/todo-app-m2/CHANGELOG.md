@@ -1,5 +1,23 @@
 # todo-app-m2
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+  - @kwiva/data@0.2.0
+  - @kwiva/core@0.2.0
+
 ## 0.0.2
 
 ### Patch Changes

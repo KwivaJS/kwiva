@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/data",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Kwiva — defineModel, fluent typed query builder, migrations, seeders.",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,7 +33,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.1.1",
+    "@kwiva/core": "0.2.0",
     "kysely": "^0.29.6",
     "pluralize": "^8.0.0"
   },

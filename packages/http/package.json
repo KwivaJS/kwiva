@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/http",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Kwiva — Elysia server, route engine, pipeline, WebSocket.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,9 +29,9 @@
   },
   "dependencies": {
     "@elysia/openapi": "2.0.0-beta.4",
-    "@kwiva/core": "0.1.1",
-    "@kwiva/data": "0.1.1",
-    "@kwiva/events": "0.1.0",
+    "@kwiva/core": "0.2.0",
+    "@kwiva/data": "0.2.0",
+    "@kwiva/events": "0.2.0",
     "@scalar/types": "^0.18.0",
     "@valibot/to-json-schema": "^1.8.0",
     "elysia": "2.0.0-beta.30",

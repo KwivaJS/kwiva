@@ -1,5 +1,25 @@
 # @kwiva/mail
 
+## 0.2.0
+
+### Minor Changes
+
+- 511f51f: R2a: add `validateMailConfig` so `src/config/mail.ts` is validated at boot
+  (transport enum + non-empty default sender) before `setMailConfig`.
+
+### Patch Changes
+
+- 511f51f: R1: split the mail, templates, and transports modules into domain folders;
+  `escapeHtml` now re-exports the shared `@kwiva/core` helper. Public barrel
+  unchanged.
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+- Updated dependencies [511f51f]
+  - @kwiva/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

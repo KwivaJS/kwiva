@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/testing",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Kwiva — in-process app test harness: withApp boot, in-process test client, DB lifecycle.",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,15 +33,15 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "0.1.0",
-    "@kwiva/client": "0.1.0",
-    "@kwiva/core": "0.1.1",
-    "@kwiva/data": "0.1.1",
-    "@kwiva/events": "0.1.0",
-    "@kwiva/http": "0.1.0",
-    "@kwiva/jobs": "0.1.0",
-    "@kwiva/mail": "0.1.0",
-    "@kwiva/ui": "0.1.0"
+    "@kwiva/auth": "0.2.0",
+    "@kwiva/client": "0.2.0",
+    "@kwiva/core": "0.2.0",
+    "@kwiva/data": "0.2.0",
+    "@kwiva/events": "0.2.0",
+    "@kwiva/http": "0.2.0",
+    "@kwiva/jobs": "0.2.0",
+    "@kwiva/mail": "0.2.0",
+    "@kwiva/ui": "0.2.0"
   },
   "devDependencies": {
     "oxlint": "^0.16.0",

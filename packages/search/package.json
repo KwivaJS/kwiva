@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/search",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Kwiva — declarative Postgres full-text search over model IR.",
   "type": "module",
   "main": "./dist/index.js",
@@ -28,8 +28,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.1.1",
-    "@kwiva/data": "0.1.1"
+    "@kwiva/core": "0.2.0",
+    "@kwiva/data": "0.2.0"
   },
   "devDependencies": {
     "oxlint": "^0.16.0",

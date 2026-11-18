@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Kwiva — config-built client singleton, data hooks, WebSocket hooks.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,8 +29,8 @@
   },
   "dependencies": {
     "@elysia/eden": "^1.4.10",
-    "@kwiva/core": "0.1.1",
-    "@kwiva/http": "0.1.0",
+    "@kwiva/core": "0.2.0",
+    "@kwiva/http": "0.2.0",
     "@tanstack/react-query": "^5.104.2"
   },
   "peerDependencies": {
