@@ -9,6 +9,17 @@ import {
   loadAppCommands,
 } from "../command";
 import { runMake } from "../make";
+import {
+  createCommand,
+  keyGenerateCommand,
+  migrateCommand,
+  migrateDownCommand,
+  migrateGenerateCommand,
+  migrateStatusCommand,
+  routeListCommand,
+  seedCommand,
+  taskCommand,
+} from "./app";
 import { buildCommand } from "./build";
 import { devCommand } from "./dev";
 import {
@@ -21,6 +32,17 @@ import {
 } from "./platform";
 import { testCommand } from "./test";
 
+export {
+  createCommand,
+  keyGenerateCommand,
+  migrateCommand,
+  migrateDownCommand,
+  migrateGenerateCommand,
+  migrateStatusCommand,
+  routeListCommand,
+  seedCommand,
+  taskCommand,
+} from "./app";
 export { buildCommand } from "./build";
 export type { BuildCommandOptions } from "./build";
 export { devCommand } from "./dev";
@@ -41,6 +63,15 @@ const HELP = `kwiva — the Kwiva CLI
   kwiva dev [--port <n>]        start the dev server (default port 3000)
   kwiva build [--out <dir>]     emit the production client bundle
   kwiva test [-- <args>]        run bun test in the app root
+  kwiva create <name>           scaffold a new app
+  kwiva migrate                 apply migrations
+  kwiva migrate:generate        generate a migration from model drift
+  kwiva migrate:status          show applied and pending migrations
+  kwiva migrate:down            roll back the last migration batch
+  kwiva seed [name]             run seeders (all or one)
+  kwiva task <name>             run a task by const name
+  kwiva route:list              list all routes
+  kwiva key:generate            write APP_KEY to .env
   kwiva make:<construct> <Name> scaffold an app construct
   kwiva storage:sync <from> <to> [--prune] [--dry-run]
   kwiva storage:clear [disk] [--force]
@@ -87,6 +118,40 @@ async function runTest(rest: ReadonlyArray<string>): Promise<void> {
   );
 }
 
+/** M8 app + DB commands. Returns true when it handled `command`. */
+async function runAppCommand(
+  root: string,
+  command: string,
+  rest: ReadonlyArray<string>
+): Promise<boolean> {
+  if (command === "create") {
+    const name = rest[0];
+    if (name === undefined) throw new Error("kwiva create needs <name>");
+    await createCommand(root, name);
+  } else if (command === "migrate") {
+    await migrateCommand(root);
+  } else if (command === "migrate:status") {
+    await migrateStatusCommand(root);
+  } else if (command === "migrate:down") {
+    await migrateDownCommand(root);
+  } else if (command === "migrate:generate") {
+    await migrateGenerateCommand(root);
+  } else if (command === "seed") {
+    await seedCommand(root, rest[0]);
+  } else if (command === "task") {
+    const name = rest[0];
+    if (name === undefined) throw new Error("kwiva task needs <name>");
+    await taskCommand(root, name);
+  } else if (command === "route:list") {
+    await routeListCommand(root);
+  } else if (command === "key:generate") {
+    await keyGenerateCommand(root);
+  } else {
+    return false;
+  }
+  return true;
+}
+
 /** Parse argv (`kwiva <command> [...]`) and run. */
 export async function main(argv: ReadonlyArray<string>): Promise<void> {
   const [command, ...rest] = argv;
@@ -107,6 +172,7 @@ export async function main(argv: ReadonlyArray<string>): Promise<void> {
     await runTest(rest);
     return;
   }
+  if (await runAppCommand(root, command, rest)) return;
   if (command.startsWith("make:")) {
     await runMake(root, command, rest);
     return;
