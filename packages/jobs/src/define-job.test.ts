@@ -8,8 +8,8 @@ import {
   defineJob,
   executeJobOnce,
   validateJobInput,
-} from "./define-job";
-import type { StandardSchema } from "./define-job";
+} from "./job";
+import type { StandardSchema } from "./job";
 
 function stringSchema(): StandardSchema<unknown, string> {
   return {

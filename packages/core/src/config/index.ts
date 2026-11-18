@@ -4,5 +4,8 @@ export type {
   ConfigDefinition,
   AppConfig,
   LoggerConfig,
+  CacheConfigLike,
+  KvConfigLike,
 } from "./define-config";
-export { loadConfig, envVarFor } from "./loader";
+export { loadConfig } from "./loader";
+export { envVarFor } from "./env";

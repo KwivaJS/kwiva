@@ -1,0 +1,139 @@
+// @kwiva/testing — `withApp` test harness (ADR-0024).
+//
+// Boots the real app in-process through the shared `bootAppFromRoot` seam,
+// wires the fresh-PGLite-per-test lifecycle by default (each test file is
+// hermetic, per `10-database.md`), hands the test an in-process client,
+// and tears down every module-global the boot touched.
+// Sequential per file: nested `withApp` throws.
+
+import { resetDefaultRegistry } from "@kwiva/auth";
+import {
+  resetQueryClient,
+  resetClient,
+  type RouteMap,
+  type TypedClient,
+} from "@kwiva/client";
+import type { ConfigDefinition, UnitRegistry } from "@kwiva/core";
+import { setupTestDb, teardownTestDb } from "@kwiva/data/testing";
+import {
+  resetChannels,
+  resetHub,
+  type AppServer,
+  type Controller,
+  type ManifestEntry,
+} from "@kwiva/http";
+
+import { bootAppFromRoot } from "../boot/boot-app-root";
+import { createTestClient } from "./create-test-client";
+
+/** The context handed to a `withApp` callback. */
+export interface WithAppContext {
+  /** The HTTP server (never listened; call `handle(req)`). */
+  server: AppServer;
+  /** Web-standard entry bound to the server. */
+  handler: (request: Request) => Promise<Response>;
+  /** The in-process typed client. */
+  client: TypedClient;
+  /** The assembled unit registry (discovery). */
+  registry: UnitRegistry;
+  /** The loaded config (`src/config/*.ts`). */
+  config: ConfigDefinition;
+  /** The route manifest returned by `bootApp`. */
+  manifest: ManifestEntry[];
+}
+
+/** Options for `withApp`. */
+export interface WithAppOptions {
+  /** App root (default `process.cwd()`). */
+  cwd?: string;
+  /** App name carried into assembly (default `"test"`). */
+  name?: string;
+  /** Fresh in-memory PGLite lifecycle (default `true`; `false` skips it). */
+  db?: boolean;
+  /** Explicit route map for the test client. */
+  routes?: RouteMap;
+  /** Base URL for the in-process client (default `"http://localhost"`). */
+  baseUrl?: string;
+  /** Controllers mounted after the discovered ones. */
+  extraControllers?: Array<{ name: string; controller: Controller }>;
+  /** Client script URL for page rendering. */
+  clientScript?: string;
+  /** Extra scripts injected into page rendering. */
+  extraScripts?: string[];
+  /** Service bag for the app context. */
+  services?: Record<string, unknown>;
+  /** State bag for the app context. */
+  state?: Record<string, unknown>;
+}
+
+let active = false;
+
+/** Reset every module-global the boot touched. */
+async function teardown(server: AppServer): Promise<void> {
+  resetClient();
+  resetQueryClient();
+  resetDefaultRegistry();
+  resetChannels();
+  resetHub();
+  await teardownTestDb();
+  await server.stop();
+}
+
+/**
+ * Boot the app in-process, run `fn`, then tear down. Nested `withApp`
+ * calls throw (the harness is sequential per test file).
+ */
+export async function withApp<T>(
+  fn: (ctx: WithAppContext) => T | Promise<T>,
+  options: WithAppOptions = {}
+): Promise<T> {
+  if (active) {
+    throw new Error(
+      "nested withApp is not supported — wait for the outer call to finish"
+    );
+  }
+  active = true;
+  const cwd = options.cwd ?? process.cwd();
+  const useDb = options.db ?? true;
+  let boot: Awaited<ReturnType<typeof bootAppFromRoot>> | undefined;
+  try {
+    boot = await bootAppFromRoot({
+      root: cwd,
+      name: options.name ?? "test",
+      mountModelRoutes: useDb,
+      configureDb: false,
+      ...(options.services !== undefined ? { services: options.services } : {}),
+      ...(options.state !== undefined ? { state: options.state } : {}),
+      ...(options.extraControllers !== undefined
+        ? { extraControllers: options.extraControllers }
+        : {}),
+      ...(options.clientScript !== undefined
+        ? { clientScript: options.clientScript }
+        : {}),
+      ...(options.extraScripts !== undefined
+        ? { extraScripts: options.extraScripts }
+        : {}),
+    });
+    const ctx: WithAppContext = {
+      server: boot.server,
+      handler: (request: Request) => boot!.server.handle(request),
+      client: await createTestClient(boot.server, {
+        root: cwd,
+        ...(options.routes !== undefined ? { routes: options.routes } : {}),
+        ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
+      }),
+      registry: boot.registry,
+      config: boot.config,
+      manifest: boot.manifest,
+    };
+    if (useDb) {
+      await setupTestDb(boot.models);
+    }
+    return await fn(ctx);
+  } finally {
+    if (boot !== undefined) {
+      await teardown(boot.server);
+    }
+    active = false;
+  }
+}

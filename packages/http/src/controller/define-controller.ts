@@ -8,6 +8,7 @@ import type { HttpContext } from "../pipeline/context";
 import type { Middleware } from "../middleware/define-middleware";
 import type { Contract, ContractRouteOptions } from "./define-contract";
 import { deriveRouteId } from "./route-ids";
+import { emptyScope, makeBuilder } from "./builder";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -22,12 +23,21 @@ export interface StandardSchema {
 
 export type RouteHandler = (ctx: HttpContext) => unknown;
 
+/** A model reachable for route model binding (structural: anything with `find`). */
+export interface ModelFinder {
+  find(id: string): Promise<unknown>;
+}
+
 export interface RouteOptions {
   input?: StandardSchema;
   output?: StandardSchema;
   /** Typed request/response contract (populates `input`/`output`). */
   contract?: Contract;
-  middleware?: Middleware[];
+  middleware?: Array<Middleware | string>;
+  /** Route model binding: param name → model (`find` is called with the param). */
+  bind?: Record<string, ModelFinder>;
+  /** Named route (used for URL generation); defaults to the derived id. */
+  name?: string;
   handler?: RouteHandler;
   summary?: string;
   description?: string;
@@ -52,11 +62,17 @@ export interface RouteDefinition {
   fullPath: string;
   /** Route id (`ControllerName.verb`), bound at mount time. */
   routeId?: string;
+  /** Explicit name (overrides the derived route id for URL generation). */
+  name?: string;
+  /** Group name prefix (`admin` → `admin.<derived-or-explicit>`). */
+  namePrefix?: string;
+  /** Route model binding (resolved before hooks/handler). */
+  bind?: Record<string, ModelFinder>;
   input?: StandardSchema;
   output?: StandardSchema;
   /** Typed request/response contract (hooks + status live here). */
   contract?: Contract;
-  middleware: Middleware[];
+  middleware: Array<Middleware | string>;
   beforeHandle: Array<(ctx: HttpContext) => unknown>;
   afterHandle: Array<(ctx: HttpContext) => unknown>;
   handler?: RouteHandler;
@@ -81,15 +97,31 @@ export interface GuardOptions {
   schemas?: { input?: StandardSchema; output?: StandardSchema };
 }
 
+/** A group of middleware addressable by name (route/controller refs). */
+export interface MiddlewareGroupOptions {
+  prefix?: string;
+  name?: string;
+  middleware?: Array<Middleware | string>;
+  beforeHandle?:
+    Array<(ctx: HttpContext) => unknown> | ((ctx: HttpContext) => unknown);
+  afterHandle?:
+    Array<(ctx: HttpContext) => unknown> | ((ctx: HttpContext) => unknown);
+  schemas?: { input?: StandardSchema; output?: StandardSchema };
+  bind?: Record<string, ModelFinder>;
+}
+
 export interface ControllerOptions {
   prefix?: string;
-  middleware?: Middleware[];
+  /** Middleware refs: concrete middleware or a name from `middlewareGroups`. */
+  middleware?: Array<Middleware | string>;
+  /** Named middleware groups referenced by string from `middleware`. */
+  middlewareGroups?: Record<string, Middleware[]>;
   routes: (api: ControllerBuilder) => void;
 }
 
 export interface Controller {
   prefix: string;
-  middleware: Middleware[];
+  middleware: Array<Middleware | string>;
   routes: RouteDefinition[];
 }
 
@@ -175,48 +207,25 @@ export interface ControllerBuilder {
     macros?: Record<string, unknown>
   ): RouteDefinition;
   guard(options: GuardOptions, setup: (g: ControllerBuilder) => void): void;
+  /** Nested group: optional path prefix, name prefix, middleware + bindings. */
+  group(
+    options: MiddlewareGroupOptions,
+    setup: (g: ControllerBuilder) => void
+  ): void;
 }
 
 /** Accumulated guard scope (middleware/hooks/schemas merge inward). */
 export interface GuardScope {
-  middleware: Middleware[];
+  middleware: Array<Middleware | string>;
   beforeHandle: Array<(ctx: HttpContext) => unknown>;
   afterHandle: Array<(ctx: HttpContext) => unknown>;
   input?: StandardSchema;
   output?: StandardSchema;
+  /** Accumulated group name prefix (`api.group({ name: "admin" })`). */
+  name?: string;
+  /** Accumulated route model bindings (inner groups/routes win). */
+  bind: Record<string, ModelFinder>;
 }
-
-const emptyScope = (): GuardScope => ({
-  middleware: [],
-  beforeHandle: [],
-  afterHandle: [],
-});
-
-function toArray<T>(value: T | T[]): T[] {
-  return Array.isArray(value) ? value : [value];
-}
-
-function mergeScope(outer: GuardScope, inner: GuardOptions): GuardScope {
-  return {
-    middleware: [...outer.middleware, ...(inner.middleware ?? [])],
-    beforeHandle: [
-      ...outer.beforeHandle,
-      ...(inner.beforeHandle ? toArray(inner.beforeHandle) : []),
-    ],
-    afterHandle: [
-      ...outer.afterHandle,
-      ...(inner.afterHandle ? toArray(inner.afterHandle) : []),
-    ],
-    input: inner.schemas?.input ?? outer.input,
-    output: inner.schemas?.output ?? outer.output,
-  };
-}
-
-export type MacroExpansion = {
-  middleware: Middleware[];
-  beforeHandle: Array<(ctx: HttpContext) => unknown>;
-  afterHandle: Array<(ctx: HttpContext) => unknown>;
-};
 
 /**
  * Elysia `detail` metadata for a route (docs-only — carries no runtime
@@ -236,97 +245,6 @@ export function routeDetail(route: RouteDefinition): Record<string, unknown> {
   };
 }
 
-function makeBuilder(
-  prefix: string,
-  scope: GuardScope,
-  collect: (route: RouteDefinition) => void
-): ControllerBuilder {
-  const fullPath = (path: string): string => {
-    const cleanPrefix =
-      prefix.endsWith("/") && prefix !== "/" ? prefix.slice(0, -1) : prefix;
-    if (path === "/") return cleanPrefix === "" ? "/" : cleanPrefix;
-    return `${cleanPrefix}${path.startsWith("/") ? path : `/${path}`}`;
-  };
-  const register = (
-    method: RouteDefinition["method"],
-    path: string,
-    handlerOrOptions:
-      | RouteHandler
-      | (RouteOptions & { handler: RouteHandler })
-      | ContractRouteOptions<Contract, string>
-      | WsOptions,
-    macros?: Record<string, unknown>
-  ): RouteDefinition => {
-    const isWs = method === "WS";
-    const opts = (
-      typeof handlerOrOptions === "function"
-        ? { handler: handlerOrOptions }
-        : handlerOrOptions
-    ) as RouteOptions & Partial<WsOptions>;
-    const route: RouteDefinition = {
-      method,
-      path,
-      fullPath: fullPath(path),
-      input: opts.contract?.input ?? opts.input ?? scope.input,
-      output: opts.contract?.output ?? opts.output ?? scope.output,
-      contract: isWs ? undefined : opts.contract,
-      middleware: [
-        ...scope.middleware,
-        ...((opts as RouteOptions).middleware ?? []),
-      ],
-      beforeHandle: [...scope.beforeHandle],
-      afterHandle: [...scope.afterHandle],
-      handler: (opts as RouteOptions).handler,
-      ws: isWs ? (opts as WsOptions).handler : undefined,
-      summary: (opts as RouteOptions).summary,
-      description: (opts as RouteOptions).description,
-      tags: (opts as RouteOptions).tags,
-      deprecated: (opts as RouteOptions).deprecated,
-      openAPI: (opts as RouteOptions).openAPI,
-      macros,
-    };
-    collect(route);
-    return route;
-  };
-  type BuilderHandlerOrOptions =
-    | RouteHandler
-    | (RouteOptions & { handler: RouteHandler })
-    | ContractRouteOptions<Contract, string>
-    | WsOptions;
-  const builder: ControllerBuilder = {
-    get: (
-      path: string,
-      handlerOrOptions: BuilderHandlerOrOptions,
-      macros?: Record<string, unknown>
-    ) => register("GET", path, handlerOrOptions as never, macros),
-    post: (
-      path: string,
-      handlerOrOptions: BuilderHandlerOrOptions,
-      macros?: Record<string, unknown>
-    ) => register("POST", path, handlerOrOptions as never, macros),
-    put: (
-      path: string,
-      handlerOrOptions: BuilderHandlerOrOptions,
-      macros?: Record<string, unknown>
-    ) => register("PUT", path, handlerOrOptions as never, macros),
-    patch: (
-      path: string,
-      handlerOrOptions: BuilderHandlerOrOptions,
-      macros?: Record<string, unknown>
-    ) => register("PATCH", path, handlerOrOptions as never, macros),
-    delete: (
-      path: string,
-      handlerOrOptions: BuilderHandlerOrOptions,
-      macros?: Record<string, unknown>
-    ) => register("DELETE", path, handlerOrOptions as never, macros),
-    ws: (path, options, macros) => register("WS", path, options, macros),
-    guard: (options, setup) => {
-      setup(makeBuilder(prefix, mergeScope(scope, options), collect));
-    },
-  };
-  return builder;
-}
-
 /**
  * Define a controller. The const name IS the identity (route ids bind it at
  * mount time); const names must end with `Controller`.
@@ -335,13 +253,53 @@ export function defineController(options: ControllerOptions): Controller {
   const prefix = options.prefix ?? "";
   const collected: RouteDefinition[] = [];
   // Controller-level middleware seeds the outer scope for every route.
-  const outer: GuardScope = {
-    ...emptyScope(),
-    middleware: options.middleware ?? [],
-  };
+  // Controller-declared groups expand here; remaining name refs resolve at
+  // boot against the app-level `middlewareGroups`.
+  const middleware = seedMiddleware(
+    options.middleware,
+    options.middlewareGroups
+  );
+  const outer: GuardScope = { ...emptyScope(), middleware };
   const api = makeBuilder(prefix, outer, (r) => collected.push(r));
   options.routes(api);
-  return { prefix, middleware: options.middleware ?? [], routes: collected };
+  return { prefix, middleware, routes: collected };
+}
+
+/** Expand groups declared on the controller; leave app-level refs untouched. */
+function seedMiddleware(
+  refs: Array<Middleware | string> | undefined,
+  groups: Record<string, Middleware[]> | undefined
+): Array<Middleware | string> {
+  const out: Array<Middleware | string> = [];
+  for (const ref of refs ?? []) {
+    if (typeof ref !== "string") {
+      out.push(ref);
+      continue;
+    }
+    const group = groups?.[ref];
+    if (group === undefined) out.push(ref);
+    else out.push(...group);
+  }
+  return out;
+}
+
+/** Resolve middleware refs, expanding named groups (unknown names throw). */
+export function resolveMiddlewareRefs(
+  refs: Array<Middleware | string> | undefined,
+  groups: Record<string, Middleware[]> | undefined
+): Middleware[] {
+  const out: Middleware[] = [];
+  for (const ref of refs ?? []) {
+    if (typeof ref !== "string") {
+      out.push(ref);
+      continue;
+    }
+    const group = groups?.[ref];
+    if (group === undefined)
+      throw new Error(`unknown middleware group "${ref}"`);
+    out.push(...group);
+  }
+  return out;
 }
 
 /**
@@ -354,11 +312,14 @@ export function bindRouteIds(
 ): RouteDefinition[] {
   const seen = new Set<string>();
   for (const route of controller.routes) {
-    const id = deriveRouteId(
+    const derived = deriveRouteId(
       name,
       route.method === "WS" ? "ws" : route.method.toLowerCase(),
       route.path
     );
+    const local = route.name ?? derived;
+    const id =
+      route.namePrefix === undefined ? local : `${route.namePrefix}.${local}`;
     if (seen.has(id))
       throw new Error(`duplicate route id "${id}" in controller "${name}"`);
     seen.add(id);

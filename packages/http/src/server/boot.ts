@@ -6,17 +6,24 @@
 
 import type { AppContext, Resolver } from "@kwiva/core";
 
-import { bindRouteIds, type Controller } from "../controller/define-controller";
+import {
+  bindRouteIds,
+  resolveMiddlewareRefs,
+  type Controller,
+} from "../controller/define-controller";
+import type { Middleware } from "../middleware/define-middleware";
 import { expandMacros, type MacroDefinition } from "../controller/macros";
 import { assembleManifest, type ManifestEntry } from "../manifest";
-import { mountRoutes, registerPipeline } from "../pipeline/lifecycle";
-import { mountAutoRoutes } from "../rest";
-import { mountOpenAPI, type OpenAPIOptions } from "../openapi";
+import { mountRoutes, registerPipeline } from "./mount";
+import { mountAutoRoutes } from "./rest";
+import { mountOpenAPI, type OpenAPIOptions } from "./openapi";
 import { mountWsRoutes } from "../websocket/websocket";
 import { getElysia, type AppServer } from "./server";
 
 export interface BootOptions {
   controllers?: Array<{ name: string; controller: Controller }>;
+  /** Named middleware groups resolvable from string refs on routes. */
+  middlewareGroups?: Record<string, Middleware[]>;
   models?: object[];
   macros?: Record<string, MacroDefinition>;
   resolvers?: Array<[string, Resolver]>;
@@ -36,6 +43,10 @@ export function bootApp(
     const routes = bindRouteIds(name, controller);
     // Expand app macros recorded raw on each route.
     for (const route of routes) {
+      route.middleware = resolveMiddlewareRefs(
+        route.middleware,
+        options.middlewareGroups
+      );
       const expanded = expandMacros(options.macros, route.macros);
       route.middleware.push(...expanded.middleware);
       route.beforeHandle.push(...expanded.beforeHandle);

@@ -135,6 +135,10 @@ function trackSocket(record: { status: WsSocketStatus }): () => void {
 // Connection
 // ---------------------------------------------------------------------------
 
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 function buildUrl(
   baseUrl: string,
   path: string,
@@ -152,101 +156,71 @@ function buildUrl(
   return suffix === "" ? url : `${url}?${suffix}`;
 }
 
-/**
- * Open a subscription socket to a WS route. Returns the managed socket;
- * status flows through `handlers.onStatus` and the aggregate registry.
- */
-export function connectRoute(
-  routeId: string,
-  args: Record<string, unknown> | undefined,
-  options: ConnectRouteOptions
-): ManagedSocket {
-  const entry = options.routes[routeId];
-  const record: { status: WsSocketStatus } = { status: "idle" };
-  const untrack = trackSocket(record);
-  const handlers = options.handlers ?? {};
+/** Per-connection callbacks shared by the errored factory + transport. */
+interface ConnectionContext {
+  record: { status: WsSocketStatus };
+  untrack: () => void;
+  setStatus: (status: WsSocketStatus) => void;
+  fail: (error: Error) => void;
+}
 
-  const setStatus = (status: WsSocketStatus): void => {
-    record.status = status;
-    handlers.onStatus?.(status);
-    publishAggregate();
+/** A socket that failed before opening: reports the error on the next tick. */
+function erroredSocket(error: Error, ctx: ConnectionContext): ManagedSocket {
+  queueMicrotask(() => {
+    ctx.setStatus("error");
+    ctx.fail(error);
+  });
+  return {
+    send: () => {
+      throw error;
+    },
+    close: () => {
+      ctx.untrack();
+    },
+    get status() {
+      return ctx.record.status;
+    },
   };
+}
 
-  const fail = (error: Error): void => {
-    handlers.onError?.(error);
-  };
+interface TransportConfig extends ConnectionContext {
+  routeId: string;
+  url: string;
+  protocols?: string | string[];
+  WebSocketImpl: typeof WebSocket;
+  policy: ReconnectPolicy;
+  onEvent: SocketHandlers["onEvent"];
+}
 
-  if (entry === undefined) {
-    const error = new Error(
-      `unknown WS route "${routeId}" (regenerate the route tree?)`
-    );
-    queueMicrotask(() => {
-      setStatus("error");
-      fail(error);
-    });
-    return {
-      send: () => {
-        throw error;
-      },
-      close: () => {
-        untrack();
-      },
-      get status() {
-        return record.status;
-      },
-    };
-  }
-  if (entry.method.toUpperCase() !== "WS") {
-    const error = new Error(`route "${routeId}" is not a WebSocket route`);
-    queueMicrotask(() => {
-      setStatus("error");
-      fail(error);
-    });
-    return {
-      send: () => {
-        throw error;
-      },
-      close: () => {
-        untrack();
-      },
-      get status() {
-        return record.status;
-      },
-    };
-  }
+interface Transport {
+  start(): void;
+  send(data: unknown): void;
+  close(): void;
+}
 
-  const params = args?.["params"] as Record<string, string> | undefined;
-  const query = args?.["query"] as Record<string, string> | undefined;
-  let url: string;
+/** Parse + dispatch one incoming frame (non-JSON strings stay raw). */
+function dispatchFrame(
+  event: MessageEvent,
+  onEvent: SocketHandlers["onEvent"],
+  fail: (error: Error) => void
+): void {
   try {
-    url = buildUrl(
-      options.baseUrl,
-      entry.path,
-      params,
-      routeId,
-      query ?? options.query
+    onEvent?.(
+      typeof event.data === "string" ? JSON.parse(event.data) : event.data
     );
   } catch (error: unknown) {
-    const failure = error instanceof Error ? error : new Error(String(error));
-    queueMicrotask(() => {
-      setStatus("error");
-      fail(failure);
-    });
-    return {
-      send: () => {
-        throw failure;
-      },
-      close: () => {
-        untrack();
-      },
-      get status() {
-        return record.status;
-      },
-    };
+    fail(
+      error instanceof Error
+        ? error
+        : new Error(`invalid WS frame: ${String(error)}`)
+    );
   }
+}
 
-  const policy = resolveReconnect(options.reconnect, undefined);
-  const WebSocketImpl = options.webSocket ?? WebSocket;
+/** Open/reconnect/close lifecycle for a subscription socket. */
+function createTransport(config: TransportConfig): Transport {
+  const { routeId, url, policy, WebSocketImpl, setStatus, fail, untrack } =
+    config;
   let socket: WebSocket | undefined;
   let attempt = 0;
   let closedLocally = false;
@@ -259,13 +233,26 @@ export function connectRoute(
     }
   };
 
+  const scheduleReconnect = (): void => {
+    if (closedLocally || !policy.enabled) return;
+    if (attempt >= policy.maxAttempts) return;
+    clearTimer();
+    timer = setTimeout(
+      () => {
+        timer = undefined;
+        open();
+      },
+      reconnectDelayMs(policy, attempt + 1)
+    );
+  };
+
   const open = (): void => {
     if (closedLocally) return;
     attempt += 1;
     try {
-      socket = new WebSocketImpl(url, options.protocols as string[]);
+      socket = new WebSocketImpl(url, config.protocols as string[]);
     } catch (error: unknown) {
-      fail(error instanceof Error ? error : new Error(String(error)));
+      fail(asError(error));
       scheduleReconnect();
       return;
     }
@@ -277,17 +264,7 @@ export function connectRoute(
     };
     current.onmessage = (event: MessageEvent) => {
       if (current !== socket) return;
-      try {
-        handlers.onEvent?.(
-          typeof event.data === "string" ? JSON.parse(event.data) : event.data
-        );
-      } catch (error: unknown) {
-        fail(
-          error instanceof Error
-            ? error
-            : new Error(`invalid WS frame: ${String(error)}`)
-        );
-      }
+      dispatchFrame(event, config.onEvent, fail);
     };
     current.onerror = () => {
       if (current !== socket) return;
@@ -308,22 +285,10 @@ export function connectRoute(
     };
   };
 
-  const scheduleReconnect = (): void => {
-    if (closedLocally || !policy.enabled) return;
-    if (attempt >= policy.maxAttempts) return;
-    clearTimer();
-    timer = setTimeout(
-      () => {
-        timer = undefined;
-        open();
-      },
-      reconnectDelayMs(policy, attempt + 1)
-    );
-  };
-
-  open();
-
   return {
+    start(): void {
+      open();
+    },
     send(data: unknown): void {
       if (socket === undefined || socket.readyState !== WebSocketImpl.OPEN) {
         throw new Error(`WebSocket for "${routeId}" is not open`);
@@ -341,6 +306,78 @@ export function connectRoute(
       socket = undefined;
       untrack();
     },
+  };
+}
+
+/**
+ * Open a subscription socket to a WS route. Returns the managed socket;
+ * status flows through `handlers.onStatus` and the aggregate registry.
+ */
+export function connectRoute(
+  routeId: string,
+  args: Record<string, unknown> | undefined,
+  options: ConnectRouteOptions
+): ManagedSocket {
+  const entry = options.routes[routeId];
+  const record: { status: WsSocketStatus } = { status: "idle" };
+  const untrack = trackSocket(record);
+  const handlers = options.handlers ?? {};
+
+  const ctx: ConnectionContext = {
+    record,
+    untrack,
+    setStatus: (status) => {
+      record.status = status;
+      handlers.onStatus?.(status);
+      publishAggregate();
+    },
+    fail: (error) => {
+      handlers.onError?.(error);
+    },
+  };
+
+  if (entry === undefined) {
+    return erroredSocket(
+      new Error(`unknown WS route "${routeId}" (regenerate the route tree?)`),
+      ctx
+    );
+  }
+  if (entry.method.toUpperCase() !== "WS") {
+    return erroredSocket(
+      new Error(`route "${routeId}" is not a WebSocket route`),
+      ctx
+    );
+  }
+
+  const params = args?.["params"] as Record<string, string> | undefined;
+  const query = args?.["query"] as Record<string, string> | undefined;
+  let url: string;
+  try {
+    url = buildUrl(
+      options.baseUrl,
+      entry.path,
+      params,
+      routeId,
+      query ?? options.query
+    );
+  } catch (error: unknown) {
+    return erroredSocket(asError(error), ctx);
+  }
+
+  const transport = createTransport({
+    ...ctx,
+    routeId,
+    url,
+    protocols: options.protocols,
+    WebSocketImpl: options.webSocket ?? WebSocket,
+    policy: resolveReconnect(options.reconnect, undefined),
+    onEvent: handlers.onEvent,
+  });
+  transport.start();
+
+  return {
+    send: transport.send,
+    close: transport.close,
     get status() {
       return record.status;
     },

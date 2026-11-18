@@ -10,7 +10,7 @@ import {
 } from "@kwiva/core";
 import { bootApp, createServer, defineController } from "@kwiva/http";
 
-import { guestOnly, type GuestOnlyOptions } from "./guest-only";
+import { guestOnly, type GuestOnlyOptions } from "./middleware";
 import {
   commitSession,
   createMemorySessionStore,

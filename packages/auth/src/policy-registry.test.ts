@@ -2,9 +2,9 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineGate } from "./define-gate";
-import { definePolicy } from "./define-policy";
+import { defineGate } from "./gate";
 import {
+  definePolicy,
   getDefaultRegistry,
   policiesFromModules,
   policyFor,
@@ -12,7 +12,7 @@ import {
   registerPolicies,
   resetDefaultRegistry,
   segmentCandidates,
-} from "./policy-registry";
+} from "./policy";
 
 const PostPolicy = definePolicy({
   view: () => true,

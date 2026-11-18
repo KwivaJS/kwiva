@@ -6,13 +6,9 @@ export type {
   TableBuilder,
   ColumnBuilder,
 } from "./define-migration";
-export {
-  migrate,
-  migrateStatus,
-  migrateDown,
-  migrateGenerate,
-  generatableModels,
-} from "./migrate";
-export type { DdlOp, LiveColumn, LiveCheck, LiveIndex } from "./migrate";
+export { migrate, migrateStatus, migrateDown } from "./runner";
+export { migrateGenerate, generatableModels } from "./generate";
+export type { DdlOp } from "./render";
+export type { LiveColumn, LiveCheck, LiveIndex } from "./introspect";
 export { columnType, columnsFromIR, enumCheck } from "./ddl";
 export type { ColumnSpec, TableSpec, TableColumnBuilder } from "./ddl";

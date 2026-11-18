@@ -9,15 +9,20 @@
 // route-tree types over the untyped runtime proxy (ADR-0016).
 
 import { treaty } from "@elysia/eden";
+import { isRecord } from "@kwiva/core/guards";
 
 import {
   validateClientConfig,
   type ClientConfig,
   type ClientErrorShape,
-} from "./client-config";
-import type { CallOptions, TypedClient } from "./route-tree";
+} from "./config";
+import {
+  createTokenRefreshFetch,
+  type TokenRefreshOptions,
+} from "./auth/token-refresh";
+import type { CallOptions, TypedClient } from "./route-types";
 
-export type { CallOptions } from "./route-tree";
+export type { CallOptions } from "./route-types";
 
 /** Runtime route map (generated `routePaths` + method per route id). */
 export interface RouteMapEntry {
@@ -39,6 +44,8 @@ export interface InitClientOptions extends ClientConfig {
   routes?: RouteMap;
   /** In-process server (SSR prefetch without HTTP). */
   instance?: ServerHandle;
+  /** Refresh-and-retry fetch wrapper (installed around `fetch`). */
+  tokenRefresh?: Omit<TokenRefreshOptions, "fetch">;
 }
 
 type AnyTreaty = Record<string, any>;
@@ -50,10 +57,6 @@ interface BuiltClient {
 }
 
 let built: BuiltClient | undefined;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * Build (or rebuild) the singleton from config + routes. Boot calls this
@@ -67,12 +70,19 @@ export function initClient(options: InitClientOptions): TypedClient {
       : options.headers !== undefined
         ? { ...options.headers }
         : undefined;
+  const fetcher =
+    options.tokenRefresh === undefined
+      ? options.fetch
+      : createTokenRefreshFetch({
+          ...options.tokenRefresh,
+          ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
+        });
   const treatyConfig: Record<string, unknown> = {
     ...(headers !== undefined ? { headers } : {}),
     ...(options.credentials !== undefined
       ? { fetch: { credentials: options.credentials } }
       : {}),
-    ...(options.fetch !== undefined ? { fetcher: options.fetch } : {}),
+    ...(fetcher !== undefined ? { fetcher } : {}),
   };
   const raw =
     options.instance !== undefined

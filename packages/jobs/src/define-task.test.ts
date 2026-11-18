@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineTask, runTask } from "./define-task";
+import { defineTask, runTask } from "./job";
 
 describe("defineTask", () => {
   test("applies defaults (manual-only, overlapping allowed)", () => {

@@ -10,7 +10,7 @@ import {
   getAmbientAbilities,
   setAmbientAbilities,
   useCan,
-} from "./use-can";
+} from "./client";
 
 try {
   await GlobalRegistrator.register();

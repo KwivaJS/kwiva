@@ -3,11 +3,11 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { clearJobEvents } from "./job-events";
-import { defineJob } from "./define-job";
-import { dispatch, retryAllFailed, retryFailed } from "./dispatch";
-import { clearFailed, failedJobs } from "./failed";
-import { queueMetrics } from "./metrics";
+import { clearJobEvents } from "./events";
+import { defineJob } from "./job";
+import { dispatch } from "./job";
+import { clearFailed, failedJobs, retryAllFailed, retryFailed } from "./failed";
+import { queueMetrics } from "./queue";
 import {
   createMemoryQueue,
   resetDefaultEngine,

@@ -6,7 +6,7 @@ export {
   validateJobInput,
   computeBackoffDelay,
   executeJobOnce,
-} from "./define-job";
+} from "./job";
 export type {
   StandardSchema,
   StandardIssue,
@@ -22,7 +22,7 @@ export type {
   Job,
   AnyJob,
   JobRunRef,
-} from "./define-job";
+} from "./job";
 
 export {
   BatchCancelledError,
@@ -45,11 +45,23 @@ export {
   releaseUnique,
   settleUnique,
   uniqueOwner,
-} from "./unique";
+} from "./queue";
 
 export {
   createMemoryQueue,
+  createJobCipher,
+  createMemoryOutboxStore,
+  decryptJobInput,
+  drainOutbox,
+  encryptJobInput,
+  enqueueOutbox,
   getConnectionPriority,
+  getJobCipher,
+  getOutboxStore,
+  isEncryptedJobInput,
+  resetOutboxStore,
+  setJobCipher,
+  setOutboxStore,
   getDefaultEngine,
   resetConnectionPriorities,
   resetDefaultEngine,
@@ -63,18 +75,25 @@ export type {
   MemoryQueue,
   MemoryQueueOptions,
   EngineFailure,
+  JobCipher,
+  DrainOutboxOptions,
+  DrainOutboxResult,
+  EnqueueOutboxOptions,
+  MemoryOutboxStore,
+  OutboxRecord,
+  OutboxStore,
 } from "./queue";
 
 export {
   dispatch,
+  dispatchAfterResponse,
   dispatchSync,
   dispatchChain,
   dispatchBatch,
-  retryFailed,
-  retryAllFailed,
   setDispatcher,
   resetDispatcher,
-} from "./dispatch";
+} from "./job";
+export { retryFailed, retryAllFailed } from "./failed";
 export type {
   DispatchOptions,
   DispatchFn,
@@ -86,8 +105,8 @@ export type {
   BatchHandle,
   BatchOptions,
   BatchResult,
-  RetryFailedOptions,
-} from "./dispatch";
+} from "./job";
+export type { RetryFailedOptions } from "./failed";
 
 export {
   batchProgress,
@@ -97,13 +116,13 @@ export {
   createBatchRecord,
   getBatchRecord,
   isBatchRecordCancelled,
-} from "./batches";
-export type { BatchProgress, BatchRecord } from "./batches";
+} from "./batch";
+export type { BatchProgress, BatchRecord } from "./batch";
 export {
   clearBatchCancelled,
   isBatchCancelled,
   markBatchCancelled,
-} from "./batch-state";
+} from "./batch";
 
 export { startWorker, executeWithRetry, defaultSleeper } from "./worker";
 export type {
@@ -130,26 +149,26 @@ export {
   onJobEvent,
   offJobEvent,
   clearJobEvents,
-} from "./job-events";
-export type { JobEvent, JobEventHandler, JobEventPayload } from "./job-events";
+} from "./events";
+export type { JobEvent, JobEventHandler, JobEventPayload } from "./events";
 
 export {
   queueMetrics,
   registerWorkerStats,
   unregisterWorkerStats,
-} from "./metrics";
-export type { QueueMetrics } from "./metrics";
+} from "./queue";
+export type { QueueMetrics } from "./queue";
 
-export { fakeQueue } from "./fakes";
-export type { QueueFake, DispatchedEntry } from "./fakes";
+export { fakeQueue } from "./testing";
+export type { QueueFake, DispatchedEntry } from "./testing";
 
-export { defineTask, runTask } from "./define-task";
+export { defineTask, runTask } from "./job";
 export type {
   TaskContext,
   DefineTaskOptions,
   Task,
   RunTaskOptions,
-} from "./define-task";
+} from "./job";
 
 export {
   assertValidTimeZone,
@@ -158,19 +177,11 @@ export {
   nextRun,
   parseCron,
   tzParts,
-} from "./cron";
-export type { CronSchedule, CronWallClock } from "./cron";
+} from "./schedule";
+export type { CronSchedule, CronWallClock } from "./schedule";
 
-export { startScheduler, withoutOverlapping } from "./scheduler";
-export type {
-  SchedulerOptions,
-  SchedulerHandle,
-  TickResult,
-} from "./scheduler";
+export { startScheduler, withoutOverlapping } from "./schedule";
+export type { SchedulerOptions, SchedulerHandle, TickResult } from "./schedule";
 
-export { validateJobsConfig, defaultJobsConfig } from "./jobs-config";
-export type {
-  ConnectionConfig,
-  JobsConfig,
-  SchedulerConfig,
-} from "./jobs-config";
+export { validateJobsConfig, defaultJobsConfig } from "./config";
+export type { ConnectionConfig, JobsConfig, SchedulerConfig } from "./config";

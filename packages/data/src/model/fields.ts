@@ -24,6 +24,10 @@ export interface RelationRuntime {
   kind: RelationKind;
   target: string;
   optional: boolean;
+  /** Intermediate model const name (through relations). */
+  throughModel?: string;
+  /** Morph name (polymorphic relations; default: the relation name). */
+  morphName?: string;
 }
 
 /**
@@ -112,6 +116,20 @@ export interface FieldsApi {
   hasOne(target: string): RelationBuilder<"hasOne", false>;
   hasMany(target: string): RelationBuilder<"hasMany", false>;
   manyToMany(target: string): RelationBuilder<"manyToMany", false>;
+  hasOneThrough(
+    target: string,
+    through: string
+  ): RelationBuilder<"hasOneThrough", false>;
+  hasManyThrough(
+    target: string,
+    through: string
+  ): RelationBuilder<"hasManyThrough", false>;
+  morphTo(): RelationBuilder<"morphTo", false>;
+  morphMany(target: string, name?: string): RelationBuilder<"morphMany", false>;
+  morphToMany(
+    target: string,
+    name?: string
+  ): RelationBuilder<"morphToMany", false>;
 }
 
 function field<T, O extends boolean = false, D extends boolean = false>(
@@ -131,6 +149,21 @@ function field<T, O extends boolean = false, D extends boolean = false>(
 
 /** Build the `f` API (one instance per `defineModel` call). */
 export function makeFieldsApi(): FieldsApi {
+  return { ...makeFieldApi(), ...makeRelationApi() };
+}
+
+function makeFieldApi(): Omit<
+  FieldsApi,
+  | "belongsTo"
+  | "hasOne"
+  | "hasMany"
+  | "manyToMany"
+  | "hasOneThrough"
+  | "hasManyThrough"
+  | "morphTo"
+  | "morphMany"
+  | "morphToMany"
+> {
   return {
     id: () =>
       field<string, false, true>("id", {
@@ -156,31 +189,54 @@ export function makeFieldsApi(): FieldsApi {
         false
       >,
     json: <T = unknown>() => field<T>("json"),
-    belongsTo: (target: string) =>
-      new RelationBuilder<"belongsTo", false>({
-        kind: "belongsTo",
-        target,
-        optional: false,
-      }),
-    hasOne: (target: string) =>
-      new RelationBuilder<"hasOne", false>({
-        kind: "hasOne",
-        target,
-        optional: false,
-      }),
-    hasMany: (target: string) =>
-      new RelationBuilder<"hasMany", false>({
-        kind: "hasMany",
-        target,
-        optional: false,
-      }),
-    manyToMany: (target: string) =>
-      new RelationBuilder<"manyToMany", false>({
-        kind: "manyToMany",
-        target,
-        optional: false,
-      }),
   };
+}
+
+/** Relation builders (`belongsTo` … `morphToMany`), split to stay small. */
+function makeRelationApi(): Pick<
+  FieldsApi,
+  | "belongsTo"
+  | "hasOne"
+  | "hasMany"
+  | "manyToMany"
+  | "hasOneThrough"
+  | "hasManyThrough"
+  | "morphTo"
+  | "morphMany"
+  | "morphToMany"
+> {
+  return {
+    belongsTo: (target: string) => relation("belongsTo", target),
+    hasOne: (target: string) => relation("hasOne", target),
+    hasMany: (target: string) => relation("hasMany", target),
+    manyToMany: (target: string) => relation("manyToMany", target),
+    hasOneThrough: (target: string, through: string) =>
+      relation("hasOneThrough", target, { throughModel: through }),
+    hasManyThrough: (target: string, through: string) =>
+      relation("hasManyThrough", target, { throughModel: through }),
+    morphTo: () => relation("morphTo", ""),
+    morphMany: (target: string, name?: string) =>
+      relation("morphMany", target, morphName(name)),
+    morphToMany: (target: string, name?: string) =>
+      relation("morphToMany", target, morphName(name)),
+  };
+}
+
+function relation<K extends RelationKind>(
+  kind: K,
+  target: string,
+  extra: Partial<RelationRuntime> = {}
+): RelationBuilder<K, false> {
+  return new RelationBuilder<K, false>({
+    kind,
+    target,
+    optional: false,
+    ...extra,
+  });
+}
+
+function morphName(name?: string): Partial<RelationRuntime> {
+  return name !== undefined ? { morphName: name } : {};
 }
 
 /** Narrow a factory value to a scalar field (vs a relation). */

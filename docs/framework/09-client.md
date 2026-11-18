@@ -52,6 +52,12 @@ section + generated route map; throws when unconfigured).
 | `baseUrl`                       | The app origin the client talks to.                                                            |
 | `onError`                       | Global error normalization hook (defaults to the error contract in `11-server.md#api-design`). |
 
+`initClient` also accepts an `instance` (`ServerHandle`) option: an
+in-process server whose `handle(request)` the client calls instead of the
+network. `@kwiva/testing`'s `createTestClient` uses it to configure the one
+client singleton to talk to a booted app in tests (ADR-0024). App code does
+not construct alternate clients.
+
 Options can be overridden per call:
 
 ```ts
@@ -331,6 +337,24 @@ await form.post("PostsController.create"); // 422 → form.errors, no throw
 Validation-shaped failures (422 or a `fields` body) populate `errors` and
 resolve `undefined`; anything else throws. `progress` stays `null` — fetch
 has no upload progress (XHR uploads are future work).
+
+### Optimistic mutations and uploads
+
+`useMutation(routeId, { optimistic })` snapshots the target cache entry,
+cancels in-flight reads, applies `update(current, variables)`, and restores
+the snapshot on error before invalidating on success. `useUpload(routeId)`
+wraps `useMutation` and maps `{ file, files, field, fields }` onto
+`FormData`.
+
+### Prefetch, polling, and persistence
+
+`prefetchRoute(routeId, args?)` warms the shared cache (pair it with
+`setLinkPrefetcher` from `@kwiva/ui`). Polling uses the query option
+passthrough (`refetchInterval`). `enableCachePersistence({ storage })`
+hydrates the cache once and writes throttled snapshots (default 24h
+`maxAge`); the returned disposer stops writes, `clearPersistedCache()`
+removes the entry. `createTokenRefreshFetch({ refresh })` retries a 401 once
+with the refreshed bearer token, sharing one in-flight refresh.
 
 ### Refetch and staleness
 

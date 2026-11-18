@@ -4,7 +4,7 @@
 // `seed()` runs registered seeders in order (`kwiva seed` runs everything;
 // `kwiva seed <name>` runs one).
 
-import { db } from "../dialect/db";
+import { db } from "../runtime";
 
 export interface SeederContext {
   db: typeof db;

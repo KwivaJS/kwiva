@@ -16,6 +16,10 @@ surface. Each engine choice is an accepted ADR.
 | Query builder, schema builder, introspection | Kysely | `@kwiva/data` | ADR-0010 |
 | Dev/test database | PGLite (embedded Postgres) | `@kwiva/data` | ADR-0010 |
 | Production database (Postgres) | Bun.SQL (Bun native client) | `@kwiva/data` | ADR-0010 |
+| Full-text search | Postgres FTS (`tsvector` + GIN, `websearch_to_tsquery`) | `@kwiva/data` + `@kwiva/search` | ADR-0020 |
+| Cache / KV store | Keyv v6 (`@keyv/sqlite`, optional redis/postgres adapters) | `@kwiva/core` | ADR-0019 |
+| File storage | files-sdk v3 (`local`, `memory`, `s3`, `gcs`, `azure`, `vercel-blob` adapters) | `@kwiva/storage` | ADR-0018 |
+| Agent tools | MCP v2 (`@modelcontextprotocol/server`) | `@kwiva/mcp` | ADR-0021 |
 | Structured logging | evlog | `@kwiva/core` | ADR-0004 |
 | Toolchain (dev/build/test) | Bun-native dev server, build, `bun test` | `@kwiva/cli` | — |
 | Auth / identity / policies | auth core | `@kwiva/auth` | scheduled with the auth phase |
@@ -44,6 +48,24 @@ wrapper with an ADR as part of the implementing milestone, per ADR-0009.
   dev/test database (PGLite, embedded Postgres, zero setup) and the production
   database (Bun.SQL against a real Postgres) speak the same dialect, so dev,
   test, and production run identical SQL and migrations (ADR-0010).
+- **Postgres FTS** — both supported drivers are Postgres, so search is a
+  stored generated `tsvector` column plus a GIN index in the only SQL-writing
+  package, `@kwiva/data`; `@kwiva/search` stays engine-free (config,
+  validation, `searchAcross`, reindex CLI). No second index server and no new
+  import site (ADR-0020, ADR-0022).
+- **Keyv v6** — one small store abstraction with dynamic adapters (memory by
+  default, sqlite/file for dev persistence, optional redis/postgres) gives
+  `@kwiva/core` TTL, namespaces, and serialization without leaking store types
+  into app code; tags, single-flight, and tenant prefixes stay Kwiva facade
+  code (ADR-0019).
+- **files-sdk v3** — one web-standard file API over many providers, with
+  presigned URLs, normalized error codes, and an in-memory adapter; sealed in
+  `@kwiva/storage` so app code sees disks and Kwiva-owned types, not provider
+  SDKs (ADR-0018).
+- **MCP v2** — `@modelcontextprotocol/server` is the current standard for
+  agent/tool discovery; sealed in `@kwiva/mcp`, it reuses the app's route
+  validators, abilities, and tenant scope instead of a second authorization
+  path (ADR-0021).
 - **evlog** — structured, leveled, context-aware logging with negligible
   overhead, wrapped once where every package can share it (ADR-0004).
 - **Bun-native toolchain** — the `kwiva` CLI drives the dev server, the

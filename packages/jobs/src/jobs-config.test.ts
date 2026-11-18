@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defaultJobsConfig, validateJobsConfig } from "./jobs-config";
+import { defaultJobsConfig, validateJobsConfig } from "./config";
 
 describe("validateJobsConfig", () => {
   test("accepts an absent section and minimal/driver-only shapes", () => {

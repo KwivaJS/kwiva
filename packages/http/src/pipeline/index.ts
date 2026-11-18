@@ -1,20 +1,16 @@
-// @kwiva/http — pipeline domain: lifecycle mapping, ctx, error contract.
-export {
-  registerPipeline,
-  mountRoutes,
-  splitInput,
-  validateInput,
-  parsePart,
-  compileBeforeHandle,
-  compileAfterHandle,
-} from "./lifecycle";
+// @kwiva/http — pipeline domain: ctx, input validation, handle phases,
+// error contract. (Engine mounting lives in `server/`.)
 export {
   buildCtx,
   parseCookies,
   drainWaitUntil,
   headersRecord,
+  splitInput,
 } from "./context";
 export type { HttpContext, HttpInput } from "./context";
+export { validateInput, parsePart } from "./input";
+export { compileBeforeHandle } from "./before-handle";
+export { compileAfterHandle } from "./after-handle";
 export {
   toErrorResponse,
   statusFor,

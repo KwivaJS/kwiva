@@ -9,9 +9,28 @@
 // assignable to a general `Model` parameter. Binding state travels on the
 // model itself (`bindName`), read back via `boundOf`.
 
-import type { BoundModel } from "./define-model";
+import { toSnakeCase } from "@kwiva/core";
+import pluralize from "pluralize";
+
+import type { BoundModel } from "./types";
 
 const byName = new Map<string, object>();
+const bindings = new WeakMap<object, BoundModel>();
+
+/** Bind a defined model to its runtime state (called by `defineModel`). */
+export function bindModel(model: object, bound: BoundModel): void {
+  bindings.set(model, bound);
+}
+
+/** The bound runtime state for a defined model (used by relations/rest). */
+export function boundOf(model: object): BoundModel | undefined {
+  return bindings.get(model);
+}
+
+/** Derive the table name from a model's const name (`BlogPost` → `blog_posts`). */
+export function tableFor(name: string): string {
+  return toSnakeCase(pluralize(name));
+}
 
 function normalize(name: string): string {
   return name.toLowerCase();

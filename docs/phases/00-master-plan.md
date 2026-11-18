@@ -1,4 +1,4 @@
-# Kwiva Implementation Plan — M0 to M8
+# Kwiva Implementation Plan — M0 to M11 (M12 deferred)
 
 This is the master checklist for building the Kwiva framework from scratch.
 Every phase produces a shippable increment. Parallel tasks within a phase are
@@ -19,6 +19,7 @@ before the next begins).
 | `M6-jobs.md`              | `@kwiva/jobs`: defineJob, defineTask, queue, scheduler                                              |
 | `M7-events-mail.md`       | `@kwiva/events`, `@kwiva/mail`: defineEvent, defineMail                                             |
 | `M8-release-candidate.md` | CLI, example app, docs, smoke tests, release prep                                                   |
+| `M11-data-platform.md`    | `@kwiva/storage`, core cache/KV, Postgres FTS search, `@kwiva/mcp` (ADR-0018–0022)                  |
 
 ## Milestone dependency graph
 
@@ -35,7 +36,9 @@ M0 (foundation)
 ```
 
 M2, M3, M7 can start in parallel once M1 lands. M5 depends on M2+M3. M4
-depends on M3+M5. M6 depends on M2+M3. M8 depends on everything.
+depends on M3+M5. M6 depends on M2+M3. M8 depends on everything. M11 (data
+platform) depends on M0–M10 and landed after M8; M12 (derivation — Studio and
+ui-kit) is deferred and depends on M11.
 
 ## What "done" means per phase
 
@@ -78,7 +81,7 @@ bunx changeset   # follow prompts
 The changeset config lives at the root in `.changeset/config.json`; it was
 seeded from the archived workspace's config and is under version control.
 
-## Package structure (10 packages)
+## Package structure (14 packages)
 
 | Package         | Owns                                                                                        | Depends on               |
 | --------------- | ------------------------------------------------------------------------------------------- | ------------------------ |
@@ -91,7 +94,11 @@ seeded from the archived workspace's config and is under version control.
 | `@kwiva/jobs`   | defineJob, defineTask, queue, scheduler                                                     | core, data               |
 | `@kwiva/events` | defineEvent, pub/sub, outbox                                                                | core                     |
 | `@kwiva/mail`   | defineMail, transports, templates                                                           | core                     |
-| `@kwiva/cli`    | `kwiva` binary, all commands, generators, defineCommand, dev/build/test toolchain           | core, data, http         |
+| `@kwiva/cli`    | `kwiva` binary, all commands, generators, defineCommand, dev/build/test toolchain           | core, data, http, storage, search, mcp |
+| `@kwiva/testing`| in-process app harness, shared boot seam, DB-per-test lifecycle                             | core, data, http, auth, ui, client, jobs, events, mail |
+| `@kwiva/storage`| files-sdk disks API, storage config section, `assetUrl()`, fakes/assertions                 | core                     |
+| `@kwiva/search` | search config validation, `searchAcross`, reindex                                           | core, data               |
+| `@kwiva/mcp`    | MCP v2 tools from models/controllers, `defineMcpTool`, stdio + HTTP server                  | core, http, auth, data   |
 
 ## Phase summary
 
@@ -106,4 +113,8 @@ seeded from the archived workspace's config and is under version control.
 | M6        | Jobs        | `@kwiva/jobs`                  | defineJob, defineTask, queue, middleware, batches, observability                   | 7              |
 | M7        | Events/Mail | `@kwiva/events`, `@kwiva/mail` | defineEvent, defineMail                                                            | 3              |
 | M8        | Release     | CLI, example, docs             | `kwiva` binary, defineCommand, smoke tests                                         | 4              |
-| **Total** |             | **10 packages**                | **19 constructs**                                                                  | **44 batches** |
+| M11       | Data platform | `@kwiva/storage`, `@kwiva/search`, `@kwiva/mcp`, core cache/KV | storage facade/config, Keyv cache/KV, `.search()`/`db.searchable`, `defineMcpTool`, platform CLI commands | 4 |
+| **Total** |             | **14 packages**                | **20 constructs**                                                                  | **48 batches** |
+
+M12 (derivation — `@kwiva/studio`, `@kwiva/ui-kit`) is deferred, not planned
+into this total.

@@ -1,0 +1,157 @@
+// Shared attempt runner: one validated attempt + the lifecycle event/hook
+// flow, used by `executeWithRetry` (worker/chains/batches) and `dispatchSync`.
+//
+// `runAttempt` emits `processing`, runs the attempt, then `processed` on
+// success. Failures are returned un-emitted so the caller decides between
+// retrying (backoff/release) and terminal `failed`.
+
+import { createLogger, ValidationError } from "@kwiva/core";
+import type { Logger } from "@kwiva/core";
+
+import { computeBackoffDelay, executeJobOnce } from "../job/execution";
+import type { AnyJob, Job } from "../job/definition";
+import { emitJobEvent } from "../events/job-events";
+import { BatchCancelledError, JobReleaseError } from "../middleware/errors";
+
+/** Injectable delay (`(ms) => Promise`) — swap for a recorder in tests. */
+export type Sleeper = (ms: number) => Promise<void>;
+
+/** Real-timer sleeper. */
+export function defaultSleeper(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export interface RetryRunOptions {
+  /** 1-based attempt to start from (default `1`). */
+  readonly startAttempt?: number;
+  readonly sleeper?: Sleeper;
+  readonly random?: () => number;
+  readonly logger?: Logger;
+  readonly id?: string;
+  readonly queue?: string;
+}
+
+/** Terminal outcome of `executeWithRetry` (never throws for job failure). */
+export type RetryResult =
+  | { readonly ok: true; readonly value: unknown; readonly attempts: number }
+  | { readonly ok: false; readonly error: unknown; readonly attempts: number };
+
+interface AttemptRef {
+  readonly job: AnyJob;
+  readonly id: string;
+  readonly queue: string;
+  readonly logger: Logger;
+}
+
+/** Outcome of one attempt (events emitted; failure not yet terminal). */
+export type AttemptOutcome =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly error: unknown };
+
+/**
+ * Run one attempt with lifecycle events: `processing` before, `processed` on
+ * success. Failure is returned for the caller to classify (retry vs fail).
+ */
+export async function runAttempt(
+  job: AnyJob,
+  rawInput: unknown,
+  ref: { id: string; queue: string; attempt: number; logger: Logger }
+): Promise<AttemptOutcome> {
+  await emitJobEvent("processing", {
+    job,
+    id: ref.id,
+    queue: ref.queue,
+    attempt: ref.attempt,
+  });
+  try {
+    const value = await executeJobOnce(job, rawInput, {
+      id: ref.id,
+      queue: ref.queue,
+      attempt: ref.attempt,
+      logger: ref.logger,
+    });
+    await emitJobEvent("processed", {
+      job,
+      id: ref.id,
+      queue: ref.queue,
+      attempt: ref.attempt,
+      result: value,
+    });
+    return { ok: true, value };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+/**
+ * Run a job through its full retry policy in-process: up to `tries` total
+ * attempts with backoff+jitter sleeps between them. Validation failures are
+ * fail-fast (no retries). `JobReleaseError` (throttle/overlap contention)
+ * sleeps `delayMs` and reruns the SAME attempt without consuming a try
+ * (bounded by `tries` releases, then the normal policy applies).
+ * `BatchCancelledError` propagates untouched (control flow, not failure).
+ * Returns the outcome — never throws for job failure (only for
+ * sleeper/hook misuse and batch cancellation).
+ */
+export async function executeWithRetry<TInput>(
+  job: Job<TInput>,
+  rawInput: unknown,
+  opts?: RetryRunOptions
+): Promise<RetryResult>;
+export async function executeWithRetry(
+  job: AnyJob,
+  rawInput: unknown,
+  opts?: RetryRunOptions
+): Promise<RetryResult>;
+export async function executeWithRetry(
+  job: AnyJob,
+  rawInput: unknown,
+  opts: RetryRunOptions = {}
+): Promise<RetryResult> {
+  const sleeper = opts.sleeper ?? defaultSleeper;
+  const random = opts.random ?? Math.random;
+  const logger = opts.logger ?? createLogger();
+  const id = opts.id ?? crypto.randomUUID();
+  const queue = opts.queue ?? job.queue;
+  const start = opts.startAttempt ?? 1;
+
+  const base: AttemptRef = { job, id, queue, logger };
+  let attempt = start;
+  let releases = 0;
+  for (;;) {
+    const outcome = await runAttempt(job, rawInput, { ...base, attempt });
+    if (outcome.ok)
+      return { ok: true, value: outcome.value, attempts: attempt };
+    const err = outcome.error;
+    if (err instanceof BatchCancelledError) throw err;
+    if (err instanceof JobReleaseError && releases < job.tries) {
+      releases += 1;
+      await emitJobEvent("retrying", {
+        job,
+        id,
+        queue,
+        attempt,
+        delayMs: err.delayMs,
+      });
+      await sleeper(err.delayMs);
+      continue;
+    }
+    const last = attempt >= start + job.tries - 1;
+    if (err instanceof ValidationError || last) {
+      await emitJobEvent("failed", { job, id, queue, attempt, error: err });
+      return { ok: false, error: err, attempts: attempt };
+    }
+    const delay = computeBackoffDelay(job, attempt, random);
+    await emitJobEvent("retrying", {
+      job,
+      id,
+      queue,
+      attempt,
+      delayMs: delay,
+    });
+    await sleeper(delay);
+    attempt += 1;
+  }
+}

@@ -10,10 +10,7 @@ import {
 } from "@kwiva/core";
 import { bootApp, createServer } from "@kwiva/http";
 
-import {
-  createAuthController,
-  type AuthControllerOptions,
-} from "./auth-controller";
+import { createAuthController, type AuthControllerOptions } from "./controller";
 import {
   createMemorySessionStore,
   createMemoryUserStore,

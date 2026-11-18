@@ -44,7 +44,22 @@ wrapper so the framework can evolve beneath stable APIs.
   for subscriptions with auto-reconnect.
 - **Data**: Kysely behind `@kwiva/data` with a framework model DSL,
   migrations, seeders, and typed fluent queries — PGLite (embedded Postgres)
-  for dev/test, Bun.SQL against Postgres for production (ADR-0010).
+  for dev/test, Bun.SQL against Postgres for production (ADR-0010). Models
+  declare full-text search with `search: { fields, language? }`; the migration
+  DSL emits a stored `search_vector` column plus a GIN index, and
+  `Post.search("term")` chains onto the typed builder (ADR-0020, ADR-0022).
+- **Storage**: files-sdk v3 behind `@kwiva/storage`'s disks API —
+  `storage.disk(name)` with `put`/`get`/`download`/`head`/`exists`/`delete`/
+  `list`/`listAll`/`search`/`copy`/`move`/`url`/`signedUrl`/`signedUploadUrl`/
+  `file`, local|memory|s3|gcs|azure|vercel-blob drivers, tenant prefixes, and
+  `storage.fake()` for tests (ADR-0018).
+- **Cache and KV**: Keyv v6 behind `@kwiva/core`'s `getCache()`/`getKv()`
+  facades — TTL values, tags, `invalidateTags()`, single-flight `wrap`/
+  `remember`, namespaces, and tenant prefixes; memory|file(sqlite)|redis|
+  postgres drivers (ADR-0019).
+- **MCP**: `@kwiva/mcp` exposes opted-in models and controllers as agent tools
+  over MCP v2, with `defineMcpTool` for custom tools, per-request auth/tenant
+  scope, and ability checks (ADR-0021).
 - **Logging**: evlog behind `@kwiva/core`'s logger, structured and
   context-aware (ADR-0004).
 - **Toolchain**: Bun-native dev server, build, and test runner behind
@@ -59,7 +74,9 @@ wrapper so the framework can evolve beneath stable APIs.
 - **Jobs, events, tasks**: `defineJob`, `defineEvent`, `defineTask` for work
   beyond the request.
 - **CLI**: the `kwiva` command — `create`, `make:*` generators, `dev`, `build`,
-  `test`, `migrate`, `seed`, `task`, `route:list`.
+  `test`, `migrate`, `seed`, `task`, `route:list`, `doctor`,
+  `storage:sync`, `storage:clear`, `search:reindex`, `mcp`, and
+  `mcp:print-config`.
 
 ## Guiding principles
 
@@ -82,6 +99,8 @@ how layers fit together; `07-feature-catalog.md` is the complete surface;
 
 ## Status
 
-The framework is at design-and-foundation stage. Milestones run from M0
-(foundation) to M8 (release candidate). The package set, engine ownership, and
-construct surface in this docset are the implementation contract.
+The framework is past foundation and has landed the M11 data platform
+(storage, cache/KV, search, MCP). Milestones run from M0 (foundation) through
+M11; M12 (derivation — Studio and ui-kit) is deferred. The package set, engine
+ownership, and construct surface in this docset are the implementation
+contract.

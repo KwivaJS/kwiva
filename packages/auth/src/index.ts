@@ -1,15 +1,10 @@
 // @kwiva/auth — identity, sessions, policies (M5).
 //
 // Sealed engines: node:crypto (session signing, scrypt passwords) stays
-// inside `session.ts`; `react` is a peer-only dependency for `useSession`
-// (never bundled by the framework).
+// inside the `session/` domain; `react` is a peer-only dependency for
+// `useSession` (never bundled by the framework).
 
-export {
-  emailPassword,
-  magicLink,
-  oauth,
-  validateAuthConfig,
-} from "./auth-config";
+export { emailPassword, magicLink, oauth, validateAuthConfig } from "./config";
 export type {
   AuthConfig,
   AuthCookieOptions,
@@ -25,7 +20,7 @@ export type {
   RememberConfig,
   ResolveUser,
   VerifyCredential,
-} from "./auth-config";
+} from "./config";
 export {
   commitRememberCookie,
   commitSession,
@@ -57,10 +52,11 @@ export type {
   SessionStore,
   UserStore,
 } from "./session";
-export { requireAuth, resolveSessionParams } from "./require-auth";
-export type { RequireAuthOptions, ResolvedSessionParams } from "./require-auth";
-export { guestOnly } from "./guest-only";
-export type { GuestOnlyOptions } from "./guest-only";
+export * from "./identity";
+export { requireAuth, resolveSessionParams } from "./middleware";
+export type { RequireAuthOptions, ResolvedSessionParams } from "./middleware";
+export { guestOnly } from "./middleware";
+export type { GuestOnlyOptions } from "./middleware";
 export {
   attempt,
   clientIp,
@@ -76,24 +72,20 @@ export type {
   IdentityOptions,
   LogoutCookies,
 } from "./login";
-export { createRateLimiter, defaultRateLimiter } from "./rate-limit";
-export type {
-  RateLimiter,
-  RateLimitResult,
-  RateLimitWindow,
-} from "./rate-limit";
-export { createAuthController } from "./auth-controller";
-export type { AuthControllerOptions } from "./auth-controller";
-export { can, cannot, definePolicy, splitAbility } from "./define-policy";
+export { createRateLimiter, defaultRateLimiter } from "./login";
+export type { RateLimiter, RateLimitResult, RateLimitWindow } from "./login";
+export { createAuthController } from "./controller";
+export type { AuthControllerOptions } from "./controller";
+export { can, cannot, definePolicy, splitAbility } from "./policy";
 export type {
   DefinePolicyOptions,
   Policy,
   PolicyBeforeHook,
   PolicyRule,
-} from "./define-policy";
-export { authorize, authorizeGate, whereCan } from "./abilities";
-export { checkGate, defineGate } from "./define-gate";
-export type { Gate, GateCheck } from "./define-gate";
+} from "./policy";
+export { authorize, authorizeGate, whereCan } from "./policy";
+export { checkGate, defineGate } from "./gate";
+export type { Gate, GateCheck } from "./gate";
 export {
   getDefaultRegistry,
   policiesFromModules,
@@ -102,23 +94,17 @@ export {
   registerPolicies,
   resetDefaultRegistry,
   segmentCandidates,
-} from "./policy-registry";
-export type {
-  DiscoveredAbilities,
-  PolicyRegistryLike,
-} from "./policy-registry";
+} from "./policy";
+export type { DiscoveredAbilities, PolicyRegistryLike } from "./policy";
 export {
   AbilitiesProvider,
   getAmbientAbilities,
   setAmbientAbilities,
   useCan,
-} from "./use-can";
-export type { AbilityMap } from "./use-can";
-export { useSession } from "./use-session";
-export type { SessionResponse, UseSessionResult } from "./use-session";
-export {
-  createSessionController,
-  sessionController,
-} from "./session-controller";
-export type { SessionControllerOptions } from "./session-controller";
+} from "./client";
+export type { AbilityMap } from "./client";
+export { useSession } from "./client";
+export type { SessionResponse, UseSessionResult } from "./client";
+export { createSessionController, sessionController } from "./controller";
+export type { SessionControllerOptions } from "./controller";
 export type { Session, User } from "@kwiva/core";

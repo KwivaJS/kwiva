@@ -3,22 +3,25 @@
 This repository is the implementation of the Kwiva framework. The specification
 lives in the docset under `docs/framework/`. The engineering conventions are in
 `docs/engineering-coding-standard.md`; archived research rationale is kept under
-`docs/research/`. The repository is at a planning-only root until implementation
-begins at milestone M0.
+`docs/research/`. The current execution plan (R0 guardrails, R1 refactor,
+R2 catalog completion) is `docs/r1-r2-r3.md` — check it before starting work.
 
 ## Milestones
 
-Milestones run from M0 (foundation) to M8 (release candidate). Batch numbering
-is reintroduced when implementation begins; until then, reference the docset
-section that owns the change.
+Milestones run from M0 (foundation) through M11 (data platform: storage,
+cache/KV, search, MCP); M12 (derivation — Studio and ui-kit) is next. Batch
+numbering is reintroduced when implementation begins; until then, reference the
+docset section that owns the change.
 
 ## Hard rules
 
 - **App code imports only `@kwiva/*`.** Any engine beneath the framework
-  (Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, and any engine added
-  later) is
-  imported only inside the single `@kwiva/*` package that wraps it (ADR-0009,
-  ADR-0001–0004, ADR-0010–0012). Enforced by the engine-seal gate
+  (Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv v6,
+  files-sdk v3, `@modelcontextprotocol/server` v2, and any engine added later)
+  is imported only inside the single `@kwiva/*` package that wraps it
+  (ADR-0009, ADR-0001–0004, ADR-0010–0012, ADR-0018–0021). Postgres FTS is not
+  a separate engine: it lives in the only SQL-writing package, `@kwiva/data`
+  (ADR-0020). Enforced by the engine-seal gate
   (`test/functionality/engine-imports.test.ts`).
 - **Every app-facing construct is a `defineX` factory** (ADR-0009). A new
   public construct ships a `defineX` plus a `make:` generator; that is the
@@ -40,6 +43,23 @@ section that owns the change.
   fails to parse with installed moon ≥1.0; revive or drop it before relying on
   moon.
 
+## Gates
+
+`bun run ci` is the pre-merge gate (typecheck → per-package tests → build →
+functionality suite). The functionality suite runs as:
+
+```bash
+bun test test/functionality/ --path-ignore-patterns="archive"
+```
+
+| Gate | Guards |
+| --- | --- |
+| `engine-imports.test.ts` | Engine seals — an engine is imported only by the owning `@kwiva/*` package. |
+| `graph.test.ts` | `@kwiva/*` graph acyclic; core has zero `@kwiva/*` deps; no unused runtime deps (`KNOWN_UNUSED` may only shrink). |
+| `barrel-surface.test.ts` | Public barrel export snapshot (R1 is additive-only). |
+| `size-budget.test.ts` | File ≤400 lines, non-test function ≤80 lines, against a committed baseline that may only shrink. |
+| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`. |
+
 ## Conventions
 
 - Strict TypeScript: `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`
@@ -48,8 +68,10 @@ section that owns the change.
   re-created. Publish to the public npm registry under `@kwiva/*`.
 - Logging goes through `@kwiva/core`'s logger (evlog-backed, ADR-0004) — never
   ad-hoc `console.log` in framework runtime code.
-- Models, controllers, middleware, services, commands, and pages are declared
-  with `defineX` factories in their default folders and discovered by
-  `defineApp` (ADR-0013); configuration, layouts, and the typed client are
-  plain sections/folders (`src/config/*.ts`, `src/ui/layouts/`, `client`
+- Models, controllers, middleware, services, commands, MCP tools
+  (`defineMcpTool`, `src/app/mcp/tools/`), and pages are declared with
+  `defineX` factories in their default folders and discovered by `defineApp`
+  (ADR-0013, ADR-0021); configuration (including `cache`, `kv`, `storage`,
+  `search`, and `mcp` sections), layouts, and the typed client are plain
+  sections/folders (`src/config/*.ts`, `src/ui/layouts/`, `client`
   singleton), not factories.

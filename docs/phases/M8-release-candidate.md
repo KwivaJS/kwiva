@@ -130,6 +130,7 @@ coverage.
   - `@kwiva/jobs`: unit tests for defineJob, defineTask
   - `@kwiva/events`: unit tests for defineEvent
   - `@kwiva/mail`: unit tests for defineMail
+  - `@kwiva/testing`: boot seam, withApp lifecycle, in-process client, factory integration
 - [ ] All `docs/framework/07-feature-catalog.md` constructs have tests
 
 ### Documentation

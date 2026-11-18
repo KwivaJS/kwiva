@@ -7,11 +7,13 @@
 
 import {
   useQuery,
+  type QueryClient,
   type UseQueryOptions,
   type UseQueryResult,
 } from "@tanstack/react-query";
 
 import { callRoute } from "../client";
+import { getQueryClient } from "./query-client";
 
 /** Route call args (`{ params?; query?; body? }`). */
 export type RouteArgs = Record<string, unknown>;
@@ -73,5 +75,31 @@ export function useList<TData = unknown>(
     ...options,
     queryKey: routeKey(routeId, args),
     queryFn: async () => (await callRoute(routeId, args)) as TData,
+  });
+}
+
+export interface PrefetchOptions {
+  /** Stale time for the seeded entry (default: query default). */
+  readonly staleTime?: number;
+  /** Target client (default: the browser singleton). */
+  readonly client?: QueryClient;
+}
+
+/**
+ * Warm one route call in the shared cache (link hover/focus, route
+ * transitions). No-op when the entry is already fresh.
+ */
+export async function prefetchRoute<TData = unknown>(
+  routeId: string,
+  args?: RouteArgs,
+  options: PrefetchOptions = {}
+): Promise<void> {
+  const client = options.client ?? getQueryClient();
+  await client.prefetchQuery({
+    queryKey: routeKey(routeId, args),
+    queryFn: async () => (await callRoute(routeId, args)) as TData,
+    ...(options.staleTime !== undefined
+      ? { staleTime: options.staleTime }
+      : {}),
   });
 }

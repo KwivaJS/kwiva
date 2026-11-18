@@ -29,7 +29,6 @@
   },
   "dependencies": {
     "@kwiva/core": "0.1.1",
-    "@kwiva/data": "0.1.1",
     "@kwiva/http": "0.1.0"
   },
   "peerDependencies": {

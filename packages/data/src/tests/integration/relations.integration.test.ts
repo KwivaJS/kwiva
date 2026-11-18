@@ -51,7 +51,7 @@ describe("relations", () => {
     } as never);
     const tag = await Tag.create({ name: `kwiva${suffix}` });
     // Attach via the pivot table directly (manyToMany writers land with M4+).
-    const { getDb: db } = await import("../../dialect/db");
+    const { getDb: db } = await import("../../runtime");
     await db()
       .insertInto("post_tag")
       .values({

@@ -32,5 +32,17 @@ export {
   registeredModels,
   resetRegistry,
 } from "./register";
-export { fireHooks, mergeHooks, hookNames } from "./hooks";
-export type { HookHandler, HooksMap, HookContext } from "./hooks";
+export {
+  clearModelEventHandlers,
+  fireHooks,
+  hookNames,
+  mergeHooks,
+  onModelEvent,
+} from "./hooks";
+export type {
+  HookContext,
+  HookHandler,
+  HooksMap,
+  ModelEvent,
+  ModelEventHandler,
+} from "./hooks";

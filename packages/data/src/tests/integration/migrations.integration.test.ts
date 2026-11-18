@@ -10,15 +10,10 @@ import {
   test,
 } from "bun:test";
 
-import { getDb } from "../../dialect/db";
+import { getDb } from "../../runtime";
 import { defineMigration } from "../../migrations/define-migration";
-import {
-  generatableModels,
-  migrate,
-  migrateDown,
-  migrateGenerate,
-  migrateStatus,
-} from "../../migrations/migrate";
+import { generatableModels, migrateGenerate } from "../../migrations/generate";
+import { migrate, migrateDown, migrateStatus } from "../../migrations/runner";
 import { defineModel } from "../../model/define-model";
 import { registerModel } from "../../model/register";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";

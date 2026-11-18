@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { User } from "@kwiva/core";
 
-import { checkGate, defineGate } from "./define-gate";
+import { checkGate, defineGate } from "./gate";
 
 const ADA: User = { id: "ada", role: "editor" };
 const GRACE: User = { id: "grace", role: "reader" };

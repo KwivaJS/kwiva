@@ -17,6 +17,11 @@ kwiva-app/
 │   │   ├── database.ts          #   driver, url/dataDir, pool
 │   │   ├── auth.ts              #   providers, session
 │   │   ├── client.ts            #   baseUrl, headers, websocket
+│   │   ├── cache.ts             #   driver, prefix, defaultTtl, tags
+│   │   ├── kv.ts                #   driver, namespace, defaultTtl
+│   │   ├── storage.ts           #   default disk, disks, tenant prefix
+│   │   ├── search.ts            #   engine: "postgres", language
+│   │   ├── mcp.ts               #   route, transport, auth, models, readOnly
 │   │   └── logger.ts            #   level, sink
 │   ├── app/
 │   │   ├── models/              # defineModel declarations (one per entity)
@@ -29,7 +34,10 @@ kwiva-app/
 │   │   ├── jobs/                # defineJob declarations (queued work)
 │   │   ├── events/              # defineEvent declarations (domain events)
 │   │   ├── tasks/               # defineTask declarations (scheduled/console)
-│   │   └── commands/            # defineCommand declarations (CLI commands)
+│   │   ├── commands/            # defineCommand declarations (CLI commands)
+│   │   ├── mcp/
+│   │   │   └── tools/           # defineMcpTool declarations (Tool suffix)
+│   │   └── mail/                # defineMail declarations (imported, not discovered)
 │   ├── ui/
 │   │   ├── pages/               # definePage declarations; file path = route (ADR-0014)
 │   │   └── layouts/             # plain layout components (root.tsx + path-mirrored)
@@ -38,6 +46,7 @@ kwiva-app/
 │       ├── migrations/          # defineMigration files (generated + manual)
 │       ├── seeders/             # defineSeeder files
 │       └── factories/           # model factories for seeders and tests
+├── storage/                     # local disk files from src/config/storage.ts (gitignored)
 ├── tests/
 │   ├── unit/                    # service, model, and helper tests
 │   └── feature/                 # request-level tests through the pipeline
@@ -50,7 +59,7 @@ kwiva-app/
 
 The only wiring file (ADR-0008) — and it wires nothing explicitly: `defineApp`
 discovers models, services, controllers, middleware, policies, jobs, events,
-tasks, commands, and pages from their default folders, and `@kwiva/core`
+tasks, commands, MCP tools, and pages from their default folders, and `@kwiva/core`
 loads `src/config/*.ts` itself (ADR-0013).
 
 ```ts
@@ -70,7 +79,9 @@ a package); they are additive, never a replacement for discovery.
 Typed configuration, one file per section, each file calling `defineConfig()`.
 `@kwiva/core` discovers `src/config/*.ts`, merges the exported sections,
 applies env overrides, and validates against the types the owning packages
-export (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, …). The file name is
+export (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, `StorageConfig` from
+`@kwiva/storage`, `CacheConfig`/`KvConfig` from `@kwiva/core`, `SearchConfig`
+from `@kwiva/search`, and `McpConfig` from `@kwiva/mcp`). The file name is
 the section key. Merge precedence: environment > `src/config/<section>.ts` >
 built-in defaults (ADR-0013).
 
@@ -102,14 +113,34 @@ import { defineConfig } from "@kwiva/core";
 export default defineConfig({ level: "info", sink: "console" });
 ```
 
+```ts
+// src/config/storage.ts
+export default defineConfig({
+  default: "uploads",
+  disks: { uploads: { driver: "local" } },
+  tenant: { scoped: true, prefix: "app" },
+});
+
+// src/config/mcp.ts
+export default defineConfig({
+  enabled: true,
+  transport: "streamable",
+  auth: "session",
+  models: ["post"],
+  readOnly: false,
+});
+```
+
 ## Directory rules
 
 - One construct per file by default; `defineX` names match file names
   (`posts-controller.ts` exports `postsController`).
 - Discovered folders (models, services, http/controllers, http/middleware,
-  policies, jobs, events, tasks, commands, pages) are registered by folder
-  scan — no imports in `bootstrap/app.ts`. `http/contracts/` holds plain
-  `defineContract` modules imported by controllers (never discovered).
+  policies, jobs, events, tasks, commands, `mcp/tools`, pages) are registered
+  by folder scan — no imports in `bootstrap/app.ts`. `http/contracts/` holds
+  plain `defineContract` modules imported by controllers (never discovered).
+  `src/config/{cache,kv,storage,search,mcp}.ts` are plain sections (not
+  factories); local storage files live in the gitignored `storage/` folder.
 - `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
   path-mirrored files scope their subtree (`admin/users.tsx` →
   `/admin/users/**`); the deepest match wraps first, ancestors compose

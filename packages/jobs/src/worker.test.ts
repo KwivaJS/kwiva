@@ -2,9 +2,9 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
-import type { StandardSchema } from "./define-job";
-import { dispatch } from "./dispatch";
+import { defineJob } from "./job";
+import type { StandardSchema } from "./job";
+import { dispatch } from "./job";
 import { clearFailed, failedJobs } from "./failed";
 import { createMemoryQueue } from "./queue";
 import { executeWithRetry, startWorker } from "./worker";

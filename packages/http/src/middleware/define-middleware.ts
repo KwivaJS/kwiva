@@ -16,6 +16,8 @@ export type MiddlewareStep = (
 
 export interface Middleware {
   step: MiddlewareStep;
+  /** Preflight handler flag (CORS): mount a synthetic OPTIONS route. */
+  preflight?: boolean;
 }
 
 /** Define a middleware step (pre-pass; short-circuit via `Response`). */

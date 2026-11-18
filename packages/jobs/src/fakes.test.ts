@@ -2,10 +2,10 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
-import type { StandardSchema } from "./define-job";
-import { dispatch } from "./dispatch";
-import { fakeQueue } from "./fakes";
+import { defineJob } from "./job";
+import type { StandardSchema } from "./job";
+import { dispatch } from "./job";
+import { fakeQueue } from "./testing";
 import { createMemoryQueue } from "./queue";
 
 function stringSchema(): StandardSchema<unknown, string> {

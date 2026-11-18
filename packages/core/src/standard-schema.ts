@@ -1,0 +1,60 @@
+// Shared Standard Schema (v1) reader — the single home for reading a
+// `~standard` schema's result. Framework packages that accept validator
+// schemas (events, jobs, http) validate through here so the result-shape
+// handling and issue folding stay identical.
+//
+// The seam is structural (shape only): no validator library is imported, so
+// valibot/zod/arktype schemas all satisfy `StandardSchema` without this
+// package depending on any of them.
+
+/** A single validation issue in Standard Schema shape. */
+export interface StandardIssue {
+  message: string;
+  path?: ReadonlyArray<PropertyKey | { key: PropertyKey }>;
+}
+
+/** The Standard Schema result union (exactly one of `value` / `issues`). */
+export type StandardResult<T> =
+  { readonly value: T } | { readonly issues: ReadonlyArray<StandardIssue> };
+
+/** Minimal structural Standard Schema contract (`~standard` v1). */
+export interface StandardSchema<TOutput = unknown> {
+  readonly "~standard": {
+    readonly version: 1;
+    readonly vendor: string;
+    validate(value: unknown): unknown;
+  };
+}
+
+function segmentKey(segment: PropertyKey | { key: PropertyKey }): string {
+  if (typeof segment === "object" && segment !== null && "key" in segment) {
+    return String((segment as { key: PropertyKey }).key);
+  }
+  return String(segment);
+}
+
+/** Fold Standard Schema issues into a `fields` record (`a.b` → messages). */
+export function issuesToFields(
+  issues: ReadonlyArray<StandardIssue>
+): Record<string, string[]> {
+  const fields: Record<string, string[]> = {};
+  for (const issue of issues) {
+    const key = (issue.path ?? []).map(segmentKey).join(".") || "_";
+    const list = fields[key] ?? [];
+    list.push(issue.message);
+    fields[key] = list;
+  }
+  return fields;
+}
+
+/**
+ * Read a Standard Schema: validate `value`, returning either the (possibly
+ * coerced) value or the issues. Schemas pin their own result unions, so the
+ * raw result is narrowed to `StandardResult`.
+ */
+export async function validateStandard<T = unknown>(
+  schema: StandardSchema,
+  value: unknown
+): Promise<StandardResult<T>> {
+  return (await schema["~standard"].validate(value)) as StandardResult<T>;
+}

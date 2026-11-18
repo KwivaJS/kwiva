@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 import { sql } from "kysely";
 
-import { getDb, transaction } from "../../dialect/db";
+import { getDb, transaction } from "../../runtime";
 import { createPgliteDb } from "../../dialect/pglite";
 import { ALL_FIXTURES, Post } from "../fixtures/models";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";

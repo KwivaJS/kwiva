@@ -15,16 +15,19 @@ code sits on top and sees only the factory surface.
 │              defineService, defineModel, defineMigration,    │
 │              defineSeeder, definePolicy, definePage,         │
 │              defineJob, defineEvent, defineTask, defineMail, │
-│              defineCommand)                                  │
+│              defineCommand, defineMcpTool)                   │
 ├──────────────────────────────────────────────────────────────┤
 │  Framework packages  (@kwiva/core, config, http, data,       │
 │              auth, client, ui, jobs, events, tasks, cli,     │
-│              mail)                                           │
+│              mail, storage, search, mcp)                     │
 ├──────────────────────────────────────────────────────────────┤
 │  Sealed engines  (Elysia, Kysely, PGLite, Bun.SQL, evlog,    │
-│              Eden, TanStack Query, auth core, ...            │
+│              Eden, TanStack Query, Keyv v6, files-sdk v3,    │
+│              @modelcontextprotocol/server v2, auth core,     │
 │              queue core, ...) — each imported only by its    │
-│              wrapper package (ADR-0009)                      │
+│              wrapper package (ADR-0009, ADR-0018–0021).      │
+│              Postgres FTS is SQL inside @kwiva/data, not a   │
+│              separate engine (ADR-0020).                     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -70,14 +73,19 @@ compile-time error on both sides. This is the framework's defining promise
 The package graph is strictly acyclic (ADR-0009). The current direction:
 
 ```
-@kwiva/core  ← config, http, data, auth, client, ui, jobs, events, tasks, cli
-@kwiva/data ← http, auth, jobs, tasks, cli
-@kwiva/http ← auth, ui, client (route + page serving)
-@kwiva/auth ← ui, client, http
-@kwiva/client ← ui
-@kwiva/ui ← cli
-@kwiva/cli  (entry point)
-@kwiva/jobs, @kwiva/events, @kwiva/tasks, @kwiva/mail ← core, data, http
+@kwiva/core   ← data, http, auth, client, ui, jobs, events, mail,
+                storage, search, mcp, cli
+@kwiva/data   ← http, search, mcp, cli
+@kwiva/events ← http
+@kwiva/http   ← auth, client, ui, mcp, cli (route + page serving)
+@kwiva/auth   ← mcp, cli
+@kwiva/client ← cli
+@kwiva/ui     ← cli
+@kwiva/jobs, @kwiva/mail ← cli
+@kwiva/storage ← cli
+@kwiva/search  ← cli
+@kwiva/mcp     ← cli
+@kwiva/cli    (entry point)
 ```
 
 Shared contracts (context types, errors, lifecycle records) live in `@kwiva/core`
@@ -92,8 +100,10 @@ and pages from their default folders (ADR-0013), then assembles: the logger
 (evlog, ADR-0004),
 the database (Kysely over PGLite/Bun.SQL, ADR-0010), the router (Elysia,
 ADR-0011), session and
-auth, pages, and jobs. Providers derive from config sections; execution order
-at runtime is always the pipeline order.
+auth, pages, and jobs. The M11 config sections add the cache/KV facades
+(Keyv, ADR-0019), the storage disks (files-sdk, ADR-0018), model search
+(Postgres FTS, ADR-0020), and the MCP server (ADR-0021). Providers derive from
+config sections; execution order at runtime is always the pipeline order.
 
 ## Key invariants
 

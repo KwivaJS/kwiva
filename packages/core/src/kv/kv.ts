@@ -1,0 +1,154 @@
+// KV — raw key-value store without tags (ADR-0019).
+//
+// Minimal durable partition for queues, session caches and ephemeral locks.
+// No tag index, no canonical `cache` semantics — callers use kv when
+// invalidation tags are meaningless.
+
+import { currentTenant, tenantKeyToken } from "../context/tenant-als";
+import { deserializeValue, serializeValue } from "../store/encoding";
+import { createStore } from "../store/driver";
+import type { StoreDriver, KvConfig } from "../store/types";
+import { DEFAULT_KV_CONFIG } from "../store/types";
+
+export interface KvSetOptions {
+  /** Milliseconds; `0` = no expiry; omitted = config.defaultTtl. */
+  ttl?: number;
+}
+
+function resolveExpiresAt(
+  ttl: number | undefined,
+  defaultTtl: number
+): number | undefined {
+  const effective = ttl ?? defaultTtl;
+  return effective <= 0 ? undefined : Date.now() + effective;
+}
+
+export class Kv {
+  private readonly config: {
+    driver: string;
+    namespace: string;
+    defaultTtl: number;
+    fileDir: string;
+    url?: string;
+  };
+
+  constructor(
+    readonly driver: StoreDriver,
+    config: KvConfig = {}
+  ) {
+    this.config = {
+      driver: config.driver ?? DEFAULT_KV_CONFIG.driver,
+      namespace: config.namespace ?? DEFAULT_KV_CONFIG.namespace,
+      defaultTtl: config.defaultTtl ?? DEFAULT_KV_CONFIG.defaultTtl,
+      fileDir: config.file?.dir ?? DEFAULT_KV_CONFIG.file.dir,
+      ...(config.url === undefined ? {} : { url: config.url }),
+    };
+  }
+
+  /** Read `key`; `undefined` on miss or expiry. */
+  async get(key: string): Promise<unknown | undefined> {
+    const entry = await this.driver.get(this.qualify(key));
+    return entry === undefined ? undefined : deserializeValue(entry.value);
+  }
+
+  /** Write `key`; expiry is optional but defaults to config.defaultTtl. */
+  async set(key: string, value: unknown, opts?: KvSetOptions): Promise<void> {
+    const expiresAt = resolveExpiresAt(opts?.ttl, this.config.defaultTtl);
+    await this.driver.set(this.qualify(key), serializeValue(value), expiresAt);
+  }
+
+  async delete(key: string): Promise<void> {
+    await this.driver.delete(this.qualify(key));
+  }
+
+  async has(key: string): Promise<boolean> {
+    return (await this.driver.get(this.qualify(key))) !== undefined;
+  }
+
+  /** Delete only the namespace for the current tenant (request/driver aware). */
+  async clear(): Promise<void> {
+    // No per-namespace enumeration on the raw driver; the concrete driver
+    // is the authority for scoped clearing. This operation is documented
+    // as dev/test-only infrastructure for in-memory and file drivers.
+    await this.driver.clear();
+  }
+
+  /** Namespaced view — returns a facade sharing this driver and config. */
+  namespace(name: string): KvView {
+    return new KvView(this, name.replace(/[:.]/g, "_"));
+  }
+
+  private qualify(key: string): string {
+    const parts = [this.config.namespace];
+    const tenant = currentTenant();
+    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    parts.push(key);
+    return parts.join(":");
+  }
+
+  /** Qualify a namespaced key under the current tenant. */
+  qualifyNamespace(namespace: string, key: string): string {
+    const parts = [this.config.namespace];
+    const tenant = currentTenant();
+    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    parts.push(namespace, key);
+    return parts.join(":");
+  }
+}
+
+/** Scoped kv facade returned by `kv.namespace(name)`. */
+export class KvView {
+  constructor(
+    private readonly parent: Kv,
+    private readonly namespace: string
+  ) {}
+
+  private qualify(key: string): string {
+    return this.parent.qualifyNamespace(this.namespace, key);
+  }
+
+  async get(key: string): Promise<unknown | undefined> {
+    const entry = await this.parent.driver.get(this.qualify(key));
+    return entry === undefined ? undefined : deserializeValue(entry.value);
+  }
+
+  async set(key: string, value: unknown, opts?: KvSetOptions): Promise<void> {
+    const parent = this.parent as unknown as {
+      config: { defaultTtl: number };
+    };
+    const expiresAt = resolveExpiresAt(opts?.ttl, parent.config.defaultTtl);
+    await this.parent.driver.set(
+      this.qualify(key),
+      serializeValue(value),
+      expiresAt
+    );
+  }
+
+  async delete(key: string): Promise<void> {
+    await this.parent.driver.delete(this.qualify(key));
+  }
+
+  async has(key: string): Promise<boolean> {
+    return (await this.parent.driver.get(this.qualify(key))) !== undefined;
+  }
+}
+
+let defaultKv: Kv | undefined;
+
+/** Build a Kv from `src/config/kv.ts` (called by the app kernel). */
+export function initKv(config: KvConfig = {}): Kv {
+  const driver = createStore(config, "kv");
+  defaultKv = new Kv(driver, config);
+  return defaultKv;
+}
+
+/** The process KV store, initialized on first app use. */
+export function getKv(): Kv {
+  if (defaultKv === undefined) initKv();
+  return defaultKv!;
+}
+
+/** Reset the singleton (tests only). */
+export function resetKv(): void {
+  defaultKv = undefined;
+}

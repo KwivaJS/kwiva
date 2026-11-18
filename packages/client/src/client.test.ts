@@ -14,8 +14,8 @@ import {
   type CallOptions,
   type RouteMap,
 } from "./client";
-import { validateClientConfig } from "./client-config";
-import type { ClientErrorShape } from "./client-config";
+import { validateClientConfig } from "./config";
+import type { ClientErrorShape } from "./config";
 
 /** Test-local typed view (codegen augmentation is covered separately). */
 interface TestPosts {

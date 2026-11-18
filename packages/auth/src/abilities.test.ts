@@ -4,10 +4,15 @@ import { describe, expect, test } from "bun:test";
 
 import { ForbiddenError, runWithAuth, type User } from "@kwiva/core";
 
-import { authorize, authorizeGate, whereCan } from "./abilities";
-import { defineGate } from "./define-gate";
-import { definePolicy } from "./define-policy";
-import { registerPolicies, resetDefaultRegistry } from "./policy-registry";
+import { defineGate } from "./gate";
+import {
+  authorize,
+  authorizeGate,
+  definePolicy,
+  registerPolicies,
+  resetDefaultRegistry,
+  whereCan,
+} from "./policy";
 
 interface Post {
   id: string;

@@ -22,7 +22,7 @@ export { createPgliteDb, createPgliteDialect } from "./pglite";
 export type { PgliteOptions } from "./pglite";
 export { createBunSqlDialect } from "./bun-sql";
 export type { BunSqlDialectConfig } from "./bun-sql";
-export { getDb, transaction, upsert, db } from "./db";
+export { getDb, transaction, upsert, db } from "../runtime";
 export type {
   DatabaseConfig,
   TenancyConfig,

@@ -5,6 +5,7 @@ export {
   resetMailConfig,
   setMailConfig,
 } from "./define-mail";
+export { validateMailConfig } from "./validate";
 export type {
   DefineMailOptions,
   MailConfig,

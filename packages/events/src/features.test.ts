@@ -1,0 +1,79 @@
+import { describe, expect, test } from "bun:test";
+
+import { runWithAfterResponse } from "@kwiva/core";
+
+import { defineEvent } from "./event/define-event";
+import { defineListener } from "./listener/define-listener";
+import { defineSubscriber, onEvent } from "./subscriber/define-subscriber";
+
+describe("queued events", () => {
+  test("defer subscribers until the response scope drains", async () => {
+    const DeliveredEvent = defineEvent<{ id: string }>({ queued: true });
+    const seen: string[] = [];
+    const unsubscribe = DeliveredEvent.on("probe", (data) => {
+      seen.push(data.id);
+    });
+    await runWithAfterResponse(async () => {
+      await DeliveredEvent.emit({ id: "a" });
+      expect(seen).toEqual([]);
+    });
+    expect(seen).toEqual(["a"]);
+    unsubscribe();
+  });
+
+  test("sync events still await handlers", async () => {
+    const DeliveredEvent = defineEvent<{ id: string }>();
+    const seen: string[] = [];
+    DeliveredEvent.on("probe", async (data) => {
+      await Promise.resolve();
+      seen.push(data.id);
+    });
+    await DeliveredEvent.emit({ id: "b" });
+    expect(seen).toEqual(["b"]);
+  });
+});
+
+describe("queued listeners", () => {
+  test("listener-level queue defers and retries", async () => {
+    const DeliveredEvent = defineEvent<{ id: string }>();
+    let attempts = 0;
+    defineListener({
+      on: DeliveredEvent,
+      queue: { tries: 2, backoff: "fixed" },
+      handle: () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("transient");
+      },
+    });
+    await runWithAfterResponse(async () => {
+      await DeliveredEvent.emit({ id: "c" });
+      expect(attempts).toBe(0);
+    });
+    expect(attempts).toBe(2);
+  });
+});
+
+describe("subscribers", () => {
+  test("attach to several events and detach once", async () => {
+    const CreatedEvent = defineEvent<{ id: string }>();
+    const UpdatedEvent = defineEvent<{ id: string }>();
+    const calls: string[] = [];
+    const subscriber = defineSubscriber({
+      name: "audit",
+      events: [
+        onEvent(CreatedEvent, (data) => {
+          calls.push(`created:${data.id}`);
+        }),
+        onEvent(UpdatedEvent, (data) => {
+          calls.push(`updated:${data.id}`);
+        }),
+      ],
+    });
+    await CreatedEvent.emit({ id: "1" });
+    await UpdatedEvent.emit({ id: "2" });
+    expect(calls).toEqual(["created:1", "updated:2"]);
+    subscriber.unsubscribe();
+    await CreatedEvent.emit({ id: "3" });
+    expect(calls).toEqual(["created:1", "updated:2"]);
+  });
+});

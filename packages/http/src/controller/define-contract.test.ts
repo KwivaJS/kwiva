@@ -8,7 +8,7 @@ import * as v from "valibot";
 
 import { defineContract, defineController, defineRoute } from "../index";
 import type { ContractInputOf, ContractOutputOf, PathParams } from "../index";
-import { splitInput } from "../pipeline/lifecycle";
+import { splitInput } from "../pipeline/context";
 import { bootApp } from "../server/boot";
 import { createServer } from "../server/server";
 

@@ -2,13 +2,13 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
-import { defineTask } from "./define-task";
-import { dispatch } from "./dispatch";
+import { defineJob } from "./job";
+import { defineTask } from "./job";
+import { dispatch } from "./job";
 import { failedJobs, clearFailed } from "./failed";
 import { createMemoryQueue } from "./queue";
-import { startScheduler, withoutOverlapping } from "./scheduler";
-import { fakeQueue } from "./fakes";
+import { startScheduler, withoutOverlapping } from "./schedule";
+import { fakeQueue } from "./testing";
 import { startWorker } from "./worker";
 
 function settle(ms = 50): Promise<void> {

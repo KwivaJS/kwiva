@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { assertValidTimeZone, isDue, nextRun, parseCron } from "./cron";
+import { assertValidTimeZone, isDue, nextRun, parseCron } from "./schedule";
 
 // 2026-10-12 is a Monday.
 const monday9am = new Date(2026, 9, 12, 9, 0, 0);

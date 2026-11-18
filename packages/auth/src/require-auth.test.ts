@@ -10,8 +10,8 @@ import {
 } from "@kwiva/core";
 import { bootApp, createServer, defineController } from "@kwiva/http";
 
-import { requireAuth, type RequireAuthOptions } from "./require-auth";
-import { definePolicy } from "./define-policy";
+import { requireAuth, type RequireAuthOptions } from "./middleware";
+import { definePolicy } from "./policy";
 import {
   commitSession,
   createMemorySessionStore,
@@ -221,7 +221,7 @@ describe("requireAuth", () => {
       manage: (user: User, post: { authorId: string }) =>
         user.id === post.authorId,
     });
-    const { authorize } = await import("./abilities");
+    const { authorize } = await import("./policy");
     const store = createMemorySessionStore();
     const controller = defineController({
       routes: (api) => {

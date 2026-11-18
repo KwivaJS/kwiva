@@ -8,7 +8,7 @@ import {
   oauth,
   validateAuthConfig,
   type AuthConfig,
-} from "./auth-config";
+} from "./config";
 
 function goodConfig(): AuthConfig {
   return {

@@ -20,6 +20,14 @@ export type {
   InstanceRow,
 } from "./model/define-model";
 export { boundOf } from "./model/define-model";
+export { clearModelEventHandlers, onModelEvent } from "./model/hooks";
+export type {
+  HookContext,
+  HookHandler,
+  HooksMap,
+  ModelEvent,
+  ModelEventHandler,
+} from "./model/hooks";
 export {
   registerModel,
   resolveModel,
@@ -40,14 +48,11 @@ export type {
 } from "./rest";
 export { defineMigration } from "./migrations/define-migration";
 export type { Migration } from "./migrations/define-migration";
-export {
-  migrate,
-  migrateStatus,
-  migrateDown,
-  migrateGenerate,
-} from "./migrations/migrate";
+export { migrate, migrateStatus, migrateDown } from "./migrations/runner";
+export { migrateGenerate } from "./migrations/generate";
 export { defineSeeder, seed } from "./seeders/define-seeder";
+export { reindexSearch } from "./migrations/searchable";
 export { defineFactory } from "./factories/define-factory";
-export { db, getDb, transaction, upsert } from "./dialect/db";
+export { db, getDb, transaction, upsert } from "./runtime";
 export { configureDatabase, closeDatabase } from "./dialect/kysely";
 export type { DatabaseConfig, TenancyConfig } from "./dialect/config";

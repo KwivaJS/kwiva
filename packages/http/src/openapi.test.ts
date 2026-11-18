@@ -9,7 +9,7 @@ import { defineModel, registerModel, resetRegistry } from "@kwiva/data";
 import * as v from "valibot";
 
 import { defineController, v as schema } from "./index";
-import type { OpenAPIOptions } from "./openapi";
+import type { OpenAPIOptions } from "./server/openapi";
 import { bootApp } from "./server/boot";
 import { createServer } from "./server/server";
 

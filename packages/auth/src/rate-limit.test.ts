@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createRateLimiter } from "./rate-limit";
+import { createRateLimiter } from "./login/rate-limit";
 
 describe("createRateLimiter", () => {
   test("allows up to max hits per window, then denies", () => {

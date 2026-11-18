@@ -36,6 +36,9 @@
 | migration / seeder | Schema and data change artifacts. |
 | policy | An authorization rule tied to a resource (`definePolicy`). |
 | session | The authenticated state attached to a request. |
+| disk | A named storage target configured in `src/config/storage.ts`; reached with `storage.disk(name)` (ADR-0018). |
+| tsvector | The Postgres generated column (`search_vector`) and GIN index that back a model's declared full-text search (ADR-0020). |
+| tool | An MCP operation exposed to agents — generated as `{model}_{action}` / `{controller}_{action}`, or declared with `defineMcpTool` (ADR-0021). |
 | page / layout | Renderable UI units — pages (`definePage`), layouts by folder convention (`src/ui/layouts/`). |
 | client | The typed RPC surface for an app (config-built singleton). |
 | hooks | Client data helpers: `useList`, `useResource`, `useMutation`, `useInfiniteList`. |
@@ -52,8 +55,9 @@
 
 - Factories are `define<Construct>`, always registered through `defineApp`.
 - Packages are `@kwiva/<concern>` (core, http, data, auth, client, ui, cli,
-  jobs, events, tasks, mail, config).
-- CLI generators are `kwiva make:<construct>` and match a factory one to one.
+  jobs, events, tasks, mail, config, storage, search, mcp).
+- CLI generators are `kwiva make:<construct>` and match a factory one to one;
+  `kwiva make:mcp-tool` writes `src/app/mcp/tools/` and consts end in `Tool`.
 - Route ids use `lowerCamel` names: `posts.get`, `posts.update`, `auth.login`.
 - Config keys use `camelCase` in `src/config/*.ts` sections.
 

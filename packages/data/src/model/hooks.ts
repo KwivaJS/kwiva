@@ -18,17 +18,51 @@ export interface HookContext {
 
 export type HooksMap = Partial<Record<ModelHook, HookHandler | HookHandler[]>>;
 
+/** One lifecycle event forwarded to `onModelEvent` subscribers. */
+export interface ModelEvent {
+  readonly model: string;
+  readonly hook: ModelHook;
+  readonly payload: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+/** Model-lifecycle observer (`onModelEvent`). */
+export type ModelEventHandler = (event: ModelEvent) => void | Promise<void>;
+
+const modelEventHandlers = new Set<ModelEventHandler>();
+
+/**
+ * Observe every model lifecycle hook (edge: data → events is wired by the
+ * app: `onModelEvent((event) => emitDomainEvent(event))`). Returns unsubscribe.
+ */
+export function onModelEvent(handler: ModelEventHandler): () => void {
+  modelEventHandlers.add(handler);
+  return () => {
+    modelEventHandlers.delete(handler);
+  };
+}
+
+/** Clear observers (tests). */
+export function clearModelEventHandlers(): void {
+  modelEventHandlers.clear();
+}
+
 /** Run every handler registered for `name`, in registration order. */
 export async function fireHooks(
   hooks: HooksMap,
   name: ModelHook,
   ctx: HookContext,
-  payload: Record<string, unknown> | Array<Record<string, unknown>>
+  payload: Record<string, unknown> | Array<Record<string, unknown>>,
+  model?: string
 ): Promise<void> {
   const handlers = hooks[name];
-  if (handlers === undefined) return;
-  for (const handler of Array.isArray(handlers) ? handlers : [handlers]) {
-    await handler(ctx, payload);
+  if (handlers !== undefined) {
+    for (const handler of Array.isArray(handlers) ? handlers : [handlers]) {
+      await handler(ctx, payload);
+    }
+  }
+  if (model === undefined) return;
+  for (const observer of modelEventHandlers) {
+    await observer({ model, hook: name, payload });
   }
 }
 

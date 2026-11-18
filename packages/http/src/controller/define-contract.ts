@@ -14,6 +14,7 @@
 
 import type { HttpContext, HttpInput } from "../pipeline/context";
 import type { RouteOptions, StandardSchema } from "./define-controller";
+import { entriesOf, validateSections } from "./contract-input";
 
 /** Raw (pre-validation) request parts handed to `prepare`. */
 export interface ContractRawInput {
@@ -184,69 +185,6 @@ export interface DefineContractRouteOptions<C extends Contract> extends Omit<
 > {
   contract: C;
   handler: (ctx: ContractContext<C, string>) => unknown;
-}
-
-type SectionIssue = { message: string; path?: unknown };
-
-function issuePath(path: unknown): PropertyKey[] {
-  if (!Array.isArray(path)) return [];
-  const out: PropertyKey[] = [];
-  for (const segment of path) {
-    if (typeof segment === "object" && segment !== null && "key" in segment) {
-      out.push((segment as { key: PropertyKey }).key);
-    } else if (
-      typeof segment === "string" ||
-      typeof segment === "number" ||
-      typeof segment === "symbol"
-    ) {
-      out.push(segment);
-    }
-  }
-  return out;
-}
-
-/** Validate a sectioned `{ body, query, … }` value part by part. */
-function validateSections(
-  entries: Record<string, unknown>,
-  value: unknown
-): { value: unknown } | { issues: SectionIssue[] } {
-  if (typeof value !== "object" || value === null) {
-    return { issues: [{ message: "Invalid input", path: [] }] };
-  }
-  const source = value as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  for (const [part, schema] of Object.entries(entries)) {
-    const standard = (
-      schema as { "~standard"?: { validate(v: unknown): unknown } }
-    )["~standard"];
-    if (standard === undefined || typeof standard.validate !== "function") {
-      throw new Error(
-        `contract request "${part}" is not a Standard Schema (valibot/zod)`
-      );
-    }
-    const result = standard.validate(source[part]) as
-      { value: unknown } | { issues: SectionIssue[] };
-    if ("issues" in result) {
-      return {
-        issues: result.issues.map((issue) => ({
-          message: issue.message,
-          path: [part, ...issuePath(issue.path)],
-        })),
-      };
-    }
-    out[part] = (result as { value: unknown }).value;
-  }
-  return { value: out };
-}
-
-function entriesOf(request: ContractRequestOptions): Record<string, unknown> {
-  const entries: Record<string, unknown> = {};
-  if (request.body !== undefined) entries.body = request.body;
-  if (request.query !== undefined) entries.query = request.query;
-  if (request.params !== undefined) entries.params = request.params;
-  if (request.headers !== undefined) entries.headers = request.headers;
-  if (request.cookie !== undefined) entries.cookie = request.cookie;
-  return entries;
 }
 
 /** Declare a reusable request/response contract for routes. */

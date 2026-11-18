@@ -7,23 +7,59 @@ export {
   describeApp,
   discoverPageFiles,
   emitClientEntry,
-} from "./build";
-export type { ClientBuildOptions, ClientBuildResult, EntryPage } from "./build";
+} from "./server/build";
+export type {
+  ClientBuildOptions,
+  ClientBuildResult,
+  EntryPage,
+} from "./server/build";
 export {
   bootDevServer,
   bumpGeneration,
   emitServeFile,
   readGeneration,
-} from "./dev";
-export type { DevServer, DevServerOptions } from "./dev";
+} from "./server/dev";
+export { applyConfigSections, loadAppConfig } from "./server/config-sections";
+export type { DevServer, DevServerOptions } from "./server/dev";
 export {
   buildCommand,
   devCommand,
+  doctorCommand,
   isClientOnlyChange,
   isIgnorableChange,
+  mcpCommand,
+  mcpPrintConfigCommand,
+  searchReindexCommand,
+  storageClearCommand,
+  storageSyncCommand,
   testCommand,
 } from "./commands";
 export type { BuildCommandOptions, DevCommandOptions } from "./commands";
+export {
+  defineCommand,
+  dispatchAppCommand,
+  formatCommandHelp,
+  formatCommandList,
+  loadAppCommands,
+  optionKind,
+  parseCommandArgs,
+} from "./command";
+export type {
+  CommandDefinition,
+  CommandOption,
+  CommandOptionKind,
+  CommandOptions,
+  ParsedArgs,
+} from "./command";
+export {
+  MAKE_KINDS,
+  MAKE_TARGETS,
+  isMakeKind,
+  planConstruct,
+  runMake,
+  writeConstruct,
+} from "./make";
+export type { GeneratedFile, MakeKind, MakeTarget } from "./make";
 export {
   collectPages,
   collectRoutes,
@@ -31,10 +67,10 @@ export {
   scanLayoutFiles,
   templateParams,
   writeRouteTree,
-} from "./route-tree";
-export type { CollectedPage, CollectedRoute } from "./route-tree";
-export { introspect } from "./introspect";
-export type { IntrospectedType } from "./introspect";
+} from "./codegen/route-tree";
+export type { CollectedPage, CollectedRoute } from "./codegen/route-tree";
+export { introspect } from "./codegen/introspect";
+export type { IntrospectedType } from "./codegen/introspect";
 
 if (import.meta.main) {
   await main(process.argv.slice(2));

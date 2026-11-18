@@ -10,6 +10,11 @@
       "bun": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./testing": {
+      "bun": "./src/tests/index.ts",
+      "types": "./dist/tests/index.d.ts",
+      "import": "./dist/tests/index.js"
     }
   },
   "files": [
@@ -30,8 +35,7 @@
   "dependencies": {
     "@kwiva/core": "0.1.1",
     "kysely": "^0.29.6",
-    "pluralize": "^8.0.0",
-    "ulid": "^3.0.2"
+    "pluralize": "^8.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",

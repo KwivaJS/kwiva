@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
+import { defineJob } from "./job";
 import { createMemoryQueue } from "./queue";
 
 function stubJob(queue = "default"): ReturnType<typeof defineJob> {

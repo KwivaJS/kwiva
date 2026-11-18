@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
-import { dispatchSync } from "./dispatch";
+import { defineJob } from "./job";
+import { dispatchSync } from "./job";
 import {
   clearJobEvents,
   emitJobEvent,
@@ -11,7 +11,7 @@ import {
   onJobEvent,
   type JobEvent,
   type JobEventPayload,
-} from "./job-events";
+} from "./events";
 import { executeWithRetry } from "./worker";
 
 afterEach(() => {

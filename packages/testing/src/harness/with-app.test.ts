@@ -1,0 +1,73 @@
+// withApp — lifecycle harness (ADR-0024).
+//
+// Default `db: true` wires the fresh-PGLite-per-test lifecycle and the
+// auto REST routes; `db: false` skips it. Teardown resets the client
+// singleton, so back-to-back `withApp` calls stay hermetic. Nested
+// calls throw.
+
+import { describe, expect, test } from "bun:test";
+import { dirname, join } from "node:path";
+
+import { withApp } from "./with-app";
+
+const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "app");
+
+describe("withApp", () => {
+  test("creates todos through the in-process client and reads them back", async () => {
+    await withApp(
+      async (ctx) => {
+        expect(ctx.server).toBeDefined();
+        const todos = (
+          ctx.client as unknown as {
+            TodosController: {
+              create(args: {
+                body: { title: string };
+              }): Promise<{ title: string }>;
+              list(): Promise<Array<{ title: string }>>;
+            };
+          }
+        ).TodosController;
+        const created = await todos.create({ body: { title: "Ship v1" } });
+        expect(created.title).toBe("Ship v1");
+
+        const listed = await todos.list();
+        expect(listed.map((row) => row.title)).toEqual(["Ship v1"]);
+      },
+      { cwd: ROOT }
+    );
+  });
+
+  test("db: false boots without the database lifecycle", async () => {
+    await withApp(() => undefined, { cwd: ROOT, db: false });
+  });
+
+  test("teardown resets between sequential calls", async () => {
+    const todos = (ctx: unknown) =>
+      (ctx as { client: { TodosController: unknown } }).client
+        .TodosController as unknown as {
+        create(args: { body: { title: string } }): Promise<unknown>;
+        list(): Promise<unknown[]>;
+      };
+    await withApp(
+      async (ctx) => {
+        await todos(ctx).create({ body: { title: "one" } });
+      },
+      { cwd: ROOT }
+    );
+    await withApp(
+      async (ctx) => {
+        const listed = await todos(ctx).list();
+        expect(listed).toEqual([]);
+      },
+      { cwd: ROOT }
+    );
+  });
+
+  test("nested withApp throws", async () => {
+    await withApp(async () => {
+      await expect(
+        withApp(() => undefined, { cwd: ROOT })
+      ).rejects.toThrowError(/nested withApp/);
+    });
+  });
+});

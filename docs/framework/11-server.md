@@ -96,8 +96,12 @@ the CLI (`kwiva dev` restarts on server-file changes).
 
 ### Background work after response
 
-- Event emission and queue dispatch happen inside handlers (transaction-aware)
-  but acknowledge in-band — the caller response does not wait for them.
+- `afterResponse(task)` (from `@kwiva/core`) runs work after the handler
+  resolves. The HTTP pipeline opens the scope with `runWithAfterResponse`, so
+  queued listeners, `dispatchAfterResponse`, and transaction-aware dispatch
+  settle without extending the response.
+- Outside an HTTP scope, `afterResponse` falls back to the next microtask
+  (fire-and-forget; failures are logged).
 - `waitUntil` runs post-response tasks on the worker that served the request,
   exposed as `ctx.waitUntil(promise)`. Use it for fire-and-forget work that
   must not extend the response: cache warming, webhooks, audit writes.
@@ -259,6 +263,54 @@ Resolution happens at registration: an incoming path matches a controller
 route middleware, which runs before the handler (confirmed in output of
 `kwiva route:list`). Prefix and middleware are visible at the top of the
 controller file (ADR-0007).
+
+### Route model binding
+
+Params resolve to model records before hooks and the handler run:
+
+```ts
+api.get("/posts/:post", {
+  bind: { post: Post },
+  handler: async (ctx) => ({ post: ctx.bound.post }),
+});
+```
+
+- `bind` maps a param name to a model exposing `find(id)`; records land on
+  `ctx.bound` (the raw string stays in `ctx.params`).
+- Binding runs **after middleware** (so auth/tenancy are established) and
+  **before contract authorization**, hooks, and the handler.
+- A null/missing record short-circuits with a `NOT_FOUND` 404 in the error
+  contract. Params without a binding are untouched.
+
+### Route groups
+
+`api.group()` nests prefix, middleware, bindings, and a name prefix; groups
+compose:
+
+```ts
+api.group({ prefix: "/admin", name: "admin", middleware: [AuthMiddleware] }, (admin) => {
+  admin.get("/users/:user", { bind: { user: User }, handler: showUser });
+});
+// path: /admin/users/:user · route id: admin.UsersController.get
+```
+
+Group `name` prefixes every route id inside it; a route-level `name` replaces
+the derived verb (`api.get("/health", { name: "health", handler })`).
+
+### Named routes and URL generation
+
+`routeUrl()` reverses a manifest entry (route id or explicit name) into a path,
+filling `:param` segments and moving leftover params into the query string:
+
+```ts
+import { routeUrl } from "@kwiva/http";
+
+const manifest = bootApp(server, { ... });
+routeUrl(manifest, "admin.UsersController.get", { user: 7 }); // /admin/users/7
+routeUrl(manifest, "health", {}, { origin: "https://app.test" }); // absolute
+```
+
+Unknown names throw; missing required params throw before a URL is produced.
 
 ### URL style
 
@@ -496,6 +548,56 @@ Rules:
 - Middleware registers app-wide through `defineApp`, per controller via
   `options.middleware`, or per route via `route.middleware`
   (`#routing`).
+
+### Middleware groups
+
+Group middleware once and reference it by name — from the controller or from
+`bootApp`/`defineApp` scope:
+
+```ts
+defineController({
+  middleware: ["web", "tenant"],             // resolved at boot
+  middlewareGroups: { web: [CorsMiddleware] }, // or inline on the controller
+  routes: (api) => { ... },
+});
+
+bootApp(server, { middlewareGroups: { tenant: [TenantMiddleware] }, ... });
+```
+
+String refs expand at boot (after macros); unknown names throw. Order stays
+app → controller → route → handler.
+
+### Built-in middleware
+
+- `cors({ origin, methods, headers, credentials, maxAge })` — sets
+  `Access-Control-*` headers; a preflight (`OPTIONS`) mounts automatically for
+  paths carrying it and returns `204`.
+- `csrf({ cookie, header, field, exempt })` — double-submit cookie: a token is
+  issued on safe requests and must echo in `x-csrf-token` (or body/query) for
+  unsafe methods; mismatches are `FORBIDDEN`.
+- `rateLimit({ max, windowMs, key })` — fixed-window per client (`ctx.ip`);
+  sets `X-RateLimit-*`, returns `429` with `Retry-After` when exhausted.
+  In-memory per process (use a shared store for multi-instance deployments).
+
+### Request and response helpers
+
+`ctx` carries response-building helpers, so handlers need no engine imports:
+
+```ts
+api.get("/posts/:id", async (ctx) => {
+  ctx.header("cache-control", "max-age=60");
+  return ctx.json({ id: ctx.params.id }, { status: 200 });
+});
+```
+
+| Helper | Effect |
+| --- | --- |
+| `ctx.header(name, value)` / `ctx.setHeaders({…})` | stage response headers (applied by the pipeline finalizer, including on `Response` results and `afterHandle` hooks) |
+| `ctx.json(data, init?)` | JSON `Response` |
+| `ctx.text(body, init?)` | `text/plain` `Response` |
+| `ctx.noContent()` | `204` `Response` |
+| `ctx.redirect(path, status?)` | redirect `Response` |
+| `ctx.ip` | client address (`x-forwarded-for` / `x-real-ip`) |
 
 ### Middleware order
 
@@ -1090,6 +1192,17 @@ export default defineConfig({
 
 Public pages only; never session-bearing responses.
 
+### Backing store
+
+Route rules and model invalidation share the `@kwiva/core` cache facade
+(`getCache()`), backed by sealed Keyv v6 (ADR-0019; memory by default,
+sqlite/file, redis, or postgres adapters). The route-rule layer stores the
+rendered response through that facade with the rule's tags; it does not run a
+second cache. `src/config/cache.ts` selects the driver and default TTL, and
+`invalidateTags([...])` deletes the tagged keys across both route-rule entries
+and app entries written with `cache.set(..., { tags })`. Tenant scopes prefix
+both keys and tag indexes; `Set-Cookie` responses are still refused.
+
 ### Per-route cache options
 
 Routes can declare cache rules inline:
@@ -1112,7 +1225,7 @@ headers.
 | Trigger                       | Effect                                  |
 | ----------------------------- | --------------------------------------- |
 | Model write (auto)            | Purge that model's cache keys           |
-| `invalidateTags([...])`       | Purge tagged keys and route-rule caches |
+| `invalidateTags([...])`       | Purge tagged keys in the Keyv-backed store, including route-rule caches |
 | `invalidate(Model)` on client | Refresh data-hook queries for the model |
 
 ### Session and personalization
@@ -1120,3 +1233,77 @@ headers.
 Session-dependent responses must stay dynamic. The framework refuses to
 cache `Set-Cookie` responses. The pattern: cached public shell +
 `useResource`-driven private fragments.
+
+## MCP
+
+`@kwiva/mcp` exposes opted-in models and controllers as agent tools over MCP
+v2 (ADR-0021). The engine `@modelcontextprotocol/server` is sealed in
+`src/mcp/mcp-adapter.ts`; no engine type reaches app code. Tools are an
+additive read/write surface over the same routes, abilities, validators, and
+tenant scope — not a second authorization path.
+
+### Configuration
+
+`src/config/mcp.ts` is a plain section (`McpConfig`):
+
+```ts
+export default defineConfig({
+  enabled: true,
+  route: "/mcp", // streamable HTTP mount inside the request pipeline
+  transport: "streamable", // or "stdio"
+  auth: "session", // session | bearer | none (none only for stdio)
+  models: ["post", "invoice"],
+  controllers: ["reports"],
+  readOnly: false, // true → list/get tools only
+  scopes: [],
+});
+```
+
+`auth: "none"` with `transport: "streamable"` is rejected at validation time;
+`kwiva mcp` (stdio) is the only unauthenticated mode. Disabling `mcp` removes
+the mount entirely.
+
+### Tools
+
+Per opted-in model the package generates `{model}_list`, `{model}_get`,
+`{model}_create`, `{model}_update`, and `{model}_delete` from the same REST
+handlers (with `readOnly` keeping only `list`/`get`); controllers contribute
+`{controller}_{action}`. Custom tools use `defineMcpTool` (const suffix
+`Tool`) discovered from `src/app/mcp/tools/`:
+
+```ts
+import { defineMcpTool } from "@kwiva/mcp";
+
+const DraftInvoiceEmailTool = defineMcpTool({
+  description: "Draft a collection email",
+  input: v.object({ invoiceId: v.string() }),
+  ability: "invoices.read",
+  handler: async ({ input, session }) => draftEmail(input.invoiceId, session),
+});
+```
+
+`registerMcpTool` binds the const name; `MCP_TOOL_SUFFIX` is `"Tool"`. Tool
+input schemas derive from the model's Standard Schema (the same conversion
+OpenAPI uses), so field descriptions flow into `inputSchema`. Server-side
+helpers (`createMcpServerHandler`, `runStdio`, `executeToolCall`,
+`toolError`) live under `@kwiva/mcp/server`.
+
+### Auth, errors, and audit
+
+Every `tools/call` re-enters the ambient auth and tenant scope via ALS, checks
+the `{resource}.{action}` ability, and applies the fixed-window rate limiter.
+Failures never surface as HTTP 500s: policy denial, validation issues, and
+exceptions return an MCP tool result with `isError: true` and textual
+`content` (validation `fields` are stringified for agents). Cross-tenant
+requests fail closed. Only tool metadata (name, principal, elapsed, outcome)
+is logged through evlog as `mcp.tool`; payloads are never logged.
+
+### CLI
+
+- `kwiva mcp` — serve tools over stdio for Claude Desktop / dev tools.
+- `kwiva mcp:print-config` — print an agent-side client JSON config.
+- `kwiva doctor` — validate storage, search, and MCP config (tool discovery
+  counts included).
+
+`GET`/`HEAD` on the HTTP mount return a 405 tool-problem response. An
+`auth: "none"` setting is refused there with a 401 and a `kwiva doctor` hint.

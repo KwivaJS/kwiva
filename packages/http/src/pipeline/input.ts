@@ -1,0 +1,116 @@
+// Input validation — validate each declared route input part against a
+// Standard Schema (valibot/zod). `splitInput` gives the per-part schemas
+// (pipeline/context); this module drives them and normalizes failures into the
+// VALIDATION error contract.
+
+import { KwivaError } from "@kwiva/core";
+
+import { issuesToFields } from "./error-map";
+import {
+  cookiesOf,
+  headersOf,
+  paramsOf,
+  splitInput,
+  type ElysiaContextSource,
+} from "./context";
+import type { RouteDefinition } from "../controller/define-controller";
+import type { ContractRawInput } from "../controller/define-contract";
+
+interface PartResult {
+  params: Record<string, string>;
+  query: Record<string, unknown>;
+  body: unknown;
+  headers?: Record<string, string | undefined>;
+  cookies?: Record<string, string>;
+}
+
+/** Validate each declared part; returns parsed values (throws VALIDATION). */
+export function validateInput(
+  context: ElysiaContextSource,
+  route: RouteDefinition,
+  overrides?: Partial<ContractRawInput>
+): PartResult {
+  const parts = route.input === undefined ? undefined : splitInput(route.input);
+  const rawBody = overrides?.body ?? context.body;
+  const rawQuery = (overrides?.query ?? context.query) as Record<
+    string,
+    unknown
+  >;
+  let body = rawBody;
+  let query = rawQuery;
+  let params = overrides?.params ?? paramsOf(context.params);
+  let headers: Record<string, string | undefined> | undefined;
+  let cookies: Record<string, string> | undefined;
+  if (parts !== undefined) {
+    if (parts.body !== undefined) body = parsePart("body", parts.body, rawBody);
+    if (parts.query !== undefined)
+      query = parsePart("query", parts.query, rawQuery) as Record<
+        string,
+        unknown
+      >;
+    if (parts.params !== undefined)
+      params = parsePart("params", parts.params, params) as Record<
+        string,
+        string
+      >;
+    if (parts.headers !== undefined)
+      headers = parsePart(
+        "headers",
+        parts.headers,
+        overrides?.headers ?? headersOf(context.request)
+      ) as Record<string, string | undefined>;
+    if (parts.cookie !== undefined)
+      cookies = parsePart(
+        "cookie",
+        parts.cookie,
+        overrides?.cookies ?? cookiesOf(context.request)
+      ) as Record<string, string>;
+  }
+  return {
+    params,
+    query,
+    body: body === undefined ? null : body,
+    ...(headers !== undefined ? { headers } : {}),
+    ...(cookies !== undefined ? { cookies } : {}),
+  };
+}
+
+/** Validate one part against a Standard Schema; throws VALIDATION on issues. */
+export function parsePart(
+  part: string,
+  schema: unknown,
+  value: unknown
+): unknown {
+  const standard = (
+    schema as { "~standard"?: { validate(v: unknown): unknown } }
+  )["~standard"];
+  if (standard === undefined || typeof standard.validate !== "function") {
+    throw new Error(
+      `route "input.${part}" is not a Standard Schema (valibot/zod)`
+    );
+  }
+  const result = standard.validate(value) as
+    | { value: unknown }
+    | { issues: Array<{ message: string; path?: unknown[] }> };
+  if ("issues" in result) {
+    throw new KwivaError("VALIDATION", `Invalid ${part}`, {
+      fields: issuesToFields(result.issues as never),
+    });
+  }
+  return (result as { value: unknown }).value;
+}
+
+/** Parse the raw JSON body when Elysia hasn't (no declared body schema). */
+export async function resolveBody(source: {
+  request: Request;
+  body: unknown;
+}): Promise<unknown> {
+  if (source.body !== undefined) return source.body;
+  const contentType = source.request.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) return undefined;
+  try {
+    return await source.request.json();
+  } catch {
+    return undefined;
+  }
+}

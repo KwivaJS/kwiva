@@ -10,6 +10,12 @@ export type ErrorCode =
   | "CONFLICT"
   | "VALIDATION"
   | "RATE_LIMITED"
+  | "STORAGE_NOT_FOUND"
+  | "STORAGE_CONFLICT"
+  | "STORAGE_INVALID"
+  | "STORAGE_UNAVAILABLE"
+  | "STORAGE_TENANT_REQUIRED"
+  | "SEARCH_NOT_CONFIGURED"
   | "INTERNAL";
 
 export interface KwivaErrorOptions {

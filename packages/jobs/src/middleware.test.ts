@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 
 import { runWithBatch } from "@kwiva/core";
 
-import { defineJob, executeJobOnce } from "./define-job";
+import { defineJob, executeJobOnce } from "./job";
 import {
   BatchCancelledError,
   clearOverlapLocks,
@@ -15,7 +15,7 @@ import {
   throttle,
   withoutOverlap,
 } from "./middleware";
-import { clearBatchCancelled, markBatchCancelled } from "./batch-state";
+import { clearBatchCancelled, markBatchCancelled } from "./batch";
 import { executeWithRetry } from "./worker";
 
 describe("throttle", () => {

@@ -4,9 +4,9 @@
 
 import type { BoundModel } from "../model/define-model";
 import type { FieldsRecord, InputOf, RowOf } from "../model/define-model";
-import type { InstanceRow } from "./instance";
+import type { InstanceRow } from "../model/instance";
 import { QueryBuilder } from "./builder";
-import { transaction } from "../dialect/db";
+import { transaction } from "../runtime";
 
 export interface FindOptions {
   limit?: number;

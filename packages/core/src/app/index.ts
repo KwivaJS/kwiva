@@ -1,16 +1,7 @@
 // @kwiva/core — app domain: defineApp, defineService, discovery, assembly.
-export {
-  defineApp,
-  assembleApp,
-  discoverUnits,
-  derivePageRoute,
-  DEFAULT_FOLDERS,
-} from "./define-app";
+export { defineApp } from "./define-app";
 export type {
   AppDefinition,
-  UnitKind,
-  UnitRegistry,
-  RegisteredUnit,
   ModelUnit,
   ServiceDefinition,
   PolicyDefinition,
@@ -19,9 +10,18 @@ export type {
   JobDefinition,
   EventDefinition,
   TaskDefinition,
+  CommandDefinition,
   PageDefinition,
   MacroDefinition,
   Resolver,
 } from "./define-app";
+export {
+  DEFAULT_FOLDERS,
+  derivePageRoute,
+  discoverKind,
+  discoverUnits,
+} from "./discover";
+export type { UnitKind, UnitRegistry, RegisteredUnit } from "./discover";
+export { assembleApp } from "./assemble";
 export { defineService, instantiateServices } from "./define-service";
 export type { ServiceFactory } from "./define-service";

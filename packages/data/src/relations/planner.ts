@@ -49,7 +49,7 @@ export async function loadWith(
         for (const child of list)
           children.push(child as Record<string, unknown>);
       }
-      if (children.length > 0)
+      if (children.length > 0 && loaded.target !== undefined)
         await loadWith(loaded.target, children, nested, tenantId, wrap);
     }
   }

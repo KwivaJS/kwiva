@@ -33,8 +33,6 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "0.1.0",
-    "@kwiva/client": "0.1.0",
     "@kwiva/core": "0.1.1",
     "@kwiva/http": "0.1.0"
   },

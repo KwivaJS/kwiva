@@ -11,7 +11,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { callRoute } from "../client";
-import type { ClientErrorShape } from "../client-config";
+import type { ClientErrorShape } from "../config";
 
 /** Field errors (`field → messages`). */
 export type FormErrors = Record<string, string[]>;

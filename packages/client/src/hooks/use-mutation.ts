@@ -8,6 +8,7 @@
 import {
   useMutation as useTanStackMutation,
   useQueryClient,
+  type QueryClient,
   type UseMutateFunction,
   type UseMutationOptions,
   type UseMutationResult,
@@ -16,7 +17,18 @@ import { useRef } from "react";
 
 import { callRoute } from "../client";
 import { getQueryClient } from "./query-client";
-import { splitRouteId } from "./use-reads";
+import { routeKey, splitRouteId, type RouteArgs } from "./use-reads";
+
+async function invalidateTargets(
+  client: QueryClient,
+  targets: ReadonlyArray<string>
+): Promise<void> {
+  await Promise.all(
+    targets.map((target) =>
+      client.invalidateQueries({ queryKey: invalidationKey(target) })
+    )
+  );
+}
 
 /** Extra per-mutate options (invalidation targeting). */
 export interface MutateOptions {
@@ -27,11 +39,26 @@ export interface MutateOptions {
   invalidate?: ReadonlyArray<string>;
 }
 
+/** Optimistic cache patch applied before the request runs. */
+export interface OptimisticUpdate<TVariables> {
+  /** Route id (specific) or controller family to patch. */
+  readonly target: string;
+  /** Query args when `target` is a single route call. */
+  readonly args?: RouteArgs;
+  /** Produce the patched value from the current cache entry. */
+  readonly update: (previous: unknown, variables: TVariables) => unknown;
+}
+
 /** Options passthrough (mutationFn owned by Kwiva). */
 export type MutationHookOptions<TData, TVariables> = Omit<
   UseMutationOptions<TData, unknown, TVariables, unknown>,
   "mutationFn"
->;
+> & {
+  /** Map hook variables onto `callRoute` args (uploads, envelopes). */
+  readonly mapVariables?: (variables: TVariables) => Record<string, unknown>;
+  /** Patch the cache immediately; rollback + invalidate on settle. */
+  readonly optimistic?: OptimisticUpdate<TVariables>;
+};
 
 export interface KwivaMutationResult<TData, TVariables> extends Omit<
   UseMutationResult<TData, unknown, TVariables, unknown>,
@@ -72,23 +99,42 @@ export function useMutation<
   // Per-call `invalidate` override, consumed by the single onSuccess below
   // (one invalidation point for both mutate and mutateAsync).
   const overrideRef = useRef<ReadonlyArray<string> | undefined>(undefined);
-  const invalidateTargets = async (
-    targets: ReadonlyArray<string>
-  ): Promise<void> => {
-    await Promise.all(
-      targets.map((target) =>
-        queryClient.invalidateQueries({ queryKey: invalidationKey(target) })
-      )
-    );
-  };
   const mutation = useTanStackMutation<TData, unknown, TVariables, unknown>({
     ...options,
     mutationFn: async (variables: TVariables) =>
-      (await callRoute(routeId, variables as Record<string, unknown>)) as TData,
+      (await callRoute(
+        routeId,
+        options.mapVariables?.(variables) ??
+          (variables as Record<string, unknown>)
+      )) as TData,
+    onMutate: async (variables) => {
+      const userContext = await options.onMutate?.(variables, {
+        client: queryClient,
+        meta: undefined,
+      });
+      const optimistic = options.optimistic;
+      if (optimistic === undefined) return { userContext };
+      const queryKey = routeKey(optimistic.target, optimistic.args);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData(queryKey);
+      queryClient.setQueryData(queryKey, (current: unknown) =>
+        optimistic.update(current, variables)
+      );
+      return { userContext, queryKey, previous };
+    },
+    onError: async (error, variables, context, mutationCtx) => {
+      const optimistic = options.optimistic;
+      const patch = context as
+        { queryKey?: ReadonlyArray<unknown>; previous?: unknown } | undefined;
+      if (optimistic !== undefined && patch?.queryKey !== undefined) {
+        queryClient.setQueryData(patch.queryKey, patch.previous);
+      }
+      await options.onError?.(error, variables, context, mutationCtx);
+    },
     onSuccess: async (data, variables, context, mutationCtx) => {
       const targets = overrideRef.current;
       overrideRef.current = undefined;
-      await invalidateTargets(targets ?? [routeFamily(routeId)]);
+      await invalidateTargets(queryClient, targets ?? [routeFamily(routeId)]);
       await options.onSuccess?.(data, variables, context, mutationCtx);
     },
   });

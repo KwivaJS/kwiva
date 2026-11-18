@@ -26,8 +26,8 @@ export {
   filterInput,
   resolveFieldRef,
   stampDefaults,
-} from "./instance";
-export type { InstanceApi } from "./instance";
+} from "../model/instance";
+export type { InstanceApi } from "../model/instance";
 export { createRepository } from "./repository";
 export type { FindOptions, Repository } from "./repository";
 export {

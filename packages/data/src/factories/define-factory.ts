@@ -3,7 +3,7 @@
 // `sequence` counters reset per test via `resetSequences()`.
 
 import type { FieldsRecord, InputOf } from "../model/define-model";
-import type { InstanceRow } from "../query/instance";
+import type { InstanceRow } from "../model/instance";
 
 export interface FactoryApi {
   sequence<T>(fn: (n: number) => T): T;

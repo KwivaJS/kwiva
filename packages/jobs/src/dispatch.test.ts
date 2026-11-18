@@ -2,14 +2,9 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineJob } from "./define-job";
-import type { StandardSchema } from "./define-job";
-import {
-  dispatch,
-  dispatchBatch,
-  dispatchChain,
-  dispatchSync,
-} from "./dispatch";
+import { defineJob } from "./job";
+import type { StandardSchema } from "./job";
+import { dispatch, dispatchBatch, dispatchChain, dispatchSync } from "./job";
 import { createMemoryQueue } from "./queue";
 import { getDefaultEngine, resetDefaultEngine } from "./queue";
 import type { Sleeper } from "./worker";

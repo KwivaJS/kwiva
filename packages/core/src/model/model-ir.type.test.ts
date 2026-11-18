@@ -65,9 +65,17 @@ describe("model IR types (Eloquent parity)", () => {
     >();
   });
 
-  test("relation kinds include hasOne (Eloquent parity)", () => {
+  test("relation kinds cover Eloquent cardinality + polymorphism", () => {
     expectTypeOf<RelationKind>().toEqualTypeOf<
-      "belongsTo" | "hasOne" | "hasMany" | "manyToMany"
+      | "belongsTo"
+      | "hasOne"
+      | "hasMany"
+      | "manyToMany"
+      | "hasOneThrough"
+      | "hasManyThrough"
+      | "morphTo"
+      | "morphMany"
+      | "morphToMany"
     >();
   });
 

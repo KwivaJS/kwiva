@@ -7,19 +7,19 @@
 // `app.port` → `APP_PORT`, `database.pool.max` → `DATABASE_POOL_MAX`.
 
 import { readdirSync } from "node:fs";
-import { join, resolve, relative } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type {
-  ConfigDefinition,
-  AppConfig,
-  LoggerConfig,
-} from "./define-config";
+import type { ConfigDefinition } from "./define-config";
+import { applyEnvOverrides } from "./env";
+import { runValidators, validate } from "./validate";
 
 /** Built-in defaults for the core-known sections (ADR-0013). */
 const BUILT_IN_DEFAULTS: Partial<ConfigDefinition> = {
   app: { port: 3000, host: "localhost" },
   logger: { level: "info", sink: "console" },
+  cache: { driver: "memory", prefix: "kwiva", defaultTtl: 60_000, tags: true },
+  kv: { driver: "memory", namespace: "app", defaultTtl: 300_000 },
 };
 
 function isConfigFile(name: string): boolean {
@@ -28,57 +28,6 @@ function isConfigFile(name: string): boolean {
     !name.endsWith(".d.ts") &&
     !name.endsWith(".test.ts")
   );
-}
-
-function camelToUpperSnake(value: string): string {
-  return value
-    .replace(/[A-Z]/g, (char) => `_${char}`)
-    .toUpperCase()
-    .replace(/^_/, "");
-}
-
-/** The env var that overrides `section.<keyPath>` (e.g. `database.pool.max`). */
-export function envVarFor(section: string, keyPath: string): string {
-  const parts = [section, ...keyPath.split(".")].map(camelToUpperSnake);
-  return parts.join("_");
-}
-
-/** Apply env overrides for one section, preserving existing file values. */
-function applyEnvOverrides(
-  section: Record<string, unknown>,
-  sectionName: string,
-  env: Record<string, string | undefined>
-): void {
-  const walk = (obj: Record<string, unknown>, prefix: string): void => {
-    for (const [key, value] of Object.entries(obj)) {
-      const keyPath = prefix ? `${prefix}.${key}` : key;
-      const envVar = envVarFor(sectionName, keyPath);
-      const raw = env[envVar];
-      if (raw !== undefined && raw !== "") {
-        obj[key] = coerce(raw);
-      } else if (
-        typeof value === "object" &&
-        value !== null &&
-        !Array.isArray(value)
-      ) {
-        walk(value as Record<string, unknown>, keyPath);
-      }
-    }
-  };
-  walk(section, "");
-}
-
-/** Best-effort coercion for env strings (numbers, booleans, JSON, strings). */
-function coerce(raw: string): unknown {
-  if (raw === "true") return true;
-  if (raw === "false") return false;
-  if (raw === "null") return null;
-  if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
 }
 
 async function importSection(
@@ -94,6 +43,16 @@ async function importSection(
   } catch {
     return undefined;
   }
+}
+
+/** Merge one file section over the existing (default) base for that section. */
+function mergeSection(
+  merged: Record<string, unknown>,
+  section: string,
+  sectionValue: Record<string, unknown>
+): void {
+  const base = (merged[section] as Record<string, unknown> | undefined) ?? {};
+  merged[section] = { ...base, ...sectionValue };
 }
 
 /**
@@ -129,8 +88,7 @@ export async function loadConfig(
     const section = file.replace(/\.ts$/, "");
     const sectionValue = await importSection(join(abs, file));
     if (sectionValue === undefined) continue;
-    const base = (merged[section] as Record<string, unknown> | undefined) ?? {};
-    merged[section] = { ...base, ...sectionValue };
+    mergeSection(merged, section, sectionValue);
   }
 
   // Environment wins over file and defaults.
@@ -142,37 +100,8 @@ export async function loadConfig(
 
   // Section validators (e.g. auth's `validateAuthConfig` for
   // `src/config/auth.ts`). Each throws on an invalid shape; throws propagate.
-  for (const [section, validator] of Object.entries(validators)) {
-    if (merged[section] !== undefined) {
-      validator(merged[section]);
-    }
-  }
+  runValidators(merged, validators);
 
   validate(merged as ConfigDefinition);
   return merged as ConfigDefinition;
-}
-
-function validate(config: ConfigDefinition): void {
-  if (config.app !== undefined) {
-    const app = config.app as AppConfig;
-    if (
-      app.port !== undefined &&
-      (typeof app.port !== "number" || !Number.isInteger(app.port))
-    ) {
-      throw new TypeError(
-        `config.app.port must be an integer, got ${String(app.port)}`
-      );
-    }
-  }
-  if (config.logger !== undefined) {
-    const logger = config.logger as LoggerConfig;
-    if (
-      logger.level !== undefined &&
-      !["debug", "info", "warn", "error"].includes(logger.level)
-    ) {
-      throw new TypeError(
-        `config.logger.level must be one of debug|info|warn|error, got ${logger.level}`
-      );
-    }
-  }
 }

@@ -8,8 +8,8 @@ import {
   runInTransaction,
 } from "@kwiva/core";
 
-import { defineJob } from "./define-job";
-import { dispatch } from "./dispatch";
+import { defineJob } from "./job";
+import { dispatch } from "./job";
 import {
   createMemoryQueue,
   getConnectionPriority,
@@ -24,7 +24,7 @@ import {
   releaseUnique,
   settleUnique,
   uniqueOwner,
-} from "./unique";
+} from "./queue";
 import { startWorker } from "./worker";
 import { clearFailed } from "./failed";
 

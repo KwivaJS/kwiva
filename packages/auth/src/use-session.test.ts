@@ -8,7 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 import type { Session, User } from "@kwiva/core";
 
-import { useSession, type UseSessionResult } from "./use-session";
+import { useSession, type UseSessionResult } from "./client";
 
 try {
   await GlobalRegistrator.register();

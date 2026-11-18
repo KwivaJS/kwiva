@@ -4,6 +4,11 @@
 // headers/cookies, `redirect()`, `waitUntil()`. `session`/`user` stay null
 // until M5 (auth) populates them. Methods are closures (no `this`), so
 // middleware spreading (`next({ ...ctx, user })`) keeps working.
+//
+// Also hosts the request-context helpers shared by the pipeline: the stashed
+// ctx accessors, the input-section splitter, and the raw-input normalizers
+// (`paramsOf`/`headersOf`/`cookiesOf`) consumed by `pipeline/input.ts` and the
+// WebSocket upgrade path.
 
 import {
   createContext,
@@ -14,6 +19,7 @@ import {
 } from "@kwiva/core";
 
 import { stream, type StreamOptions, type StreamSetup } from "../stream";
+import type { ContractRawInput } from "../controller/define-contract";
 
 export interface HttpInput {
   params: Record<string, string>;
@@ -36,11 +42,84 @@ export type HttpContext = RequestContextWith<{
    * post)`); undefined on requests that never passed through auth.
    */
   can?: (ability: string, resource?: unknown) => boolean;
+  /** Route model bindings (`api.get("/:post", { bind: { post: Post } })`). */
+  bound: Record<string, unknown>;
+  /** Client address (proxy headers honored) — rate limiting + logging. */
+  ip: string;
+  /** Set one response header (applied by the pipeline finalizer). */
+  header(name: string, value: string): void;
+  /** Merge response headers. */
+  setHeaders(headers: Record<string, string>): void;
+  json(data: unknown, init?: ResponseInit): Response;
+  text(body: string, init?: ResponseInit): Response;
+  noContent(): Response;
   redirect(path: string, status?: number): Response;
   waitUntil(promise: Promise<unknown>): void;
   /** Open an SSE stream (`handler: ({ stream }) => stream((events) => …)`). */
   stream(setup: StreamSetup, options?: StreamOptions): Response;
 }>;
+
+const KWIVA = Symbol.for("kwiva.ctx");
+
+/** Response headers staged on a ctx (applied by `applyHeaders`). */
+const headerBag = new WeakMap<object, Map<string, string>>();
+
+function headersOfCtx(ctx: object): Map<string, string> {
+  let bag = headerBag.get(ctx);
+  if (bag === undefined) {
+    bag = new Map();
+    headerBag.set(ctx, bag);
+  }
+  return bag;
+}
+
+/** Merge staged headers onto a Response (identity when none were staged). */
+export function applyHeaders<T extends Response>(ctx: object, response: T): T {
+  const bag = headerBag.get(ctx);
+  if (bag === undefined || bag.size === 0) return response;
+  const headers = new Headers(response.headers);
+  for (const [name, value] of bag) headers.set(name, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  }) as T;
+}
+
+/** True when the ctx has staged response headers. */
+export function hasHeaders(ctx: object): boolean {
+  const bag = headerBag.get(ctx);
+  return bag !== undefined && bag.size > 0;
+}
+
+/** Read the per-request Kwiva ctx stashed on the Elysia context. */
+export function tryGetKwiva(elysiaCtx: object): HttpContext | undefined {
+  return (elysiaCtx as Record<symbol, unknown>)[KWIVA] as
+    HttpContext | undefined;
+}
+
+export function getKwiva(elysiaCtx: object): HttpContext {
+  const existing = tryGetKwiva(elysiaCtx);
+  if (existing === undefined)
+    throw new Error("Kwiva context not initialized for this request");
+  return existing;
+}
+
+/** Stash the Kwiva ctx on the Elysia context for later phases. */
+export function stashKwiva(elysiaCtx: object, ctx: HttpContext): void {
+  (elysiaCtx as Record<symbol, unknown>)[KWIVA] = ctx;
+}
+
+export { KWIVA };
+
+/** The five input contract sections (single home for `splitInput`). */
+export const SECTION_KEYS = [
+  "body",
+  "query",
+  "params",
+  "headers",
+  "cookie",
+] as const;
 
 /** Parse a Cookie header into a record. */
 export function parseCookies(header: string | null): Record<string, string> {
@@ -74,6 +153,117 @@ export interface ElysiaContextLike {
   store?: Record<string, unknown>;
 }
 
+export interface ElysiaContextSource {
+  request?: Request;
+  params?: Record<string, string | undefined>;
+  query?: Record<string, unknown>;
+  body?: unknown;
+  store?: Record<string, unknown>;
+}
+
+/** Keep defined params only (drop `undefined` from the Elysia record). */
+export function paramsOf(
+  params: Record<string, string | undefined> | undefined
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (params === undefined || params === null) return out;
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+export function headersOf(
+  request: Request | undefined
+): Record<string, string | undefined> {
+  if (request === undefined) return {};
+  return headersRecord(request.headers);
+}
+
+export function cookiesOf(
+  request: Request | undefined
+): Record<string, string> {
+  if (request === undefined) return {};
+  return parseCookies(request.headers.get("cookie"));
+}
+
+/** Split an input contract into per-part schemas (valibot/zod objects). */
+export function splitInput(input: unknown): {
+  body?: unknown;
+  query?: unknown;
+  params?: unknown;
+  headers?: unknown;
+  cookie?: unknown;
+} {
+  if (typeof input !== "object" || input === null) {
+    throw new Error(
+      "route input must be an object schema with body/query/params/headers/cookie sections"
+    );
+  }
+  const record = input as Record<string, unknown>;
+  // Valibot: `.entries`; Zod: `.shape` (getter or object).
+  const entries =
+    (record["entries"] as Record<string, unknown> | undefined) ??
+    (typeof record["shape"] === "function"
+      ? ((record as { shape(): unknown }).shape() as Record<string, unknown>)
+      : (record["shape"] as Record<string, unknown> | undefined));
+  if (entries === undefined || typeof entries !== "object") {
+    throw new Error(
+      "route input must be an object schema with body/query/params/headers/cookie sections"
+    );
+  }
+  const parts: Record<string, unknown> = {};
+  for (const key of SECTION_KEYS) {
+    if (entries[key] !== undefined) parts[key] = entries[key];
+  }
+  return parts;
+}
+
+/** Raw request parts handed to a contract `prepare` hook. */
+export function rawInputOf(source: {
+  request?: Request;
+  params?: Record<string, string | undefined>;
+  query?: Record<string, unknown>;
+  body?: unknown;
+}): ContractRawInput {
+  return {
+    params: paramsOf(source.params),
+    query: (source.query ?? {}) as Record<string, unknown>,
+    body: source.body,
+    headers: headersOf(source.request),
+    cookies: cookiesOf(source.request),
+  };
+}
+
+/** Merge a `prepare` result over raw input (defined values win). */
+export function definedOverrides(
+  prepared: Partial<ContractRawInput> | void
+): Partial<ContractRawInput> | undefined {
+  if (prepared === undefined) return undefined;
+  const out: Partial<ContractRawInput> = {};
+  if (prepared.params !== undefined) out.params = prepared.params;
+  if (prepared.query !== undefined) out.query = prepared.query;
+  if (prepared.body !== undefined) out.body = prepared.body;
+  if (prepared.headers !== undefined) out.headers = prepared.headers;
+  if (prepared.cookies !== undefined) out.cookies = prepared.cookies;
+  return out;
+}
+
+export function sourceOf(
+  elysiaCtx: object
+): Required<
+  Pick<ElysiaContextSource, "request" | "params" | "query" | "body" | "store">
+> {
+  const raw = elysiaCtx as unknown as Partial<ElysiaContextSource>;
+  return {
+    request: raw.request ?? new Request("http://localhost"),
+    params: raw.params ?? {},
+    query: raw.query ?? {},
+    body: raw.body,
+    store: raw.store ?? {},
+  };
+}
+
 /** Build the Kwiva ctx from an Elysia route context + validated input. */
 export function buildCtx(
   elysia: ElysiaContextLike,
@@ -97,7 +287,27 @@ export function buildCtx(
     cookies: parseCookies(request.headers.get("cookie")),
     session: null,
     user: null,
+    bound: {},
+    ip: clientIpOf(request),
     store: (elysia.store ?? {}) as Record<string, unknown>,
+    header: (name: string, value: string) => {
+      headersOfCtx(ctx).set(name, value);
+    },
+    setHeaders: (headers: Record<string, string>) => {
+      const bag = headersOfCtx(ctx);
+      for (const [name, value] of Object.entries(headers)) bag.set(name, value);
+    },
+    json: (data: unknown, init?: ResponseInit) => Response.json(data, init),
+    text: (body: string, init?: ResponseInit) =>
+      new Response(body, {
+        status: 200,
+        ...init,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          ...init?.headers,
+        },
+      }),
+    noContent: () => new Response(null, { status: 204 }),
     redirect: (path: string, status = 302) =>
       new Response(null, { status, headers: { location: path } }),
     stream: (setup: StreamSetup, options?: StreamOptions) =>
@@ -121,6 +331,14 @@ export function buildCtx(
   };
   pendingByCtx.set(ctx, pending);
   return ctx;
+}
+
+/** Client address from proxy headers (`x-forwarded-for` first hop). */
+export function clientIpOf(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded !== null && forwarded !== "")
+    return forwarded.split(",")[0]!.trim();
+  return request.headers.get("x-real-ip") ?? "unknown";
 }
 
 const pendingByCtx = new WeakMap<object, Set<Promise<unknown>>>();

@@ -15,15 +15,33 @@ export interface LoggerConfig {
   sink?: "console" | "file" | "json";
 }
 
+export interface CacheConfigLike {
+  driver?: "memory" | "file";
+  prefix?: string;
+  defaultTtl?: number;
+  tags?: boolean;
+  file?: { dir?: string };
+}
+
+export interface KvConfigLike {
+  driver?: "memory" | "file";
+  namespace?: string;
+  defaultTtl?: number;
+  file?: { dir?: string };
+}
+
 /**
  * The merged configuration record. Core owns the sections it can type today
- * (`app`, `logger`); the owning packages register the rest additively —
- * `database` (data), `routes` (http), `auth` (auth), `client` (client),
- * `tenancy` (data) — as the type of each section the owning package exports.
+ * (`app`, `logger`, `cache`, `kv`); the owning packages register the rest
+ * additively — `database` (data), `routes` (http), `auth` (auth),
+ * `client` (client), `tenancy` (data) — as the type each section's owning
+ * package exports.
  */
 export interface ConfigDefinition {
   app?: AppConfig;
   logger?: LoggerConfig;
+  cache?: CacheConfigLike;
+  kv?: KvConfigLike;
   [section: string]: unknown;
 }
 

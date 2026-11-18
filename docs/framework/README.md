@@ -23,7 +23,12 @@ change is documented before it is built.
 | `11-server.md` | Request lifecycle, routing, middleware, auth, API design |
 | `12-ui.md` | Pages, layouts, rendering |
 | `project-structure.md` | The Laravel-shaped application layout |
-| `adr/` | Architecture decision records (ADR-0001–0014) |
+| `adr/` | Architecture decision records (ADR-0001–0024) |
+
+The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
+`@kwiva/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwiva/core`),
+`ADR-0020` (Postgres FTS), `ADR-0021` (MCP v2, sealed in `@kwiva/mcp`), and
+`ADR-0022` (additive `search` block in the model IR).
 
 ## The docset in one paragraph
 
@@ -40,7 +45,10 @@ The framework's seal (ADR-0009) keeps engines private inside their wrapper
 packages: Elysia handles HTTP and routes (ADR-0011), Eden and TanStack Query
 back the typed client (ADR-0012), Kysely
 compiles the SQL (PGLite in dev, Bun.SQL against Postgres in production),
-evlog provides the logger.
+evlog provides the logger. The data-platform wave adds files-sdk behind
+`@kwiva/storage`'s disk API, Keyv behind `@kwiva/core`'s cache/KV facades,
+Postgres full-text search declared on models, and MCP v2 tools behind
+`@kwiva/mcp`.
 
 ## Related docs
 

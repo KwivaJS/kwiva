@@ -12,10 +12,10 @@ import {
   createBatchRecord,
   getBatchRecord,
   isBatchRecordCancelled,
-} from "./batches";
-import { defineJob } from "./define-job";
-import { dispatchBatch } from "./dispatch";
-import { cancelBatch as cancelViaHandle } from "./batches";
+} from "./batch";
+import { defineJob } from "./job";
+import { dispatchBatch } from "./job";
+import { cancelBatch as cancelViaHandle } from "./batch";
 import { skipIfBatchCancelled } from "./middleware";
 
 afterEach(() => {

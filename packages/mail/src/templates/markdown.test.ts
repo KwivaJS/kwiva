@@ -2,13 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import {
-  mailButton,
-  mailPanel,
-  mailTable,
-  markdownToHtml,
-  renderMarkdown,
-} from "./markdown";
+import { mailButton, mailPanel, mailTable } from "./components";
+import { markdownToHtml, renderMarkdown } from "./markdown";
 
 describe("markdown mail", () => {
   test("markdownToHtml converts headings, emphasis, and links", () => {

@@ -11,6 +11,8 @@ export type {
   GuardOptions,
   GuardScope,
   HttpMethod,
+  MiddlewareGroupOptions,
+  ModelFinder,
   RouteDefinition,
   RouteHandler,
   RouteOptions,

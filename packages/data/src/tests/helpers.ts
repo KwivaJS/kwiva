@@ -6,7 +6,7 @@
 
 import pluralize from "pluralize";
 
-import { getDb } from "../dialect/db";
+import { getDb } from "../runtime";
 import { closeDatabase, configureDatabase } from "../dialect/kysely";
 import { sql } from "../dialect/kysely";
 import { columnsFromIR } from "../migrations/ddl";

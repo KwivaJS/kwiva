@@ -11,7 +11,7 @@ import {
 
 import { defineFactory, resetSequences } from "../../factories/define-factory";
 import { defineSeeder, seed } from "../../seeders/define-seeder";
-import { db } from "../../dialect/db";
+import { db } from "../../runtime";
 import { ALL_FIXTURES, Post } from "../fixtures/models";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";
 

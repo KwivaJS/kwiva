@@ -1,12 +1,14 @@
 export * from "./controller/index.js";
+export * from "./helpers/index.js";
 export * from "./middleware/index.js";
 export * from "./pipeline/index.js";
 export * from "./server/index.js";
+export * from "./server/openapi.js";
+export * from "./server/rest.js";
 export * from "./manifest.js";
-export * from "./rest.js";
+export * from "./routing/index.js";
 export * from "./websocket/index.js";
-export * from "./openapi.js";
-export * from "./stream.js";
+export * from "./stream/index.js";
 
 // App-facing schema builders (route contracts). Re-exported here so app code
 // imports only `@kwiva/*` — `valibot` itself stays sealed to this package.

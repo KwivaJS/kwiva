@@ -10,6 +10,26 @@
       "bun": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./helpers": {
+      "bun": "./src/helpers/index.ts",
+      "types": "./dist/helpers/index.d.ts",
+      "import": "./dist/helpers/index.js"
+    },
+    "./collection": {
+      "bun": "./src/collection/index.ts",
+      "types": "./dist/collection/index.d.ts",
+      "import": "./dist/collection/index.js"
+    },
+    "./guards": {
+      "bun": "./src/guards.ts",
+      "types": "./dist/guards.d.ts",
+      "import": "./dist/guards.js"
+    },
+    "./html": {
+      "bun": "./src/html.ts",
+      "types": "./dist/html.d.ts",
+      "import": "./dist/html.js"
     }
   },
   "files": [
@@ -28,11 +48,25 @@
     "lint": "oxlint src"
   },
   "dependencies": {
+    "@keyv/sqlite": "^6",
     "evlog": "^2.30.0",
-    "picocolors": "^1.1.1",
-    "valibot": "^1.0.0"
+    "keyv": "^6"
+  },
+  "peerDependencies": {
+    "@keyv/postgres": "^6.1.0",
+    "@keyv/redis": "^6.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@keyv/postgres": {
+      "optional": true
+    },
+    "@keyv/redis": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@keyv/postgres": "^6.1.0",
+    "@keyv/redis": "^6.1.0",
     "oxlint": "^0.16.0",
     "typescript": "^5.7.0"
   }

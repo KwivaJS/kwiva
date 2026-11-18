@@ -1,15 +1,19 @@
 // @kwiva/core — model domain: frozen additive-only model IR.
-export { MODEL_IR_VERSION, toSnakeCase } from "./model-ir";
+export { MODEL_IR_VERSION } from "./definition";
+export type { ModelDefinition } from "./definition";
 export type {
-  ModelDefinition,
   FieldDefinition,
-  RelationDefinition,
-  IndexDefinition,
-  HookDefinition,
-  ScopeDefinition,
-  ModelOptions,
   FieldKind,
-  RelationKind,
-  ModelHook,
+  IndexDefinition,
   OnDeleteAction,
-} from "./model-ir";
+  RelationDefinition,
+  RelationKind,
+} from "./fields";
+export type { HookDefinition, ModelHook, ScopeDefinition } from "./hooks";
+export type {
+  ModelOptions,
+  ModelSearchField,
+  ModelSearchOptions,
+  SearchWeight,
+} from "./options";
+export { toSnakeCase } from "./naming";

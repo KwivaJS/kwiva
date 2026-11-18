@@ -4,11 +4,11 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { resetDefaultRegistry, registerPolicies } from "./policy-registry";
+import { resetDefaultRegistry, registerPolicies } from "./policy";
 import { runWithAuth } from "@kwiva/core";
 import type { User } from "@kwiva/core";
 
-import { can, cannot, definePolicy, splitAbility } from "./define-policy";
+import { can, cannot, definePolicy, splitAbility } from "./policy";
 
 interface Post {
   authorId: string;

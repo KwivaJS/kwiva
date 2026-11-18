@@ -21,8 +21,11 @@ map of the architecture. The `@kwiva/*` dependency graph is strictly acyclic
 enforces.
 
 **Verification:** the repo's graph gate
-(`test/functionality/graph.test.ts`) checks the acyclic dependency graph; the
-unused-dependency check is part of the same gate's completeness assertions.
+(`test/functionality/graph.test.ts`) enforces both directions: the acyclic
+`@kwiva/*` graph, and that every declared runtime `dependency` is imported by
+non-test `src/` (a declared-but-unused dependency fails the gate). External
+engines that are reserved-but-unused by design are recorded in the gate's
+`KNOWN_UNUSED` set, which may only shrink.
 
 ## 2. The structural-seam pattern: prefer a local structural type over a
 
@@ -191,8 +194,16 @@ packages/<pkg>/src/
     └── __snapshots__/
 ```
 
-Core/config shipped flat and stay flat (done and gated). The convention
-applies to every package implemented from M2 onward.
+Core and its `config` domain shipped flat while their responsibility stayed
+narrow (Rule 9); R1 organized them into domain subfolders when the
+responsibility broadened. The convention applies to every package
+implemented from M2 onward.
+
+**Decomposition budget (R1.7):** a non-test source file is at most ~400 lines,
+and a non-test function/method is at most ~80 lines. Both are ratcheted by
+`test/functionality/size-budget.test.ts` (a `size-budget.baseline.json` for
+files and a `function-budget.baseline.json` for functions); recorded oversize
+entries may only shrink.
 
 **Why:** one construct maps to one home at every depth — the file browser
 shows the domain model without opening files, and the package `index.ts`

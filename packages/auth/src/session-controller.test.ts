@@ -5,10 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { createAppContext, createLogger, type User } from "@kwiva/core";
 import { bootApp, createServer } from "@kwiva/http";
 
-import {
-  createSessionController,
-  sessionController,
-} from "./session-controller";
+import { createSessionController, sessionController } from "./controller";
 import {
   commitSession,
   createMemorySessionStore,

@@ -140,6 +140,40 @@ const Post = defineModel((f) => ({
 The factory argument is a field builder (`f`). Every field returns a typed
 column descriptor; chain helpers refine it.
 
+### Casts, accessors, mutators
+
+Column storage and app-facing values are decoupled per model option:
+
+```ts
+const Post = defineModel((f) => ({
+  id: f.id(),
+  meta: f.text(),
+  tags: f.text(),
+  title: f.string(),
+  publishedAt: f.dateTime().optional(),
+}), {
+  casts: {
+    meta: 'json',          // text column ⇄ object
+    tags: 'array',         // text column ⇄ string[]
+    publishedAt: 'date',
+  },
+  accessors: {
+    excerpt: (row) => String(row.title ?? '').slice(0, 80),
+  },
+  mutators: {
+    title: (value) => String(value).trim(),
+  },
+});
+```
+
+- **Casts** (`int`, `float`, `bool`, `string`, `json`, `array`, `date`,
+  `dateTime`, `bigint`) apply on read (hydration) and write (before the
+  compiler), and are runtime-only — the model IR is unchanged.
+- **Accessors** become enumerable getters on every instance, so they appear in
+  `toJSON()` without a column.
+- **Mutators** run before write casts, so `Post.create({ title: '  x ' })`
+  stores `x`.
+
 ### Field helpers
 
 | Builder                                  | Field                         | Chain helpers                             |
@@ -155,6 +189,11 @@ column descriptor; chain helpers refine it.
 | `f.belongsTo(model)`                     | many-to-one relation          | `.optional()`                             |
 | `f.hasMany(model)`                       | one-to-many collection        | (exposes the inverse)                     |
 | `f.manyToMany(model)`                    | many-to-many collection       | —                                         |
+| `f.hasOneThrough(target, through)`       | one-to-one via a join model   | —                                         |
+| `f.hasManyThrough(target, through)`      | one-to-many via a join model  | —                                         |
+| `f.morphTo()`                            | polymorphic many-to-one       | —                                         |
+| `f.morphMany(model, name?)`              | polymorphic collection        | —                                         |
+| `f.morphToMany(model, name?)`            | polymorphic many-to-many      | —                                         |
 
 The field builder produces the model IR, which is the additive-only contract
 (ADR-0009): consumers build against `ModelDefinition` and adding a helper is
@@ -182,6 +221,7 @@ does case transforms.
 | `f.enum(...)`            | `text` + `CHECK`           | `string`          | enum values evolve via constraint rewrite     |
 | `f.json()`               | `jsonb`                    | parsed value      | `JSON.parse` when the driver returns a string |
 | `f.belongsTo(...)`       | `{relation}_id uuid`       | hydrated relation | FK column named after the relation            |
+| `f.morphTo(...)`         | `{relation}_id` + `_type`  | hydrated relation | nullable pair recorded for polymorphism       |
 | `timestamps` option      | `created_at`, `updated_at` | `Date`            | `timestamptz`, default `now()`                |
 | `softDelete` option      | `deleted_at`               | `Date \| null`    | `timestamptz`, default scope filters it       |
 
@@ -193,6 +233,13 @@ does case transforms.
   loaded on request.
 - **manyToMany** manages a pivot table created alongside the model; both sides
   stay typed.
+- **hasOneThrough / hasManyThrough** traverse an intermediate model
+  (`f.hasManyThrough("order", "customer")`: Shop → Customer → Order). Keys
+  default to `{singular_table}_id` on the through model and on the target.
+- **morphTo** reads a `{relation}_type` column (the owning model's const name)
+  plus `{relation}_id`, resolving heterogeneous owners per row.
+- **morphMany / morphToMany** store the same pair on the child (or in a pivot
+  named after the morph, e.g. `labelables`) and isolate rows by owner type.
 
 Related entities are reachable from any loaded instance:
 
@@ -261,6 +308,34 @@ const done = await Post.active()
   .where((f) => f.done, true)
   .get();
 ```
+
+### Observers and global scopes
+
+`observe()` registers a bundle of lifecycle hooks without chaining `.hook()`:
+
+```ts
+Post.observe({
+  afterCreate: async (_ctx, row) => audit('post.created', row.id),
+  afterDelete: async (_ctx, row) => audit('post.deleted', row.id),
+});
+```
+
+Global scopes constrain **every** query for a model — reads, counts, and
+writes — and can be bypassed per query:
+
+```ts
+const Post = defineModel((f) => ({ id: f.id(), tenantId: f.uuid(), ... }), {
+  globalScopes: [
+    (q) => q.where((f) => f.tenantId, currentTenant()),
+  ],
+});
+
+const all = await Post.withoutGlobalScopes().get();
+```
+
+Global scopes run at execution time (select/write/count paths). They are not
+injected into `whereHas` sub-selects, so cross-model existence filters stay
+explicit.
 
 ### Model IR and additive-only rule
 
@@ -411,6 +486,11 @@ for await (const post of Post.where((f) => f.done, false).lazy(100)) {
 for await (const post of Post.cursor()) {
   // post: Post
 }
+
+// Chunk by primary key — stable pages under concurrent writes
+await Post.chunkById(100, (posts) => {
+  // posts: Post[]
+});
 ```
 
 ### Logical grouping
@@ -441,6 +521,9 @@ const posts = await Post.with(
 const post = await Post.find(id);
 await post.author.load();
 await post.comments.load();
+
+// Load only what is missing
+await post.loadMissing("author");
 ```
 
 ### Subquery where
@@ -459,6 +542,37 @@ const posts = await Post.where(
   }
 ).get();
 ```
+
+### Relation existence and counts
+
+Correlated sub-selects answer "has / whereHas / how many" without loading the
+relation:
+
+```ts
+// At least one published comment (or `>= 3`)
+const commented = await Post.has('comments').get();
+const popular = await Post.has('comments', '>=', 3).get();
+
+// Filter by related rows
+const byAda = await Post.whereHas('author', (q) =>
+  q.where((f) => f.name, 'Ada')
+).get();
+
+// Attach counts/aggregates to every row (`commentsCount`, `viewsSum`, …)
+const posts = await Post.withCount('comments')
+  .withAggregate('comments', 'sum', 'views', 'viewsSum')
+  .get();
+```
+
+- `has` / `orHas` / `whereHas` / `orWhereHas` / `whereDoesntHave` /
+  `orWhereDoesntHave` compile to `IN (SELECT …)` (negated as `NOT IN`);
+  `has(rel, op, count)` adds the aggregate comparison.
+- `withCount` / `withAggregate` attach aliased columns post-hydration;
+  `count`/`sum`/`avg` come back as numbers, `min`/`max` stay raw.
+- `belongsTo` compares the parent `${relation}Id` field; `hasMany`/`hasOne`/
+  polymorphic relations compare the parent primary key. Through relations nest
+  a second sub-select. `morphTo` in an existence filter, and aggregates over
+  through relations, throw — load through the concrete relations instead.
 
 ### Joins
 
@@ -492,6 +606,17 @@ await post.save();
 
 // Instance shorthand
 await post.update({ title: "Updated" });
+
+// Re-read from the database (drops dirty state)
+await post.refresh();
+
+// Copy into a new unsaved instance (PK + timestamps dropped)
+const copy = post.replicate();
+await copy.save();
+
+// Set / clear a belongsTo foreign key
+post.associate("author", userId);
+post.dissociate("author");
 ```
 
 ### Deleting records
@@ -513,6 +638,10 @@ await post.delete();
 ```ts
 // Create and return
 const post = await Post.create({ title: "Hello", done: false });
+
+// Find or build (unsaved) — then decide
+const draft = await Post.firstOrNew({ title: "Hello" });
+await draft.save();
 
 // Instantiate and save
 const post = new Post({ title: "Hello" });
@@ -537,6 +666,96 @@ post.isClean((f) => f.title); // false
 post.wasChanged((f) => f.title); // true (after save)
 post.getOriginal((f) => f.title); // "Original Title"
 ```
+
+## Full-text search
+
+Postgres full-text search is the v1 engine (ADR-0020, ADR-0022). Both drivers
+are Postgres, so the same SQL runs in PGLite (dev/test) and Bun.SQL
+(production). There is no separate index server and no new engine import: the
+SQL lives in `@kwiva/data`, the only SQL-writing package; `@kwiva/search`
+holds config, validation, federated dispatch, and reindex.
+
+### Declaration
+
+Search is declared on the model — additive to the frozen model IR (`IR_VERSION`
+stays 1):
+
+```ts
+const Post = defineModel(
+  (f) => ({ id: f.id(), title: f.string(), body: f.text().optional() }),
+  {
+    search: {
+      fields: [
+        { field: "title", weight: "A" },
+        { field: "body", weight: "B" },
+      ],
+      language: "english", // default; Postgres regconfig literal
+    },
+  }
+);
+```
+
+`ModelSearchOptions` is `{ fields: ModelSearchField[]; language?: string }`
+from `@kwiva/core`, with weights `"A" | "B" | "C" | "D"`. Omitting `language`
+is not an error — `"english"` is materialized into the generated column.
+
+### Migration
+
+`kwiva make:migration` / `migrate:generate` emits a `db.searchable(...)` op
+when the model declares search. The op materializes a **stored generated**
+column plus a GIN index — self-healing on row updates and safe across
+`pg_dump`:
+
+```ts
+defineMigration("add_posts_search", (db) => {
+  db.searchable(
+    "posts",
+    [
+      { field: "title", weight: "A" },
+      { field: "body", weight: "B" },
+    ],
+    { language: "english" }
+  );
+});
+// ALTER TABLE posts ADD COLUMN search_vector tsvector
+//   GENERATED ALWAYS AS (...) STORED;
+// CREATE INDEX ... ON posts USING GIN (search_vector);
+```
+
+### Querying with `.search()`
+
+`Post.search(term, options?)` chains onto the typed builder:
+
+```ts
+const hits = await Post.search("graphql", {
+  language: "english", // optional, defaults to the model language
+  orderBy: "rank", // "rank" (default) or another orderable field
+  includeRank: true, // adds searchRank: number
+  includeSnippet: true, // adds headline: string
+})
+  .where((f) => f.published, true)
+  .orderBy((f) => f.createdAt, "desc") // explicit order overrides rank
+  .limit(10)
+  .get();
+```
+
+Queries use `websearch_to_tsquery()` (quoted phrases and `-negation` come for
+free); ranking is `ts_rank()` and snippets are `ts_headline()`. `.get()`,
+`.first()`, `.count()`, and `.paginate()` work as on any builder. Tenant and
+soft-delete scopes apply exactly as in normal queries — cross-tenant and
+trashed rows are never matched. Searching a model with no `search` option
+throws `KwivaError("SEARCH_NOT_CONFIGURED")` (HTTP 500).
+
+### Federated search and reindex
+
+`@kwiva/search` exports `validateSearchConfig`, `searchAcross(models, term,
+limit?)`, and the `SearchConfig` / `SearchHit` types. `searchAcross` runs the
+per-model searches through `@kwiva/data`, merges by normalized rank, and
+respects each model's tenant/policy pre-filter; it never imports Kysely.
+`@kwiva/data` exports `reindexSearch`; `kwiva search:reindex [model]` rebuilds
+the GIN index for one model or all searchable models. `kwiva doctor` reports a
+model that declares search but lacks a `search_vector` column (drift,
+non-fatal).
 
 ## Migrations and seeding
 
@@ -646,12 +865,99 @@ Tests run against an isolated **in-memory PGLite** instance per test file —
 no shared service, no cleanup, real Postgres semantics. Dev data lives in the
 file-persisted `./var/pgdata` (WAL included, so `gitignored`).
 
+`withApp` from `@kwiva/testing` wires that lifecycle automatically: it boots
+the app in-process, registers the discovered models, syncs the schema, and
+gives the test a typed in-process client (and `server.handle` for raw
+requests). Pass `db: false` for DB-less unit tests.
+
+```ts
+import { withApp } from "@kwiva/testing";
+
+test("create a post", withApp(async ({ client }) => {
+  await client.PostsController.create({ body: { title: "Hello" } });
+  expect(await client.PostsController.list()).toHaveLength(1);
+}));
+```
+
+Tenant-scoped requests (`app.asTenant(...)`) remain a follow-up of the tenancy
+workstream; `createTestClient` takes an optional route-map override when codegen
+has not run for the app under test.
+
 `kwiva seed` on an empty database is the CI baseline: migrations first, seeds
 second, feature tests third. The seed idempotence guarantee keeps parallel test
 databases cheap to stand up. CI may additionally opt into a real-Postgres lane
 (Bun.SQL against a service container) to exercise the production dialect;
 without it, the dialect runs its integration suite only when `DATABASE_URL` is
 set.
+
+## Cache and KV
+
+`@kwiva/core` owns two facades over the sealed Keyv v6 engine (ADR-0019):
+`cache` for tagged TTL values and `kv` for an untagged raw store. Only
+`packages/core/src/store/keyv-adapter.ts` imports `keyv`/`@keyv/*`; app code
+never sees Keyv types.
+
+### Configuration
+
+Two plain config sections (file name is the section key, ADR-0013):
+
+```ts
+// src/config/cache.ts
+export default defineConfig({
+  driver: "memory", // memory | file(sqlite) | redis | postgres
+  prefix: "kwiva", // kwiva:{section}:{key}
+  defaultTtl: 60_000, // ms; 0 = no expiry
+  tags: true,
+  file: { dir: "./var/cache" }, // sqlite dev persistence
+});
+
+// src/config/kv.ts
+export default defineConfig({
+  driver: "memory",
+  namespace: "kv",
+  defaultTtl: 0,
+  file: { dir: "./var/kv" },
+});
+```
+
+`file` aliases `sqlite`; `redis`/`postgres` are optional peers with `url`
+falling back to `CACHE_URL` / `DATABASE_URL`. Absent sections fall back to
+memory. Dev defaults to memory; `KWIVA_CACHE=sqlite` enables restart-persistent
+caching.
+
+### API
+
+```ts
+import { getCache, getKv } from "@kwiva/core";
+const cache = getCache();
+const kv = getKv();
+
+await cache.set("posts:1", post, { ttl: 60_000, tags: ["posts"] });
+const post = await cache.wrap("posts:1", () => loadPost(1), { swr: true }); // single-flight
+await cache.remember("posts:2", () => loadPost(2), { ttl: 60_000 }); // wrap alias
+await cache.delete("posts:1");
+await cache.invalidateTags(["posts"]); // returns purged key count
+
+await kv.set("lock:job-1", owner, { ttl: 5_000 });
+await kv.has("lock:job-1");
+await kv.delete("lock:job-1");
+const flags = kv.namespace("flags"); // KvView: get/set/has/delete
+```
+
+`cache.wrap` shares one factory execution across concurrent callers;
+`swr: true` serves stale and refreshes in the background. `initCache` /
+`initKv` build the singletons from config; `resetCache` / `resetKv` are
+test-only. Session-bearing (`Set-Cookie`) responses are never cached by the
+HTTP route-rule layer (`11-server.md#caching`).
+
+### Tenant prefix
+
+When a tenant scope is active (tenant ALS, `currentTenant()`), keys are
+qualified as `{tenantId}:{prefix}:{section}:{key}` for cache and
+`{namespace}:{tenantId}:{key}` for KV, with tenant ids escaped when they
+contain `:`. Tag indexes carry the same tenant token, so
+`invalidateTags(["posts"])` purges only the current tenant's tagged keys.
+Unscoped callers keep the unprefixed form; there is no cross-tenant fallback.
 
 ## Tenancy
 
@@ -722,8 +1028,9 @@ const Project = defineModel(
 Cache keys, storage paths, realtime topics, and queue payloads all carry the
 tenant id, so instances stay interchangeable in multi-instance/edge deploys.
 
-- Cache: `{tenantId}:{key}` — automatic.
-- Storage: `storage/{tenantId}/...` — automatic.
+- Cache: `{tenantId}:{prefix}:{section}:{key}` — automatic (`#cache-and-kv`).
+- Storage: `{prefix}/{tenantId}/...` — automatic (`src/config/storage.ts`,
+  ADR-0018).
 - Queue: payloads carry `tenantId`; workers re-hydrate tenant context before
   running handlers.
 - Channels: membership policy-checked per tenant.

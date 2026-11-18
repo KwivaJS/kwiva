@@ -2,13 +2,13 @@
 // (M4). Engines sealed here: `@elysia/eden` (transport) and
 // `@tanstack/react-query` (hook cache) are imported only inside this package.
 
-export { validateClientConfig } from "./client-config";
+export { validateClientConfig } from "./config";
 export type {
   ClientConfig,
   ClientErrorHook,
   ClientErrorShape,
   WebSocketConfig,
-} from "./client-config";
+} from "./config";
 export {
   callRoute,
   client,
@@ -32,7 +32,7 @@ export type {
   RouteMethod,
   RouteRecord,
   TypedClient,
-} from "./route-tree";
+} from "./route-types";
 export {
   ClientProvider,
   createQueryClient,
@@ -40,7 +40,13 @@ export {
   getQueryClient,
   resetQueryClient,
 } from "./hooks/query-client";
-export { routeKey, useList, useResource } from "./hooks/use-reads";
+export {
+  prefetchRoute,
+  routeKey,
+  useList,
+  useResource,
+} from "./hooks/use-reads";
+export type { PrefetchOptions } from "./hooks/use-reads";
 export type {
   QueryHookOptions,
   RouteArgs as HookArgs,
@@ -50,7 +56,14 @@ export type {
   MutateOptions,
   MutationHookOptions,
   KwivaMutationResult,
+  OptimisticUpdate,
 } from "./hooks/use-mutation";
+export { useUpload } from "./hooks/use-upload";
+export type { UploadVariables } from "./hooks/use-upload";
+export { clearPersistedCache, enableCachePersistence } from "./cache/persist";
+export type { CacheStorage, PersistCacheOptions } from "./cache/persist";
+export { createTokenRefreshFetch } from "./auth/token-refresh";
+export type { TokenRefreshOptions } from "./auth/token-refresh";
 export { useInfiniteList } from "./hooks/use-infinite-list";
 export type {
   InfiniteListOptions,
