@@ -15,22 +15,16 @@ export interface LoggerConfig {
   sink?: "console" | "file" | "json";
 }
 
-export interface CacheConfigLike {
-  driver?: "memory" | "file";
-  prefix?: string;
-  defaultTtl?: number;
-  tags?: boolean;
-  file?: { dir?: string };
-}
+import type { CacheConfig, KvConfig } from "../store/types";
 
-export interface KvConfigLike {
-  driver?: "memory" | "file";
-  namespace?: string;
-  defaultTtl?: number;
-  file?: { dir?: string };
-}
+/** Section aliases kept for the frozen `ConfigDefinition` surface. */
+export type CacheConfigLike = CacheConfig;
+export type KvConfigLike = KvConfig;
 
 /**
+ * FROZEN — additive-only cross-package contract (engineering standard rule 7).
+ * New sections may be added; existing section names and shapes must not change.
+ *
  * The merged configuration record. Core owns the sections it can type today
  * (`app`, `logger`, `cache`, `kv`); the owning packages register the rest
  * additively — `database` (data), `routes` (http), `auth` (auth),

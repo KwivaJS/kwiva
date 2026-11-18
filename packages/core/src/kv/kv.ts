@@ -65,12 +65,12 @@ export class Kv {
     return (await this.driver.get(this.qualify(key))) !== undefined;
   }
 
-  /** Delete only the namespace for the current tenant (request/driver aware). */
+  /** Delete this namespace's keys for the current tenant, and only those. */
   async clear(): Promise<void> {
-    // No per-namespace enumeration on the raw driver; the concrete driver
-    // is the authority for scoped clearing. This operation is documented
-    // as dev/test-only infrastructure for in-memory and file drivers.
-    await this.driver.clear();
+    const prefix = this.qualify("");
+    for (const key of await this.driver.keys()) {
+      if (key.startsWith(prefix)) await this.driver.delete(key);
+    }
   }
 
   /** Namespaced view — returns a facade sharing this driver and config. */

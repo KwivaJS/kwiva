@@ -10,6 +10,7 @@ export type {
   RelationKind,
 } from "./fields";
 export type { HookDefinition, ModelHook, ScopeDefinition } from "./hooks";
+export { SEARCH_LANGUAGE_PATTERN } from "./options";
 export type {
   ModelOptions,
   ModelSearchField,

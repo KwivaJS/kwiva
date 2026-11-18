@@ -5,14 +5,11 @@
 // (string values, absolute expiry) and hides Keyv types from facades.
 
 import Keyv from "keyv";
-import KeyvSqlite from "@keyv/sqlite";
 import { createLogger } from "../logger/logger";
 import type { StoreDriver, StoreEntry } from "./store-contract";
+import type { StoreDriverName, StorePurpose } from "./types";
 
-type Purpose = "cache" | "kv";
-
-export type KeyvDriverName =
-  "memory" | "file" | "sqlite" | "redis" | "postgres";
+export type KeyvDriverName = StoreDriverName;
 
 export interface KeyvStoreConfig {
   driver?: KeyvDriverName | string;
@@ -23,20 +20,28 @@ export interface KeyvStoreConfig {
 /** Kwiva StoreDriver backed by a Keyv instance (created lazily). */
 export class KeyvStore implements StoreDriver {
   private instance: Keyv | undefined;
-  private readonly ready: Promise<Keyv>;
+  private ready: Promise<Keyv> | undefined;
 
   constructor(
     private readonly config: KeyvStoreConfig,
-    private readonly purpose: Purpose
+    private readonly purpose: StorePurpose
   ) {
-    this.ready = this.create();
-    this.ready.catch((error: unknown) => {
-      createLogger().error("keyv store failed to initialize", {
-        driver: config.driver ?? "memory",
-        purpose,
-        cause: error instanceof Error ? error.message : String(error),
+    void this.ensureReady();
+  }
+
+  /** Create the lazily-reopened instance promise and surface init failures. */
+  private ensureReady(): Promise<Keyv> {
+    if (this.ready === undefined) {
+      this.ready = this.create();
+      this.ready.catch((error: unknown) => {
+        createLogger().error("keyv store failed to initialize", {
+          driver: this.config.driver ?? "memory",
+          purpose: this.purpose,
+          cause: error instanceof Error ? error.message : String(error),
+        });
       });
-    });
+    }
+    return this.ready;
   }
 
   private async create(): Promise<Keyv> {
@@ -60,6 +65,7 @@ export class KeyvStore implements StoreDriver {
     if (driver === "file" || driver === "sqlite") {
       const dir = this.config.file?.dir ?? "./var/cache";
       const file = filePath(dir);
+      const { default: KeyvSqlite } = await import("@keyv/sqlite");
       const store = new KeyvSqlite({
         uri: `sqlite://${file}`,
         table,
@@ -93,7 +99,7 @@ export class KeyvStore implements StoreDriver {
   }
 
   private async kv(): Promise<Keyv> {
-    this.instance ??= await this.ready;
+    this.instance ??= await this.ensureReady();
     return this.instance;
   }
 
@@ -145,18 +151,20 @@ export class KeyvStore implements StoreDriver {
     return out.sort();
   }
 
-  /** Release connections (apps call this at shutdown). */
+  /** Release connections; the next operation reopens a fresh instance. */
   async disconnect(): Promise<void> {
-    if (this.instance === undefined) return;
-    await this.instance.disconnect();
+    if (this.instance === undefined && this.ready === undefined) return;
+    const kv = await this.ensureReady();
+    await kv.disconnect();
     this.instance = undefined;
+    this.ready = undefined;
   }
 }
 
 /** Build the configured Keyv-backed store. */
 export function createKeyvDriver(
   config: KeyvStoreConfig = {},
-  purpose: Purpose = "kv"
+  purpose: StorePurpose = "kv"
 ): StoreDriver {
   return new KeyvStore(config, purpose);
 }

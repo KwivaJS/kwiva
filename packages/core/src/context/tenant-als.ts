@@ -28,9 +28,9 @@ export function currentTenant(): TenantScope | undefined {
   return storage.getStore();
 }
 
-/** Escape a tenant id into a key-safe single token (`:` becomes `.`). */
+/** Escape a tenant id into one key/path-safe token. */
 export function tenantKeyToken(tenantId: string): string {
-  return tenantId.replace(/[:\s]/g, ".");
+  return tenantId.replace(/[:\s]/g, ".").replace(/[/\\]/g, ".");
 }
 
 /** Prefix to apply to a composite key, or "" when no tenant scope is active. */

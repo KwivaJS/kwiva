@@ -2,7 +2,7 @@
 // (no defineX factory — coding-standard rule 6); validation returns a typed
 // `SearchConfig` or throws a developer-facing KwivaError.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError, SEARCH_LANGUAGE_PATTERN } from "@kwiva/core";
 
 /** Declarative search engine configuration. */
 export interface SearchConfig {
@@ -16,8 +16,6 @@ export interface SearchConfig {
 export interface SearchConfigSection {
   search?: SearchConfig;
 }
-
-const REGCONFIG = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Validate an unknown config value as a `SearchConfig`. */
 export function validateSearchConfig(input: unknown): SearchConfig {
@@ -36,7 +34,10 @@ export function validateSearchConfig(input: unknown): SearchConfig {
   }
   const language = value["language"];
   if (language !== undefined) {
-    if (typeof language !== "string" || !REGCONFIG.test(language)) {
+    if (
+      typeof language !== "string" ||
+      !SEARCH_LANGUAGE_PATTERN.test(language)
+    ) {
       throw new KwivaError(
         "VALIDATION",
         'search.language must be a plain Postgres regconfig identifier (e.g. "english")'

@@ -7,7 +7,14 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { discoverKind, KwivaError, type ConfigDefinition } from "@kwiva/core";
-import { configureDatabase, getDb, reindexSearch } from "@kwiva/data";
+import {
+  boundOf,
+  configureDatabase,
+  getDb,
+  probeSearch,
+  reindexSearch,
+  searchCapability,
+} from "@kwiva/data";
 import {
   generateModelTools,
   registerMcpTool,
@@ -99,9 +106,8 @@ export async function storageClearCommand(
     );
   }
   const disk = storage.disk(name);
-  const files = await disk.listAll();
-  for (const file of files) await disk.delete(file.key);
-  process.stdout.write(`cleared ${files.length} object(s) from ${name}\n`);
+  const count = await disk.clear();
+  process.stdout.write(`cleared ${count} object(s) from ${name}\n`);
 }
 
 /** `kwiva search:reindex [model]` — rebuild the model's GIN index. */
@@ -121,25 +127,36 @@ export async function searchReindexCommand(
     config["database"] as Parameters<typeof configureDatabase>[0]
   );
   const db = getDb();
+  // Table names come from the bound model IR, never from CLI pluralization.
+  const units = await discoverKind(root, "models");
+  const tables = new Map<string, string>();
+  for (const unit of units) {
+    const bound = boundOf(unit.unit as object);
+    if (bound?.table !== undefined) tables.set(unit.name, bound.table);
+  }
   if (model !== undefined) {
-    await reindexSearch(db, tableName(model));
+    const table = tables.get(model);
+    if (table === undefined) {
+      throw new KwivaError(
+        "BAD_REQUEST",
+        `model "${model}" is not searchable/discoverable in this app`
+      );
+    }
+    await reindexSearch(db, table);
+    await probeSearch(db, table);
     process.stdout.write(`reindexed ${model}\n`);
     return;
   }
-  // No model named: reindex every registered model that declares search.
-  const units = await discoverKind(root, "models");
   let count = 0;
   for (const unit of units) {
-    const bound = (unit.unit as { ir?: { options?: { search?: unknown } } }).ir;
-    if (bound?.options?.search === undefined) continue;
-    await reindexSearch(db, tableName(unit.name));
+    const ir = (unit.unit as { ir?: { options?: { search?: unknown } } }).ir;
+    const table = tables.get(unit.name);
+    if (ir?.options?.search === undefined || table === undefined) continue;
+    await reindexSearch(db, table);
+    await probeSearch(db, table);
     count += 1;
   }
   process.stdout.write(`reindexed ${count} searchable model(s)\n`);
-}
-
-function tableName(model: string): string {
-  return `${model.toLowerCase()}s`;
 }
 
 /** Load custom tools declared under `src/app/mcp/tools/`. */
@@ -186,14 +203,9 @@ export async function mcpCommand(root: string): Promise<void> {
   const original = (config["mcp"] ?? {}) as McpConfig;
   const section: McpConfig = {
     ...original,
-    enabled: validated.enabled,
-    route: validated.route,
+    ...validated,
     transport: "stdio",
     auth: "none",
-    models: validated.models,
-    controllers: validated.controllers,
-    readOnly: validated.readOnly,
-    scopes: validated.scopes,
   };
   const resolved = validateMcpConfig(section);
   const tools = [
@@ -234,21 +246,56 @@ export async function mcpPrintConfigCommand(root: string): Promise<void> {
 /** `kwiva doctor` — validate all M11 config sections and report a summary. */
 export async function doctorCommand(root: string): Promise<void> {
   const config = await loadAppConfig(root);
-  const checks: Array<[string, () => void]> = [
+  const checks: Array<[string, () => void | Promise<void>]> = [
     [
       "storage",
-      () =>
-        void validateStorageConfig(
-          config["storage"] as StorageConfig | undefined
-        ),
+      async () => {
+        const storage = initStorage(
+          validateStorageConfig(config["storage"] as StorageConfig | undefined)
+        );
+        await storage.disk().list({ limit: 1 });
+      },
     ],
-    ["search", () => void validateSearchConfig(config["search"] ?? {})],
-    ["mcp", () => void validateMcpConfig(config["mcp"] ?? {})],
+    [
+      "search",
+      async () => {
+        validateSearchConfig(config["search"] ?? {});
+        if (config["database"] === undefined) {
+          throw new KwivaError(
+            "BAD_REQUEST",
+            "search probe needs a database config section"
+          );
+        }
+        configureDatabase(
+          config["database"] as Parameters<typeof configureDatabase>[0]
+        );
+        const capability = await searchCapability(getDb());
+        if (!capability.supported) {
+          throw new KwivaError(
+            "BAD_REQUEST",
+            `search needs Postgres >= 12 (found ${capability.version})`
+          );
+        }
+        process.stdout.write(`      postgres ${capability.version}\n`);
+      },
+    ],
+    [
+      "mcp",
+      async () => {
+        const validated = validateMcpConfig(config["mcp"] ?? {});
+        await discoverKind(root, "models");
+        const tools = [
+          ...generateModelTools({ config: validated }),
+          ...(await loadCustomTools(root)),
+        ];
+        process.stdout.write(`      ${tools.length} tool(s)\n`);
+      },
+    ],
   ];
   const failed: string[] = [];
   for (const [name, check] of checks) {
     try {
-      check();
+      await check();
       process.stdout.write(`ok    ${name}\n`);
     } catch (error) {
       failed.push(name);

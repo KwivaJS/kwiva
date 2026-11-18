@@ -2,6 +2,7 @@
 
 import { createKeyvDriver } from "./keyv-adapter";
 import type { StoreDriver } from "./store-contract";
+import type { StorePurpose } from "./types";
 
 export interface StoreSectionConfig {
   driver?: string;
@@ -12,7 +13,7 @@ export interface StoreSectionConfig {
 /** Create the configured store driver. Defaults to memory. */
 export function createStore(
   config: StoreSectionConfig = {},
-  purpose: "cache" | "kv" = "kv"
+  purpose: StorePurpose = "kv"
 ): StoreDriver {
   return createKeyvDriver(
     {

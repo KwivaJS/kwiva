@@ -51,7 +51,11 @@ export type { Migration } from "./migrations/define-migration";
 export { migrate, migrateStatus, migrateDown } from "./migrations/runner";
 export { migrateGenerate } from "./migrations/generate";
 export { defineSeeder, seed } from "./seeders/define-seeder";
-export { reindexSearch } from "./migrations/searchable";
+export {
+  probeSearch,
+  reindexSearch,
+  searchCapability,
+} from "./migrations/searchable";
 export { defineFactory } from "./factories/define-factory";
 export { db, getDb, transaction, upsert } from "./runtime";
 export { configureDatabase, closeDatabase } from "./dialect/kysely";

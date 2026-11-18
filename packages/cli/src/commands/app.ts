@@ -208,6 +208,10 @@ export async function createCommand(root: string, name: string): Promise<void> {
     "bootstrap/app.ts": `import { defineApp } from "@kwiva/core";\n\nexport default defineApp({ name: ${JSON.stringify(name)} });\n`,
     "src/config/database.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "pglite" });\n`,
     "src/config/app.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ port: 3000 });\n`,
+    "src/config/cache.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n`,
+    "src/config/kv.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n`,
+    "src/config/storage.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ tenant: { scoped: true, prefix: "tenants" } });\n`,
+    "src/config/mcp.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ enabled: false });\n`,
     "src/database/migrations/index.ts": `/** Ordered migrations. */\nexport const migrations = [];\n`,
   };
   for (const [file, contents] of Object.entries(files)) {

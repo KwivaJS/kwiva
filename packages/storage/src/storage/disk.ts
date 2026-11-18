@@ -55,6 +55,31 @@ export class Disk {
     return (await this.ready).capabilities;
   }
 
+  /** Tenant prefix for this disk; "" when tenancy is off. */
+  private tenantRoot(): string {
+    if (this.tenant?.scoped !== true) return "";
+    const scope = currentTenant();
+    if (scope === undefined) {
+      throw new StorageError(
+        "STORAGE_TENANT_REQUIRED",
+        `disk "${this.name}" requires an active tenant scope`
+      );
+    }
+    const tenantId = tenantKeyToken(scope.tenantId);
+    if (
+      tenantId === "" ||
+      tenantId.split("/").some((part) => part === ".." || part === ".")
+    ) {
+      throw new StorageError(
+        "STORAGE_INVALID",
+        `invalid tenant id for disk "${this.name}"`
+      );
+    }
+    return [this.tenant.prefix, tenantId]
+      .filter((part) => part !== "")
+      .join("/");
+  }
+
   /** Apply the ambient tenant scope to a caller key. */
   qualify(key: string): string {
     const clean = key.replace(/^\/+/, "");
@@ -73,19 +98,23 @@ export class Disk {
         `storage key "${key}" contains a path-traversal segment`
       );
     }
-    if (this.tenant?.scoped !== true) return clean;
-    const scope = currentTenant();
-    if (scope === undefined) {
-      throw new StorageError(
-        "STORAGE_TENANT_REQUIRED",
-        `disk "${this.name}" requires an active tenant scope`
-      );
+    const root = this.tenantRoot();
+    return root === "" ? clean : `${root}/${clean}`;
+  }
+
+  /** Add the tenant root to a prefix-based query, defaulting to all tenant files. */
+  private qualifyPrefixOptions<T extends { prefix?: string }>(
+    opts?: T
+  ): T | undefined {
+    const root = this.tenantRoot();
+    if (root === "" && (opts?.prefix === undefined || opts.prefix === "")) {
+      return opts;
     }
-    const tenantId = tenantKeyToken(scope.tenantId).replace(/^\/+|\/+$/g, "");
-    const parts = [this.tenant.prefix, tenantId, clean].filter(
-      (part): part is string => part !== ""
-    );
-    return parts.join("/");
+    const prefix =
+      opts?.prefix === undefined || opts.prefix === ""
+        ? root
+        : this.qualify(opts.prefix);
+    return { ...(opts ?? {}), prefix } as T;
   }
 
   /** Recorded operations (empty unless the disk is used through `fake()`). */
@@ -155,11 +184,7 @@ export class Disk {
 
   async search(pattern: string, opts?: SearchParams): Promise<FileMeta[]> {
     this.record({ method: "search", options: opts });
-    const qualified =
-      opts?.prefix === undefined
-        ? opts
-        : { ...opts, prefix: this.qualify(opts.prefix) };
-    return (await this.ready).search(pattern, qualified);
+    return (await this.ready).search(pattern, this.qualifyPrefixOptions(opts));
   }
 
   async copy(from: string, to: string): Promise<void> {
@@ -174,6 +199,18 @@ export class Disk {
     const destination = this.qualify(to);
     this.record({ method: "move", from: source, to: destination });
     await (await this.ready).move(source, destination);
+  }
+
+  /** Delete every object in this disk's tenant root (admin/CLI use). */
+  async clear(): Promise<number> {
+    const adapter = await this.ready;
+    const root = this.tenantRoot();
+    const files = await adapter.listAll(
+      root === "" ? undefined : { prefix: root }
+    );
+    for (const file of files) await adapter.delete(file.key);
+    this.record({ method: "clear", options: { count: files.length } });
+    return files.length;
   }
 
   async url(key: string, opts?: StorageUrlOptions): Promise<string> {
@@ -252,8 +289,7 @@ export class Disk {
   }
 
   private qualifyListOptions(opts?: ListParams): ListParams | undefined {
-    if (opts?.prefix === undefined) return opts;
-    return { ...opts, prefix: this.qualify(opts.prefix) };
+    return this.qualifyPrefixOptions(opts);
   }
 
   private validateExpiry(

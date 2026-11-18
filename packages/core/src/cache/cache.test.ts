@@ -72,4 +72,29 @@ describe("Cache", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(await cache.get("short")).toBeUndefined();
   });
+
+  test("swr serves stale through waitUntil and refreshes in background", async () => {
+    const tasks: Promise<unknown>[] = [];
+    const cache = new Cache(createStore({}, "cache"), {
+      defaultTtl: 5,
+      swrGraceMs: 1_000,
+      waitUntil: (task) => void tasks.push(task),
+    });
+    let calls = 0;
+    const factory = async () => ++calls;
+    expect(await cache.wrap("k", factory, { swr: true })).toBe(1);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(await cache.wrap("k", factory, { swr: true })).toBe(1);
+    await Promise.all(tasks);
+    expect(await cache.wrap("k", factory, { swr: true })).toBe(2);
+  });
+
+  test("swr blocks for one call when the host has no waitUntil", async () => {
+    const cache = new Cache(createStore({}, "cache"), { defaultTtl: 5 });
+    let calls = 0;
+    const factory = async () => ++calls;
+    expect(await cache.wrap("k", factory, { swr: true })).toBe(1);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(await cache.wrap("k", factory, { swr: true })).toBe(2);
+  });
 });

@@ -452,6 +452,7 @@
     "RequestContext",
     "RequestContextWith",
     "Resolver",
+    "SEARCH_LANGUAGE_PATTERN",
     "ScopeDefinition",
     "SearchWeight",
     "ServiceDefinition",
@@ -647,6 +648,7 @@
     "migrateGenerate",
     "migrateStatus",
     "onModelEvent",
+    "probeSearch",
     "registerModel",
     "registeredModels",
     "reindexSearch",
@@ -654,6 +656,7 @@
     "resolveModel",
     "restBasePath",
     "restRoutes",
+    "searchCapability",
     "seed",
     "transaction",
     "upsert"

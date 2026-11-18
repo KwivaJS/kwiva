@@ -11,6 +11,9 @@ export type { StoreEntry } from "./store-contract";
 export type StoreDriverName =
   "memory" | "file" | "sqlite" | "redis" | "postgres";
 
+/** Which facade owns a store instance (kept distinct over the wire). */
+export type StorePurpose = "cache" | "kv";
+
 export interface CacheConfig {
   /** Built-in drivers; external adapters register via the package seam. */
   driver?: StoreDriverName | string;
@@ -24,6 +27,10 @@ export interface CacheConfig {
   file?: { dir?: string };
   /** Redis/Postgres connection string (else CACHE_URL / DATABASE_URL env). */
   url?: string;
+  /** Extra time an `swr` entry remains serveable after its logical TTL. */
+  swrGraceMs?: number;
+  /** Host hook for background refresh; without it, SWR blocks for one call. */
+  waitUntil?: (task: Promise<unknown>) => void;
 }
 
 export interface KvConfig {
@@ -42,12 +49,14 @@ export const DEFAULT_CACHE_CONFIG: {
   defaultTtl: number;
   tags: boolean;
   file: { dir: string };
+  swrGraceMs: number;
 } = {
   driver: "memory",
   prefix: "kwiva",
   defaultTtl: 60_000,
   tags: true,
   file: { dir: "./var/cache" },
+  swrGraceMs: 60_000,
 };
 
 export const DEFAULT_KV_CONFIG: {

@@ -28,6 +28,11 @@ describe("kwiva create", () => {
     expect(existsSync(join(root, "demo-app/src/config/database.ts"))).toBe(
       true
     );
+    for (const section of ["cache", "kv", "storage", "mcp"]) {
+      expect(existsSync(join(root, `demo-app/src/config/${section}.ts`))).toBe(
+        true
+      );
+    }
     expect(existsSync(join(root, "demo-app/src/app/models"))).toBe(true);
     expect(
       existsSync(join(root, "demo-app/src/database/migrations/index.ts"))

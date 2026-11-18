@@ -131,6 +131,7 @@ export interface StorageCall {
     | "search"
     | "copy"
     | "move"
+    | "clear"
     | "url"
     | "signedUrl"
     | "signedUploadUrl";

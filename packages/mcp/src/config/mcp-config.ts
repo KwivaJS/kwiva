@@ -12,6 +12,8 @@ export interface McpConfig {
   controllers?: string[];
   readOnly?: boolean;
   scopes?: string[];
+  /** Refuse calls without a resolved tenant (multi-tenant apps). */
+  requireTenant?: boolean;
 }
 
 /** Fully resolved config consumed by the server/transport layer. */
@@ -24,6 +26,7 @@ export interface ValidatedMcpConfig {
   controllers: string[];
   readOnly: boolean;
   scopes: string[];
+  requireTenant: boolean;
 }
 
 /** Defaults applied before validation. */
@@ -36,6 +39,7 @@ export const DEFAULT_MCP_CONFIG: ValidatedMcpConfig = {
   controllers: [],
   readOnly: false,
   scopes: [],
+  requireTenant: false,
 };
 
 /**
@@ -66,5 +70,6 @@ export function validateMcpConfig(config: McpConfig = {}): ValidatedMcpConfig {
     controllers: [...(config.controllers ?? [])],
     readOnly: config.readOnly ?? DEFAULT_MCP_CONFIG.readOnly,
     scopes: [...(config.scopes ?? [])],
+    requireTenant: config.requireTenant ?? DEFAULT_MCP_CONFIG.requireTenant,
   };
 }

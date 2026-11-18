@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { currentTenant } from "@kwiva/core";
 import { PolicyRegistry, definePolicy } from "@kwiva/auth";
 
 import { validateMcpConfig } from "../config/mcp-config";
@@ -199,6 +200,32 @@ describe("MCP HTTP handler", () => {
     });
     expect(reply.result?.["isError"]).toBe(true);
     expect(textOf(reply)).toContain("Tenant scope is required");
+  });
+
+  test("a scope without a tenant does not create an empty tenant", async () => {
+    let seen: string | undefined = "unset";
+    const tool = registerMcpTool(
+      "TenantProbe",
+      defineMcpTool({
+        description: "Report the ambient tenant",
+        ability: "drafts.read",
+        input: {},
+        handler: () => {
+          seen = currentTenant()?.tenantId;
+          return { ok: true };
+        },
+      })
+    );
+    const handler = build({
+      tools: [tool],
+      resolveScope: () => ({ user: { id: "u-1" }, policies: policyRegistry() }),
+    });
+    const reply = await rpc(handler, "tools/call", {
+      name: "TenantProbeTool",
+      arguments: {},
+    });
+    expect(reply.result?.["isError"]).toBeUndefined();
+    expect(seen).toBeUndefined();
   });
 
   test("validation failure is a tool error carrying fields", async () => {

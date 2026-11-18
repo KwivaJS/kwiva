@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { runWithTenant } from "@kwiva/core";
+import { runWithTenant, tenantKeyToken } from "@kwiva/core";
 
-import type { StorageAdapter } from "./contracts";
+import type { SearchParams, StorageAdapter } from "./contracts";
 import { Disk } from "./disk";
 import { StorageError } from "./errors";
 
@@ -68,6 +68,67 @@ describe("Disk", () => {
     expect(disk.calls().some((call) => call.key === "tenants/acme/a.txt")).toBe(
       true
     );
+  });
+
+  test("list and search always carry the tenant root", async () => {
+    let listPrefix: string | undefined;
+    let searchPrefix: string | undefined;
+    const adapter: StorageAdapter = {
+      ...cappedAdapter(),
+      list: async (opts) => {
+        listPrefix = opts?.prefix;
+        return { items: [] };
+      },
+      search: async (_pattern: string, opts?: SearchParams) => {
+        searchPrefix = opts?.prefix;
+        return [];
+      },
+    };
+    const disk = new Disk(
+      "memory",
+      { driver: "memory" },
+      { scoped: true, prefix: "tenants" },
+      adapter
+    );
+    await runWithTenant({ tenantId: "acme" }, async () => {
+      await disk.list();
+      await disk.search("a");
+    });
+    expect(listPrefix).toBe("tenants/acme");
+    expect(searchPrefix).toBe("tenants/acme");
+  });
+
+  test("tenant ids with path separators stay one path segment", async () => {
+    const disk = new Disk(
+      "memory",
+      { driver: "memory" },
+      { scoped: true, prefix: "tenants" }
+    );
+    const tenantId = "acme/../globex";
+    await runWithTenant({ tenantId }, () => disk.put("a.txt", "x"));
+    expect(disk.calls().at(-1)?.key).toBe(
+      `tenants/${tenantKeyToken(tenantId)}/a.txt`
+    );
+    expect(disk.calls().at(-1)?.key).not.toContain("/../");
+  });
+
+  test("clear() only removes the current tenant's objects", async () => {
+    const disk = new Disk(
+      "memory",
+      { driver: "memory" },
+      { scoped: true, prefix: "tenants" }
+    );
+    await runWithTenant({ tenantId: "acme" }, () => disk.put("a.txt", "acme"));
+    await runWithTenant({ tenantId: "globex" }, () =>
+      disk.put("b.txt", "globex")
+    );
+    await runWithTenant({ tenantId: "acme" }, () => disk.clear());
+    await runWithTenant({ tenantId: "acme" }, async () => {
+      expect(await disk.exists("a.txt")).toBe(false);
+    });
+    await runWithTenant({ tenantId: "globex" }, async () => {
+      expect(await disk.exists("b.txt")).toBe(true);
+    });
   });
 
   test("scoped disk fails closed without a tenant", async () => {

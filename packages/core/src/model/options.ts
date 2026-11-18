@@ -6,6 +6,9 @@
  */
 export type SearchWeight = "A" | "B" | "C" | "D";
 
+/** Shared validation for Postgres regconfig identifiers (ADR-0020 D2). */
+export const SEARCH_LANGUAGE_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 /**
  * One field declared for Postgres full-text search (ADR-0022 D1).
  * Frozen additive-only: part of the core model IR contract.

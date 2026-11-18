@@ -80,4 +80,15 @@ describe("file (sqlite) driver", () => {
     expect(await store.get("old")).toBeUndefined();
     await close(store);
   });
+
+  test("a disconnected store reopens on next use", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "kwiva-store-"));
+    const config = { driver: "file", file: { dir } };
+    const store = createStore(config, "kv");
+    await store.set("k", "1");
+    await close(store);
+    await store.set("k", "2");
+    expect((await store.get("k"))?.value).toBe("2");
+    await close(store);
+  });
 });

@@ -95,6 +95,7 @@ export async function migrateGenerate(
     const table = model.table;
     if (!liveTables.has(table)) {
       operations.push({ kind: "createTable", table, model: model.name });
+      operations.push(...searchableDrift(table, model.ir, live));
       continue;
     }
     const liveCols = new Map(

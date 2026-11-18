@@ -82,21 +82,24 @@ function checkRateLimit(
     : toolError("RATE_LIMITED", "Too many MCP tool calls");
 }
 
+function resolvedTenant(scope: McpRequestScope): string | undefined {
+  const value = scope.tenantId;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
 function tenantGuard(
   scope: McpRequestScope,
   input: Record<string, unknown>,
   requireTenant: boolean
 ): McpToolResult | undefined {
+  const tenant = resolvedTenant(scope);
   const provided = input["tenantId"];
   if (typeof provided === "string" && provided.length > 0) {
-    if (scope.tenantId === undefined || provided !== scope.tenantId) {
+    if (tenant === undefined || provided !== tenant) {
       return toolError("FORBIDDEN", "Tenant mismatch");
     }
   }
-  if (
-    requireTenant &&
-    (scope.tenantId === undefined || scope.tenantId === "")
-  ) {
+  if (requireTenant && tenant === undefined) {
     return toolError("FORBIDDEN", "Tenant scope is required");
   }
   return undefined;
@@ -112,7 +115,7 @@ async function invokeAuthorized(
   const tenantFailure = tenantGuard(
     args.scope,
     input,
-    args.options.requireTenant === true
+    args.options.requireTenant ?? args.options.config.requireTenant
   );
   if (tenantFailure !== undefined) return tenantFailure;
   const value = await args.tool.handler({
@@ -130,12 +133,14 @@ async function executeGuarded(args: ToolExecutionArgs): Promise<McpToolResult> {
     if (!parsed.ok) {
       return toolError("VALIDATION", parsed.message, parsed.fields);
     }
+    const tenant = resolvedTenant(args.scope);
+    const invoke = () => invokeAuthorized(args, parsed.value);
     return await runWithAuth(
       { user: args.scope.user, policies: args.scope.policies },
       () =>
-        runWithTenant({ tenantId: args.scope.tenantId ?? "" }, () =>
-          invokeAuthorized(args, parsed.value)
-        )
+        tenant === undefined
+          ? invoke()
+          : runWithTenant({ tenantId: tenant }, invoke)
     );
   } catch (error) {
     return toolErrorFromException(error);

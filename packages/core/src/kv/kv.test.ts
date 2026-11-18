@@ -34,4 +34,17 @@ describe("Kv", () => {
       expect(await kv.namespace("ledger").get("watermark")).toBeUndefined();
     });
   });
+
+  test("clear() only deletes the current tenant's namespace", async () => {
+    const kv = new Kv(createStore({}, "kv"));
+    await runWithTenant({ tenantId: "acme" }, () => kv.set("k", "acme"));
+    await runWithTenant({ tenantId: "globex" }, () => kv.set("k", "globex"));
+    await runWithTenant({ tenantId: "acme" }, () => kv.clear());
+    await runWithTenant({ tenantId: "acme" }, async () => {
+      expect(await kv.get("k")).toBeUndefined();
+    });
+    await runWithTenant({ tenantId: "globex" }, async () => {
+      expect(await kv.get("k")).toBe("globex");
+    });
+  });
 });

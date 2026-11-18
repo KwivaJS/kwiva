@@ -84,12 +84,22 @@ function makeRegistrar(server: McpServer): McpToolRegistrar {
 }
 
 function makeEngineFactory(factory: McpRegistrarFactory): McpServerFactory {
-  return async (ctx) => {
-    const server = new McpServer(SERVER_INFO, { capabilities: { tools: {} } });
-    const kwivaCtx: McpFactoryContext = { request: ctx.requestInfo };
-    await factory(makeRegistrar(server), kwivaCtx);
-    return server;
-  };
+  return async (ctx) => createMcpServer(factory, ctx.requestInfo);
+}
+
+/**
+ * Build an engine server from Kwiva's registrar factory. Exported only from
+ * this sealed module so in-process tests can attach an MCP client transport;
+ * the package barrel still exports no engine type.
+ */
+export async function createMcpServer(
+  factory: McpRegistrarFactory,
+  request?: Request
+): Promise<McpServer> {
+  const server = new McpServer(SERVER_INFO, { capabilities: { tools: {} } });
+  const kwivaCtx: McpFactoryContext = { request };
+  await factory(makeRegistrar(server), kwivaCtx);
+  return server;
 }
 
 /** Wrap a Kwiva registrar factory in a web-standard, stateless MCP handler. */

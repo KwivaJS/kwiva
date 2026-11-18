@@ -4,7 +4,9 @@
 // Values live inside the shared StoreDriver; tags are backed by one index
 // entry per tag. One process-wide singleflight removes cache stampedes.
 
+import { afterResponse, hasAfterResponseScope } from "../async";
 import { currentTenant, tenantKeyToken } from "../context/tenant-als";
+import { createLogger } from "../logger/logger";
 import { deserializeValue, serializeValue } from "../store/encoding";
 import { createStore } from "../store/driver";
 import type { StoreDriver, CacheConfig } from "../store/types";
@@ -43,6 +45,31 @@ interface TagRecord {
   keys: string[];
 }
 
+/** SWR payload: logical expiry lives inside the value, hard TTL on the entry. */
+interface SwrEnvelope {
+  __kwivaSwr: 1;
+  staleAt: number;
+  value: unknown;
+}
+
+function isSwrEnvelope(value: unknown): value is SwrEnvelope {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { __kwivaSwr?: unknown }).__kwivaSwr === 1 &&
+    typeof (value as { staleAt?: unknown }).staleAt === "number"
+  );
+}
+
+/** `undefined` expiry means "never" and therefore wins over any timestamp. */
+function laterExpiry(
+  a: number | undefined,
+  b: number | undefined
+): number | undefined {
+  if (a === undefined || b === undefined) return undefined;
+  return Math.max(a, b);
+}
+
 export class Cache {
   private readonly config: {
     driver: string;
@@ -50,7 +77,9 @@ export class Cache {
     defaultTtl: number;
     tags: boolean;
     fileDir: string;
+    swrGraceMs: number;
     url?: string;
+    waitUntil?: (task: Promise<unknown>) => void;
   };
   private readonly inflight = new Map<string, Promise<unknown>>();
 
@@ -64,13 +93,23 @@ export class Cache {
       defaultTtl: config.defaultTtl ?? DEFAULT_CACHE_CONFIG.defaultTtl,
       tags: config.tags ?? DEFAULT_CACHE_CONFIG.tags,
       fileDir: config.file?.dir ?? DEFAULT_CACHE_CONFIG.file.dir,
+      swrGraceMs: config.swrGraceMs ?? DEFAULT_CACHE_CONFIG.swrGraceMs,
       ...(config.url === undefined ? {} : { url: config.url }),
+      ...(config.waitUntil === undefined
+        ? {}
+        : { waitUntil: config.waitUntil }),
     };
   }
 
   async get(key: string): Promise<unknown | undefined> {
     const entry = await this.driver.get(this.qualify(key));
-    return entry === undefined ? undefined : deserializeValue(entry.value);
+    if (entry === undefined) return undefined;
+    const value = deserializeValue(entry.value);
+    if (isSwrEnvelope(value)) {
+      // Stale values are reserved for wrap(); get() honours the logical TTL.
+      return value.staleAt > Date.now() ? value.value : undefined;
+    }
+    return value;
   }
 
   async set(
@@ -78,11 +117,35 @@ export class Cache {
     value: unknown,
     opts?: CacheSetOptions
   ): Promise<void> {
+    await this.storeValue(key, value, opts, false);
+  }
+
+  private async storeValue(
+    key: string,
+    value: unknown,
+    opts: CacheSetOptions | undefined,
+    swr: boolean
+  ): Promise<void> {
     const qualified = this.qualify(key);
-    const expiresAt = resolveExpiresAt(opts?.ttl, this.config.defaultTtl);
-    await this.driver.set(qualified, serializeValue(value), expiresAt);
+    const logicalExpiresAt = resolveExpiresAt(
+      opts?.ttl,
+      this.config.defaultTtl
+    );
+    const payload =
+      swr && logicalExpiresAt !== undefined
+        ? ({
+            __kwivaSwr: 1,
+            staleAt: logicalExpiresAt,
+            value,
+          } satisfies SwrEnvelope)
+        : value;
+    const hardExpiresAt =
+      logicalExpiresAt === undefined
+        ? undefined
+        : logicalExpiresAt + (swr ? this.config.swrGraceMs : 0);
+    await this.driver.set(qualified, serializeValue(payload), hardExpiresAt);
     if (this.config.tags && opts?.tags?.length) {
-      await this.appendTagKeys(qualified, opts.tags);
+      await this.appendTagKeys(qualified, opts.tags, hardExpiresAt);
     }
   }
 
@@ -100,18 +163,47 @@ export class Cache {
     if (pending !== undefined) return pending;
 
     const entry = await this.driver.get(qualified);
-    const now = Date.now();
-    const expired = entry?.expiresAt !== undefined && entry.expiresAt <= now;
-    if (entry !== undefined && !expired) {
-      return deserializeValue(entry.value);
-    }
-    if (entry !== undefined && expired && opts?.swr === true) {
-      // Serve stale and refresh out of band. The refresh may race with a
-      // delete; last-writer-wins is acceptable for cache semantics.
-      void this.rebuild(qualified, key, factory, opts);
-      return deserializeValue(entry.value);
+    if (entry !== undefined) {
+      const cached = deserializeValue(entry.value);
+      if (isSwrEnvelope(cached)) {
+        if (cached.staleAt > Date.now()) return cached.value;
+        if (opts?.swr === true)
+          return this.refreshStale(qualified, key, factory, opts, cached.value);
+      } else if (
+        entry.expiresAt === undefined ||
+        entry.expiresAt > Date.now()
+      ) {
+        return cached;
+      }
     }
     return this.rebuild(qualified, key, factory, opts);
+  }
+
+  private refreshStale(
+    qualified: string,
+    key: string,
+    factory: () => unknown | Promise<unknown>,
+    opts: CacheWrapOptions,
+    stale: unknown
+  ): Promise<unknown> | unknown {
+    const refresh = this.rebuild(qualified, key, factory, opts).catch(
+      (error: unknown) => {
+        createLogger().error("cache swr refresh failed", {
+          key,
+          cause: error instanceof Error ? error.message : String(error),
+        });
+      }
+    );
+    const schedule = this.config.waitUntil;
+    if (schedule !== undefined) {
+      schedule(refresh);
+      return stale;
+    }
+    if (hasAfterResponseScope()) {
+      afterResponse(() => refresh.then(() => undefined));
+      return stale;
+    }
+    return refresh;
   }
 
   /** Laravel-style alias of `wrap()`. */
@@ -151,7 +243,7 @@ export class Cache {
     if (pending !== undefined) return pending;
     const p = (async () => {
       const value = await factory();
-      await this.set(key, value, opts);
+      await this.storeValue(key, value, opts, opts?.swr === true);
       return value;
     })();
     this.inflight.set(qualified, p);
@@ -180,10 +272,12 @@ export class Cache {
 
   private async appendTagKeys(
     qualifiedKey: string,
-    tags: string[]
+    tags: string[],
+    expiresAt: number | undefined
   ): Promise<void> {
     for (const tag of tags) {
-      const tagEntry = await this.driver.get(this.tagKey(tag));
+      const key = this.tagKey(tag);
+      const tagEntry = await this.driver.get(key);
       const record =
         tagEntry === undefined
           ? { keys: [] }
@@ -193,8 +287,9 @@ export class Cache {
       const keys = Array.isArray(record.keys) ? [...record.keys] : [];
       if (!keys.includes(qualifiedKey)) keys.push(qualifiedKey);
       await this.driver.set(
-        this.tagKey(tag),
-        serializeValue({ keys } satisfies TagRecord)
+        key,
+        serializeValue({ keys } satisfies TagRecord),
+        laterExpiry(tagEntry?.expiresAt, expiresAt)
       );
     }
   }
