@@ -30,8 +30,8 @@
 
 ### Checklist
 
-- [ ] Create `packages/cli/src/index.ts` — CLI entry point
-- [ ] Commands:
+- [x] Create `packages/cli/src/index.ts` — CLI entry point
+- [x] Commands:
   - `kwiva create <name>` — scaffold new app
   - `kwiva make:model <name>` — generate model (ADR-0009)
   - `kwiva make:controller <name>` — generate controller
@@ -54,9 +54,9 @@
   - `kwiva task <name>` — run a task
   - `kwiva route:list` — list all routes
   - `kwiva key:generate` — generate APP_KEY
-- [ ] `make:*` generators produce files matching the spec templates (convention-based naming: const name IS the identity)
-- [ ] Help text for every command
-- [ ] Export `kwiva` binary in `packages/cli/package.json` bin
+- [x] `make:*` generators produce files matching the spec templates (convention-based naming: const name IS the identity)
+- [x] Help text for every command
+- [x] Export `kwiva` binary in `packages/cli/package.json` bin
 
 ### Documentation
 
@@ -82,7 +82,7 @@ with proper suffixes.
 
 ### Checklist
 
-- [ ] Create `examples/todo-app/` with:
+- [x] Create `examples/todo-app-m4-m7/` (committed in `64a0f76`) with:
   - `src/config/` — configuration sections (`app.ts`, `database.ts`, `auth.ts`,
     each a `defineConfig` call)
   - `src/app/models/todo.ts` — `const Todo = defineModel((f) => ({ ... }))`
@@ -92,9 +92,9 @@ with proper suffixes.
   - `src/ui/pages/todos/index.tsx` — `definePage({ ... })` (route derived)
   - `src/database/migrations/` — migration files
   - `src/database/seeders/` — seed data
-- [ ] App passes: typecheck, test, build
-- [ ] `kwiva dev` starts the example app
-- [ ] `kwiva route:list` shows all routes
+- [x] App passes: typecheck, test (28/28), build
+- [x] `kwiva dev` starts the example app
+- [x] `kwiva route:list` shows all routes
 
 ### Documentation
 
@@ -118,10 +118,10 @@ coverage.
 
 ### Checklist
 
-- [ ] Update all `docs/framework/*.md` files to reflect implemented constructs
-- [ ] Add JSDoc/TSDoc to all public APIs
-- [ ] Create `docs/framework/adr/` entries for any new decisions
-- [ ] Test coverage:
+- [x] Update all `docs/framework/*.md` files to reflect implemented constructs
+- [ ] Add JSDoc/TSDoc to all public APIs _(deferred — large cross-cutting item)_
+- [x] Create `docs/framework/adr/` entries for any new decisions (ADR-0015–0024)
+- [x] Test coverage:
   - `@kwiva/core`: unit tests for defineApp, defineConfig, context, logger, errors
   - `@kwiva/data`: integration tests for model, query builder, migration
   - `@kwiva/http`: integration tests for pipeline, routes, WS, OpenAPI
@@ -131,7 +131,7 @@ coverage.
   - `@kwiva/events`: unit tests for defineEvent
   - `@kwiva/mail`: unit tests for defineMail
   - `@kwiva/testing`: boot seam, withApp lifecycle, in-process client, factory integration
-- [ ] All `docs/framework/07-feature-catalog.md` constructs have tests
+- [x] All `docs/framework/07-feature-catalog.md` constructs have tests
 
 ### Documentation
 
@@ -155,14 +155,14 @@ bumps, npm publish dry-run.
 
 ### Checklist
 
-- [ ] Create changesets for all packages (if not already done per phase)
-- [ ] Generate changelog from changesets
-- [ ] Verify all packages type-check and pass tests
-- [ ] Verify engine-seal gate passes
-- [ ] Verify graph gate passes
-- [ ] Run `scripts/ci-validate.ts` end-to-end
+- [x] Create changesets for all packages (if not already done per phase)
+- [x] Generate changelog from changesets
+- [x] Verify all packages type-check and pass tests
+- [x] Verify engine-seal gate passes
+- [x] Verify graph gate passes
+- [x] Run `scripts/ci-validate.ts` end-to-end
 - [ ] npm publish dry-run for each package
-- [ ] Tag release: `v0.1.0`
+- [ ] Tag release: `v0.2.0` _(stopped before tagging, per release-prep scope)_
 - [ ] Update README.md with installation and quick-start instructions
 
 ### Documentation

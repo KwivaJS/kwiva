@@ -47,6 +47,7 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   Schema, Valibot by default). Engine seal: `elysia` is imported only here.
 - **Depends on**: `@kwiva/core`, `@kwiva/data`.
 - **Public surface**: `defineController`, `defineMiddleware`, `defineRoute`,
+  `defineContract` (sectioned request/response schemas; ADR-0015),
   `AppServer`, pipeline hooks, `channel`, `broadcast`, `presence`,
   `broadcastEvent`, `emitAndBroadcast` (domain-event bridge), `v`
   (valibot builders re-exported so app code imports only `@kwiva/*`), and

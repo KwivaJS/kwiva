@@ -44,6 +44,17 @@ data provider, an `auth` section registers the sessions provider.
 Registers into: the app kernel. Docs: `01-executive-summary.md`,
 `project-structure.md`, ADR-0013.
 
+## defineContract
+
+Declares a route's request and response schemas in one place
+(`const X = defineContract(options)`, ADR-0015). Request sections are `body`,
+`query`, `params`, `headers`, `cookie`, plus `authorize` and `prepare` hooks;
+the response section carries `schema`, `status`, and `transform`. Mount a
+contract with `defineRoute({ contract: C, handler })` — the handler context is
+typed from the contract, and the schemas drive both runtime validation and the
+OpenAPI document. Contracts are plain modules under
+`src/app/http/contracts/` imported by controllers (not factory-discovered).
+
 ## defineController
 
 Groups routes under one signature: `const X = defineController(options)`
@@ -968,6 +979,7 @@ the harness re-exports them, it does not reimplement them.
 | defineApp        | core          | —               |
 | defineConfig     | core          | —               |
 | defineController | http          | `Controller`    |
+| defineContract   | http          | —               |
 | defineMiddleware | http          | `Middleware`    |
 | defineRoute      | http          | —               |
 | defineModel      | data          | _(entity name)_ |
