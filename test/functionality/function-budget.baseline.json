@@ -1,0 +1,15 @@
+{
+  "budget": 80,
+  "oversize": {
+    "packages/client/src/hooks/connection.ts::createTransport": 90,
+    "packages/client/src/hooks/use-form.ts::useForm": 120,
+    "packages/client/src/hooks/use-ws.ts::useWsSubscription": 83,
+    "packages/data/src/migrations/ddl/table-builder.ts::makeTableBuilder": 119,
+    "packages/data/src/migrations/generate.ts::migrateGenerate": 87,
+    "packages/data/src/migrations/runner.ts::makeSchema": 81,
+    "packages/data/src/model/compile-ir.ts::compileIR": 85,
+    "packages/data/src/model/instance/persist.ts::persistSave": 91,
+    "packages/jobs/src/schedule/scheduler.ts::startScheduler": 83,
+    "packages/jobs/src/worker/worker.ts::processRecord": 83
+  }
+}
