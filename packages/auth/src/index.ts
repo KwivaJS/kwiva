@@ -71,6 +71,7 @@ export type {
   AttemptSuccess,
   IdentityOptions,
   LogoutCookies,
+  TrustProxy,
 } from "./login";
 export { createRateLimiter, defaultRateLimiter } from "./login";
 export type { RateLimiter, RateLimitResult, RateLimitWindow } from "./login";

@@ -166,17 +166,32 @@ describe("login / logout", () => {
 });
 
 describe("clientIp", () => {
-  test("prefers X-Forwarded-For, then X-Real-Ip, then unknown", () => {
+  const spoofed = new Request("http://x", {
+    headers: {
+      "x-forwarded-for": "1.1.1.1, 2.2.2.2",
+      "x-real-ip": "3.3.3.3",
+    },
+  });
+
+  test("ignores proxy headers unless trustProxy opts in", () => {
+    expect(clientIp(spoofed)).toBe("unknown");
+    expect(clientIp(spoofed, false)).toBe("unknown");
+    expect(clientIp(new Request("http://x"))).toBe("unknown");
+  });
+
+  test("trustProxy true uses the first forwarded hop, then X-Real-Ip", () => {
+    expect(clientIp(spoofed, true)).toBe("1.1.1.1");
     expect(
       clientIp(
-        new Request("http://x", {
-          headers: { "x-forwarded-for": "1.1.1.1, 2.2.2.2" },
-        })
+        new Request("http://x", { headers: { "x-real-ip": "3.3.3.3" } }),
+        true
       )
-    ).toBe("1.1.1.1");
-    expect(
-      clientIp(new Request("http://x", { headers: { "x-real-ip": "3.3.3.3" } }))
     ).toBe("3.3.3.3");
-    expect(clientIp(new Request("http://x"))).toBe("unknown");
+  });
+
+  test("numeric trustProxy strips trusted hops from the right", () => {
+    expect(clientIp(spoofed, 1)).toBe("2.2.2.2");
+    expect(clientIp(spoofed, 2)).toBe("1.1.1.1");
+    expect(clientIp(spoofed, 9)).toBe("1.1.1.1");
   });
 });

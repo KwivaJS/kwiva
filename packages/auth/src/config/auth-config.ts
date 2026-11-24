@@ -96,6 +96,15 @@ export interface AuthConfig {
   remember?: RememberConfig;
   /** Rate limits: presence overrides the login window (default 5 / 60s). */
   rateLimit?: RateLimitConfig;
+  /**
+   * Whether forwarded client-IP headers may supply the login rate-limit key.
+   * Defaults to `false`: proxy headers are client-controlled, so trusting them
+   * without a known proxy in front lets an attacker rotate the key and bypass
+   * lockout. `true` trusts the left-most `X-Forwarded-For` entry (or
+   * `X-Real-Ip`); a number trusts that many proxy hops and selects the address
+   * to their left. With `false` every request shares the `"unknown"` key.
+   */
+  trustProxy?: boolean | number;
 }
 
 /** Input handed to the app's `createUser` hook (password already hashed). */
@@ -231,6 +240,14 @@ export function validateAuthConfig(
   checkRegister(section.register);
   checkRemember(section.remember);
   checkRateLimit(section.rateLimit);
+  checkTrustProxy(section.trustProxy);
+}
+
+function checkTrustProxy(trustProxy: unknown): void {
+  if (trustProxy === undefined) return;
+  if (typeof trustProxy === "boolean") return;
+  if (Number.isInteger(trustProxy) && (trustProxy as number) >= 0) return;
+  fail("trustProxy", "a boolean or non-negative integer", trustProxy);
 }
 
 function checkRegister(register: unknown): void {

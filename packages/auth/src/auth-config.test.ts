@@ -163,4 +163,16 @@ describe("validateAuthConfig", () => {
       })
     ).toThrow(TypeError);
   });
+
+  test("accepts boolean/numeric trustProxy and rejects other shapes", () => {
+    const base = goodConfig();
+    for (const trustProxy of [false, true, 0, 2]) {
+      expect(() => validateAuthConfig({ ...base, trustProxy })).not.toThrow();
+    }
+    for (const trustProxy of ["yes", -1, 1.5, null, []]) {
+      expect(() => validateAuthConfig({ ...base, trustProxy })).toThrow(
+        /trustProxy/
+      );
+    }
+  });
 });

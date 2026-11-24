@@ -210,16 +210,34 @@ export async function logout(
   };
 }
 
+/** Proxy-header trust policy for `clientIp` (see `AuthConfig.trustProxy`). */
+export type TrustProxy = boolean | number;
+
 /**
- * Best-effort client identity for rate-limit keys: first `X-Forwarded-For`
- * entry, else `X-Real-Ip`, else `"unknown"` (direct connections carry no
- * remote address on a `Request`).
+ * Client identity for rate-limit keys. Proxy headers are client-controlled,
+ * so they are ignored unless `trustProxy` opts in. `true` uses the left-most
+ * `X-Forwarded-For` entry (or `X-Real-Ip`); a number of trusted hops selects
+ * the address that many entries from the right. Without opt-in every request
+ * shares the `"unknown"` key — an attacker cannot rotate it to evade lockout.
  */
-export function clientIp(request: Request): string {
+export function clientIp(
+  request: Request,
+  trustProxy: TrustProxy = false
+): string {
+  if (!trustProxy) return "unknown";
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded !== null && forwarded !== "") {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first !== undefined && first !== "") return first;
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter((hop) => hop !== "");
+    if (hops.length > 0) {
+      const index =
+        typeof trustProxy === "number"
+          ? Math.max(0, hops.length - trustProxy)
+          : 0;
+      return hops[index] ?? "unknown";
+    }
   }
   const real = request.headers.get("x-real-ip");
   if (real !== null && real !== "") return real.trim();

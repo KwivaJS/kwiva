@@ -31,6 +31,8 @@ export interface AuthControllerOptions extends RequireAuthOptions {
   rememberMaxAge?: number;
   rememberCookie?: IdentityOptions["rememberCookie"];
   honorRemember?: boolean;
+  /** Overrides `auth.trustProxy` for rate-limit client identity. */
+  trustProxy?: AuthConfig["trustProxy"];
 }
 
 export function readSection(ctx: {
@@ -99,7 +101,7 @@ export function resolveIdentity(
     ...(rememberCookie !== undefined ? { rememberCookie } : {}),
     limiter: options.limiter ?? defaultRateLimiter(),
     loginRateLimit,
-    ip: clientIp(ctx.request),
+    ip: clientIp(ctx.request, options.trustProxy ?? section?.trustProxy),
   };
   return { identity, section };
 }

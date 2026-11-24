@@ -24,7 +24,11 @@ interface TestPosts {
   create(args: {
     body: { title: string };
   }): Promise<{ ok: boolean; echo: unknown }>;
-  remove(args: { params: { id: string } }): Promise<{ deleted: string }>;
+  remove(args: {
+    params: { id: string };
+    body?: { reason?: string };
+    query?: { reason?: string };
+  }): Promise<{ deleted: string; echo?: unknown; query?: unknown }>;
 }
 
 const posts = (): TestPosts =>
@@ -70,7 +74,13 @@ function boot(extra: Record<string, unknown> = {}) {
         handler: (ctx) => ({ ok: true, echo: ctx.body }),
       });
       api.delete("/posts/:id", {
-        handler: (ctx) => ({ deleted: ctx.params.id }),
+        handler: (ctx) => ({
+          deleted: ctx.params.id,
+          ...(ctx.body !== undefined ? { echo: ctx.body } : {}),
+          ...(ctx.query["reason"] !== undefined
+            ? { query: ctx.query["reason"] }
+            : {}),
+        }),
       });
     },
   });
@@ -166,6 +176,24 @@ describe("client", () => {
     try {
       const result = await posts().remove({ params: { id: "9" } });
       expect(result).toEqual({ deleted: "9" });
+    } finally {
+      resetClient();
+    }
+  });
+
+  test("DELETE sends the body and query", async () => {
+    boot();
+    try {
+      const result = await posts().remove({
+        params: { id: "9" },
+        body: { reason: "spam" },
+        query: { reason: "q" },
+      });
+      expect(result).toEqual({
+        deleted: "9",
+        echo: { reason: "spam" },
+        query: "q",
+      });
     } finally {
       resetClient();
     }

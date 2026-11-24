@@ -76,6 +76,7 @@
     "TokenPayload",
     "TotpOptions",
     "TotpUriOptions",
+    "TrustProxy",
     "UseSessionResult",
     "User",
     "UserStore",

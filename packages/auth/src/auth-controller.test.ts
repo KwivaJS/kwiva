@@ -11,6 +11,7 @@ import {
 import { bootApp, createServer } from "@kwiva/http";
 
 import { createAuthController, type AuthControllerOptions } from "./controller";
+import { createRateLimiter } from "./login";
 import {
   createMemorySessionStore,
   createMemoryUserStore,
@@ -167,6 +168,58 @@ describe("POST /auth/login", () => {
       })
     );
     expect(locked.status).toBe(429);
+  });
+
+  test("spoofed proxy headers cannot rotate the lockout key by default", async () => {
+    const { store, users } = await seededStore();
+    const server = await bootAuth({
+      secret: SECRET,
+      store,
+      users,
+      limiter: createRateLimiter(),
+      loginRateLimit: { max: 1, windowMs: 60_000 },
+    });
+    const spoofed = (ip: string) =>
+      new Request("http://localhost/auth/login", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": ip,
+        },
+        body: JSON.stringify({
+          email: "ada@example.com",
+          password: "wrong",
+        }),
+      });
+    expect((await server.handle(spoofed("1.1.1.1"))).status).toBe(401);
+    expect((await server.handle(spoofed("2.2.2.2"))).status).toBe(429);
+  });
+
+  test("trustProxy true gives distinct sources distinct buckets", async () => {
+    const { store, users } = await seededStore();
+    const server = await bootAuth({
+      secret: SECRET,
+      store,
+      users,
+      trustProxy: true,
+      limiter: createRateLimiter(),
+      loginRateLimit: { max: 1, windowMs: 60_000 },
+    });
+    const from = (ip: string) =>
+      new Request("http://localhost/auth/login", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": ip,
+        },
+        body: JSON.stringify({
+          email: "ada@example.com",
+          password: "wrong",
+        }),
+      });
+    expect((await server.handle(from("1.1.1.1"))).status).toBe(401);
+    expect((await server.handle(from("2.2.2.2"))).status).toBe(401);
+    expect((await server.handle(from("1.1.1.1"))).status).toBe(429);
   });
 });
 

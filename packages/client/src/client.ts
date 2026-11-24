@@ -211,7 +211,9 @@ function mergeQuery(
   return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
-const QUERY_METHODS = new Set(["GET", "HEAD", "DELETE"]);
+// Only GET/HEAD put their options in the first treaty argument. Eden treats
+// DELETE's first argument as a body, so it must use the (body, options) form.
+const QUERY_METHODS = new Set(["GET", "HEAD"]);
 
 /** Execute one route call through the treaty transport. */
 export async function callRoute(
