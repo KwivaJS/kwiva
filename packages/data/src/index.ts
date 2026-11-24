@@ -58,5 +58,6 @@ export {
 } from "./migrations/searchable";
 export { defineFactory } from "./factories/define-factory";
 export { db, getDb, transaction, upsert } from "./runtime";
-export { configureDatabase, closeDatabase } from "./dialect/kysely";
+export { configureDatabase, closeDatabase, getKysely } from "./dialect/kysely";
 export type { DatabaseConfig, TenancyConfig } from "./dialect/config";
+export type { KyselyInstance } from "./dialect/kysely";

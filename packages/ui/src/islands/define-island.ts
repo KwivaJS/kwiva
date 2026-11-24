@@ -1,5 +1,6 @@
 // Islands — opt-in client hydration for SSR subtrees (R2b Wave 3).
 
+import { stringify } from "devalue";
 import { createElement, type ComponentType, type ReactElement } from "react";
 
 export type IslandHydration = "load" | "idle" | "visible" | "never";
@@ -60,5 +61,7 @@ export function renderIsland<TProps extends Record<string, unknown>>(
 }
 
 function serializeIslandProps(props: Record<string, unknown>): string {
-  return JSON.stringify(props).replace(/</g, "\\u003c");
+  // devalue is XSS-safe by construction and round-trips Dates, undefined,
+  // BigInts, and cycles that JSON.stringify would lose.
+  return stringify(props);
 }

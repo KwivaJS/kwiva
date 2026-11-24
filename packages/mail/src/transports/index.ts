@@ -3,6 +3,7 @@ export {
   Attachment,
   ConsoleTransport,
   MemoryTransport,
+  defineMailTransport,
   formatAddress,
   formatAddresses,
   getTransport,
@@ -12,6 +13,7 @@ export {
 export type {
   Address,
   MailAttachment,
+  MailTransportDefinition,
   OutgoingMessage,
   Transport,
 } from "./transports";

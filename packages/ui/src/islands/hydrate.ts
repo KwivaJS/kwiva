@@ -1,5 +1,6 @@
 // Island hydration — scans server markers and hydrates matching islands.
 
+import { parse } from "devalue";
 import { createElement, type ComponentType } from "react";
 import { hydrateRoot } from "react-dom/client";
 
@@ -47,7 +48,7 @@ function parseProps(element: Element): Record<string, unknown> {
   const raw = element.getAttribute("data-kwiva-props");
   if (raw === null) return {};
   try {
-    const value: unknown = JSON.parse(raw);
+    const value: unknown = parse(raw);
     return typeof value === "object" && value !== null
       ? (value as Record<string, unknown>)
       : {};

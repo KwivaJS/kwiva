@@ -28,7 +28,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0"
+    "@kwiva/core": "0.2.0",
+    "croner": "^11.0.1"
   },
   "devDependencies": {
     "oxlint": "^0.16.0",

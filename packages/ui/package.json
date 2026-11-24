@@ -34,7 +34,8 @@
   },
   "dependencies": {
     "@kwiva/core": "0.2.0",
-    "@kwiva/http": "0.2.0"
+    "@kwiva/http": "0.2.0",
+    "devalue": "^6.0.3"
   },
   "peerDependencies": {
     "react": ">=19.0.0",

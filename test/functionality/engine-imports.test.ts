@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
  */
 const ENGINE_OWNERS: Record<string, string[]> = {
   evlog: ["packages/core"],
+  "@standard-schema/utils": ["packages/core"],
   // `valibot` is an http-engine dependency only; core/client dropped theirs in R1.
   valibot: ["packages/http"],
   elysia: ["packages/http"],
@@ -21,6 +22,8 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@elysia/eden": ["packages/client"],
   "@tanstack/react-query": ["packages/client"],
   "@tanstack/query-core": ["packages/client"],
+  "@tanstack/query-persist-client-core": ["packages/client"],
+  devalue: ["packages/ui"],
   kysely: [
     "packages/data/src/dialect",
     "packages/data/src/query",
@@ -34,12 +37,20 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@clack/core": ["packages/cli"],
   "@clack/prompts": ["packages/cli"],
   leven: ["packages/cli"],
+  "change-case": ["packages/cli"],
+  croner: ["packages/jobs"],
+  "pg-boss": ["packages/jobs-pg-boss"],
   marked: ["packages/mail"],
+  resend: ["packages/mail-resend"],
+  nodemailer: ["packages/mail-smtp"],
   pluralize: ["packages/data", "packages/cli"],
   // M11 sealed engines. `files-sdk` covers its `files-sdk/*` subpath adapters;
   // `@keyv/*` covers the sqlite/redis/postgres adapters loaded by core.
   "files-sdk": ["packages/storage"],
   "@modelcontextprotocol/server": ["packages/mcp"],
+  "better-auth": ["packages/auth-better-auth"],
+  "@better-auth/kysely-adapter": ["packages/auth-better-auth"],
+  ioredis: ["packages/store-redis"],
   keyv: ["packages/core"],
   "@keyv/sqlite": ["packages/core"],
   "@keyv/redis": ["packages/core"],

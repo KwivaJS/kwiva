@@ -2,6 +2,8 @@
 // (ADR-0021 D5). The adapter registers a pass-through display schema so this
 // is the single source of truth for argument validation.
 
+import { issuesToFields } from "@kwiva/core";
+
 import type {
   McpFieldMap,
   McpInput,
@@ -89,21 +91,16 @@ function validateFieldMap(
     : failure(issues);
 }
 
-function issueKey(path: ReadonlyArray<string | number> | undefined): string {
-  return path === undefined || path.length === 0
-    ? "_"
-    : path.map((part) => String(part)).join(".");
-}
-
 async function validateStandard(
   schema: McpStandardSchema,
   raw: unknown
 ): Promise<McpValidationResult> {
   const result = await schema["~standard"].validate(raw);
   if (result.issues !== undefined) {
+    const grouped = issuesToFields(result.issues);
     const fields: Record<string, string> = {};
-    for (const issue of result.issues) {
-      fields[issueKey(issue.path)] = issue.message;
+    for (const [key, messages] of Object.entries(grouped)) {
+      fields[key] = messages.join("; ");
     }
     return failure(fields);
   }

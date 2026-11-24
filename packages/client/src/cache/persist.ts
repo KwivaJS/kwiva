@@ -1,12 +1,15 @@
 // Query-cache persistence — survive reloads without a service worker (M4,
 // R2b Wave 3).
 //
-// Snapshots are dehydrated TanStack state stored under one key; hydration
-// respects `maxAge` (stale snapshots are dropped). Writes are throttled so a
-// burst of mutations produces one write.
+// Snapshot format and dehydrate/hydrate are owned by TanStack's persister
+// core; Kwiva keeps only the storage binding, clock seam, and write throttle.
 
 import {
-  dehydrate,
+  persistQueryClientSave,
+  type PersistedClient,
+  type Persister,
+} from "@tanstack/query-persist-client-core";
+import {
   hydrate,
   type DehydratedState,
   type QueryClient,
@@ -36,11 +39,6 @@ export interface PersistCacheOptions {
   readonly client?: QueryClient;
 }
 
-interface PersistedSnapshot {
-  readonly savedAt: number;
-  readonly state: DehydratedState;
-}
-
 function defaultStorage(): CacheStorage | undefined {
   return (globalThis as { localStorage?: CacheStorage }).localStorage;
 }
@@ -56,6 +54,27 @@ function resolve(options: PersistCacheOptions): {
   return { storage, key: options.key ?? "kwiva-cache" };
 }
 
+/** Bind the official Persister contract to a Kwiva `CacheStorage`. */
+function createPersister(
+  storage: CacheStorage,
+  key: string,
+  clock: () => number
+): Persister {
+  return {
+    persistClient(client: PersistedClient): void {
+      // Stamp with the Kwiva clock so the `now` seam controls maxAge too.
+      storage.setItem(key, JSON.stringify({ ...client, timestamp: clock() }));
+    },
+    removeClient(): void {
+      storage.removeItem(key);
+    },
+    restoreClient(): undefined {
+      // Restore is synchronous for API compatibility; see enableCachePersistence.
+      return undefined;
+    },
+  };
+}
+
 /**
  * Restore the cache, then persist subsequent changes. Returns a disposer
  * that unsubscribes (the persisted snapshot is kept).
@@ -68,16 +87,26 @@ export function enableCachePersistence(
   const throttle = options.throttleMs ?? 500;
   const clock = options.now ?? Date.now;
   const client = options.client ?? getQueryClient();
+  const persister = createPersister(storage, key, clock);
 
   const raw = storage.getItem(key);
   if (raw !== null && raw !== "") {
     try {
-      const parsed = JSON.parse(raw) as PersistedSnapshot;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const savedAt =
+        typeof parsed.savedAt === "number"
+          ? parsed.savedAt
+          : typeof parsed.timestamp === "number"
+            ? parsed.timestamp
+            : undefined;
+      const state = (parsed.state ?? parsed.clientState) as
+        DehydratedState | undefined;
       if (
-        typeof parsed.savedAt === "number" &&
-        clock() - parsed.savedAt <= maxAge
+        savedAt !== undefined &&
+        clock() - savedAt <= maxAge &&
+        state !== undefined
       ) {
-        hydrate(client, parsed.state);
+        hydrate(client, state);
       } else {
         storage.removeItem(key);
       }
@@ -91,11 +120,9 @@ export function enableCachePersistence(
   const write = (): void => {
     timer = undefined;
     if (disposed) return;
-    const snapshot: PersistedSnapshot = {
-      savedAt: clock(),
-      state: dehydrate(client),
-    };
-    storage.setItem(key, JSON.stringify(snapshot));
+    // persistQueryClientSave owns dehydration + the persisted envelope. The
+    // first await is after persistClient, so the storage write is synchronous.
+    void persistQueryClientSave({ queryClient: client, persister });
   };
 
   const unsubscribe = client.getQueryCache().subscribe(() => {

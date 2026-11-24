@@ -5,7 +5,10 @@
 //
 // The seam is structural (shape only): no validator library is imported, so
 // valibot/zod/arktype schemas all satisfy `StandardSchema` without this
-// package depending on any of them.
+// package depending on any of them. Issue-path flattening uses the official
+// `@standard-schema/utils` helper, sealed here.
+
+import { getDotPath } from "@standard-schema/utils";
 
 /** A single validation issue in Standard Schema shape. */
 export interface StandardIssue {
@@ -26,12 +29,8 @@ export interface StandardSchema<TOutput = unknown> {
   };
 }
 
-function segmentKey(segment: PropertyKey | { key: PropertyKey }): string {
-  if (typeof segment === "object" && segment !== null && "key" in segment) {
-    return String((segment as { key: PropertyKey }).key);
-  }
-  return String(segment);
-}
+/** Official Standard Schema issue helpers, sealed in @kwiva/core. */
+export { getDotPath, SchemaError } from "@standard-schema/utils";
 
 /** Fold Standard Schema issues into a `fields` record (`a.b` → messages). */
 export function issuesToFields(
@@ -39,7 +38,7 @@ export function issuesToFields(
 ): Record<string, string[]> {
   const fields: Record<string, string[]> = {};
   for (const issue of issues) {
-    const key = (issue.path ?? []).map(segmentKey).join(".") || "_";
+    const key = getDotPath(issue as Parameters<typeof getDotPath>[0]) ?? "_";
     const list = fields[key] ?? [];
     list.push(issue.message);
     fields[key] = list;

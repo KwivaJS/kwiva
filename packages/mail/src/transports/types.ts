@@ -72,3 +72,18 @@ export interface Transport {
   readonly name: string;
   send(message: OutgoingMessage): void | Promise<void>;
 }
+
+/** App-facing transport definition (ADR-0009 `defineX` contract). */
+export interface MailTransportDefinition {
+  /** Provider identity, e.g. `resend` or `smtp`. */
+  readonly name: string;
+  /** Create a transport instance from the definition. */
+  create(): Transport;
+}
+
+/** Define a mail transport provider without importing its engine in app code. */
+export function defineMailTransport(
+  definition: MailTransportDefinition
+): MailTransportDefinition {
+  return definition;
+}

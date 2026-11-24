@@ -12,62 +12,83 @@ import { withApp } from "./with-app";
 
 const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "app");
 
+// One PGLite boot takes ~5s on a loaded workspace; two in a single test can
+// exceed Bun's default 5s per-test timeout. This mirrors the explicit timeout
+// in data's file-backed PGLite integration test.
+const BOOT_TIMEOUT = 30_000;
+
 describe("withApp", () => {
-  test("creates todos through the in-process client and reads them back", async () => {
-    await withApp(
-      async (ctx) => {
-        expect(ctx.server).toBeDefined();
-        const todos = (
-          ctx.client as unknown as {
-            TodosController: {
-              create(args: {
-                body: { title: string };
-              }): Promise<{ title: string }>;
-              list(): Promise<Array<{ title: string }>>;
-            };
-          }
-        ).TodosController;
-        const created = await todos.create({ body: { title: "Ship v1" } });
-        expect(created.title).toBe("Ship v1");
+  test(
+    "creates todos through the in-process client and reads them back",
+    async () => {
+      await withApp(
+        async (ctx) => {
+          expect(ctx.server).toBeDefined();
+          const todos = (
+            ctx.client as unknown as {
+              TodosController: {
+                create(args: {
+                  body: { title: string };
+                }): Promise<{ title: string }>;
+                list(): Promise<Array<{ title: string }>>;
+              };
+            }
+          ).TodosController;
+          const created = await todos.create({ body: { title: "Ship v1" } });
+          expect(created.title).toBe("Ship v1");
 
-        const listed = await todos.list();
-        expect(listed.map((row) => row.title)).toEqual(["Ship v1"]);
-      },
-      { cwd: ROOT }
-    );
-  });
+          const listed = await todos.list();
+          expect(listed.map((row) => row.title)).toEqual(["Ship v1"]);
+        },
+        { cwd: ROOT }
+      );
+    },
+    BOOT_TIMEOUT
+  );
 
-  test("db: false boots without the database lifecycle", async () => {
-    await withApp(() => undefined, { cwd: ROOT, db: false });
-  });
+  test(
+    "db: false boots without the database lifecycle",
+    async () => {
+      await withApp(() => undefined, { cwd: ROOT, db: false });
+    },
+    BOOT_TIMEOUT
+  );
 
-  test("teardown resets between sequential calls", async () => {
-    const todos = (ctx: unknown) =>
-      (ctx as { client: { TodosController: unknown } }).client
-        .TodosController as unknown as {
-        create(args: { body: { title: string } }): Promise<unknown>;
-        list(): Promise<unknown[]>;
-      };
-    await withApp(
-      async (ctx) => {
-        await todos(ctx).create({ body: { title: "one" } });
-      },
-      { cwd: ROOT }
-    );
-    await withApp(
-      async (ctx) => {
-        const listed = await todos(ctx).list();
-        expect(listed).toEqual([]);
-      },
-      { cwd: ROOT }
-    );
-  });
+  test(
+    "teardown resets between sequential calls",
+    async () => {
+      const todos = (ctx: unknown) =>
+        (ctx as { client: { TodosController: unknown } }).client
+          .TodosController as unknown as {
+          create(args: { body: { title: string } }): Promise<unknown>;
+          list(): Promise<unknown[]>;
+        };
+      await withApp(
+        async (ctx) => {
+          await todos(ctx).create({ body: { title: "one" } });
+        },
+        { cwd: ROOT }
+      );
+      await withApp(
+        async (ctx) => {
+          const listed = await todos(ctx).list();
+          expect(listed).toEqual([]);
+        },
+        { cwd: ROOT }
+      );
+    },
+    BOOT_TIMEOUT
+  );
 
-  test("nested withApp throws", async () => {
-    await withApp(async () => {
-      await expect(
-        withApp(() => undefined, { cwd: ROOT })
-      ).rejects.toThrowError(/nested withApp/);
-    });
-  });
+  test(
+    "nested withApp throws",
+    async () => {
+      await withApp(async () => {
+        await expect(
+          withApp(() => undefined, { cwd: ROOT })
+        ).rejects.toThrowError(/nested withApp/);
+      });
+    },
+    BOOT_TIMEOUT
+  );
 });

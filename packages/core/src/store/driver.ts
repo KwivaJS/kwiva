@@ -10,11 +10,35 @@ export interface StoreSectionConfig {
   file?: { dir?: string };
 }
 
+/** Factory for an opt-in driver supplied by a `@kwiva/*` provider package. */
+export type StoreDriverFactory = (
+  config: StoreSectionConfig,
+  purpose: StorePurpose
+) => StoreDriver;
+
+const externalDrivers = new Map<string, StoreDriverFactory>();
+
+/** Register an external driver name (e.g. `redis-direct`). Replaces on repeat. */
+export function registerStoreDriver(
+  name: string,
+  factory: StoreDriverFactory
+): void {
+  externalDrivers.set(name, factory);
+}
+
+/** Remove an external driver registration. */
+export function unregisterStoreDriver(name: string): void {
+  externalDrivers.delete(name);
+}
+
 /** Create the configured store driver. Defaults to memory. */
 export function createStore(
   config: StoreSectionConfig = {},
   purpose: StorePurpose = "kv"
 ): StoreDriver {
+  const name = config.driver ?? "memory";
+  const external = externalDrivers.get(name);
+  if (external !== undefined) return external(config, purpose);
   return createKeyvDriver(
     {
       driver: config.driver ?? "memory",

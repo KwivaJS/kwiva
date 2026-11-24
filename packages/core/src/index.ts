@@ -14,7 +14,12 @@ export * from "./errors";
 export * from "./model";
 export { escapeHtml } from "./html";
 export { isRecord } from "./guards";
-export { issuesToFields, validateStandard } from "./standard-schema";
+export {
+  getDotPath,
+  issuesToFields,
+  SchemaError,
+  validateStandard,
+} from "./standard-schema";
 export type {
   StandardIssue,
   StandardResult,

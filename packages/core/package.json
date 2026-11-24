@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@keyv/sqlite": "^6",
+    "@standard-schema/utils": "^0.3.0",
     "evlog": "^2.30.0",
     "keyv": "^6"
   },

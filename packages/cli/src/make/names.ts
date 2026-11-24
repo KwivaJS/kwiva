@@ -1,4 +1,12 @@
 // Name transforms for `kwiva make:*` generators (kebab files, Pascal consts).
+// Case conversion is delegated to `change-case`, sealed in @kwiva/cli. The
+// `words` helper stays for generators that need the raw segments.
+
+import {
+  kebabCase as toKebab,
+  pascalCase as toPascal,
+  snakeCase as toSnake,
+} from "change-case";
 
 /** Split an identifier into words (`BlogPost` / `blog-post` / `blog_post`). */
 export function words(input: string): string[] {
@@ -8,27 +16,19 @@ export function words(input: string): string[] {
     .filter((word) => word.length > 0);
 }
 
-function capitalize(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-}
-
 /** `blog-post` → `BlogPost`. */
 export function pascalCase(input: string): string {
-  return words(input).map(capitalize).join("");
+  return toPascal(input);
 }
 
 /** `BlogPost` → `blog-post`. */
 export function kebabCase(input: string): string {
-  return words(input)
-    .map((word) => word.toLowerCase())
-    .join("-");
+  return toKebab(input);
 }
 
 /** `BlogPost` → `blog_post`. */
 export function snakeCase(input: string): string {
-  return words(input)
-    .map((word) => word.toLowerCase())
-    .join("_");
+  return toSnake(input);
 }
 
 /** Ensure a const name ends with `suffix` (no duplicated suffix). */

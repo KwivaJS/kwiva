@@ -1,13 +1,15 @@
-// Pure 5-field cron parser + macros (M6, batch 6.2). No engines.
+// 5-field cron parser + macros. The public shape stays framework-owned;
+// scheduling evaluation is delegated to Croner, sealed in @kwiva/jobs.
 //
 // Fields: minute(0-59) hour(0-23) day-of-month(1-31) month(1-12)
 // day-of-week(0-6, 7 = Sunday). Each field accepts `*`, `*/step`,
 // `a-b`, `a-b/step`, `n`, `n/step`, and comma lists. Macros: `@yearly`,
 // `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, `@hourly`,
-// `@minutely`. `isDue` uses minute precision in local time; day-of-month
-// and day-of-week follow OR semantics when both are restricted.
+// `@minutely`. Day-of-month and day-of-week follow OR semantics.
 
-import { localParts, tzParts } from "./timezone";
+import { Cron } from "croner";
+
+import { assertValidTimeZone } from "./timezone";
 
 /** Parsed cron schedule (immutable sets per field). */
 export interface CronSchedule {
@@ -121,80 +123,32 @@ export function parseCron(expr: string): CronSchedule {
   };
 }
 
-function matches(
-  schedule: CronSchedule,
-  minute: number,
-  hour: number,
-  dayOfMonth: number,
-  month: number,
-  dayOfWeek: number
-): boolean {
-  if (!schedule.minute.has(minute)) return false;
-  if (!schedule.hour.has(hour)) return false;
-  if (!schedule.month.has(month)) return false;
-  const domRestricted = schedule.dayOfMonth.size < 31;
-  const dowRestricted = schedule.dayOfWeek.size < 7;
-  const domMatch = schedule.dayOfMonth.has(dayOfMonth);
-  const dowMatch = schedule.dayOfWeek.has(dayOfWeek);
-  if (domRestricted && dowRestricted) return domMatch || dowMatch;
-  if (domRestricted) return domMatch;
-  if (dowRestricted) return dowMatch;
-  return true;
+function cronFor(expr: string, timeZone?: string): Cron {
+  // parseCron owns the Kwiva error contract (TypeError, 5 fields only).
+  parseCron(expr);
+  if (timeZone !== undefined) assertValidTimeZone(timeZone);
+  return new Cron(MACROS[expr] ?? expr, {
+    mode: "5-part",
+    paused: true,
+    domAndDow: false,
+    ...(timeZone === undefined ? {} : { timezone: timeZone }),
+  });
 }
 
-/** True when `expr` is due at `date` (minute precision, local time). */
+/** True when `expr` is due at `date` (minute precision). */
 export function isDue(expr: string, date: Date, timeZone?: string): boolean {
-  const schedule = parseCron(expr);
-  if (timeZone === undefined) {
-    return matches(
-      schedule,
-      date.getMinutes(),
-      date.getHours(),
-      date.getDate(),
-      date.getMonth() + 1,
-      date.getDay()
-    );
-  }
-  const parts = tzParts(date, timeZone);
-  return matches(
-    schedule,
-    parts.minute,
-    parts.hour,
-    parts.dayOfMonth,
-    parts.month,
-    parts.dayOfWeek
-  );
+  return cronFor(expr, timeZone).match(date);
 }
 
-/** Next run strictly after `from` (seconds truncated; throws past the cap). */
+/** Next run strictly after `from`. Throws when no run exists. */
 export function nextRun(
   expr: string,
   from: Date = new Date(),
   timeZone?: string
 ): Date {
-  const schedule = parseCron(expr);
-  const cursor = new Date(from.getTime());
-  cursor.setSeconds(0, 0);
-  cursor.setMinutes(cursor.getMinutes() + 1);
-  // ~5 years of minutes; impossible schedules (e.g. Feb 30) throw instead
-  // of looping forever.
-  const cap = 525_600 * 5;
-  for (let step = 0; step < cap; step += 1) {
-    const parts =
-      timeZone === undefined ? localParts(cursor) : tzParts(cursor, timeZone);
-    if (
-      matches(
-        schedule,
-        parts.minute,
-        parts.hour,
-        parts.dayOfMonth,
-        parts.month,
-        parts.dayOfWeek
-      )
-    ) {
-      return new Date(cursor.getTime());
-    }
-    cursor.setMinutes(cursor.getMinutes() + 1);
+  const next = cronFor(expr, timeZone).nextRun(from);
+  if (next === null) {
+    throw new Error(`cron expression "${expr}" has no upcoming run`);
   }
-  throw new Error(`cron expression "${expr}" has no run within 5 years`);
+  return next;
 }
