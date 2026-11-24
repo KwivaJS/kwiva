@@ -61,16 +61,22 @@ export interface AssetTags {
   readonly script: string | undefined;
 }
 
+/** Only relative or http(s) URLs may be injected as asset tags. */
+function safeAssetUrl(url: string): boolean {
+  return /^(https?:|\/)/i.test(url);
+}
+
 /** Resolve the entry script + stylesheet tags for a document. */
 export function assetTags(
   manifest: AssetManifest,
   entry: string = manifest.entry ?? "client"
 ): AssetTags {
-  const styles = (manifest.css ?? []).map(
-    (href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`
-  );
+  const styles = (manifest.css ?? [])
+    .filter(safeAssetUrl)
+    .map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`);
+  const script = assetUrl(manifest, `${entry}.js`) ?? assetUrl(manifest, entry);
   return {
     head: styles.join("\n    "),
-    script: assetUrl(manifest, `${entry}.js`) ?? assetUrl(manifest, entry),
+    script: script !== undefined && safeAssetUrl(script) ? script : undefined,
   };
 }

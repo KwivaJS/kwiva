@@ -53,6 +53,7 @@ The builder does not do the following:
 - Add an LLM or sampling call to framework runtime code.
 - Edit the frozen model IR or bypass `MODEL_IR_VERSION`.
 - Mutate CMS content schemas at runtime. CMS collections are code-first; the builder emits source patches for `defineCmsCollection`, `defineCmsBlock`, and related factories only.
+- Install, activate, or execute CMS extensions. The builder may patch `defineCmsExtension` descriptors and extension config as reviewed source changes; a human approves package installation and enablement.
 - Write provider credentials into app source, `wrangler.jsonc`, `neon.ts`, generated manifests, or audit diffs.
 - Manage Neon or Cloudflare accounts directly. It calls `@kwiva/deploy` and the Cloud C6 hook.
 - Replace Git review. Export creates a branch or a patch; humans still review and merge.
@@ -330,6 +331,13 @@ export const BlogRecipe = defineAiRecipe({
       "defineCmsCollection",
       "defineCmsBlock",
       "defineCmsTaxonomy",
+      "defineCmsExtension",
+      "defineCmsPaymentProvider",
+      "defineCmsShippingProvider",
+      "defineCmsTaxProvider",
+      "defineCmsFormAction",
+      "defineCmsWebhookTarget",
+      "defineCmsNotificationChannel",
     ],
   },
   context: {
@@ -338,6 +346,7 @@ export const BlogRecipe = defineAiRecipe({
     includeStudioManifest: true,
     includeAdminManifest: true,
     includeCmsManifest: true,
+    includeCmsExtensionManifest: true,
   },
   requiredChecks: ["typecheck", "test", "build", "functionality"],
 });
@@ -424,6 +433,8 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Model-first generation from frozen IR [B2/V1]
 - [ ] Controller, policy, contract, and page generation through existing factories [B2/V1]
 - [ ] Admin and CMS descriptor generation through reviewed patches [B6/V1.x]
+- [ ] CMS extension descriptor and extension config generation through reviewed patches [B6/V1.x]
+- [ ] AI builder never installs, activates, or executes CMS extensions [B6/V1.x]
 - [ ] CMS runtime schema mutation is rejected; source patches are required [B2/V1]
 - [ ] Test generation alongside source generation [B2/V1]
 - [ ] Migration generation through `kwiva make:migration` only [B2/V1]
@@ -907,7 +918,7 @@ Required doc edits across waves:
 - `docs/framework/project-structure.md`: add `src/config/ai.ts` and `src/app/ai/recipes/`.
 - `docs/features/cloud.md`: keep the C6 builder hook exact and document the preview request fields.
 - `docs/features/studio.md`: keep the in-built, opt-in embedded boundary and state that the builder may generate Studio config and factories but never hosts them.
-- `docs/features/admin.md` and `docs/features/cms.md`: keep Admin and CMS descriptor generation in the reviewed patch catalog and keep runtime CMS schema mutation forbidden.
+- `docs/features/admin.md` and `docs/features/cms.md`: keep Admin, CMS, and CMS extension descriptor generation in the reviewed patch catalog; keep runtime CMS schema mutation, extension installation, activation, execution, and provider management forbidden.
 - `docs/framework/adr/`: add all AI ADRs with resolved numbers.
 - `docs/phases/00-master-plan.md`: add the AI builder milestone after M12 or as a Cloud product-track milestone approved by ADR.
 - `docs/r1-r2-r3.md`: add AI entries to the applicable release checklist without rewriting historical R0 through R3 status.

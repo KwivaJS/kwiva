@@ -61,6 +61,7 @@ Admin is not any of the following:
 - A provider dashboard for Neon, Cloudflare, domains, deployments, or secrets.
 - An AI chat that edits source code.
 - A content authoring system. That is the role of the separately installed `@kwiva/cms` package.
+- A plugin runtime. CMS extension families register Admin panels and pages through Admin primitives; they do not introduce a second UI descriptor system.
 - A hosted product. That is the role of Kwiva Cloud.
 
 | Concern                                                                | Owner                           | Packaging            | Document                      |
@@ -68,6 +69,7 @@ Admin is not any of the following:
 | Embedded generated CRUD and ops UI derived from the model IR           | `@kwiva/studio`                 | In-built, opt-in     | `docs/features/studio.md`     |
 | Curated back-office panels, resources, actions, lenses, metrics, tools | `@kwiva/admin`                  | Separate package     | This plan                     |
 | Content authoring and delivery                                         | `@kwiva/cms`                    | Separate package     | `docs/features/cms.md`        |
+| CMS extension panels (commerce, forms, SEO, security, backups, etc.)   | `@kwiva/cms-*`                  | Separate packages    | `docs/features/cms.md`        |
 | Hosted projects, deployments, domains, security, observability         | `@kwiva/cloud`, `@kwiva/deploy` | Hosted product       | `docs/features/cloud.md`      |
 | Prompt-to-app generation                                               | `@kwiva/ai`                     | Cloud-hosted builder | `docs/features/ai-builder.md` |
 
@@ -1001,7 +1003,7 @@ Required E2E checks:
 - [ ] `docs/framework/07-feature-catalog.md`: add all Admin factories with suffixes, folders, and generators.
 - [ ] `docs/framework/project-structure.md`: add `src/app/admin/*` and `src/config/admin.ts`.
 - [ ] `docs/features/studio.md`: link to Admin and document Studio lowering.
-- [ ] `docs/features/cms.md`: link to Admin as the panel foundation.
+- [ ] `docs/features/cms.md`: link to Admin as the panel foundation, including CMS extension family panels and Admin primitives.
 - [ ] `docs/features/cloud.md`: state that Cloud deploys apps containing Admin but does not host Admin.
 - [ ] `docs/features/ai-builder.md`: add Admin descriptors to the allowed generation catalog.
 - [ ] `packages/admin/README.md`: package overview and quick start.

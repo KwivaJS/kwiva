@@ -143,6 +143,30 @@ function settle(
   }
 }
 
+function restoreRecord(
+  state: MirrorState,
+  envelope: Envelope,
+  bossId: string,
+  queue: string,
+  job: AnyJob
+): void {
+  state.pending.set(envelope.id, {
+    id: envelope.id,
+    job,
+    input: envelope.input,
+    queue: envelope.queue,
+    runAt: envelope.runAt,
+    attempts: envelope.attempts,
+    enqueuedAt: envelope.enqueuedAt,
+    priority: envelope.priority,
+    ...(envelope.uniqueKey === undefined
+      ? {}
+      : { uniqueKey: envelope.uniqueKey }),
+  });
+  state.bossIds.set(envelope.id, bossId);
+  state.queuesById.set(envelope.id, queue);
+}
+
 function createMirror(
   boss: PgBossLike,
   jobKeys: Map<AnyJob, string>
@@ -201,28 +225,12 @@ function createMirror(
     pending(): QueuedJobRecord[] {
       return [...state.pending.values()];
     },
-    restore(
+    restore: (
       envelope: Envelope,
       bossId: string,
       queue: string,
       job: AnyJob
-    ): void {
-      state.pending.set(envelope.id, {
-        id: envelope.id,
-        job,
-        input: envelope.input,
-        queue: envelope.queue,
-        runAt: envelope.runAt,
-        attempts: envelope.attempts,
-        enqueuedAt: envelope.enqueuedAt,
-        priority: envelope.priority,
-        ...(envelope.uniqueKey === undefined
-          ? {}
-          : { uniqueKey: envelope.uniqueKey }),
-      });
-      state.bossIds.set(envelope.id, bossId);
-      state.queuesById.set(envelope.id, queue);
-    },
+    ): void => restoreRecord(state, envelope, bossId, queue, job),
   };
 }
 

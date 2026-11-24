@@ -382,3 +382,30 @@ invalidation prefix-matches every method — TanStack matches per segment.
 Hook arguments and results are derived from the route's `input` and `output`
 schemas. A route change that breaks a UI call fails to compile in the component
 that renders it.
+
+### Refinement notes (R2)
+
+The client is organized as three explicit layers: transport (`client` singleton
+and generated route map), cache/query (TanStack Query plus the official
+persister), and realtime (a finite-state connection manager). Consequences for
+callers:
+
+- Failed calls throw real `Error` instances (`KwivaError`-based) carrying the
+  documented `code/message/requestId/fields/status`; `onError` observes but
+  cannot replace them.
+- Query args are canonicalized (deep-sorted, undefined dropped) before keying,
+  so argument object order no longer creates duplicate cache entries.
+- Per-call mutation invalidation rides TanStack `meta`; concurrent
+  `mutate()`/`mutateAsync()` calls keep their own targets. A family target
+  (`"PostsController"`) now patches the family key for optimistic updates.
+- `invalidate(targets, { client })` accepts an explicit query client for
+  server-side use; without one on the server it is a no-op.
+- Cache snapshots carry a `buster` version; stale or foreign snapshots are
+  discarded. The `now` clock seam and throttle behavior are unchanged.
+- Token refresh coalesces concurrent 401s, preserves the abort signal, and
+  never retries more than once per request.
+- WebSocket subscriptions key their effects on `query`, `reconnect`,
+  `protocols` and the socket implementation. Sockets that exhaust their retry
+  budget leave the aggregate registry, so `useConnectionState()` reports
+  `"disconnected"` rather than staying `"connecting"` forever.
+- `useUpload` uses distinct `field` (single) and `filesField` (multiple) names.

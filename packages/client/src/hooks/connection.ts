@@ -10,6 +10,7 @@
 // A live-socket registry feeds `useConnectionState`'s aggregate status.
 
 import { substitutePath } from "../client";
+import { bindSocketEvents, dispatchFrame } from "./socket-events";
 
 export type WsSocketStatus = "idle" | "active" | "error" | "completed";
 
@@ -83,9 +84,13 @@ export function reconnectDelayMs(
   policy: ReconnectPolicy,
   attempt: number
 ): number {
-  return typeof policy.delay === "function"
-    ? policy.delay({ attempt })
-    : policy.delay;
+  const delay =
+    typeof policy.delay === "function"
+      ? policy.delay({ attempt })
+      : policy.delay;
+  // Cap runaway backoff and reject negative timers; a stuck socket must not
+  // keep an aggregate status alive forever.
+  return Math.min(30_000, Math.max(0, Number.isFinite(delay) ? delay : 1_000));
 }
 
 // ---------------------------------------------------------------------------
@@ -166,7 +171,9 @@ interface ConnectionContext {
 
 /** A socket that failed before opening: reports the error on the next tick. */
 function erroredSocket(error: Error, ctx: ConnectionContext): ManagedSocket {
+  let closed = false;
   queueMicrotask(() => {
+    if (closed) return;
     ctx.setStatus("error");
     ctx.fail(error);
   });
@@ -175,6 +182,7 @@ function erroredSocket(error: Error, ctx: ConnectionContext): ManagedSocket {
       throw error;
     },
     close: () => {
+      closed = true;
       ctx.untrack();
     },
     get status() {
@@ -198,25 +206,6 @@ interface Transport {
   close(): void;
 }
 
-/** Parse + dispatch one incoming frame (non-JSON strings stay raw). */
-function dispatchFrame(
-  event: MessageEvent,
-  onEvent: SocketHandlers["onEvent"],
-  fail: (error: Error) => void
-): void {
-  try {
-    onEvent?.(
-      typeof event.data === "string" ? JSON.parse(event.data) : event.data
-    );
-  } catch (error: unknown) {
-    fail(
-      error instanceof Error
-        ? error
-        : new Error(`invalid WS frame: ${String(error)}`)
-    );
-  }
-}
-
 /** Open/reconnect/close lifecycle for a subscription socket. */
 function createTransport(config: TransportConfig): Transport {
   const { routeId, url, policy, WebSocketImpl, setStatus, fail, untrack } =
@@ -235,7 +224,12 @@ function createTransport(config: TransportConfig): Transport {
 
   const scheduleReconnect = (): void => {
     if (closedLocally || !policy.enabled) return;
-    if (attempt >= policy.maxAttempts) return;
+    if (attempt >= policy.maxAttempts) {
+      // Exhaustion is terminal: stop reporting a socket that can never open.
+      setStatus("error");
+      untrack();
+      return;
+    }
     clearTimer();
     timer = setTimeout(
       () => {
@@ -250,39 +244,31 @@ function createTransport(config: TransportConfig): Transport {
     if (closedLocally) return;
     attempt += 1;
     try {
-      socket = new WebSocketImpl(url, config.protocols as string[]);
+      socket = new WebSocketImpl(url, config.protocols);
     } catch (error: unknown) {
       fail(asError(error));
       scheduleReconnect();
       return;
     }
     const current = socket;
-    current.onopen = () => {
-      if (current !== socket) return;
-      attempt = 0;
-      setStatus("active");
-    };
-    current.onmessage = (event: MessageEvent) => {
-      if (current !== socket) return;
-      dispatchFrame(event, config.onEvent, fail);
-    };
-    current.onerror = () => {
-      if (current !== socket) return;
-      setStatus("error");
-      fail(new Error(`WebSocket error on "${routeId}"`));
-    };
-    current.onclose = (event: CloseEvent) => {
-      if (current !== socket) return;
-      socket = undefined;
-      if (closedLocally) return;
-      if (event.code === 1000) {
-        setStatus("completed");
-        untrack();
-        return;
-      }
-      setStatus("error");
-      scheduleReconnect();
-    };
+    bindSocketEvents(current, config, {
+      isCurrent: () => current === socket,
+      onOpen: () => {
+        attempt = 0;
+        setStatus("active");
+      },
+      onClose: (event: CloseEvent) => {
+        socket = undefined;
+        if (closedLocally) return;
+        if (event.code === 1000) {
+          setStatus("completed");
+          untrack();
+          return;
+        }
+        setStatus("error");
+        scheduleReconnect();
+      },
+    });
   };
 
   return {

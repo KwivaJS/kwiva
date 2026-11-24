@@ -359,6 +359,18 @@
     "unique",
     "where"
   ],
+  "packages/core/src/errors/index.ts": [
+    "ConflictError",
+    "ErrorCode",
+    "ForbiddenError",
+    "KwivaError",
+    "KwivaErrorOptions",
+    "NotFoundError",
+    "RateLimitedError",
+    "UnauthorizedError",
+    "ValidationError",
+    "error"
+  ],
   "packages/core/src/guards.ts": ["isRecord"],
   "packages/core/src/helpers/index.ts": [
     "DumpError",
@@ -1251,6 +1263,7 @@
     "assetUrl",
     "defineIsland",
     "definePage",
+    "disposeIslands",
     "documentEpilogue",
     "documentPrologue",
     "escapeHtml",

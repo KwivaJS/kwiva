@@ -64,6 +64,25 @@ describe("token refresh", () => {
     expect((await fetcher("https://example.test")).status).toBe(401);
     expect(refreshes).toBe(1);
   });
+
+  test("a retried 401 does not trigger a second refresh", async () => {
+    let refreshes = 0;
+    let calls = 0;
+    const inner = (async () => {
+      calls += 1;
+      return new Response(null, { status: 401 });
+    }) as unknown as typeof fetch;
+    const fetcher = createTokenRefreshFetch({
+      fetch: inner,
+      refresh: () => {
+        refreshes += 1;
+        return "fresh";
+      },
+    });
+    expect((await fetcher("https://example.test")).status).toBe(401);
+    expect(calls).toBe(2);
+    expect(refreshes).toBe(1);
+  });
 });
 
 describe("cache persistence", () => {
@@ -114,6 +133,30 @@ describe("cache persistence", () => {
           void clearPersistedCache({ storage });
           resolve();
         }, 5);
+      }, 5);
+    });
+  });
+
+  test("discards snapshots written with a different cache version", () => {
+    const storage = memoryStorage();
+    const first = new QueryClient();
+    first.setQueryData(["kwiva", "PostsController", "list"], [{ id: 1 }]);
+    const dispose = enableCachePersistence({
+      storage,
+      client: first,
+      buster: "v1",
+      throttleMs: 0,
+    });
+    first.setQueryData(["touch"], true);
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        dispose();
+        const second = new QueryClient();
+        enableCachePersistence({ storage, client: second, buster: "v2" })();
+        expect(
+          second.getQueryData(["kwiva", "PostsController", "list"])
+        ).toBeUndefined();
+        resolve();
       }, 5);
     });
   });

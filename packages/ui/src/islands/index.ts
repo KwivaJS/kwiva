@@ -6,5 +6,5 @@ export type {
   Island,
   IslandHydration,
 } from "./define-island";
-export { hydrateIslands } from "./hydrate";
+export { hydrateIslands, disposeIslands } from "./hydrate";
 export type { HydrateIslandsOptions } from "./hydrate";

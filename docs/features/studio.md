@@ -61,6 +61,7 @@ Studio is in-built and opt-in. Admin and CMS are separately installed packages b
 | In-built, opt-in embedded app operations UI                               | `@kwiva/studio`                 | This plan                     |
 | Curated back-office panel builder                                         | `@kwiva/admin`                  | `docs/features/admin.md`      |
 | Content authoring and delivery                                            | `@kwiva/cms`                    | `docs/features/cms.md`        |
+| CMS extension panels (commerce, forms, SEO, security, backups)            | `@kwiva/cms-*`                  | `docs/features/cms.md`        |
 | Hosted projects, deployments, domains, security, databases, observability | `@kwiva/cloud`, `@kwiva/deploy` | `docs/features/cloud.md`      |
 | Prompt-to-app generation                                                  | `@kwiva/ai`                     | `docs/features/ai-builder.md` |
 
@@ -1001,7 +1002,7 @@ Required doc edits across the waves:
 - `docs/integrations/neon.md` and `docs/integrations/cloudflare.md`: add build-time asset and manifest notes for the embedded app UI only.
 - `docs/phases/00-master-plan.md`: mark M12 active or complete as waves land.
 - `docs/r1-r2-r3.md`: add Studio entries to the applicable release checklist without rewriting historical R0 through R3 status.
-- `docs/features/admin.md` and `docs/features/cms.md`: keep Studio as the in-built, opt-in screen engine underneath the separately installed packages.
+- `docs/features/admin.md` and `docs/features/cms.md`: keep Studio as the in-built, opt-in screen engine underneath the separately installed packages and CMS extension family panels.
 - `docs/features/cloud.md` and `docs/features/ai-builder.md`: cross-link the boundary section. Do not move Studio product scope into those files.
 - Changesets: new packages at `0.0.1`, additive minors for existing packages whose surface or boot seam changes, and no breaking changes.
 

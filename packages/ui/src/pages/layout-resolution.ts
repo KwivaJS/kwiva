@@ -41,7 +41,7 @@ export interface ResolvedLayout {
 /** Strip extension + trailing `/index` → mirror segments. */
 export function layoutSegments(relativePath: string): string[] {
   const normalized = relativePath.split("\\").join("/");
-  const withoutExt = normalized.replace(/\.(tsx|ts|jsx|js)$/, "");
+  const withoutExt = normalized.replace(/\.(tsx|ts|jsx|js|mjs|cjs)$/, "");
   const parts = withoutExt.split("/").filter(Boolean);
   if (parts.length > 1 && parts[parts.length - 1] === "index") {
     parts.pop();
@@ -56,7 +56,8 @@ export function layoutComponent(
   module: Record<string, unknown>,
   displayPath: string
 ): LayoutComponent {
-  const exported = module["default"] ?? firstFunctionExport(module);
+  const exported =
+    module["default"] ?? module["Layout"] ?? firstFunctionExport(module);
   if (typeof exported !== "function") {
     throw new TypeError(
       `layout "${displayPath}" exports no component (default export preferred)`
@@ -131,7 +132,12 @@ export function matchPath(
     }
     if (actual === undefined) return null;
     if (template.startsWith(":")) {
-      params[template.slice(1)] = decodeURIComponent(actual);
+      try {
+        params[template.slice(1)] = decodeURIComponent(actual);
+      } catch {
+        // Malformed percent-encoding is not a match.
+        return null;
+      }
     } else if (template !== actual) {
       return null;
     }

@@ -35,6 +35,9 @@ export function createTokenRefreshFetch(
   const statuses = new Set(options.statuses ?? [401]);
   const format = options.format ?? ((token: string) => `Bearer ${token}`);
   let pending: Promise<string | null | undefined> | undefined;
+  // A retried request that is still unauthorized must pass through instead of
+  // starting a second refresh (and potentially looping forever).
+  const retried = new WeakSet<Request>();
 
   const refreshOnce = (): Promise<string | null | undefined> => {
     if (pending === undefined) {
@@ -50,11 +53,17 @@ export function createTokenRefreshFetch(
   return async (input, init) => {
     const request = new Request(input, init);
     const response = await inner(request.clone());
-    if (!statuses.has(response.status)) return response;
+    if (!statuses.has(response.status) || retried.has(request)) return response;
     const token = await refreshOnce();
     if (token === null || token === undefined || token === "") return response;
     const headers = new Headers(request.headers);
     headers.set(header, format(token));
-    return inner(new Request(request, { headers }));
+    const retry = new Request(request, {
+      headers,
+      ...(request.signal !== undefined ? { signal: request.signal } : {}),
+    });
+    retried.add(request);
+    retried.add(retry);
+    return inner(retry);
   };
 }

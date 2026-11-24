@@ -13,8 +13,6 @@ import {
   type UseMutationOptions,
   type UseMutationResult,
 } from "@tanstack/react-query";
-import { useRef } from "react";
-
 import { callRoute } from "../client";
 import { getQueryClient } from "./query-client";
 import { routeKey, splitRouteId, type RouteArgs } from "./use-reads";
@@ -84,6 +82,37 @@ function invalidationKey(target: string): ReadonlyArray<unknown> {
   return method === "" ? ["kwiva", controller] : ["kwiva", controller, method];
 }
 
+function optimisticQueryKey(
+  target: string,
+  args?: RouteArgs
+): ReadonlyArray<unknown> {
+  const [, method] = splitRouteId(target);
+  return method === "" ? invalidationKey(target) : routeKey(target, args);
+}
+
+function invalidationFromMeta(
+  mutationCtx: unknown,
+  fallback: string
+): ReadonlyArray<string> {
+  const meta = (
+    mutationCtx as { meta?: { invalidate?: ReadonlyArray<string> } } | undefined
+  )?.meta;
+  return meta?.invalidate ?? [fallback];
+}
+
+function perCallOptions(
+  opts: MutateOptions | undefined,
+  fallback: Record<string, unknown>
+): Record<string, unknown> {
+  return {
+    ...fallback,
+    ...opts,
+    ...(opts?.invalidate !== undefined
+      ? { meta: { invalidate: opts.invalidate } }
+      : {}),
+  };
+}
+
 /**
  * Create/update/remove: `const createPost = useMutation("PostsController.create")`
  * then `await createPost.mutateAsync({ body })`.
@@ -96,9 +125,6 @@ export function useMutation<
   options: MutationHookOptions<TData, TVariables> = {}
 ): KwivaMutationResult<TData, TVariables> {
   const queryClient = useQueryClient();
-  // Per-call `invalidate` override, consumed by the single onSuccess below
-  // (one invalidation point for both mutate and mutateAsync).
-  const overrideRef = useRef<ReadonlyArray<string> | undefined>(undefined);
   const mutation = useTanStackMutation<TData, unknown, TVariables, unknown>({
     ...options,
     mutationFn: async (variables: TVariables) =>
@@ -114,7 +140,7 @@ export function useMutation<
       });
       const optimistic = options.optimistic;
       if (optimistic === undefined) return { userContext };
-      const queryKey = routeKey(optimistic.target, optimistic.args);
+      const queryKey = optimisticQueryKey(optimistic.target, optimistic.args);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData(queryKey);
       queryClient.setQueryData(queryKey, (current: unknown) =>
@@ -132,12 +158,19 @@ export function useMutation<
       await options.onError?.(error, variables, context, mutationCtx);
     },
     onSuccess: async (data, variables, context, mutationCtx) => {
-      const targets = overrideRef.current;
-      overrideRef.current = undefined;
-      await invalidateTargets(queryClient, targets ?? [routeFamily(routeId)]);
+      // Per-call invalidation rides TanStack's `meta`, so concurrent calls
+      // cannot overwrite each other's override.
+      await invalidateTargets(
+        queryClient,
+        invalidationFromMeta(mutationCtx, routeFamily(routeId))
+      );
       await options.onSuccess?.(data, variables, context, mutationCtx);
     },
   });
+
+  const callOptions = (opts?: MutateOptions) =>
+    perCallOptions(opts, {}) as Parameters<typeof mutation.mutate>[1];
+
   const mutate = (
     variables: TVariables,
     opts?: MutateOptions & {
@@ -146,21 +179,18 @@ export function useMutation<
       onSettled?: MutationHookOptions<TData, TVariables>["onSettled"];
     }
   ): void => {
-    if (opts?.invalidate !== undefined) {
-      overrideRef.current = opts.invalidate;
-    }
-    mutation.mutate(variables, opts);
+    mutation.mutate(variables, callOptions(opts));
   };
   const mutateAsync = async (
     variables: TVariables,
     opts?: MutateOptions
-  ): Promise<TData> => {
-    if (opts?.invalidate !== undefined) {
-      overrideRef.current = opts.invalidate;
-    }
-    return mutation.mutateAsync(variables);
+  ): Promise<TData> => mutation.mutateAsync(variables, callOptions(opts));
+
+  return {
+    ...mutation,
+    mutate: mutate as KwivaMutationResult<TData, TVariables>["mutate"],
+    mutateAsync,
   };
-  return { ...mutation, mutate: mutate as never, mutateAsync };
 }
 
 /**
@@ -170,9 +200,10 @@ export function useMutation<
  * shared client, so it works anywhere (components, event handlers, tests).
  */
 export async function invalidate(
-  targets: string | ReadonlyArray<string>
+  targets: string | ReadonlyArray<string>,
+  options: { client?: QueryClient } = {}
 ): Promise<void> {
-  const queryClient = getQueryClient();
+  const queryClient = options.client ?? getQueryClient();
   const list = Array.isArray(targets) ? targets : [targets];
   await Promise.all(
     list.map((target) =>

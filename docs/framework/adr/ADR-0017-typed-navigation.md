@@ -95,3 +95,14 @@ repeat fetch. The seed carries the initial `url`, `component`, `props`, and
 **Related**: ADR-0014 (deferral realized here), ADR-0012 and ADR-0016
 (transport), ADR-0013 (layouts stay app code), `docs/framework/12-ui.md`,
 `docs/phases/M4-ui.md`.
+
+## Amendment (R2 refinement)
+
+D5 still holds: head updates on soft visits are implemented inside `@kwiva/ui`
+with DOM APIs and a resolved `head` carried in the envelope/seed — no
+head-management package was adopted and no new engine seal was introduced. The
+seed now also carries `url` and `component`, fulfilling D4 literally, and
+preserved state no longer overwrites fresh server props. `Link` honors the full
+plain-anchor contract from D3. `@unhead/react` remains a documented alternative
+if provider-level head management is needed later; adopting it would require a
+further amendment.

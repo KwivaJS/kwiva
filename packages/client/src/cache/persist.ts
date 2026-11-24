@@ -9,11 +9,7 @@ import {
   type PersistedClient,
   type Persister,
 } from "@tanstack/query-persist-client-core";
-import {
-  hydrate,
-  type DehydratedState,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { hydrate, type QueryClient } from "@tanstack/react-query";
 
 import { getQueryClient } from "../hooks/query-client";
 
@@ -35,6 +31,8 @@ export interface PersistCacheOptions {
   readonly throttleMs?: number;
   /** Clock seam (tests). */
   readonly now?: () => number;
+  /** Cache version; snapshots with a different value are discarded. */
+  readonly buster?: string;
   /** Target client (default: the browser singleton). */
   readonly client?: QueryClient;
 }
@@ -58,21 +56,56 @@ function resolve(options: PersistCacheOptions): {
 function createPersister(
   storage: CacheStorage,
   key: string,
-  clock: () => number
+  clock: () => number,
+  buster: string
 ): Persister {
   return {
     persistClient(client: PersistedClient): void {
-      // Stamp with the Kwiva clock so the `now` seam controls maxAge too.
-      storage.setItem(key, JSON.stringify({ ...client, timestamp: clock() }));
+      // The official envelope carries clientState/timestamp/buster. The Kwiva
+      // clock seam overrides the timestamp so `now` controls maxAge as well.
+      storage.setItem(
+        key,
+        JSON.stringify({ ...client, timestamp: clock(), buster })
+      );
     },
     removeClient(): void {
       storage.removeItem(key);
     },
     restoreClient(): undefined {
-      // Restore is synchronous for API compatibility; see enableCachePersistence.
+      // Restore stays synchronous for API compatibility; the official async
+      // `persistQueryClientRestore` is intentionally not used here.
       return undefined;
     },
   };
+}
+
+function readSnapshot(
+  storage: CacheStorage,
+  key: string,
+  clock: () => number,
+  maxAge: number,
+  buster: string
+): PersistedClient | undefined {
+  const raw = storage.getItem(key);
+  if (raw === null || raw === "") return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== "object") return undefined;
+    const snapshot = parsed as Partial<PersistedClient>;
+    if (
+      typeof snapshot.timestamp !== "number" ||
+      snapshot.buster !== buster ||
+      snapshot.clientState === undefined ||
+      clock() - snapshot.timestamp > maxAge
+    ) {
+      storage.removeItem(key);
+      return undefined;
+    }
+    return snapshot as PersistedClient;
+  } catch {
+    storage.removeItem(key);
+    return undefined;
+  }
 }
 
 /**
@@ -86,34 +119,12 @@ export function enableCachePersistence(
   const maxAge = options.maxAge ?? 24 * 60 * 60 * 1_000;
   const throttle = options.throttleMs ?? 500;
   const clock = options.now ?? Date.now;
+  const buster = options.buster ?? "";
   const client = options.client ?? getQueryClient();
-  const persister = createPersister(storage, key, clock);
+  const persister = createPersister(storage, key, clock, buster);
 
-  const raw = storage.getItem(key);
-  if (raw !== null && raw !== "") {
-    try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const savedAt =
-        typeof parsed.savedAt === "number"
-          ? parsed.savedAt
-          : typeof parsed.timestamp === "number"
-            ? parsed.timestamp
-            : undefined;
-      const state = (parsed.state ?? parsed.clientState) as
-        DehydratedState | undefined;
-      if (
-        savedAt !== undefined &&
-        clock() - savedAt <= maxAge &&
-        state !== undefined
-      ) {
-        hydrate(client, state);
-      } else {
-        storage.removeItem(key);
-      }
-    } catch {
-      storage.removeItem(key);
-    }
-  }
+  const snapshot = readSnapshot(storage, key, clock, maxAge, buster);
+  if (snapshot !== undefined) hydrate(client, snapshot.clientState);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
@@ -121,8 +132,11 @@ export function enableCachePersistence(
     timer = undefined;
     if (disposed) return;
     // persistQueryClientSave owns dehydration + the persisted envelope. The
-    // first await is after persistClient, so the storage write is synchronous.
-    void persistQueryClientSave({ queryClient: client, persister });
+    // first await is after persistClient, so the storage write is synchronous;
+    // any later rejection must not become an unhandled promise failure.
+    void persistQueryClientSave({ queryClient: client, persister }).catch(
+      () => undefined
+    );
   };
 
   const unsubscribe = client.getQueryCache().subscribe(() => {

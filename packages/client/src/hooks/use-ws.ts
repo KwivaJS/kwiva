@@ -60,8 +60,10 @@ export function useWsSubscription(
     null
   );
   const argsKey = JSON.stringify(args ?? null);
-  const optsRef = useRef(opts);
-  optsRef.current = opts;
+  const queryKey = JSON.stringify(opts.query ?? null);
+  const reconnectKey = JSON.stringify(opts.reconnect ?? null);
+  const protocolsKey = JSON.stringify(opts.protocols ?? null);
+  const webSocket = opts.webSocket;
 
   useEffect(() => {
     let wsUrl: string | undefined;
@@ -95,13 +97,13 @@ export function useWsSubscription(
     const socket = connectRoute(routeId, parsed, {
       baseUrl: wsUrl,
       routes,
-      query: optsRef.current.query,
+      query: queryKey === "null" ? undefined : JSON.parse(queryKey),
       reconnect: {
         ...configured,
-        ...optsRef.current.reconnect,
+        ...(reconnectKey === "null" ? {} : JSON.parse(reconnectKey)),
       },
-      protocols: optsRef.current.protocols,
-      webSocket: optsRef.current.webSocket,
+      protocols: protocolsKey === "null" ? undefined : JSON.parse(protocolsKey),
+      webSocket,
       handlers: {
         onEvent: (event: unknown) => {
           setData(event);
@@ -118,10 +120,8 @@ export function useWsSubscription(
     return () => {
       socketRef.current = null;
       socket.close();
-      setStatus("idle");
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, argsKey]);
+  }, [routeId, argsKey, queryKey, reconnectKey, protocolsKey, webSocket]);
 
   const send = useCallback((payload: unknown): void => {
     const socket = socketRef.current;

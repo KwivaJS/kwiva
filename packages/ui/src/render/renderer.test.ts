@@ -49,9 +49,7 @@ describe("renderPage", () => {
     const html = await res.text();
     expect(html).toContain("<title>Posts</title>");
     expect(html).toContain("<main><p>Hello</p></main>");
-    expect(html).toContain(
-      'window.__KWIVA__ = {"props":{"title":"Hello"},"session":null}'
-    );
+    expect(html).toContain('window.__KWIVA__ = {"__devalue":');
     expect(html).toContain('src="/__kwiva/client.js"');
   });
 
@@ -107,6 +105,7 @@ describe("renderPage", () => {
       component: "/posts",
       url: "/posts",
       props: { n: 1 },
+      head: {},
     });
   });
 });
@@ -224,6 +223,7 @@ describe("createPagesController", () => {
       component: "/posts/:id",
       url: "/posts/7",
       props: { id: "7" },
+      head: {},
     });
   });
 });

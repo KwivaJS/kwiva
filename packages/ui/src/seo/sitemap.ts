@@ -38,7 +38,8 @@ export function sitemap(
       parts.push(`<changefreq>${value.changefreq}</changefreq>`);
     }
     if (value.priority !== undefined) {
-      parts.push(`<priority>${value.priority.toFixed(1)}</priority>`);
+      const priority = Math.min(1, Math.max(0, value.priority));
+      parts.push(`<priority>${priority.toFixed(1)}</priority>`);
     }
     return `  <url>${parts.join("")}</url>`;
   });

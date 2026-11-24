@@ -12,6 +12,8 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
+import { isRecord } from "@kwiva/core/guards";
+
 import { callRoute } from "../client";
 import { getQueryClient } from "./query-client";
 
@@ -30,6 +32,26 @@ export function splitRouteId(routeId: string): [string, string] {
  * Segmented (not dotted) so family invalidation (`["kwiva", controller]`)
  * prefix-matches every method — TanStack matches per segment.
  */
+/**
+ * Deep-sort an argument object so `{a, b}` and `{b, a}` share one cache entry
+ * and `undefined` values never create phantom keys.
+ */
+export function canonicalArgs(args: RouteArgs): RouteArgs {
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (isRecord(value)) {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(value).sort()) {
+        const entry = value[key];
+        if (entry !== undefined) out[key] = walk(entry);
+      }
+      return out;
+    }
+    return value;
+  };
+  return walk(args) as RouteArgs;
+}
+
 export function routeKey(
   routeId: string,
   args?: RouteArgs
@@ -37,7 +59,7 @@ export function routeKey(
   const [controller, method] = splitRouteId(routeId);
   return args === undefined
     ? ["kwiva", controller, method]
-    : ["kwiva", controller, method, args];
+    : ["kwiva", controller, method, canonicalArgs(args)];
 }
 
 /** Options passthrough (everything except key/fn, which Kwiva owns). */
@@ -45,6 +67,19 @@ export type QueryHookOptions<TData> = Omit<
   UseQueryOptions<TData, unknown, TData, ReadonlyArray<unknown>>,
   "queryKey" | "queryFn"
 >;
+
+/** Shared implementation behind `useResource` and `useList`. */
+function useRouteQuery<TData = unknown>(
+  routeId: string,
+  args?: RouteArgs,
+  options: QueryHookOptions<TData> = {}
+): UseQueryResult<TData, unknown> {
+  return useQuery<TData, unknown, TData, ReadonlyArray<unknown>>({
+    ...options,
+    queryKey: routeKey(routeId, args),
+    queryFn: async () => (await callRoute(routeId, args)) as TData,
+  });
+}
 
 /**
  * One entity by id: `useResource("PostsController.get", { params: { id } })`.
@@ -55,11 +90,7 @@ export function useResource<TData = unknown>(
   args?: RouteArgs,
   options: QueryHookOptions<TData> = {}
 ): UseQueryResult<TData, unknown> {
-  return useQuery<TData, unknown, TData, ReadonlyArray<unknown>>({
-    ...options,
-    queryKey: routeKey(routeId, args),
-    queryFn: async () => (await callRoute(routeId, args)) as TData,
-  });
+  return useRouteQuery(routeId, args, options);
 }
 
 /**
@@ -71,11 +102,7 @@ export function useList<TData = unknown>(
   args?: RouteArgs,
   options: QueryHookOptions<TData> = {}
 ): UseQueryResult<TData, unknown> {
-  return useQuery<TData, unknown, TData, ReadonlyArray<unknown>>({
-    ...options,
-    queryKey: routeKey(routeId, args),
-    queryFn: async () => (await callRoute(routeId, args)) as TData,
-  });
+  return useRouteQuery(routeId, args, options);
 }
 
 export interface PrefetchOptions {

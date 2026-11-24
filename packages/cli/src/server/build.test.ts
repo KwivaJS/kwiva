@@ -151,7 +151,7 @@ describe("bootDevServer", () => {
       const envelope = await fetch(`${server.url}/posts`, {
         headers: { accept: "application/json" },
       });
-      expect(await envelope.json()).toEqual({
+      expect(await envelope.json()).toMatchObject({
         component: "/posts",
         url: "/posts",
         props: { title: "Posts" },

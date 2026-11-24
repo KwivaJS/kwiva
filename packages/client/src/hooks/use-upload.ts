@@ -16,8 +16,10 @@ export interface UploadVariables {
   readonly file?: File | Blob;
   /** Multiple files (field `files`). */
   readonly files?: ReadonlyArray<File | Blob>;
-  /** Override the single-file field name. */
+  /** Override the single-file field name (default `file`). */
   readonly field?: string;
+  /** Override the multi-file field name (default `files`). */
+  readonly filesField?: string;
   /** Additional scalar fields. */
   readonly fields?: Readonly<Record<string, string | number | boolean>>;
 }
@@ -28,7 +30,7 @@ function toFormData(variables: UploadVariables): FormData {
     form.append(variables.field ?? "file", variables.file);
   }
   for (const file of variables.files ?? []) {
-    form.append(variables.field ?? "files", file);
+    form.append(variables.filesField ?? "files", file);
   }
   for (const [key, value] of Object.entries(variables.fields ?? {})) {
     form.append(key, String(value));

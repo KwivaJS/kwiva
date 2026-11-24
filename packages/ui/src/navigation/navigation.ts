@@ -32,6 +32,8 @@ export interface PageEnvelope {
   component: string;
   url: string;
   props: Record<string, unknown>;
+  /** Resolved head (soft visits update the document with it). */
+  head?: Record<string, unknown>;
 }
 
 /** Current page state (`usePage`). */
@@ -40,6 +42,7 @@ export interface PageState {
   component: string;
   props: Record<string, unknown>;
   session: Session | null;
+  head?: Record<string, unknown>;
 }
 
 /** A bundled page (pattern + factory + layouts come from the manifest). */
@@ -172,6 +175,7 @@ export async function fetchEnvelope(url: string): Promise<PageEnvelope> {
     component: envelope.component,
     url: envelope.url,
     props: envelope.props as Record<string, unknown>,
+    ...(envelope.head !== undefined ? { head: envelope.head } : {}),
   };
 }
 
@@ -182,7 +186,8 @@ export function mergePreserved(
   preserveState: boolean | ReadonlyArray<string> | undefined
 ): Record<string, unknown> {
   if (preserveState === undefined || preserveState === false) return next;
-  if (preserveState === true) return { ...next, ...previous };
+  // Fresh server props win; preserved keys only fill what the visit omitted.
+  if (preserveState === true) return { ...previous, ...next };
   const merged = { ...next };
   for (const key of preserveState) {
     if (key in previous) merged[key] = previous[key];

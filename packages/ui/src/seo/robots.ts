@@ -1,5 +1,10 @@
 // SEO — robots.txt helper (R2b Wave 3).
 
+/** Collapse control characters so one rule cannot inject another line. */
+function line(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 export interface RobotsOptions {
   /** User-agent the rules apply to (default `*`). */
   readonly userAgent?: string;
@@ -13,11 +18,15 @@ export interface RobotsOptions {
 
 /** Build a `robots.txt` document. */
 export function robotsTxt(options: RobotsOptions = {}): string {
-  const lines = [`User-agent: ${options.userAgent ?? "*"}`];
-  for (const path of options.allow ?? []) lines.push(`Allow: ${path}`);
-  for (const path of options.disallow ?? []) lines.push(`Disallow: ${path}`);
+  const lines = [`User-agent: ${line(options.userAgent ?? "*")}`];
+  for (const path of options.allow ?? []) {
+    lines.push(`Allow: ${line(path)}`);
+  }
+  for (const path of options.disallow ?? []) {
+    lines.push(`Disallow: ${line(path)}`);
+  }
   if (options.sitemap !== undefined) {
-    lines.push("", `Sitemap: ${options.sitemap}`);
+    lines.push("", `Sitemap: ${line(options.sitemap)}`);
   }
   return `${lines.join("\n")}\n`;
 }

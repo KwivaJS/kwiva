@@ -26,6 +26,11 @@
       "types": "./dist/guards.d.ts",
       "import": "./dist/guards.js"
     },
+    "./errors": {
+      "bun": "./src/errors/index.ts",
+      "types": "./dist/errors/index.d.ts",
+      "import": "./dist/errors/index.js"
+    },
     "./html": {
       "bun": "./src/html.ts",
       "types": "./dist/html.d.ts",

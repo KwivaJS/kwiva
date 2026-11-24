@@ -1,14 +1,27 @@
 // Document shell helpers (shared by the string and streaming renderers).
 
 import { escapeHtml } from "@kwiva/core/html";
+import { stringify } from "devalue";
 
 export { escapeHtml };
 
 import type { HydrationSeed } from "./types";
 
-/** Serialize the hydration seed (XSS-safe: `<` escaped). */
+/** Marker for the `devalue`-encoded seed payload. */
+export const SEED_MARKER = "__devalue";
+
+/**
+ * Serialize the hydration seed with `devalue` (same serializer as islands), so
+ * Dates, BigInts, undefined and Maps survive SSR → hydration unchanged. The
+ * outer JSON wrapper keeps the existing inline-script format and gives the
+ * client a way to recognize legacy JSON seeds.
+ */
 export function serializeSeed(seed: HydrationSeed): string {
-  return JSON.stringify(seed).replace(/</g, "\\u003c");
+  const payload = JSON.stringify({ [SEED_MARKER]: stringify(seed) });
+  return payload
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 /** Document prefix (everything before the body HTML). */

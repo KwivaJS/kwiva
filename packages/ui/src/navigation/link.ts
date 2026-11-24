@@ -50,6 +50,15 @@ export function Link({
     if (event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
+    // Plain-anchor semantics (ADR-0017 D3): these must never soft-visit.
+    if (rest.target !== undefined && rest.target !== "_self") return;
+    if (rest.download !== undefined) return;
+    if (
+      typeof rest.rel === "string" &&
+      rest.rel.split(/\s+/).includes("external")
+    ) {
+      return;
+    }
     let target: URL;
     try {
       target = new URL(href, window.location.origin);
@@ -65,6 +74,7 @@ export function Link({
     void value.router.visit(target.pathname + target.search);
   };
   const runPrefetch = (): void => {
+    if (typeof window === "undefined") return;
     if (prefetch === false) return;
     if (typeof prefetch === "function") {
       prefetch(href);

@@ -30,11 +30,12 @@ export async function streamPage(
     ? renderToReadableStream(options.tree)
     : renderToReadableStream(options.tree, { onError: options.onError }));
   const encoder = new TextEncoder();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
         controller.enqueue(encoder.encode(documentPrologue(options.head)));
-        const reader = body.getReader();
+        reader = body.getReader();
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -55,6 +56,10 @@ export async function streamPage(
       } catch (error) {
         controller.error(error);
       }
+    },
+    cancel() {
+      // Propagate consumer cancellation to React's reader.
+      void reader?.cancel();
     },
   });
   return new Response(stream, {

@@ -9,6 +9,11 @@
 // route-tree types over the untyped runtime proxy (ADR-0016).
 
 import { treaty } from "@elysia/eden";
+import {
+  KwivaError,
+  type ErrorCode,
+  type KwivaErrorOptions,
+} from "@kwiva/core/errors";
 import { isRecord } from "@kwiva/core/guards";
 
 import {
@@ -136,16 +141,55 @@ const STATUS_CODES: Record<number, string> = {
   401: "UNAUTHORIZED",
   403: "FORBIDDEN",
   404: "NOT_FOUND",
+  408: "BAD_REQUEST",
   409: "CONFLICT",
+  413: "BAD_REQUEST",
   422: "VALIDATION",
   429: "RATE_LIMITED",
+  500: "INTERNAL",
+  502: "INTERNAL",
+  503: "INTERNAL",
+  504: "INTERNAL",
 };
+
+/** Client-side failures are real Errors carrying the normalized shape. */
+class ClientRequestError extends KwivaError {
+  readonly status: number;
+
+  constructor(
+    code: ErrorCode,
+    message: string,
+    status: number,
+    options: KwivaErrorOptions = {}
+  ) {
+    super(code, message, options);
+    this.name = "ClientRequestError";
+    this.status = status;
+  }
+}
 
 /** Normalize an Eden failure into the framework error shape (then throw). */
 export function toClientError(
   status: number,
   value: unknown
 ): ClientErrorShape {
+  // A directly thrown client error already carries the normalized fields.
+  if (
+    isRecord(value) &&
+    typeof value["code"] === "string" &&
+    (isRecord(value["fields"]) || typeof value["message"] === "string")
+  ) {
+    return {
+      code: value["code"],
+      message:
+        typeof value["message"] === "string" ? value["message"] : value["code"],
+      ...(typeof value["requestId"] === "string"
+        ? { requestId: value["requestId"] }
+        : {}),
+      ...(isRecord(value["fields"]) ? { fields: value["fields"] } : {}),
+      status: typeof value["status"] === "number" ? value["status"] : status,
+    };
+  }
   if (isRecord(value) && isRecord(value["error"])) {
     const body = value["error"];
     return {
@@ -182,11 +226,11 @@ export function substitutePath(
       const name = segment.slice(1);
       const value = params?.[name];
       if (value === undefined || value === "") {
-        throw {
-          code: "VALIDATION",
-          message: `missing path param "${name}" for route "${routeId}"`,
-          status: 0,
-        } satisfies ClientErrorShape;
+        throw new ClientRequestError(
+          "VALIDATION",
+          `missing path param "${name}" for route "${routeId}"`,
+          0
+        );
       }
       return value;
     });
@@ -224,11 +268,11 @@ export async function callRoute(
   const { treaty: root, routes, config } = requireBuilt();
   const entry = routes[routeId];
   if (entry === undefined) {
-    throw {
-      code: "NOT_FOUND",
-      message: `unknown route "${routeId}" (regenerate the route tree?)`,
-      status: 0,
-    } satisfies ClientErrorShape;
+    throw new ClientRequestError(
+      "NOT_FOUND",
+      `unknown route "${routeId}" (regenerate the route tree?)`,
+      0
+    );
   }
   const params = isRecord(args?.["params"])
     ? (args?.["params"] as Record<string, string>)
@@ -267,8 +311,26 @@ export async function callRoute(
       response.error.status,
       response.error.value
     );
-    config.onError?.(normalized);
-    throw normalized;
+    const failure = new ClientRequestError(
+      normalized.code as ErrorCode,
+      normalized.message,
+      normalized.status,
+      {
+        ...(normalized.requestId !== undefined
+          ? { requestId: normalized.requestId }
+          : {}),
+        ...(normalized.fields !== undefined
+          ? { fields: normalized.fields }
+          : {}),
+      }
+    );
+    // An observer must never replace the failure it is observing.
+    try {
+      config.onError?.(failure);
+    } catch {
+      // Observer failures are intentionally ignored; the normalized error wins.
+    }
+    throw failure;
   }
   return response.data;
 }
@@ -278,23 +340,38 @@ export async function callRoute(
  * `ClientRegister` augmentation (emitted by codegen); calls run through
  * Eden against the generated route map.
  */
+const controllers = new Map<string, unknown>();
+
+function controllerProxy(controller: string): unknown {
+  const cached = controllers.get(controller);
+  if (cached !== undefined) return cached;
+  const methods = new Map<string, unknown>();
+  const proxy = new Proxy(
+    {},
+    {
+      get(_inner, method: string | symbol): unknown {
+        if (typeof method !== "string") return undefined;
+        if (method === "then") return undefined; // never thenable
+        const cachedMethod = methods.get(method);
+        if (cachedMethod !== undefined) return cachedMethod;
+        const routeId = `${controller}.${method}`;
+        const call = (args?: Record<string, unknown>, opts?: CallOptions) =>
+          callRoute(routeId, args, opts ?? {});
+        methods.set(method, call);
+        return call;
+      },
+    }
+  );
+  controllers.set(controller, proxy);
+  return proxy;
+}
+
 export const client: TypedClient = new Proxy(
   {},
   {
     get(_target, controller: string | symbol): unknown {
       if (typeof controller !== "string") return undefined;
-      return new Proxy(
-        {},
-        {
-          get(_inner, method: string | symbol): unknown {
-            if (typeof method !== "string") return undefined;
-            if (method === "then") return undefined; // never thenable
-            const routeId = `${controller}.${method}`;
-            return (args?: Record<string, unknown>, opts?: CallOptions) =>
-              callRoute(routeId, args, opts ?? {});
-          },
-        }
-      );
+      return controllerProxy(controller);
     },
   }
 ) as TypedClient;

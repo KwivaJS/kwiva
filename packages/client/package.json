@@ -30,7 +30,6 @@
   "dependencies": {
     "@elysia/eden": "^1.4.10",
     "@kwiva/core": "0.2.0",
-    "@kwiva/http": "0.2.0",
     "@tanstack/query-persist-client-core": "5.108.0",
     "@tanstack/react-query": "^5.108.0"
   },
@@ -48,6 +47,7 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.1",
+    "@kwiva/http": "0.2.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "happy-dom": "^21.0.1",

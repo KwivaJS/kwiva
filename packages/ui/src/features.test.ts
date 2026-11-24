@@ -16,8 +16,10 @@ import {
   sitemap,
   streamPage,
 } from "./index";
-import { RouterEvents } from "./navigation/navigation";
+import { RouterEvents, mergePreserved } from "./navigation/navigation";
+import { parseSeed } from "./navigation/hydration";
 import { installScrollRestoration } from "./navigation/scroll";
+import { serializeSeed } from "./render/document";
 import type { HttpContext } from "@kwiva/http";
 
 function ctxFor(url: string): HttpContext {
@@ -112,7 +114,7 @@ describe("error + streaming", () => {
     const html = await res.text();
     expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
     expect(html).toContain("<p>Kwiva</p>");
-    expect(html).toContain('"props":{"name":"Kwiva"}');
+    expect(html).toContain('"__devalue":');
   });
 
   test("streamPage appends the client script after the tree", async () => {
@@ -182,6 +184,50 @@ describe("islands + scroll restoration", () => {
       (globalThis as { window?: unknown }).window = previousWindow;
       globalThis.requestAnimationFrame = previousRaf;
     }
+  });
+});
+
+describe("hydration seed", () => {
+  test("round-trips rich values through devalue", () => {
+    const seed = {
+      props: { at: new Date("2026-01-02T03:04:05Z"), count: 10n },
+      session: null,
+      url: "/posts",
+      component: "/posts/:id",
+    };
+    const encoded = JSON.parse(serializeSeed(seed)) as Record<string, string>;
+    expect(typeof encoded["__devalue"]).toBe("string");
+    const decoded = parseSeed(encoded);
+    expect(decoded.props).toEqual(seed.props);
+    expect(decoded.url).toBe("/posts");
+  });
+
+  test("accepts legacy JSON seeds", () => {
+    const seed = { props: { name: "Ada" }, session: null };
+    expect(parseSeed(seed)).toEqual(seed);
+  });
+});
+
+describe("soft navigation", () => {
+  test("fresh server props override preserved keys", () => {
+    expect(mergePreserved({ kept: 1, stale: 2 }, { fresh: 3 }, true)).toEqual({
+      kept: 1,
+      stale: 2,
+      fresh: 3,
+    });
+  });
+});
+
+describe("asset URLs", () => {
+  test("rejects non-http(s) stylesheets and scripts", () => {
+    const manifest = parseAssetManifest({
+      files: { "client.js": "javascript:alert(1)" },
+      css: ["javascript:alert(1)", "/safe.css"],
+    });
+    const tags = assetTags(manifest, "client.js");
+    expect(tags.script).toBeUndefined();
+    expect(tags.head).not.toContain("javascript:");
+    expect(tags.head).toContain("/safe.css");
   });
 });
 

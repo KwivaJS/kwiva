@@ -6,6 +6,23 @@ import { hydrateRoot } from "react-dom/client";
 
 import type { Island, IslandHydration } from "./define-island";
 
+const roots = new Set<{ unmount(): void }>();
+const observers = new Set<IntersectionObserver>();
+
+/** Unmount hydrated islands and disconnect pending observers (tests, SPAs). */
+export function disposeIslands(): void {
+  for (const root of roots) {
+    try {
+      root.unmount();
+    } catch {
+      // Already unmounted — cleanup is best-effort.
+    }
+  }
+  roots.clear();
+  for (const observer of observers) observer.disconnect();
+  observers.clear();
+}
+
 export interface HydrateIslandsOptions {
   readonly root?: ParentNode;
   readonly onError?: (error: unknown) => void;
@@ -38,9 +55,11 @@ function whenReady(
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) {
       observer.disconnect();
+      observers.delete(observer);
       run();
     }
   });
+  observers.add(observer);
   observer.observe(element);
 }
 
@@ -79,7 +98,11 @@ export function hydrateIslands(
     count += 1;
     whenReady(element, strategy, () => {
       try {
-        hydrateRoot(element, createElement(component, parseProps(element)));
+        const root = hydrateRoot(
+          element,
+          createElement(component, parseProps(element))
+        );
+        roots.add(root);
       } catch (error: unknown) {
         options.onError?.(error);
       }

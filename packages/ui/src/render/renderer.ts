@@ -56,6 +56,8 @@ export interface RenderOptions {
   assets?: AssetManifest;
   /** Entry name inside `assets` (default `client`). */
   entry?: string;
+  /** Observe streaming render errors (forwarded to React's `onError`). */
+  onError?: (error: unknown) => void;
 }
 
 /** Render the `<head>` from a resolved page head. */
@@ -71,15 +73,23 @@ export function renderHead(
       ...(meta.property !== undefined ? { property: meta.property } : {}),
       content: meta.content,
     })
-      .map(([key, value]) => `${key}="${escapeHtml(value)}"`)
+      .map(([key, value]) => `${key}="${escapeHtml(String(value))}"`)
       .join(" ");
     parts.push(`<meta ${attrs}>`);
   }
   for (const link of head.link ?? []) {
-    const attrs = Object.entries(link)
-      .map(([key, value]) => `${key}="${escapeHtml(value)}"`)
-      .join(" ");
-    parts.push(`<link ${attrs}>`);
+    // Only known attributes reach the markup; an attacker-controlled `href`
+    // cannot inject a `javascript:` URL or unknown event-handler attributes.
+    const attrs: string[] = [];
+    const allowed = ["rel", "href", "media", "as", "crossorigin", "type"];
+    for (const key of allowed) {
+      const value = (link as Record<string, unknown>)[key];
+      if (value === undefined || value === null) continue;
+      const text = String(value);
+      if (key === "href" && !/^(https?:|\/|#)/i.test(text)) continue;
+      attrs.push(`${key}="${escapeHtml(text)}"`);
+    }
+    if (attrs.length > 0) parts.push(`<link ${attrs.join(" ")}>`);
   }
   if (head.canonical !== undefined) {
     parts.push(`<link rel="canonical" href="${escapeHtml(head.canonical)}">`);
@@ -101,15 +111,72 @@ export function renderHead(
 }
 
 /** 404 shell (unknown pages are Elysia 404s; thrown `notFound()` lands here). */
-export function renderNotFound(url: string): Response {
+export function renderNotFound(
+  url: string,
+  clientScript = "/__kwiva/client.js"
+): Response {
   const body = renderDocument({
     head: "<title>Not found</title>",
     body: `<main><h1>404</h1><p>No page matches <code>${escapeHtml(url)}</code>.</p></main>`,
     seed: { props: null, session: null },
-    clientScript: "/__kwiva/client.js",
+    clientScript,
   });
   return new Response(body, {
     status: 404,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
+
+/** Compose a page render with its resolved layout chain (deepest wraps first). */
+function composePageTree<TProps>(
+  page: Page<TProps>,
+  props: TProps,
+  pathname: string,
+  layouts: ReadonlyArray<DiscoveredLayout>,
+  session: HttpContext["session"],
+  params: Record<string, string>
+): ReactElement | null {
+  let tree = page.render(props);
+  for (const layout of [...resolveLayouts(pathname, layouts)].reverse()) {
+    tree = createElement(layout.component, {
+      children: tree,
+      session,
+      url: pathname,
+      params,
+    } satisfies LayoutProps);
+  }
+  return tree;
+}
+
+/** Turn a resolved tree into a streamed or buffered document response. */
+async function documentResponse(
+  options: RenderOptions,
+  head: string,
+  tree: ReactElement | null,
+  seed: HydrationSeed,
+  clientScript: string
+): Promise<Response> {
+  if (options.stream === true) {
+    return streamPage({
+      head,
+      tree,
+      seed,
+      clientScript,
+      ...(options.extraScripts !== undefined
+        ? { extraScripts: options.extraScripts }
+        : {}),
+      ...(options.onError !== undefined ? { onError: options.onError } : {}),
+    });
+  }
+  const document = renderDocument({
+    head,
+    body: renderToString(tree),
+    seed,
+    clientScript,
+    extraScripts: options.extraScripts,
+  });
+  return new Response(document, {
+    status: 200,
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }
@@ -135,7 +202,9 @@ export async function renderPage<TProps>(
         headers: { location: error.path },
       });
     }
-    if (error instanceof PageNotFound) return renderNotFound(pathname);
+    if (error instanceof PageNotFound) {
+      return renderNotFound(pathname, options.clientScript);
+    }
     throw error;
   }
 
@@ -146,56 +215,35 @@ export async function renderPage<TProps>(
       component: options.pattern ?? page.path ?? pathname,
       url: pathname,
       props,
+      head: resolveHead(page, props),
     });
   }
 
-  const session = ctx.session;
-  const params = { ...ctx.params };
-  const layouts = resolveLayouts(pathname, options.layouts ?? []);
-  let tree: ReactElement | null = page.render(props);
-  for (const layout of [...layouts].reverse()) {
-    const layoutProps: LayoutProps = {
-      children: tree,
-      session,
-      url: pathname,
-      params,
-    };
-    tree = createElement(layout.component, layoutProps);
-  }
+  const tree = composePageTree(
+    page,
+    props,
+    pathname,
+    options.layouts ?? [],
+    ctx.session,
+    { ...ctx.params }
+  );
   const tags =
     options.assets === undefined
       ? { head: "", script: undefined }
       : assetTags(options.assets, options.entry);
-  const head = [
-    renderHead(resolveHead(page, props), page.path ?? pathname),
-    tags.head,
-  ]
+  const resolvedHead = resolveHead(page, props);
+  const head = [renderHead(resolvedHead, page.path ?? pathname), tags.head]
     .filter((part) => part !== "")
     .join("\n    ");
   const clientScript =
     tags.script ?? options.clientScript ?? "/__kwiva/client.js";
-  const seed = { props, session };
-  if (options.stream === true) {
-    return streamPage({
-      head,
-      tree,
-      seed,
-      clientScript,
-      ...(options.extraScripts !== undefined
-        ? { extraScripts: options.extraScripts }
-        : {}),
-    });
-  }
-  const body = renderToString(tree);
-  const document = renderDocument({
-    head,
-    body,
-    seed,
-    clientScript,
-    extraScripts: options.extraScripts,
-  });
-  return new Response(document, {
-    status: 200,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  const component = options.pattern ?? page.path ?? pathname;
+  const seed = {
+    props,
+    session: ctx.session,
+    url: pathname,
+    component,
+    head: resolvedHead as unknown as Record<string, unknown>,
+  };
+  return documentResponse(options, head, tree, seed, clientScript);
 }

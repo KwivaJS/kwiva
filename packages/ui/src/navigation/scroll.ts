@@ -20,7 +20,9 @@ function readOffsets(storage: Pick<Storage, "getItem">, key: string): Offsets {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null) return {};
     const offsets: Offsets = {};
-    for (const [url, offset] of Object.entries(value)) {
+    // Keep the store bounded; a long session must not grow sessionStorage.
+    const entries = Object.entries(value).slice(-50);
+    for (const [url, offset] of entries) {
       if (typeof offset === "number") offsets[url] = offset;
     }
     return offsets;
@@ -41,9 +43,13 @@ export function installScrollRestoration(
   const storage = options.storage ?? window.sessionStorage;
   const key = options.key ?? "kwiva:scroll";
   const target = options.target ?? window;
+  const previousRestoration = window.history?.scrollRestoration;
+  if (window.history !== undefined) window.history.scrollRestoration = "manual";
+  let frame: number | undefined;
   const unsubscribeStart = events.on("start", () => {
     const offsets = readOffsets(storage, key);
-    offsets[window.location.pathname] = target.scrollY;
+    offsets[window.location.pathname + (window.location.search ?? "")] =
+      target.scrollY;
     try {
       storage.setItem(key, JSON.stringify(offsets));
     } catch {
@@ -51,14 +57,25 @@ export function installScrollRestoration(
     }
   });
   const unsubscribeFinish = events.on("finish", (payload) => {
-    const path = new URL(payload.url, window.location.origin).pathname;
-    const offset = readOffsets(storage, key)[path] ?? 0;
-    requestAnimationFrame(() => {
+    const url = new URL(payload.url, window.location.origin);
+    const offset =
+      readOffsets(storage, key)[url.pathname + (url.search ?? "")] ?? 0;
+    if (frame !== undefined && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(frame);
+    }
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
       target.scrollTo({ top: offset, behavior: "instant" });
     });
   });
   return () => {
     unsubscribeStart();
     unsubscribeFinish();
+    if (frame !== undefined && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(frame);
+    }
+    if (window.history !== undefined && previousRestoration !== undefined) {
+      window.history.scrollRestoration = previousRestoration;
+    }
   };
 }

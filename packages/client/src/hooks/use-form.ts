@@ -10,8 +10,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { callRoute } from "../client";
-import type { ClientErrorShape } from "../config";
+import { callRoute, toClientError } from "../client";
 
 /** Field errors (`field → messages`). */
 export type FormErrors = Record<string, string[]>;
@@ -44,14 +43,37 @@ export interface UseFormResult<TData> {
   delete: (routeId: string, args?: Record<string, unknown>) => Promise<unknown>;
 }
 
-function isClientErrorShape(value: unknown): value is ClientErrorShape {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { code?: unknown }).code === "string" &&
-    typeof (value as { message?: unknown }).message === "string" &&
-    typeof (value as { status?: unknown }).status === "number"
-  );
+function mapFormFields(fields: Record<string, unknown>): FormErrors {
+  const mapped: FormErrors = {};
+  for (const [field, messages] of Object.entries(fields)) {
+    mapped[field] = Array.isArray(messages)
+      ? messages.map(String)
+      : [String(messages)];
+  }
+  return mapped;
+}
+
+async function submitForm(
+  routeId: string,
+  args: Record<string, unknown>,
+  body: unknown,
+  setProcessing: (value: boolean) => void,
+  setErrors: (value: FormErrors) => void
+): Promise<unknown> {
+  setProcessing(true);
+  setErrors({});
+  try {
+    return await callRoute(routeId, { ...args, body });
+  } catch (error: unknown) {
+    const shape = toClientError(0, error);
+    if (shape.fields !== undefined) {
+      setErrors(mapFormFields(shape.fields));
+      return undefined;
+    }
+    throw error;
+  } finally {
+    setProcessing(false);
+  }
 }
 
 /**
@@ -63,10 +85,11 @@ export function useForm<TData extends Record<string, unknown>>(
   options: UseFormOptions<TData> = {}
 ): UseFormResult<TData> {
   const initialRef = useRef(initial);
-  const transformRef = useRef<((data: TData) => unknown) | undefined>(
-    options.transform
-  );
+  const transformRef = useRef(options.transform);
+  const [transformVersion, setTransformVersion] = useState(0);
   const [data, setDataState] = useState<TData>(initial);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [errors, setErrorsState] = useState<FormErrors>({});
   const [processing, setProcessing] = useState<boolean>(false);
 
@@ -100,6 +123,7 @@ export function useForm<TData extends Record<string, unknown>>(
 
   const transform = useCallback((fn: (formData: TData) => unknown): void => {
     transformRef.current = fn;
+    setTransformVersion((version) => version + 1);
   }, []);
 
   const reset = useCallback((...keys: Array<keyof TData>) => {
@@ -120,43 +144,16 @@ export function useForm<TData extends Record<string, unknown>>(
       routeId: string,
       args: Record<string, unknown> = {}
     ): Promise<unknown> => {
-      setProcessing(true);
-      setErrorsState({});
-      try {
-        const body = transformRef.current?.(data) ?? data;
-        return await callRoute(routeId, { ...args, body });
-      } catch (error: unknown) {
-        if (isClientErrorShape(error) && error.fields !== undefined) {
-          const mapped: FormErrors = {};
-          for (const [field, messages] of Object.entries(error.fields)) {
-            mapped[field] = Array.isArray(messages)
-              ? messages.map(String)
-              : [String(messages)];
-          }
-          setErrorsState(mapped);
-          return undefined;
-        }
-        throw error;
-      } finally {
-        setProcessing(false);
-      }
+      const current = dataRef.current;
+      const body = transformRef.current?.(current) ?? current;
+      return submitForm(routeId, args, body, setProcessing, (errors) =>
+        setErrorsState(errors)
+      );
     },
-    [data]
+    [transformVersion]
   );
 
-  const post = useCallback(
-    (routeId: string, args?: Record<string, unknown>) => submit(routeId, args),
-    [submit]
-  );
-  const patch = useCallback(
-    (routeId: string, args?: Record<string, unknown>) => submit(routeId, args),
-    [submit]
-  );
-  const put = useCallback(
-    (routeId: string, args?: Record<string, unknown>) => submit(routeId, args),
-    [submit]
-  );
-  const remove = useCallback(
+  const alias = useCallback(
     (routeId: string, args?: Record<string, unknown>) => submit(routeId, args),
     [submit]
   );
@@ -172,9 +169,9 @@ export function useForm<TData extends Record<string, unknown>>(
     transform,
     reset,
     submit,
-    post,
-    patch,
-    put,
-    delete: remove,
+    post: alias,
+    patch: alias,
+    put: alias,
+    delete: alias,
   };
 }

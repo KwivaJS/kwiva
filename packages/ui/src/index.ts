@@ -53,7 +53,12 @@ export type {
   RenderOptions,
   StreamPageOptions,
 } from "./render";
-export { defineIsland, hydrateIslands, renderIsland } from "./islands";
+export {
+  defineIsland,
+  disposeIslands,
+  hydrateIslands,
+  renderIsland,
+} from "./islands";
 export type {
   DefineIslandOptions,
   HydrateIslandsOptions,

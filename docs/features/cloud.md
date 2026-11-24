@@ -55,6 +55,7 @@ Kwiva Cloud does not do the following:
 - Replace the in-built, opt-in `/studio` route. That remains `@kwiva/studio`.
 - Host the Admin or CMS authoring UI as a Cloud control plane. `@kwiva/admin` and `@kwiva/cms` are separately installed app packages; Cloud only deploys apps that contain them.
 - Treat Cloudflare Access as a replacement for CMS preview abilities. Cloudflare protects the preview hostname; CMS still checks `cms.preview` and revision scope.
+- Manage provider resources on behalf of CMS extensions. CMS extension families emit cache, redirect, security-header, and preview descriptors only; Cloud applies policy and never exposes provider management to extension code.
 - Replace Kwiva auth with Neon Managed Better Auth or Cloudflare Access.
 - Move SQL or FTS out of `@kwiva/data`.
 - Replace `@kwiva/jobs` with provider queue primitives.
@@ -919,7 +920,7 @@ Required doc edits across slices:
 - `docs/integrations/neon.md`: add Cloud integration notes for project wiring, secret references, branch mapping, and deployment records.
 - `docs/integrations/cloudflare.md`: add WAF, rate limiting, Turnstile, domains, DNS, TLS, cache, and security manifest sections.
 - `docs/features/studio.md`: keep the in-built, opt-in embedded boundary and cross-link Cloud.
-- `docs/features/admin.md` and `docs/features/cms.md`: state that Cloud deploys apps containing them but does not host their authoring UI.
+- `docs/features/admin.md` and `docs/features/cms.md`: state that Cloud deploys apps containing them but does not host their authoring UI; CMS extension families provide descriptors only and never manage Cloud or provider resources.
 - `docs/features/ai-builder.md`: define the preview and deploy API consumed from C6.
 - `docs/phases/00-master-plan.md`: add the cloud milestone after M12 or as a parallel product track approved by ADR.
 - `docs/r1-r2-r3.md`: add cloud entries to the applicable release checklist without rewriting historical R0 through R3 status.
