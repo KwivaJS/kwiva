@@ -10,6 +10,15 @@
 import type { ConfigDefinition } from "../config/define-config";
 import type { Logger } from "../logger/logger";
 
+/**
+ * Permission seam. The HTTP pipeline calls this for routes that declare
+ * `permission`; the owning auth package installs the checker at boot, keeping
+ * core and http free of an auth dependency.
+ */
+export interface PermissionChecker {
+  can(ctx: RequestContext, ability: string): boolean | Promise<boolean>;
+}
+
 /** App-scoped kernel: the typed analogue of Laravel's service container. */
 export interface AppContext {
   config: ConfigDefinition;
@@ -18,6 +27,8 @@ export interface AppContext {
   decorate: Record<string, unknown>;
   resolve: Record<string, unknown>;
   logger: Logger;
+  /** Installed by the auth package; absent means no permission enforcement. */
+  permissions?: PermissionChecker;
 }
 
 /**

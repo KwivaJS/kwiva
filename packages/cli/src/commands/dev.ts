@@ -5,7 +5,7 @@
 // bundle — every rebuild bumps the generation the browser watches over SSE,
 // so the tab reloads in both cases (full reload, Laravel-parity).
 
-import { watch } from "node:fs";
+import { bunWriteText } from "@kwiva/core";
 
 import { buildClientBundle } from "../server/build";
 import { bumpGeneration, emitServeFile } from "../server/dev";
@@ -46,16 +46,57 @@ class DevSupervisor {
     process.exit(0);
   }
 
+  /**
+   * Bun has no `watch` global (1.4), so poll `src` with Bun.Glob and
+   * `Bun.file(...).stat()`. The first scan is a baseline; later scans report
+   * new, changed, and removed files like the previous watcher did.
+   */
   watch(): void {
-    const watcher = watch(
-      `${this.root}/src`.split("\\").join("/"),
-      { recursive: true },
-      (_event, filename) => {
-        if (typeof filename !== "string") return;
-        this.onChange(`src/${filename}`.split("\\").join("/"));
+    const base = `${this.root}/src`.split("\\").join("/");
+    const glob = new Bun.Glob("**/*");
+    const snapshot = new Map<string, { mtimeMs: number; size: number }>();
+    let primed = false;
+    let scanning = false;
+    const scan = async (): Promise<void> => {
+      if (scanning) return;
+      scanning = true;
+      try {
+        const current = new Map<string, { mtimeMs: number; size: number }>();
+        for await (const entry of glob.scan({ cwd: base, onlyFiles: true })) {
+          const relative = entry.split("\\").join("/");
+          const stat = await Bun.file(`${base}/${entry}`).stat();
+          current.set(relative, {
+            mtimeMs: stat.mtime.getTime(),
+            size: stat.size,
+          });
+        }
+        if (primed) {
+          for (const [relative, meta] of current) {
+            const before = snapshot.get(relative);
+            if (
+              before === undefined ||
+              before.mtimeMs !== meta.mtimeMs ||
+              before.size !== meta.size
+            ) {
+              this.onChange(`src/${relative}`);
+            }
+          }
+          for (const relative of snapshot.keys()) {
+            if (!current.has(relative)) this.onChange(`src/${relative}`);
+          }
+        }
+        snapshot.clear();
+        for (const [relative, meta] of current) snapshot.set(relative, meta);
+        primed = true;
+      } catch {
+        // A transient scan error (e.g. a file replaced mid-stat) is retried.
+      } finally {
+        scanning = false;
       }
-    );
-    void watcher;
+    };
+    void scan();
+    const timer = setInterval(() => void scan(), 250);
+    void timer;
   }
 
   private spawnChild(): void {
@@ -118,10 +159,7 @@ export async function devCommand(
   root: string,
   options: DevCommandOptions = {}
 ): Promise<void> {
-  const { mkdirSync, writeFileSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  mkdirSync(join(root, "src", ".kwiva"), { recursive: true });
-  writeFileSync(serveFile(root), emitServeFile());
+  await bunWriteText(serveFile(root), emitServeFile());
   await buildClientBundle(root);
   bumpGeneration(distDir(root));
 

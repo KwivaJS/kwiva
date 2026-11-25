@@ -1,4 +1,4 @@
-// Link — typed soft-navigating anchor (M4).
+// Link — typed soft-navigating anchor (M4/V3).
 
 import {
   createElement,
@@ -10,14 +10,61 @@ import {
 } from "react";
 
 import { NavigationContext } from "./navigation";
+import type { NeedsParams, ParamsOf, RoutePath } from "./register";
 
-export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
-  href: string;
+/** Query values accepted by `Link`'s `search` helper. */
+export type LinkSearch = Record<
+  string,
+  string | number | boolean | null | undefined
+>;
+
+/** Shared anchor props; `params` becomes required per the route register. */
+export interface LinkCommonProps<P extends RoutePath = RoutePath> extends Omit<
+  AnchorHTMLAttributes<HTMLAnchorElement>,
+  "href"
+> {
+  /** Registered route pattern (typed once codegen augments the register). */
+  to: P;
+  params?: ParamsOf<P>;
+  /** Query values appended to the rendered anchor. */
+  search?: LinkSearch;
   /**
-   * Prefetch this href on hover/focus. `true` uses the registered prefetcher
+   * Prefetch this route on hover/focus. `true` uses the registered prefetcher
    * (`setLinkPrefetcher`); a function overrides it per link.
    */
   prefetch?: boolean | ((href: string) => void);
+  /** @deprecated Use `to`; retained as a legacy escape hatch for one major. */
+  href?: string;
+}
+
+/** Props for `Link`. */
+export type LinkProps<P extends RoutePath = RoutePath> = LinkCommonProps<P> &
+  (NeedsParams<P> extends true
+    ? { params: ParamsOf<P> }
+    : { params?: ParamsOf<P> });
+
+/** Interpolate template params and serialize `search` into an anchor href. */
+export function compileHref(
+  pattern: string,
+  params?: Record<string, string>,
+  search?: LinkSearch
+): string {
+  const path = pattern
+    .split("/")
+    .map((segment) => {
+      if (segment === "*") return params?.["*"] ?? segment;
+      if (!segment.startsWith(":")) return segment;
+      const name = segment.slice(1);
+      const value = params?.[name];
+      return value === undefined ? segment : encodeURIComponent(value);
+    })
+    .join("/");
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(search ?? {})) {
+    if (value !== undefined && value !== null) query.set(key, String(value));
+  }
+  const encoded = query.toString();
+  return encoded === "" ? path : `${path}?${encoded}`;
 }
 
 let prefetcher: ((href: string) => void) | undefined;
@@ -30,11 +77,14 @@ export function setLinkPrefetcher(
 }
 
 /**
- * Typed anchor: same-origin left-clicks soft-visit, modifiers/new-tab and
- * external URLs behave like a plain anchor. `href` types against the page
- * tree when codegen runs (plain strings otherwise).
+ * Typed anchor: same-origin unmodified left-clicks soft-visit, modifiers/new-tab
+ * and external URLs behave like a plain anchor. `to` types against the page
+ * register once codegen runs (plain strings otherwise).
  */
-export function Link({
+export function Link<P extends RoutePath = RoutePath>({
+  to,
+  params,
+  search,
   href,
   onClick,
   prefetch,
@@ -42,12 +92,17 @@ export function Link({
   onFocus,
   children,
   ...rest
-}: LinkProps): ReactElement {
+}: LinkProps<P>): ReactElement {
   const value = useContext(NavigationContext);
+  const target = compileHref(
+    to,
+    params as Record<string, string> | undefined,
+    search
+  );
+  const anchor = target || href || "#";
   const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>): void => {
     onClick?.(event);
-    if (event.defaultPrevented) return;
-    if (event.button !== 0) return;
+    if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     // Plain-anchor semantics (ADR-0017 D3): these must never soft-visit.
@@ -59,34 +114,33 @@ export function Link({
     ) {
       return;
     }
-    let target: URL;
+    let resolved: URL;
     try {
-      target = new URL(href, window.location.origin);
+      resolved = new URL(anchor, window.location.origin);
     } catch {
       return;
     }
-    if (target.origin !== window.location.origin) return;
+    if (resolved.origin !== window.location.origin) return;
     event.preventDefault();
     if (value === null) {
-      window.location.assign(target.pathname + target.search);
+      window.location.assign(resolved.pathname + resolved.search);
       return;
     }
-    void value.router.visit(target.pathname + target.search);
+    void value.router.visit(resolved.pathname + resolved.search);
   };
   const runPrefetch = (): void => {
-    if (typeof window === "undefined") return;
-    if (prefetch === false) return;
+    if (typeof window === "undefined" || prefetch === false) return;
     if (typeof prefetch === "function") {
-      prefetch(href);
+      prefetch(anchor);
       return;
     }
-    prefetcher?.(href);
+    prefetcher?.(anchor);
   };
   return createElement(
     "a",
     {
       ...rest,
-      href,
+      href: anchor,
       onClick: handleClick,
       onMouseEnter: (event: ReactMouseEvent<HTMLAnchorElement>) => {
         onMouseEnter?.(event);

@@ -218,6 +218,16 @@ Use for: globally distributed low-latency HTTP and durable edge work.
 Neon Functions with Neon Postgres and Neon Object Storage, without an external
 edge layer in the first increment. Use for the simplest topology.
 
+A fourth compute engine, **Bun host**, is proposed in
+`docs/integrations/bun-host.md`. Kwiva Cloud deploys to it through the same
+project, environment, artifact, and secret model described here; the runtime
+is a long-lived Bun container (`runtime: "bun-host"`) with a host adapter
+(Railway is the reference) instead of a Function or Worker. Bun.SQL stays the
+runtime dialect, Cloudflare stays the production edge owner under D2, and
+queue adapters stay config-selected under D4. The additive `bun-host` runtime
+and topology preset land with that plan's B6 wave; until then this document's
+three-provider presets remain the shipped set.
+
 ### 5.5 Composition rules
 
 Selection order: environment override → project default → preset default →

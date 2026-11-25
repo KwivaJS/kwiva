@@ -15,19 +15,16 @@ export function Nav({
     href === "/" ? url === "/" : url.startsWith(href);
   return (
     <nav className="nav">
-      <Link href="/" aria-current={current("/") ? "page" : undefined}>
+      <Link to="/" aria-current={current("/") ? "page" : undefined}>
         Home
       </Link>
       {session === null ? (
-        <Link
-          href="/login"
-          aria-current={current("/login") ? "page" : undefined}
-        >
+        <Link to="/login" aria-current={current("/login") ? "page" : undefined}>
           Sign in
         </Link>
       ) : (
         <Link
-          href="/account"
+          to="/account"
           aria-current={current("/account") ? "page" : undefined}
         >
           Account

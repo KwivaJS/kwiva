@@ -1,7 +1,7 @@
 // Cookie resolution + `Set-Cookie` serialization for sessions (M5).
 //
-// Cookie value: `<sessionId>.<hmac>` (HMAC-SHA256 over the id, node:crypto —
-// a platform builtin, no new engine). Middleware never auto-commits:
+// Cookie value: `<sessionId>.<hmac>` (HMAC-SHA256 over the id via
+// Bun.CryptoHasher). Middleware never auto-commits:
 // `commitSession` and `destroySessionCookie` return `Set-Cookie` header
 // strings for handlers to apply.
 

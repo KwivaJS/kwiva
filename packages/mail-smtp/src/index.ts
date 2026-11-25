@@ -1,8 +1,6 @@
 // @kwiva/mail-smtp — Nodemailer transport sealed in this package.
 // Node/Bun and Neon Functions only; not usable in Cloudflare Workers.
 
-import { readFile } from "node:fs/promises";
-
 import {
   defineMailTransport,
   type MailTransportDefinition,
@@ -68,7 +66,7 @@ export class SmtpTransport implements Transport {
           attachment.data !== undefined
             ? Buffer.from(attachment.data)
             : attachment.path !== undefined
-              ? await readFile(attachment.path)
+              ? Buffer.from(await Bun.file(attachment.path).arrayBuffer())
               : null;
         if (content === null) {
           throw new Error(

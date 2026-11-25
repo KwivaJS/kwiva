@@ -14,8 +14,8 @@
 
 import type { ReactElement } from "react";
 
-import type { HttpContext } from "@kwiva/http";
-import type { Middleware } from "@kwiva/http";
+import type { StandardSchema } from "@kwiva/core";
+import type { HttpContext, Middleware } from "@kwiva/http";
 
 /** Load context: the full pipeline ctx (params, session/user when authed). */
 export type PageLoadContext = HttpContext;
@@ -38,19 +38,44 @@ export interface PageHead {
 }
 
 /** Options accepted by `definePage`. */
-export interface DefinePageOptions<TProps = Record<string, unknown>> {
-  /** Prefetch data (server on first paint, client on soft navigation). */
+export interface DefinePageOptions<
+  TProps = Record<string, unknown>,
+  TSearch = Record<string, unknown>,
+> {
+  /** Prefetch data (server on first paint, envelope on soft navigation). */
   readonly load?: (ctx: PageLoadContext) => Promise<TProps> | TProps;
   /** Render the loaded props. */
   readonly render: (props: TProps) => ReactElement | null;
   /** Document head (static or derived from the loaded props). */
   readonly head?: PageHead | ((props: TProps) => PageHead);
-  /** Pipeline middleware (runs before `load`). */
-  readonly middleware?: ReadonlyArray<Middleware>;
+  /** Pipeline middleware (inline or named refs resolved at boot). */
+  readonly middleware?: ReadonlyArray<Middleware | string>;
+  /** Validate and parse query params before `load`/`render`. */
+  readonly validateSearch?: StandardSchema<TSearch>;
+  /** Runs before `load`; may throw `redirect()` / `notFound()`. */
+  readonly beforeLoad?: (ctx: PageLoadContext) => void | Promise<void>;
+  /** Route-level error boundary. */
+  readonly errorComponent?: (
+    error: unknown,
+    reset: () => void
+  ) => ReactElement | null;
+  /** Route-level pending boundary. */
+  readonly pendingComponent?: () => ReactElement | null;
+  /** Route-level not-found boundary. */
+  readonly notFoundComponent?: () => ReactElement | null;
+  /** Cache and prefetch hints. */
+  readonly staleTime?: number;
+  readonly gcTime?: number;
+  readonly preload?: "none" | "intent" | "render" | "viewport";
+  /** Devtools/sitemap annotations. */
+  readonly meta?: Record<string, unknown>;
 }
 
 /** A defined page. Identity is the object reference. */
-export interface Page<TProps = Record<string, unknown>> {
+export interface Page<
+  TProps = Record<string, unknown>,
+  TSearch = Record<string, unknown>,
+> {
   readonly kind: "page";
   /**
    * Explicit path (additive pages only). Discovered pages leave this
@@ -61,22 +86,40 @@ export interface Page<TProps = Record<string, unknown>> {
     ((ctx: PageLoadContext) => Promise<TProps> | TProps) | undefined;
   readonly render: (props: TProps) => ReactElement | null;
   readonly head: PageHead | ((props: TProps) => PageHead) | undefined;
-  readonly middleware: ReadonlyArray<Middleware>;
+  readonly middleware: ReadonlyArray<Middleware | string>;
+  readonly validateSearch: StandardSchema<TSearch> | undefined;
+  readonly beforeLoad:
+    ((ctx: PageLoadContext) => void | Promise<void>) | undefined;
+  readonly errorComponent:
+    ((error: unknown, reset: () => void) => ReactElement | null) | undefined;
+  readonly pendingComponent: (() => ReactElement | null) | undefined;
+  readonly notFoundComponent: (() => ReactElement | null) | undefined;
+  readonly staleTime: number | undefined;
+  readonly gcTime: number | undefined;
+  readonly preload: "none" | "intent" | "render" | "viewport" | undefined;
+  readonly meta: Record<string, unknown> | undefined;
 }
 
 /** Define a page (discovered form — route derives from the file). */
-export function definePage<TProps = Record<string, unknown>>(
-  options: DefinePageOptions<TProps>
-): Page<TProps>;
+export function definePage<
+  TProps = Record<string, unknown>,
+  TSearch = Record<string, unknown>,
+>(options: DefinePageOptions<TProps, TSearch>): Page<TProps, TSearch>;
 /** Define a page (additive form — explicit path wins). */
-export function definePage<TProps = Record<string, unknown>>(
+export function definePage<
+  TProps = Record<string, unknown>,
+  TSearch = Record<string, unknown>,
+>(
   path: string,
-  options: DefinePageOptions<TProps>
-): Page<TProps>;
-export function definePage<TProps = Record<string, unknown>>(
-  pathOrOptions: string | DefinePageOptions<TProps>,
-  maybeOptions?: DefinePageOptions<TProps>
-): Page<TProps> {
+  options: DefinePageOptions<TProps, TSearch>
+): Page<TProps, TSearch>;
+export function definePage<
+  TProps = Record<string, unknown>,
+  TSearch = Record<string, unknown>,
+>(
+  pathOrOptions: string | DefinePageOptions<TProps, TSearch>,
+  maybeOptions?: DefinePageOptions<TProps, TSearch>
+): Page<TProps, TSearch> {
   const path = typeof pathOrOptions === "string" ? pathOrOptions : undefined;
   const options =
     typeof pathOrOptions === "string" ? maybeOptions : pathOrOptions;
@@ -101,6 +144,15 @@ export function definePage<TProps = Record<string, unknown>>(
     render: options.render,
     head: options.head,
     middleware: Object.freeze([...(options.middleware ?? [])]),
+    validateSearch: options.validateSearch,
+    beforeLoad: options.beforeLoad,
+    errorComponent: options.errorComponent,
+    pendingComponent: options.pendingComponent,
+    notFoundComponent: options.notFoundComponent,
+    staleTime: options.staleTime,
+    gcTime: options.gcTime,
+    preload: options.preload,
+    meta: options.meta,
   });
 }
 
@@ -118,6 +170,17 @@ export class PageRedirect extends Error {
     this.name = "PageRedirect";
     this.path = path;
     this.status = status;
+  }
+}
+
+/** Thrown by `badRequest()` or invalid search; maps to a 400 response. */
+export class PageBadRequest extends Error {
+  readonly fields: Record<string, string[]> | undefined;
+
+  constructor(message = "Bad request", fields?: Record<string, string[]>) {
+    super(message);
+    this.name = "PageBadRequest";
+    this.fields = fields;
   }
 }
 
@@ -143,6 +206,14 @@ export function redirect(path: string, status = 302): never {
  */
 export function notFound(message?: string): never {
   throw new PageNotFound(message);
+}
+
+/** Fail validation with a 400 response. Never returns. */
+export function badRequest(
+  message?: string,
+  fields?: Record<string, string[]>
+): never {
+  throw new PageBadRequest(message, fields);
 }
 
 /** Resolve a page's head (static or derived from props). */

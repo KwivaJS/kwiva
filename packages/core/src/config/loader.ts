@@ -6,9 +6,12 @@
 // > built-in defaults. Env vars follow `SECTION_KEY` upper-snake convention:
 // `app.port` → `APP_PORT`, `database.pool.max` → `DATABASE_POOL_MAX`.
 
-import { readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import {
+  bunFileUrl,
+  bunJoinPath,
+  bunResolvePath,
+  bunWalkFiles,
+} from "../bun-native";
 
 import type { ConfigDefinition } from "./define-config";
 import { applyEnvOverrides } from "./env";
@@ -34,9 +37,7 @@ async function importSection(
   absPath: string
 ): Promise<Record<string, unknown> | undefined> {
   try {
-    const mod = (await import(pathToFileURL(absPath).href)) as {
-      default?: unknown;
-    };
+    const mod = (await import(bunFileUrl(absPath))) as { default?: unknown };
     return typeof mod.default === "object" && mod.default !== null
       ? (mod.default as Record<string, unknown>)
       : undefined;
@@ -68,7 +69,7 @@ export async function loadConfig(
   >,
   validators: Record<string, (section: unknown) => void> = {}
 ): Promise<ConfigDefinition> {
-  const abs = resolve(root, dir);
+  const abs = bunResolvePath(root, dir);
   const merged: Record<string, unknown> = {};
 
   // Built-in defaults for core-known sections.
@@ -76,17 +77,16 @@ export async function loadConfig(
     merged[section] = { ...(defaults as object) };
   }
 
-  let entries: string[] = [];
+  let files: string[] = [];
   try {
-    entries = readdirSync(abs);
+    files = (await bunWalkFiles(abs, { pattern: "*" })).filter(isConfigFile);
   } catch {
     // config folder absent — defaults + env overrides still apply
   }
 
-  const files = entries.filter(isConfigFile).sort();
   for (const file of files) {
     const section = file.replace(/\.ts$/, "");
-    const sectionValue = await importSection(join(abs, file));
+    const sectionValue = await importSection(bunJoinPath(abs, file));
     if (sectionValue === undefined) continue;
     mergeSection(merged, section, sectionValue);
   }

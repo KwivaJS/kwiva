@@ -44,7 +44,7 @@ export const AccountPage = definePage<AccountProps>({
         <dd>{owned === null ? "—" : String(owned)}</dd>
       </dl>
       <p>
-        <Link href="/">Back to the board</Link>
+        <Link to="/">Back to the board</Link>
       </p>
       <form className="logout" onSubmit={submitLogout}>
         <button type="submit">Sign out</button>

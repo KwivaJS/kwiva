@@ -1,14 +1,13 @@
-// Typed navigation — context, hooks, resolution, envelope helpers (M4).
+// Typed navigation — context, hooks, resolution, envelope helpers (M4/V3).
 //
-// Soft navigation loads the JSON envelope (`Accept: application/json` →
-// `{ component, url, props }`): `resolvePage` maps a pathname to its bundled
-// page, `fetchEnvelope` fetches it, `renderPageState` renders a page state
-// through layouts (shared by hydration and visits). The navigation context and
-// `usePage` / `useRouter` live here; `hydrateApp` (hydration.ts) and `Link`
-// (link.ts) build on them. Layouts resolve client-side from the bundled
-// layouts manifest (same `resolveLayouts` rule as the server). Progress:
-// `router.on("start" | "finish" | "error")`. Prefetching and partial reloads
-// are deferred (ADR-0017).
+// Soft navigation loads a JSON envelope (`Accept: application/json`): v2
+// carries `{ version, status, url, routeId, pattern, params, search, head,
+// matches, redirect? }` and legacy v1 fields for one major. `resolvePage`
+// maps a pathname to its bundled page (ranked tree when generated, pattern
+// scan otherwise), `fetchEnvelope` fetches it, `renderPageState` renders a
+// page state through layouts (shared by hydration and visits). Layouts resolve
+// client-side from the bundled layouts manifest (same `resolveLayouts` rule
+// as the server).
 
 import {
   createContext,
@@ -20,21 +19,24 @@ import {
 import type { Session } from "@kwiva/core";
 
 import {
-  matchPath,
   resolveLayouts,
   type DiscoveredLayout,
 } from "../pages/layout-resolution";
+import {
+  compareRank,
+  compileRoute,
+  matchPattern,
+  matchRoute,
+} from "../routing";
+import type { RouteTree } from "../routing";
 import type { LayoutProps } from "../pages/layout-resolution";
 import type { Page } from "../pages/define-page";
+import { ErrorBoundary } from "../pages/error-boundary";
+import { renderBoundaryContent } from "./boundaries";
 
-/** One visit's envelope (server JSON variant). */
-export interface PageEnvelope {
-  component: string;
-  url: string;
-  props: Record<string, unknown>;
-  /** Resolved head (soft visits update the document with it). */
-  head?: Record<string, unknown>;
-}
+export { fetchEnvelope } from "./envelope";
+export type { EnvelopeMatch, PageEnvelope, RouteBoundary } from "./envelope";
+import type { RouteBoundary } from "./envelope";
 
 /** Current page state (`usePage`). */
 export interface PageState {
@@ -43,12 +45,28 @@ export interface PageState {
   props: Record<string, unknown>;
   session: Session | null;
   head?: Record<string, unknown>;
+  /** Matched route identity (v2 tree; omitted by legacy seeds). */
+  routeId?: string;
+  /** Matched route pattern. */
+  pattern?: string;
+  /** Extracted path params. */
+  params?: Record<string, string>;
+  /** Validated search object. */
+  search?: Record<string, unknown>;
+  /** Envelope status for non-200 states. */
+  status?: number;
+  /** Local boundary selected by a 400/404/500 envelope. */
+  boundary?: RouteBoundary;
+  /** Error carried by a failed envelope. */
+  error?: unknown;
 }
 
 /** A bundled page (pattern + factory + layouts come from the manifest). */
 export interface BundledPage {
   readonly pattern: string;
   readonly page: Page<Record<string, unknown>>;
+  /** Generated route id; lets a tree match bind to the exact page. */
+  readonly id?: string;
 }
 
 /** Visit options. */
@@ -57,20 +75,44 @@ export interface VisitOptions {
   replace?: boolean;
   /** Keep prop keys across the visit (`true` = all, list = named). */
   preserveState?: boolean | ReadonlyArray<string>;
+  /** Internal: follow a redirect without counting as a new navigation. */
+  redirectDepth?: number;
 }
 
-/** Router event names. */
-export type RouterEvent = "start" | "finish" | "error";
+/** Router event names (additive). */
+export type RouterEvent =
+  | "start"
+  | "finish"
+  | "error"
+  | "abort"
+  | "cache-hit"
+  | "prefetch"
+  | "blocked"
+  | "restore";
 
 /** Event payloads. */
 export interface RouterEventPayload {
   url: string;
   error?: unknown;
+  /** Monotonic visit id (start/finish/error/abort). */
+  visitId?: number;
+  /** HTTP/envelope status when known. */
+  status?: number;
+  /** Matched route id when known. */
+  routeId?: string;
+  /** Reason for `abort` / `blocked` / `cache-hit`. */
+  reason?: string;
 }
 
 export type RouterListener = (payload: RouterEventPayload) => void;
 
-/** Tiny emitter for visit progress (start/finish/error). */
+/** A blocker: return `true` to cancel a pending visit. */
+export type RouteBlocker = (
+  next: string,
+  current: string
+) => boolean | Promise<boolean>;
+
+/** Tiny emitter for visit progress (start/finish/error + V3 signals). */
 export class RouterEvents {
   private readonly listeners = new Map<RouterEvent, Set<RouterListener>>();
 
@@ -104,10 +146,18 @@ export interface Router {
   reload(): Promise<void>;
   back(): void;
   on(event: RouterEvent, listener: RouterListener): () => void;
+  /** Cancel the in-flight visit (when the router owns one). */
+  abort?(): void;
+  /** Register a navigation blocker; returns an unsubscribe function. */
+  block?(blocker: RouteBlocker): () => void;
 }
 
-interface NavigationContextValue extends PageState {
+export interface NavigationContextValue extends PageState {
   router: Router;
+  /** Matched page — used by `useSearch` to find `validateSearch`. */
+  page?: Page<Record<string, unknown>>;
+  /** Generated tree — used by `useMatch`. */
+  tree?: RouteTree;
 }
 
 const NavigationContext = createContext<NavigationContextValue | null>(null);
@@ -138,45 +188,35 @@ export function useRouter(): Router {
 }
 
 /**
- * Resolve a pathname to its bundled page (pattern match). Throws when no
- * page matches (callers fall back to a full reload).
+ * Resolve a pathname to its bundled page. With a generated tree, the ranked
+ * matcher picks the page (by route id, then pattern); otherwise patterns are
+ * scanned in rank order. Throws when nothing matches (callers full-reload).
  */
 export function resolvePage(
   pathname: string,
-  pages: ReadonlyArray<BundledPage>
+  pages: ReadonlyArray<BundledPage>,
+  tree?: RouteTree
 ): BundledPage {
-  for (const bundled of pages) {
-    if (matchPath(bundled.pattern, pathname) !== null) return bundled;
-  }
-  throw new Error(`no page matches "${pathname}"`);
-}
-
-/** Fetch the JSON envelope for a soft visit. */
-export async function fetchEnvelope(url: string): Promise<PageEnvelope> {
-  const response = await fetch(url, {
-    headers: { accept: "application/json" },
-    credentials: "same-origin",
-  });
-  if (!response.ok) {
-    throw new Error(
-      `visit to "${url}" failed with status ${String(response.status)}`
+  if (tree !== undefined) {
+    const match = matchRoute(tree, pathname);
+    if (match === null) throw new Error(`no page matches "${pathname}"`);
+    const byId = pages.find((bundled) =>
+      match.matches.some((entry) => entry.node.id === bundled.id)
     );
+    const best =
+      byId ?? pages.find((bundled) => bundled.pattern === match.pattern);
+    if (best !== undefined) return best;
+    throw new Error(`no bundled page for "${match.pattern}"`);
   }
-  const envelope = (await response.json()) as Partial<PageEnvelope>;
-  if (
-    typeof envelope.component !== "string" ||
-    typeof envelope.url !== "string" ||
-    typeof envelope.props !== "object" ||
-    envelope.props === null
-  ) {
-    throw new Error(`invalid page envelope from "${url}"`);
-  }
-  return {
-    component: envelope.component,
-    url: envelope.url,
-    props: envelope.props as Record<string, unknown>,
-    ...(envelope.head !== undefined ? { head: envelope.head } : {}),
-  };
+  const matches = pages
+    .map((bundled) => ({ bundled, rank: compileRoute(bundled.pattern).rank }))
+    .filter(
+      (candidate) => matchPattern(candidate.bundled.pattern, pathname) !== null
+    )
+    .sort((a, b) => compareRank(a.rank, b.rank));
+  const best = matches[0];
+  if (best === undefined) throw new Error(`no page matches "${pathname}"`);
+  return best.bundled;
 }
 
 /** Merge preserved prop keys from the previous state into the next. */
@@ -200,27 +240,54 @@ export function pathnameOf(url: string): string {
   return new URL(url, "http://localhost").pathname;
 }
 
+/** Resolve a state's page, allowing a local boundary on unmatched URLs. */
+export function resolvePageForState(
+  state: PageState,
+  pages: ReadonlyArray<BundledPage>,
+  tree?: RouteTree
+): BundledPage {
+  try {
+    return resolvePage(pathnameOf(state.url), pages, tree);
+  } catch (error: unknown) {
+    // A local 404/400 boundary may carry an unmatched URL: render through the
+    // boundary's own page instead of falling back to a document reload.
+    const fallback =
+      pages.find((candidate) => candidate.pattern === state.pattern) ??
+      pages.find((candidate) => candidate.pattern === "/404");
+    if (fallback === undefined) throw error;
+    return fallback;
+  }
+}
+
 /** Render a page state through layouts (shared by hydrate + visits). */
 export function renderPageState(
   state: PageState,
   pages: ReadonlyArray<BundledPage>,
-  layouts: ReadonlyArray<DiscoveredLayout>
+  layouts: ReadonlyArray<DiscoveredLayout>,
+  tree?: RouteTree
 ): ReactElement | null {
-  const pathname = pathnameOf(state.url);
-  const bundled = resolvePage(pathname, pages);
-  const params = matchPath(bundled.pattern, pathname) ?? {};
-  let tree = bundled.page.render(state.props);
-  for (const layout of [...resolveLayouts(pathname, layouts)].reverse()) {
+  const bundled = resolvePageForState(state, pages, tree);
+  const params =
+    state.params ?? matchPattern(bundled.pattern, pathnameOf(state.url)) ?? {};
+  const content = createElement(ErrorBoundary, {
+    children: renderBoundaryContent(state, bundled.page),
+    fallback: (error: unknown, reset: () => void) =>
+      bundled.page.errorComponent?.(error, reset) ??
+      createElement("div", { role: "alert" }, "Something went wrong"),
+  });
+  let rendered: ReactElement = content;
+  for (const layout of [
+    ...resolveLayouts(pathnameOf(state.url), layouts),
+  ].reverse()) {
     const layoutProps: LayoutProps = {
-      children: tree,
+      children: rendered,
       session: state.session,
       url: state.url,
       params,
     };
-    tree = createElement(layout.component, layoutProps);
+    rendered = createElement(layout.component, layoutProps);
   }
-  return tree;
+  return rendered;
 }
 
 export { NavigationContext };
-export type { NavigationContextValue };

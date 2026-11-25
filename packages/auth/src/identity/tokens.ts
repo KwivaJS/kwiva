@@ -1,12 +1,12 @@
 // Purpose-scoped signed tokens — password reset, email verification, magic
-// links, OAuth state, password confirmation (M5, node:crypto).
+// links, OAuth state, password confirmation.
 //
 // Format: `<base64url(json)>.<base64url(hmac-sha256)>`. The payload always
 // carries `sub`, `purpose`, `iat`, `exp`, `jti`; verification checks the
 // signature, the purpose, and the expiry. Tokens are bearer values — a
 // matching `purpose` prevents cross-flow reuse.
 
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { constantTimeEqual, hmacSha256Base64Url, utf8Bytes } from "../crypto";
 
 export interface TokenOptions {
   /** HMAC secret (app `auth.session.secret` or a dedicated one). */
@@ -38,7 +38,7 @@ function secretOf(options: TokenOptions): string {
 }
 
 function sign(input: string, secret: string): string {
-  return createHmac("sha256", secret).update(input, "utf8").digest("base64url");
+  return hmacSha256Base64Url(input, secret);
 }
 
 /** Sign a token for `subject` (extra claims are preserved). */
@@ -57,7 +57,7 @@ export function signToken(
     purpose: options.purpose,
     iat: now,
     exp: now + (options.ttlSeconds ?? DEFAULT_TTL) * 1_000,
-    jti: randomUUID(),
+    jti: crypto.randomUUID(),
   };
   const body = Buffer.from(JSON.stringify(payload), "utf8").toString(
     "base64url"
@@ -88,10 +88,7 @@ export function verifyToken(
   const body = token.slice(0, dot);
   const provided = token.slice(dot + 1);
   const expected = sign(body, secret);
-  const actual = Buffer.from(provided, "utf8");
-  const wanted = Buffer.from(expected, "utf8");
-  if (actual.length !== wanted.length) return null;
-  if (!timingSafeEqual(actual, wanted)) return null;
+  if (!constantTimeEqual(utf8Bytes(provided), utf8Bytes(expected))) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));

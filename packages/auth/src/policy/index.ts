@@ -5,3 +5,4 @@ export * from "./registry";
 export * from "./ambient";
 export * from "./dispatch";
 export * from "./abilities";
+export * from "./permission-checker";

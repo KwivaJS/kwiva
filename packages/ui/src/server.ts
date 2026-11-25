@@ -1,4 +1,4 @@
-// @kwiva/ui/server — node-only page serving (entry shim).
+// @kwiva/ui/server — Bun-native server-only page serving (entry shim).
 //
 // The implementation lives in `./render/server`; this subpath stays at the
 // package root so the published `exports` map and `dist/server.*` paths are

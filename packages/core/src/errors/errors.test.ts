@@ -7,6 +7,9 @@ import {
   ConflictError,
   ValidationError,
   error,
+  codeForStatus,
+  normalizeError,
+  statusForCode,
 } from "../index";
 
 describe("KwivaError taxonomy", () => {
@@ -44,5 +47,29 @@ describe("KwivaError taxonomy", () => {
     const err = error("VALIDATION", "bad input");
     expect(err).toBeInstanceOf(KwivaError);
     expect(err.code).toBe("VALIDATION");
+  });
+});
+
+describe("canonical error contract", () => {
+  test("maps codes and statuses in both directions", () => {
+    expect(statusForCode("FORBIDDEN")).toBe(403);
+    expect(statusForCode("UNKNOWN")).toBe(500);
+    expect(codeForStatus(404)).toBe("NOT_FOUND");
+    expect(codeForStatus(599)).toBe("INTERNAL");
+  });
+
+  test("normalizes thrown and serialized errors", () => {
+    expect(
+      normalizeError(new KwivaError("NOT_FOUND", "missing"))
+    ).toMatchObject({ code: "NOT_FOUND", message: "missing", status: 404 });
+    expect(
+      normalizeError({
+        error: { code: "VALIDATION", message: "bad", fields: { a: ["x"] } },
+      })
+    ).toMatchObject({ code: "VALIDATION", status: 422 });
+    expect(normalizeError(undefined, 400)).toMatchObject({
+      code: "INTERNAL",
+      status: 400,
+    });
   });
 });

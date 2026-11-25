@@ -4,8 +4,7 @@
 // redirect; `exchangeCode` swaps the code for tokens; `fetchProfile` reads the
 // user-info endpoint. `state` is a signed, single-purpose token (CSRF).
 
-import { createHash, randomBytes } from "node:crypto";
-
+import { randomBase64Url, sha256Base64Url } from "../crypto";
 import { signToken, verifyToken } from "./tokens";
 
 const STATE_PURPOSE = "oauth-state";
@@ -30,10 +29,8 @@ export interface PkcePair {
 
 /** Generate an RFC 7636 S256 verifier/challenge pair. */
 export function createPkcePair(): PkcePair {
-  const verifier = randomBytes(32).toString("base64url");
-  const challenge = createHash("sha256")
-    .update(verifier, "utf8")
-    .digest("base64url");
+  const verifier = randomBase64Url(32);
+  const challenge = sha256Base64Url(verifier);
   return { verifier, challenge, method: "S256" };
 }
 

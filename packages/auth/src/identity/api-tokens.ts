@@ -4,7 +4,12 @@
 // SHA-256 hex digest is stored. `apiTokenAuth` resolves the digest to a user
 // and attaches it to the request (no session/cookie involved).
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  constantTimeEqual,
+  randomBase64Url,
+  sha256Hex,
+  utf8Bytes,
+} from "../crypto";
 
 import type { User } from "@kwiva/core";
 import { error, type Middleware } from "@kwiva/http";
@@ -24,7 +29,7 @@ export interface ApiTokenPair {
 export function generateApiToken(
   prefix: string = DEFAULT_TOKEN_PREFIX
 ): ApiTokenPair {
-  const plaintext = `${prefix}${randomBytes(32).toString("base64url")}`;
+  const plaintext = `${prefix}${randomBase64Url(32)}`;
   return {
     plaintext,
     hashed: hashApiToken(plaintext),
@@ -34,14 +39,12 @@ export function generateApiToken(
 
 /** SHA-256 hex digest of a bearer token. */
 export function hashApiToken(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
+  return sha256Hex(token);
 }
 
 /** Timing-safe digest comparison. */
 export function verifyApiToken(token: string, hashed: string): boolean {
-  const actual = Buffer.from(hashApiToken(token), "utf8");
-  const expected = Buffer.from(hashed, "utf8");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  return constantTimeEqual(utf8Bytes(hashApiToken(token)), utf8Bytes(hashed));
 }
 
 /** Extract a bearer token from an `Authorization` header value. */

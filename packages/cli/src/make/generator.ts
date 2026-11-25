@@ -1,7 +1,6 @@
 // `kwiva make:*` — compute and write one scaffold into its default folder.
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { bunJoinPath } from "@kwiva/core";
 
 import {
   kebabCase,
@@ -56,6 +55,35 @@ export function planConstruct(
   };
 }
 
+/**
+ * Bun.file/Bun.write are async, but `writeConstruct` is a sync public API.
+ * A short `bun -e` child does the existence check + write synchronously
+ * from the caller's perspective (no Node filesystem imports).
+ */
+function writeNewFileSync(path: string, content: string): boolean {
+  const result = Bun.spawnSync(
+    [
+      "bun",
+      "-e",
+      [
+        "const path = process.argv[1];",
+        "if (await Bun.file(path).exists()) process.exit(3);",
+        "await Bun.write(path, process.argv[2]);",
+      ].join("\n"),
+      path,
+      content,
+    ],
+    { stdout: "ignore" }
+  );
+  if (result.exitCode === 3) return false;
+  if (result.exitCode !== 0) {
+    throw new TypeError(
+      new TextDecoder().decode(result.stderr).trim() || "scaffold write failed"
+    );
+  }
+  return true;
+}
+
 /** Write the scaffold, refusing to overwrite; returns the app-relative path. */
 export function writeConstruct(
   root: string,
@@ -64,11 +92,9 @@ export function writeConstruct(
   now: Date = new Date()
 ): string {
   const file = planConstruct(kind, rawName, now);
-  const abs = join(root, file.relativePath);
-  if (existsSync(abs)) {
+  const abs = bunJoinPath(root, file.relativePath);
+  if (!writeNewFileSync(abs, file.content)) {
     throw new TypeError(`${file.relativePath} already exists`);
   }
-  mkdirSync(dirname(abs), { recursive: true });
-  writeFileSync(abs, file.content);
   return file.relativePath;
 }

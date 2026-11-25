@@ -5,10 +5,8 @@
 // alternate client is ever constructed. The route map comes from options
 // or from the generated `route-tree.gen.ts` under the app root.
 
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-
 import { initClient, type RouteMap, type TypedClient } from "@kwiva/client";
+import { bunFileUrl, bunJoinPath } from "@kwiva/core";
 
 /** In-process server handle shape (`@kwiva/http`'s `AppServer` fits). */
 export interface TestServerHandle {
@@ -27,9 +25,9 @@ export interface TestClientOptions {
 
 /** Load `routePaths` from the generated tree; `{}` when absent. */
 async function loadGeneratedRoutes(root: string): Promise<RouteMap> {
-  const file = join(root, "src", ".kwiva", "types", "route-tree.gen.ts");
+  const file = bunJoinPath(root, "src", ".kwiva", "types", "route-tree.gen.ts");
   try {
-    const mod = (await import(pathToFileURL(file).href)) as {
+    const mod = (await import(bunFileUrl(file))) as {
       routePaths?: RouteMap;
     };
     return mod.routePaths ?? {};

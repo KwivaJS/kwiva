@@ -3,6 +3,7 @@
 // Dev/test database: `dataDir` persists to the filesystem (`./var/pgdata`),
 // omitted gives an in-memory instance (tests, one per test file).
 
+// Documented sync exception: `openPglite` is sync and Bun has no sync mkdir.
 import { mkdirSync } from "node:fs";
 
 import { PGlite } from "@electric-sql/pglite";

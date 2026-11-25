@@ -5,12 +5,11 @@
 // `destroySessionCookie`, and `destroyRememberCookie` return `Set-Cookie`
 // header strings for handlers to apply.
 
-import { randomBytes } from "node:crypto";
-
 import type { Session, User } from "@kwiva/core";
 import { parseCookies } from "@kwiva/http";
 
 import type { AuthCookieOptions } from "../config/auth-config";
+import { randomHex } from "../crypto";
 import {
   rememberLifetime,
   resolveRememberCookie,
@@ -33,7 +32,7 @@ export async function createSession(
 ): Promise<Session> {
   const remember = options.remember === true;
   const session: Session = {
-    id: randomBytes(32).toString("hex"),
+    id: randomHex(32),
     userId: user.id,
     expiresAt:
       clock(options) +
@@ -61,7 +60,7 @@ export async function rotateSession(
   }
   const remember = options.remember ?? current.remember === true;
   const rotated: Session = {
-    id: randomBytes(32).toString("hex"),
+    id: randomHex(32),
     userId: current.userId,
     expiresAt:
       clock(options) +

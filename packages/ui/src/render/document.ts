@@ -35,18 +35,34 @@ export function documentPrologue(head: string): string {
     <div id="root">`;
 }
 
+/**
+ * Document prefix with the hydration seed emitted BEFORE the tree. Streaming
+ * clients can start hydration as soon as this chunk arrives.
+ */
+export function documentPrologueWithSeed(
+  head: string,
+  seed: HydrationSeed
+): string {
+  return `${documentPrologue(head)}<script>window.__KWIVA__ = ${serializeSeed(seed)};</script>\n    `;
+}
+
 /** Document suffix (seed + client scripts, closing tags). */
 export function documentEpilogue(options: {
   seed: HydrationSeed;
   clientScript: string;
   extraScripts?: ReadonlyArray<string>;
+  /** When the seed was already emitted in the prologue. */
+  omitSeed?: boolean;
 }): string {
   const extras = (options.extraScripts ?? [])
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join("\n    ");
+  const seedScript =
+    options.omitSeed === true
+      ? ""
+      : `<script>window.__KWIVA__ = ${serializeSeed(options.seed)};</script>\n    `;
   return `</div>
-    <script>window.__KWIVA__ = ${serializeSeed(options.seed)};</script>
-    <script src="${escapeHtml(options.clientScript)}" defer></script>
+    ${seedScript}<script type="module" src="${escapeHtml(options.clientScript)}" defer></script>
     ${extras}
   </body>
 </html>`;

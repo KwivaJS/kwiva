@@ -91,13 +91,16 @@ Read these before implementing a slice:
 
 1. `docs/integrations/neon.md` for Neon build, Functions, branches, storage, auth coexistence, and CLI commands.
 2. `docs/integrations/cloudflare.md` for Worker build, Hyperdrive, Static Assets, R2, Queues, Workflows, and management boundaries.
-3. `docs/framework/06-package-map.md` for the current 14-package graph.
-4. `docs/framework/07-feature-catalog.md` for `defineX` and `make:` rules.
-5. `docs/framework/adr/ADR-0009-definex-surface-covenant.md` for engine seals and acyclic graph rules.
-6. `docs/features/studio.md` for the in-built, opt-in embedded UI boundary.
-7. `docs/features/admin.md` and `docs/features/cms.md` for app packages that deployments may contain.
-8. `docs/features/ai-builder.md` for the builder integration seam in C6.
-9. The slice in section 6 that is being implemented.
+3. `docs/integrations/bun-host.md` for the long-lived Bun host compute engine,
+   which Kwiva Cloud deploys through the same project and environment model but
+   with runtime `bun-host` and a host adapter (Railway reference).
+4. `docs/framework/06-package-map.md` for the current 14-package graph.
+5. `docs/framework/07-feature-catalog.md` for `defineX` and `make:` rules.
+6. `docs/framework/adr/ADR-0009-definex-surface-covenant.md` for engine seals and acyclic graph rules.
+7. `docs/features/studio.md` for the in-built, opt-in embedded UI boundary.
+8. `docs/features/admin.md` and `docs/features/cms.md` for app packages that deployments may contain.
+9. `docs/features/ai-builder.md` for the builder integration seam in C6.
+10. The slice in section 6 that is being implemented.
 
 ## 2. Objective
 

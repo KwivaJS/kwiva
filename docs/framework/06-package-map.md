@@ -121,7 +121,7 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   route matching over the derived registry (ADR-0014), the server rendering
   pipeline, HTML
   shell, hydration seed, soft navigation (`Link`, `useRouter`, `usePage`,
-  `hydrateApp`, ADR-0017), and HMR integration. Node-only serving
+  `hydrateApp`, ADR-0017), and HMR integration. Bun-native server-only serving
   (`createPagesController`, layout discovery) lives in the
   `@kwiva/ui/server` subpath so the main barrel stays browser-parseable.
 - **Depends on**: `@kwiva/core`, `@kwiva/http`.

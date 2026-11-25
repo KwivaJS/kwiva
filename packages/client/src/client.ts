@@ -11,6 +11,8 @@
 import { treaty } from "@elysia/eden";
 import {
   KwivaError,
+  codeForStatus,
+  normalizeError,
   type ErrorCode,
   type KwivaErrorOptions,
 } from "@kwiva/core/errors";
@@ -136,22 +138,6 @@ export function getClientSnapshot(): ClientSnapshot {
   };
 }
 
-const STATUS_CODES: Record<number, string> = {
-  400: "BAD_REQUEST",
-  401: "UNAUTHORIZED",
-  403: "FORBIDDEN",
-  404: "NOT_FOUND",
-  408: "BAD_REQUEST",
-  409: "CONFLICT",
-  413: "BAD_REQUEST",
-  422: "VALIDATION",
-  429: "RATE_LIMITED",
-  500: "INTERNAL",
-  502: "INTERNAL",
-  503: "INTERNAL",
-  504: "INTERNAL",
-};
-
 /** Client-side failures are real Errors carrying the normalized shape. */
 class ClientRequestError extends KwivaError {
   readonly status: number;
@@ -173,42 +159,21 @@ export function toClientError(
   status: number,
   value: unknown
 ): ClientErrorShape {
-  // A directly thrown client error already carries the normalized fields.
-  if (
-    isRecord(value) &&
-    typeof value["code"] === "string" &&
-    (isRecord(value["fields"]) || typeof value["message"] === "string")
-  ) {
-    return {
-      code: value["code"],
-      message:
-        typeof value["message"] === "string" ? value["message"] : value["code"],
-      ...(typeof value["requestId"] === "string"
-        ? { requestId: value["requestId"] }
-        : {}),
-      ...(isRecord(value["fields"]) ? { fields: value["fields"] } : {}),
-      status: typeof value["status"] === "number" ? value["status"] : status,
-    };
-  }
-  if (isRecord(value) && isRecord(value["error"])) {
-    const body = value["error"];
-    return {
-      code: typeof body["code"] === "string" ? body["code"] : "INTERNAL",
-      message:
-        typeof body["message"] === "string"
-          ? body["message"]
-          : `Request failed with status ${String(status)}`,
-      ...(typeof body["requestId"] === "string"
-        ? { requestId: body["requestId"] }
-        : {}),
-      ...(isRecord(body["fields"]) ? { fields: body["fields"] } : {}),
-      status,
-    };
-  }
+  const normalized = normalizeError(value, status);
   return {
-    code: STATUS_CODES[status] ?? "INTERNAL",
-    message: `Request failed with status ${String(status)}`,
-    status,
+    code:
+      isRecord(value) && normalized.code === "INTERNAL"
+        ? codeForStatus(status)
+        : normalized.code,
+    message:
+      normalized.message === "Internal error"
+        ? `Request failed with status ${String(status)}`
+        : normalized.message,
+    status: normalized.status,
+    ...(normalized.requestId !== undefined
+      ? { requestId: normalized.requestId }
+      : {}),
+    ...(normalized.fields !== undefined ? { fields: normalized.fields } : {}),
   };
 }
 

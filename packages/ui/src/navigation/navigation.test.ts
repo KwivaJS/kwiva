@@ -6,6 +6,7 @@ import { Window } from "happy-dom";
 
 import { definePage } from "../pages/define-page";
 import {
+  compileHref,
   fetchEnvelope,
   hydrateApp,
   Link,
@@ -66,7 +67,7 @@ const PostsPage = definePage({
       "div",
       null,
       createElement("p", null, `posts:${title}`),
-      createElement(Link, { href: "/about" }, "go")
+      createElement(Link, { to: "/about" }, "go")
     ),
 });
 const AboutPage = definePage({
@@ -187,7 +188,9 @@ describe("hydrateApp", () => {
       expect(document.getElementById("root")?.textContent).toContain(
         "about:About"
       );
-      unmount?.();
+      await act(async () => {
+        unmount?.();
+      });
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -224,7 +227,15 @@ describe("hydrateApp", () => {
 
   test("Link renders an anchor", () => {
     setupDom("http://localhost/posts");
-    const el = createElement(Link, { href: "/about" }, "go");
-    expect(el.props.href).toBe("/about");
+    const el = createElement(Link, { to: "/about" }, "go");
+    expect(el.props.to).toBe("/about");
+    expect(el.type).toBe(Link);
+  });
+
+  test("Link interpolates params and search", () => {
+    setupDom("http://localhost/posts");
+    expect(compileHref("/todos/:id", { id: "a b" }, { q: "x y" })).toBe(
+      "/todos/a%20b?q=x+y"
+    );
   });
 });

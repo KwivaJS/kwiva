@@ -1,8 +1,7 @@
-// Session signing — HMAC over the session id + cookie value (de)serialization
-// (M5, node:crypto). Also the clock/lifetime seams.
+// Session signing — HMAC over the session id + cookie value (de)serialization.
+// Also the clock/lifetime seams.
 
-import { createHmac, timingSafeEqual } from "node:crypto";
-
+import { constantTimeEqualText, hmacSha256Hex } from "../crypto";
 import { DEFAULT_SESSION_MAX_AGE, type SessionOptions } from "./cookies";
 
 export function clock(options: SessionOptions): number {
@@ -14,7 +13,7 @@ export function lifetime(options: SessionOptions): number {
 }
 
 export function signSessionId(sessionId: string, secret: string): string {
-  return createHmac("sha256", secret).update(sessionId, "utf8").digest("hex");
+  return hmacSha256Hex(sessionId, secret);
 }
 
 export function serializeSessionValue(
@@ -35,8 +34,5 @@ export function parseSessionValue(
   const signature = value.slice(dot + 1);
   if (sessionId === "" || signature === "") return null;
   const expected = signSessionId(sessionId, secret);
-  const actual = Buffer.from(signature, "utf8");
-  const wanted = Buffer.from(expected, "utf8");
-  if (actual.length !== wanted.length) return null;
-  return timingSafeEqual(actual, wanted) ? sessionId : null;
+  return constantTimeEqualText(signature, expected) ? sessionId : null;
 }

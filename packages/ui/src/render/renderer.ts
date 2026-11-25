@@ -33,12 +33,13 @@ import { streamPage } from "./stream";
 export {
   documentEpilogue,
   documentPrologue,
+  documentPrologueWithSeed,
   renderDocument,
   serializeSeed,
   escapeHtml,
 } from "./document";
 
-export type { HydrationSeed } from "./types";
+export type { HydrationSeed, RouteDataEntry, RouteEnvelopeV2 } from "./types";
 
 /** Options for `renderPage` / the pages controller. */
 export interface RenderOptions {
@@ -50,6 +51,8 @@ export interface RenderOptions {
   extraScripts?: ReadonlyArray<string>;
   /** Derived route pattern (set by the pages controller for envelopes). */
   pattern?: string;
+  /** Params extracted by the owned matcher (Elysia wildcard params are unusable). */
+  params?: Record<string, string>;
   /** Emit the document as a stream instead of a single string. */
   stream?: boolean;
   /** Asset manifest (entry script + styles come from the build). */
@@ -225,7 +228,7 @@ export async function renderPage<TProps>(
     pathname,
     options.layouts ?? [],
     ctx.session,
-    { ...ctx.params }
+    { ...ctx.params, ...options.params }
   );
   const tags =
     options.assets === undefined

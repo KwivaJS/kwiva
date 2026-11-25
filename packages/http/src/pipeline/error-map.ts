@@ -2,33 +2,9 @@
 // (11-server.md#error-handling). Custom codes register via `registerError`;
 // validation issues fold into the `fields` record.
 
-import { KwivaError, type ErrorCode } from "@kwiva/core";
+import { normalizeError, statusForCode, type ErrorBody } from "@kwiva/core";
 
-export interface ErrorBody {
-  error: {
-    code: string;
-    message: string;
-    requestId?: string;
-    fields?: Record<string, unknown>;
-  };
-}
-
-const STATUS: Record<ErrorCode, number> = {
-  BAD_REQUEST: 400,
-  UNAUTHORIZED: 401,
-  FORBIDDEN: 403,
-  NOT_FOUND: 404,
-  CONFLICT: 409,
-  VALIDATION: 422,
-  RATE_LIMITED: 429,
-  STORAGE_NOT_FOUND: 404,
-  STORAGE_CONFLICT: 409,
-  STORAGE_INVALID: 422,
-  STORAGE_UNAVAILABLE: 503,
-  STORAGE_TENANT_REQUIRED: 400,
-  SEARCH_NOT_CONFIGURED: 500,
-  INTERNAL: 500,
-};
+export type { ErrorBody } from "@kwiva/core";
 
 const custom = new Map<string, number>();
 
@@ -39,7 +15,7 @@ export function registerError(code: string, status: number): void {
 
 /** HTTP status for an error code (custom registrations win). */
 export function statusFor(code: string): number {
-  return custom.get(code) ?? (STATUS as Record<string, number>)[code] ?? 500;
+  return custom.get(code) ?? statusForCode(code);
 }
 
 /** Build the standard error `Response` (returned from any phase). */
@@ -62,18 +38,19 @@ export function error(
 /** Map a thrown value to an error `Response` (the `onError` phase). */
 export function toErrorResponse(error: unknown, requestId?: string): Response {
   if (error instanceof Response) return error;
-  const code = error instanceof KwivaError ? error.code : "INTERNAL";
-  const message = error instanceof Error ? error.message : "Internal error";
-  const fields = error instanceof KwivaError ? error.fields : undefined;
+  const normalized = normalizeError(error);
   const body: ErrorBody = {
     error: {
-      code,
-      message,
+      code: normalized.code,
+      message: normalized.message,
       ...(requestId !== undefined ? { requestId } : {}),
-      ...(fields !== undefined ? { fields } : {}),
+      ...(normalized.requestId !== undefined
+        ? { requestId: normalized.requestId }
+        : {}),
+      ...(normalized.fields !== undefined ? { fields: normalized.fields } : {}),
     },
   };
-  return Response.json(body, { status: statusFor(code) });
+  return Response.json(body, { status: statusFor(normalized.code) });
 }
 
 export interface StandardIssue {

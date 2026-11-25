@@ -29,7 +29,7 @@ export const TodoDetailPage = definePage<TodoDetailProps>({
       <h2>{todo.title}</h2>
       <p className="todo-detail__state">{todo.done ? "Completed" : "Open"}</p>
       <p>
-        <Link href="/">Back to the board</Link>
+        <Link to="/">Back to the board</Link>
       </p>
     </section>
   ),

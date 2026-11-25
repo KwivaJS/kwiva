@@ -3,6 +3,7 @@
 // Reads a small JSON manifest (`{ "app.js": "/assets/app.a1b2.js" }`) when one
 // exists, otherwise returns the path unchanged behind the chosen base URL.
 
+// Documented sync-read exception: `assetUrl` is synchronous and Bun has no sync file read.
 import { readFileSync } from "node:fs";
 
 export interface AssetUrlOptions {

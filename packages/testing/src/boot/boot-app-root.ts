@@ -25,17 +25,11 @@ import {
   type Controller,
   type ManifestEntry,
 } from "@kwiva/http";
-import {
-  policiesFromModules,
-  registerPolicies,
-  validateAuthConfig,
-} from "@kwiva/auth";
-import { validateClientConfig } from "@kwiva/client";
-import { setEventsConfig, validateEventsConfig } from "@kwiva/events";
-import { validateJobsConfig } from "@kwiva/jobs";
-import { setMailConfig, validateMailConfig } from "@kwiva/mail";
-import { pagesFromRegistry } from "@kwiva/ui";
+import { policiesFromModules, registerPolicies } from "@kwiva/auth";
+import { pagesFromRegistry, type AssetManifest } from "@kwiva/ui";
 import { createPagesController, discoverLayouts } from "@kwiva/ui/server";
+
+import { applyConfigSections } from "./config-sections";
 
 /** Options for `bootAppFromRoot`. */
 export interface BootAppRootOptions {
@@ -57,6 +51,8 @@ export interface BootAppRootOptions {
   clientScript?: string;
   /** Extra scripts injected into page rendering. */
   extraScripts?: string[];
+  /** Build asset manifest (entry script + CSS) forwarded to the renderer. */
+  assets?: AssetManifest;
   /** Controllers mounted after the discovered ones (e.g. dev assets). */
   extraControllers?: Array<{ name: string; controller: Controller }>;
   /** Mount auto-exposed REST routes for the discovered models. */
@@ -95,20 +91,6 @@ function isControllerLike(unit: unknown): boolean {
     unit !== null &&
     Array.isArray((unit as { routes?: unknown }).routes)
   );
-}
-
-/** Validate the known config sections and apply the process-wide ones. */
-function applyConfigSections(config: ConfigDefinition): void {
-  const auth = config["auth"];
-  if (auth !== undefined) validateAuthConfig(auth);
-  const jobs = config["jobs"];
-  if (jobs !== undefined) validateJobsConfig(jobs);
-  const client = config["client"];
-  if (client !== undefined) validateClientConfig(client);
-  const mail = config["mail"];
-  if (mail !== undefined) setMailConfig(validateMailConfig(mail));
-  const events = config["events"];
-  if (events !== undefined) setEventsConfig(validateEventsConfig(events));
 }
 
 /** Load `src/config/*.ts`, validate, and apply (single home for wiring). */
@@ -204,6 +186,7 @@ export async function bootAppFromRoot(
     ...(options.extraScripts !== undefined
       ? { extraScripts: options.extraScripts }
       : {}),
+    ...(options.assets !== undefined ? { assets: options.assets } : {}),
   });
 
   const appCtx = buildAppContext(config, options, logger);

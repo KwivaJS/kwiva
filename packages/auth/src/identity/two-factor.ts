@@ -1,15 +1,17 @@
-// TOTP two-factor + recovery codes (M5, node:crypto — RFC 6238/4226).
+// TOTP two-factor + recovery codes (RFC 6238/4226).
 //
 // Secrets are base32 (authenticator-app standard, 160-bit default). Codes are
 // verified with a ±1 step window to tolerate clock drift. Recovery codes are
 // shown once, stored as SHA-256 hashes, and consumed individually.
 
 import {
-  createHash,
-  createHmac,
+  constantTimeEqual,
+  hmacSha1Bytes,
   randomBytes,
-  timingSafeEqual,
-} from "node:crypto";
+  randomHex,
+  sha256Hex,
+  utf8Bytes,
+} from "../crypto";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const DEFAULT_STEP = 30;
@@ -82,9 +84,7 @@ export function totpCode(
   const digits = options.digits ?? DEFAULT_DIGITS;
   const step = options.stepSeconds ?? DEFAULT_STEP;
   const at = options.at ?? Date.now();
-  const digest = createHmac("sha1", base32Decode(secret))
-    .update(counterBuffer(at, step))
-    .digest();
+  const digest = hmacSha1Bytes(counterBuffer(at, step), base32Decode(secret));
   const offset = (digest[digest.length - 1] ?? 0) & 0x0f;
   const binary =
     ((digest[offset] ?? 0) & 0x7f) * 2 ** 24 +
@@ -102,9 +102,7 @@ export interface VerifyTotpOptions extends TotpOptions {
 }
 
 function equalCodes(a: string, b: string): boolean {
-  const left = Buffer.from(a, "utf8");
-  const right = Buffer.from(b, "utf8");
-  return left.length === right.length && timingSafeEqual(left, right);
+  return constantTimeEqual(utf8Bytes(a), utf8Bytes(b));
 }
 
 /** Verify a TOTP code, allowing ±`window` steps of clock drift. */
@@ -153,7 +151,7 @@ export function totpUri(options: TotpUriOptions): string {
 export function generateRecoveryCodes(count = 10): string[] {
   const codes: string[] = [];
   for (let index = 0; index < count; index += 1) {
-    const hex = randomBytes(5).toString("hex");
+    const hex = randomHex(5);
     codes.push(`${hex.slice(0, 5)}-${hex.slice(5)}`);
   }
   return codes;
@@ -161,7 +159,7 @@ export function generateRecoveryCodes(count = 10): string[] {
 
 /** SHA-256 hex hash of a recovery code (store these, never the codes). */
 export function hashRecoveryCode(code: string): string {
-  return createHash("sha256").update(code.trim().toLowerCase()).digest("hex");
+  return sha256Hex(code.trim().toLowerCase());
 }
 
 /** Hash a fresh batch for storage. */
@@ -184,13 +182,11 @@ export function consumeRecoveryCode(
   code: string,
   hashes: ReadonlyArray<string>
 ): RecoveryConsumeResult {
-  const wanted = Buffer.from(hashRecoveryCode(code), "utf8");
+  const wanted = utf8Bytes(hashRecoveryCode(code));
   let matched = -1;
   for (let index = 0; index < hashes.length; index += 1) {
-    const candidate = Buffer.from(hashes[index] ?? "", "utf8");
-    const same =
-      candidate.length === wanted.length && timingSafeEqual(candidate, wanted);
-    if (same) matched = index;
+    const candidate = utf8Bytes(hashes[index] ?? "");
+    if (constantTimeEqual(candidate, wanted)) matched = index;
   }
   if (matched === -1) return { ok: false, remaining: [...hashes] };
   return {

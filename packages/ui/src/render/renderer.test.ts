@@ -219,10 +219,14 @@ describe("createPagesController", () => {
         headers: { accept: "application/json" },
       })
     );
-    expect(await json.json()).toEqual({
+    expect(await json.json()).toMatchObject({
+      version: 2,
       component: "/posts/:id",
+      pattern: "/posts/:id",
       url: "/posts/7",
+      params: { id: "7" },
       props: { id: "7" },
+      matches: [{ data: { id: "7" } }],
       head: {},
     });
   });

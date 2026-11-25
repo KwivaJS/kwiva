@@ -101,5 +101,15 @@ This ADR **supersedes ADR-0001 and ADR-0002**, and supersedes the
 
 **Related**: ADR-0001 (superseded), ADR-0002 (superseded), ADR-0004,
 ADR-0006, ADR-0007, ADR-0009, ADR-0012,
-`docs/plans/elysia-stack-revision.md`, `docs/research/07-elysia.md`,
+`docs/plans/elysia-stack-revision.md`, `docs/research/07-elysia.md`
+
+## Amendment (V1 page dispatch)
+
+Elysia remains the HTTP engine for controllers, WS, SSE, OpenAPI, static assets,
+and the generated asset directory. It no longer decides page precedence:
+`createPagesController` now registers the generated page patterns as dispatch
+hints to **one** owned handler, plus a `/*` fallback for not-found. Ranking,
+param extraction, and nested layout composition are performed by `@kwiva/ui`'s
+`matchRoute`. This preserves the engine seal and resolves the collision where a
+broad app route such as `/:id` otherwise outranks Elysia's `/*` wildcard.,
 `docs/framework/11-server.md`

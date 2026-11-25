@@ -4,12 +4,18 @@
 // @kwiva/* package (ADR-0009); these commands only load app modules and call
 // the published seam. Config is loaded through `loadAppConfig`.
 
-import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-
-import { assembleApp, discoverKind } from "@kwiva/core";
+import {
+  assembleApp,
+  bunExists,
+  bunFileUrl,
+  bunJoinPath,
+  bunReadText,
+  bunRemoveFile,
+  bunResolvePath,
+  bunWalkFiles,
+  bunWriteText,
+  discoverKind,
+} from "@kwiva/core";
 import {
   configureDatabase,
   migrate,
@@ -29,14 +35,18 @@ async function loadFolder<T>(
   root: string,
   folder: string
 ): Promise<Array<{ name: string; value: T }>> {
-  const abs = join(root, folder);
-  if (!existsSync(abs)) return [];
-  const { readdirSync } = await import("node:fs");
+  const abs = bunJoinPath(root, folder);
+  let files: string[];
+  try {
+    files = await bunWalkFiles(abs, { pattern: "*" });
+  } catch {
+    // `Bun.file().exists()` only sees files, so let the glob scan decide.
+    return [];
+  }
   const entries: Array<{ name: string; value: T }> = [];
-  for (const file of readdirSync(abs).filter(
-    (f) => /\.(ts|tsx|js)$/.test(f) && !f.endsWith(".d.ts")
-  )) {
-    const mod = (await import(pathToFileURL(join(abs, file)).href)) as Record<
+  for (const file of files) {
+    if (!/\.(ts|tsx|js)$/.test(file) || file.endsWith(".d.ts")) continue;
+    const mod = (await import(bunFileUrl(bunJoinPath(abs, file)))) as Record<
       string,
       unknown
     >;
@@ -160,18 +170,49 @@ export async function routeListCommand(root: string): Promise<void> {
 
 /** `kwiva key:generate` — append a fresh APP_KEY to the app's .env. */
 export async function keyGenerateCommand(root: string): Promise<void> {
-  const envPath = join(root, ".env");
-  const existing = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  const envPath = bunJoinPath(root, ".env");
+  const existing = (await bunExists(envPath)) ? await bunReadText(envPath) : "";
   if (/^APP_KEY=/m.test(existing)) {
     throw new Error("APP_KEY already set in .env — remove it first to rotate");
   }
-  const key = randomBytes(32).toString("base64");
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const key = btoa(String.fromCharCode(...bytes));
   const prefix = existing.length > 0 && !existing.endsWith("\n") ? "\n" : "";
-  mkdirSync(root, { recursive: true });
-  writeFileSync(envPath, `${existing}${prefix}APP_KEY=${key}\n`, {
-    mode: 0o600,
-  });
+  await Bun.write(
+    bunResolvePath(envPath),
+    `${existing}${prefix}APP_KEY=${key}\n`,
+    {
+      mode: 0o600,
+    }
+  );
   console.log("kwiva key:generate → wrote APP_KEY to .env");
+}
+
+/** Sync existence check for files *and* directories (Bun.file only sees files). */
+function pathExistsSync(path: string): boolean {
+  const absolute = bunResolvePath(path);
+  const slash = absolute.lastIndexOf("/");
+  const cwd = slash <= 0 ? "/" : absolute.slice(0, slash);
+  const name = absolute.slice(slash + 1);
+  try {
+    for (const _entry of new Bun.Glob(name).scanSync({
+      cwd,
+      onlyFiles: false,
+      dot: true,
+    })) {
+      return true;
+    }
+  } catch {
+    // Missing parent directory.
+  }
+  return false;
+}
+
+/** Create an empty folder with Bun APIs (Bun.write creates parents; drop marker). */
+async function ensureFolder(folder: string): Promise<void> {
+  const marker = bunJoinPath(folder, ".kwiva-dir");
+  await bunWriteText(marker, "");
+  await bunRemoveFile(marker);
 }
 
 /** `kwiva create <name>` — scaffold a minimal app in a new folder. */
@@ -181,8 +222,8 @@ export async function createCommand(root: string, name: string): Promise<void> {
       `invalid app name "${name}" (lowercase letters, digits, dashes)`
     );
   }
-  const target = join(root, name);
-  if (existsSync(target)) throw new Error(`"${target}" already exists`);
+  const target = bunJoinPath(root, name);
+  if (pathExistsSync(target)) throw new Error(`"${target}" already exists`);
   const folders = [
     "bootstrap",
     "src/config",
@@ -191,8 +232,7 @@ export async function createCommand(root: string, name: string): Promise<void> {
     "src/database/migrations",
     "src/database/seeders",
   ];
-  for (const folder of folders)
-    mkdirSync(join(target, folder), { recursive: true });
+  for (const folder of folders) await ensureFolder(bunJoinPath(target, folder));
   const files: Record<string, string> = {
     "package.json": `${JSON.stringify(
       {
@@ -215,7 +255,7 @@ export async function createCommand(root: string, name: string): Promise<void> {
     "src/database/migrations/index.ts": `/** Ordered migrations. */\nexport const migrations = [];\n`,
   };
   for (const [file, contents] of Object.entries(files)) {
-    writeFileSync(join(target, file), contents);
+    await bunWriteText(bunJoinPath(target, file), contents);
   }
   console.log(`kwiva create → scaffolded ${target}`);
 }

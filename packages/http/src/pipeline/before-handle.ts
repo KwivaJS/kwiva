@@ -116,6 +116,15 @@ export function compileBeforeHandle(
         const allowed = await authorize(kwiva);
         if (allowed !== true) throw new KwivaError("FORBIDDEN", "Forbidden");
       }
+      // Route permission namespace (`permission: "posts.update"`). Enforced
+      // through the auth-installed checker on AppContext when one is present.
+      if (
+        route.permission !== undefined &&
+        app.permissions !== undefined &&
+        (await app.permissions.can(kwiva, route.permission)) !== true
+      ) {
+        throw new KwivaError("FORBIDDEN", "Forbidden");
+      }
       // Downstream phases run inside the stashed auth scope (when middleware
       // established one), so ambient `authorize()` keeps working in hooks,
       // resolvers, and the handler.

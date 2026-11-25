@@ -16,7 +16,7 @@ passed to the factory as a string —
 
 ```ts
 // src/ui/pages/posts/index.tsx
-export const postsIndexPage = definePage('/posts', { load, render })
+export const postsIndexPage = definePage("/posts", { load, render });
 ```
 
 The URL duplicates what the file already encodes (`posts/index.tsx` → `/posts`).
@@ -35,14 +35,14 @@ path, relative to that folder. Directory and file segments become URL
 segments **verbatim** (case preserved; a `kebab-case` file name is a
 `kebab-case` segment — no case mangling).
 
-| File | Route |
-| --- | --- |
-| `pages/index.tsx` | `/` |
-| `pages/posts/index.tsx` | `/posts` |
-| `pages/posts/show.tsx` | `/posts/show` |
-| `pages/posts/$id.tsx` | `/posts/:id` |
-| `pages/files/$.tsx` | `/files/*` |
-| `pages/admin/$.tsx` | `/admin/*` |
+| File                    | Route         |
+| ----------------------- | ------------- |
+| `pages/index.tsx`       | `/`           |
+| `pages/posts/index.tsx` | `/posts`      |
+| `pages/posts/show.tsx`  | `/posts/show` |
+| `pages/posts/$id.tsx`   | `/posts/:id`  |
+| `pages/files/$.tsx`     | `/files/*`    |
+| `pages/admin/$.tsx`     | `/admin/*`    |
 
 - `index.tsx` names the directory root.
 - A `$param` segment maps to a `:param` path parameter.
@@ -116,3 +116,14 @@ never disagree.
   API would type against.
 - `docs/research/04-tanstack-router.md` remains verbatim reference; its
   "→ Kwiva" mapping notes are superseded by this ADR in place.
+
+## Amendment (V1 router refactor)
+
+D1–D4 remain. File derivation is unchanged; the **generated route tree becomes
+the single runtime source of truth**. `@kwiva/cli` emits `routes.gen.ts` with
+ranked descriptors (`src/.kwiva/routes.gen.ts`), and `@kwiva/ui` exposes one
+`matchRoute` implementation used by both server and browser. Static segments
+outrank dynamic segments, which outrank splats; `/posts/new` no longer loses to
+`/posts/:id`. The runtime `matchPath` scan remains only as a deprecated adapter.
+`PageTree` from `route-tree.gen.ts` now feeds typed `to`/`params` through
+`RegisteredPages`, so codegen types are finally load-bearing.

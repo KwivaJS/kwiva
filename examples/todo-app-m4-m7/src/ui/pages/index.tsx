@@ -40,13 +40,15 @@ export const IndexPage = definePage<IndexProps>({
       ) : null}
       {authed ? null : (
         <p>
-          <Link href="/login">Sign in</Link> to see your board.
+          <Link to="/login">Sign in</Link> to see your board.
         </p>
       )}
       <ul className="todo-list">
         {todos.map((todo) => (
           <li key={todo.id} className={todo.done ? "todo todo--done" : "todo"}>
-            <Link href={`/todos/${todo.id}`}>{todo.title}</Link>
+            <Link to="/todos/:id" params={{ id: todo.id }}>
+              {todo.title}
+            </Link>
           </li>
         ))}
       </ul>

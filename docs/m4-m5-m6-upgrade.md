@@ -352,7 +352,7 @@ feat(ui): implement definePage and layout resolution
       `@tanstack/react-query` in `packages/client`
 - [x] Create `packages/client/src/client.ts`
 - [x] `ClientConfig` (`headers, credentials, fetch, baseUrl, onError,
-    websocket`) from `src/config/client.ts`
+  websocket`) from `src/config/client.ts`
 - [x] `initClient(config)` — Eden Treaty runtime under a Kwiva route-id
       proxy (static types from the route tree, not Eden's Elysia-1.x
       inference — ADR-0016)
@@ -383,13 +383,13 @@ feat(client): implement config-built client singleton with typed proxy
   - [x] SSR hydration support (`ClientProvider`, de/rehydration helpers)
 - [x] WS hooks (`connection.ts` manager + `use-ws.ts`):
   - [x] `useWsSubscription(routeId, args?, opts?)` — `{ data, error, status,
-    send }`, re-subscribe on reconnect, abort teardown; native sockets
+send }`, re-subscribe on reconnect, abort teardown; native sockets
         (ADR-0016)
   - [x] `useConnectionState()` — aggregate `'connecting' | 'connected' |
-    'disconnected'`
+'disconnected'`
 - [x] Inertia-style form helper:
   - [x] `use-form.ts` — `useForm(initial)` → `{ data, errors, progress,
-    processing, submit, transform, reset, clearErrors, setError }`
+processing, submit, transform, reset, clearErrors, setError }`
   - [x] Posts through the typed client; maps framework `err.fields` to
         `errors`
 - [x] Export all hooks from `packages/client/src/index.ts`
@@ -435,7 +435,7 @@ feat(ui): implement typed navigation with Link, useRouter, and usePage
       seed session covers `useSession`/layouts without a round-trip
 - [x] Export from `packages/ui/src/index.ts`: `definePage`, `LayoutProps`,
       `Link`, `useRouter`, `usePage` (layouts stay app code)
-- [x] Node-only serving isolated in `@kwiva/ui/server` subpath (main barrel
+- [x] Bun-native server-only serving isolated in `@kwiva/ui/server` subpath (main barrel
       stays browser-parseable)
 - [x] Verify engine-seal test passes (renderer sealed behind `@kwiva/ui`)
 - [x] Verify graph gate passes

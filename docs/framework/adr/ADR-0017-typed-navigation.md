@@ -70,7 +70,7 @@ repeat fetch. The seed carries the initial `url`, `component`, `props`, and
 ### D5 — Ownership and codegen
 
 - **Runtime** is owned by `@kwiva/ui`: `Link`, `useRouter`, `usePage`,
-  `hydrateApp`, `renderPageState`. Node-only serving (`createPagesController`,
+  `hydrateApp`, `renderPageState`. Bun-native server-only serving (`createPagesController`,
   layout discovery) lives behind the `@kwiva/ui/server` subpath so the main
   barrel stays browser-parseable.
 - **Types** come from ADR-0014's codegen (`src/.kwiva/types/route-tree.gen.ts`,
@@ -106,3 +106,19 @@ preserved state no longer overwrites fresh server props. `Link` honors the full
 plain-anchor contract from D3. `@unhead/react` remains a documented alternative
 if provider-level head management is needed later; adopting it would require a
 further amendment.
+
+## Amendment (V1–V5 router refactor)
+
+D1's envelope is now version 2: `{ version, status, url, routeId, pattern,
+params, search, head, matches }` with legacy `component`/`props`/`head`/`url`
+fields emitted alongside it for one major. D2's `visit` adds `AbortController`,
+a monotonic `visitId`, in-flight dedupe, URL-keyed stale cache, and namespaced
+`history.state.__kwiva` snapshots; back/forward restores without a fetch.
+D3's `Link` hard-switches `href` → typed `to` plus `params`/`search`, augmented
+through `RegisteredPages`. D4's seed carries `version: 2`, per-route `matches`,
+and the seed skeleton is emitted in the document prologue so streaming hydration
+can start early. Route-level `errorComponent`, `pendingComponent`,
+`notFoundComponent`, `validateSearch`, `beforeLoad`, blockers, focus/announce,
+scroll restoration, prefetch, optional view transitions, and an event timeline
+are now owned by `@kwiva/ui`. No router engine was adopted; the transport and
+package direction from D5 are unchanged.

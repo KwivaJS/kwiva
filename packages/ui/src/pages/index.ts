@@ -1,8 +1,10 @@
 // @kwiva/ui — pages domain: page factory, registry, layout resolution.
 
 export {
+  badRequest,
   definePage,
   notFound,
+  PageBadRequest,
   PageNotFound,
   PageRedirect,
   redirect,
@@ -28,5 +30,6 @@ export type {
 } from "./layout-resolution";
 export { pagesFromRegistry } from "./pages";
 export type { DiscoveredPage, PageUnit } from "./pages";
+export { pageDescriptors, pageTree } from "./tree";
 export { ErrorBoundary } from "./error-boundary";
 export type { ErrorBoundaryProps } from "./error-boundary";

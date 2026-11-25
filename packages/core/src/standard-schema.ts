@@ -8,7 +8,7 @@
 // package depending on any of them. Issue-path flattening uses the official
 // `@standard-schema/utils` helper, sealed here.
 
-import { getDotPath } from "@standard-schema/utils";
+import { getDotPath, SchemaError } from "@standard-schema/utils";
 
 /** A single validation issue in Standard Schema shape. */
 export interface StandardIssue {
@@ -56,4 +56,17 @@ export async function validateStandard<T = unknown>(
   value: unknown
 ): Promise<StandardResult<T>> {
   return (await schema["~standard"].validate(value)) as StandardResult<T>;
+}
+
+/**
+ * Validate a value, returning the parsed value or throwing `SchemaError` with
+ * folded issue paths. Used by page search validation and route contracts.
+ */
+export async function parseWithSchema<T = unknown>(
+  schema: StandardSchema<T>,
+  value: unknown
+): Promise<T> {
+  const result = await validateStandard<T>(schema, value);
+  if ("value" in result) return result.value;
+  throw new SchemaError(result.issues);
 }

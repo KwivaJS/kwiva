@@ -9,10 +9,12 @@
 // (runtime maps + `RouteTree`/`PageTree` interfaces + the
 // `ClientRegister` augmentation that types the singleton).
 
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
-
-import { assembleApp } from "@kwiva/core";
+import {
+  assembleApp,
+  bunJoinPath,
+  bunRelativePath,
+  bunWriteText,
+} from "@kwiva/core";
 import {
   bindRouteIds,
   type Controller,
@@ -142,22 +144,28 @@ const LAYOUT_EXTENSIONS = [".tsx", ".ts", ".jsx", ".js"];
 
 /** List layout files relative to `src/ui/layouts/` (paths only, no imports). */
 export function scanLayoutFiles(root: string): string[] {
-  const base = join(root, "src", "ui", "layouts");
+  const base = bunJoinPath(root, "src", "ui", "layouts");
   const out: string[] = [];
   const walk = (dir: string): void => {
     let entries: string[];
+    let files: Set<string>;
     try {
-      entries = readdirSync(dir).sort();
+      entries = [
+        ...new Bun.Glob("*").scanSync({ cwd: dir, onlyFiles: false }),
+      ].sort();
+      files = new Set(
+        new Bun.Glob("*").scanSync({ cwd: dir, onlyFiles: true })
+      );
     } catch {
       return;
     }
     for (const name of entries) {
       if (name.endsWith(".d.ts") || name.endsWith(".test.ts")) continue;
-      const abs = join(dir, name);
-      if (statSync(abs).isDirectory()) {
+      const abs = bunJoinPath(dir, name);
+      if (!files.has(name)) {
         walk(abs);
       } else if (LAYOUT_EXTENSIONS.some((ext) => name.endsWith(ext))) {
-        out.push(relative(base, abs).split("\\").join("/"));
+        out.push(bunRelativePath(base, abs));
       }
     }
   };
@@ -261,9 +269,8 @@ export async function writeRouteTree(
   const routes = await collectRoutes(root);
   const pages = await collectPages(root);
   const layouts = scanLayoutFiles(root);
-  const outDir = join(root, "src", ".kwiva", "types");
-  mkdirSync(outDir, { recursive: true });
-  const file = join(outDir, "route-tree.gen.ts");
-  writeFileSync(file, emitRouteTree(routes, pages, layouts));
+  const outDir = bunJoinPath(root, "src", ".kwiva", "types");
+  const file = bunJoinPath(outDir, "route-tree.gen.ts");
+  await bunWriteText(file, emitRouteTree(routes, pages, layouts));
   return { routes: routes.length, pages: pages.length, file };
 }

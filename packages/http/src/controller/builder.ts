@@ -110,6 +110,7 @@ function registerRoute(
     tags: (opts as RouteOptions).tags,
     deprecated: (opts as RouteOptions).deprecated,
     openAPI: (opts as RouteOptions).openAPI,
+    permission: (opts as RouteOptions).permission,
     macros,
   };
 }

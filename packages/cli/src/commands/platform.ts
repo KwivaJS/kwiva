@@ -3,10 +3,14 @@
 // These are thin CLI wrappers: the engine code lives in the owning packages,
 // and configuration is loaded through the single `loadAppConfig` seam.
 
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-
-import { discoverKind, KwivaError, type ConfigDefinition } from "@kwiva/core";
+import {
+  bunFileUrl,
+  bunJoinPath,
+  bunResolvePath,
+  discoverKind,
+  KwivaError,
+  type ConfigDefinition,
+} from "@kwiva/core";
 import {
   boundOf,
   configureDatabase,
@@ -161,7 +165,7 @@ export async function searchReindexCommand(
 
 /** Load custom tools declared under `src/app/mcp/tools/`. */
 async function loadCustomTools(root: string): Promise<McpTool[]> {
-  const dir = resolve(root, "src/app/mcp/tools");
+  const dir = bunResolvePath(root, "src/app/mcp/tools");
   const tools: McpTool[] = [];
   const glob = new Bun.Glob("**/*.{ts,tsx}");
   let entries: string[] = [];
@@ -172,7 +176,7 @@ async function loadCustomTools(root: string): Promise<McpTool[]> {
   }
   for (const entry of entries.sort()) {
     if (entry.endsWith(".test.ts")) continue;
-    const mod = (await import(pathToFileURL(join(dir, entry)).href)) as Record<
+    const mod = (await import(bunFileUrl(bunJoinPath(dir, entry)))) as Record<
       string,
       unknown
     >;

@@ -1,9 +1,13 @@
 // Discovery — scan the default folders under an app root, import every unit
 // module, and register it by const name (ADR-0013, ADR-0014).
 
-import { readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import {
+  bunFileUrl,
+  bunJoinPath,
+  bunRelativePath,
+  bunResolvePath,
+  bunWalkFiles,
+} from "../bun-native";
 
 export type UnitKind =
   | "models"
@@ -73,10 +77,7 @@ async function importModule(
   source: string,
   absPath: string
 ): Promise<Record<string, unknown>> {
-  const mod = (await import(pathToFileURL(absPath).href)) as Record<
-    string,
-    unknown
-  >;
+  const mod = (await import(bunFileUrl(absPath))) as Record<string, unknown>;
   return mod;
 }
 
@@ -85,22 +86,20 @@ async function discoverFolder(
   root: string,
   kind: UnitKind
 ): Promise<RegisteredUnit[]> {
-  const abs = resolve(root, DEFAULT_FOLDERS[kind]);
+  const abs = bunResolvePath(root, DEFAULT_FOLDERS[kind]);
   // Pages nest by design (`posts/index.tsx` — ADR-0014); every other
   // kind stays flat (subfolders are helpers, never units).
-  const files = kind === "pages" ? walkFiles(abs) : topFiles(abs);
+  const files = kind === "pages" ? await walkFiles(abs) : await topFiles(abs);
   const units: RegisteredUnit[] = [];
   for (const file of files) {
-    const absPath = join(abs, file);
+    const absPath = bunJoinPath(abs, file);
     const mod = await importModule(file, absPath);
     for (const [name, unit] of Object.entries(mod)) {
       if (typeof unit !== "object" || unit === null) continue;
-      const source = relative(root, absPath).split("\\").join("/");
+      const source = bunRelativePath(root, absPath);
       const registered: RegisteredUnit = { name, source, unit };
       if (kind === "pages") {
-        registered.route = derivePageRoute(
-          relative(abs, absPath).split("\\").join("/")
-        );
+        registered.route = derivePageRoute(bunRelativePath(abs, absPath));
       }
       units.push(registered);
     }
@@ -140,34 +139,23 @@ export async function discoverUnits(root: string): Promise<UnitRegistry> {
 }
 
 /** Top-level source files of a folder (absent folder → []). */
-function topFiles(abs: string): string[] {
+async function topFiles(abs: string): Promise<string[]> {
   let entries: string[];
   try {
-    entries = readdirSync(abs);
+    entries = await bunWalkFiles(abs, { pattern: "*" });
   } catch {
     return []; // folder absent — nothing to discover
   }
-  return entries.filter(isSourceFile).sort();
+  return entries.filter(isSourceFile);
 }
 
 /** Source files under a folder, recursively (relative POSIX paths). */
-function walkFiles(abs: string): string[] {
-  const out: string[] = [];
-  const walk = (dir: string, prefix: string): void => {
-    let entries: string[];
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return;
-    }
-    for (const name of entries.sort()) {
-      if (statSync(join(dir, name)).isDirectory()) {
-        walk(join(dir, name), `${prefix}${name}/`);
-      } else if (isSourceFile(name)) {
-        out.push(`${prefix}${name}`);
-      }
-    }
-  };
-  walk(abs, "");
-  return out;
+async function walkFiles(abs: string): Promise<string[]> {
+  let entries: string[];
+  try {
+    entries = await bunWalkFiles(abs);
+  } catch {
+    return []; // folder absent — nothing to discover
+  }
+  return entries.filter(isSourceFile);
 }

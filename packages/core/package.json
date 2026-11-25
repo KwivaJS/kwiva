@@ -35,6 +35,11 @@
       "bun": "./src/html.ts",
       "types": "./dist/html.d.ts",
       "import": "./dist/html.js"
+    },
+    "./standard-schema": {
+      "bun": "./src/standard-schema.ts",
+      "types": "./dist/standard-schema.d.ts",
+      "import": "./dist/standard-schema.js"
     }
   },
   "files": [

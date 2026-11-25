@@ -41,6 +41,9 @@
     "@kwiva/http": "0.2.0",
     "@kwiva/jobs": "0.2.0",
     "@kwiva/mail": "0.2.0",
+    "@kwiva/mcp": "0.1.0",
+    "@kwiva/search": "0.1.0",
+    "@kwiva/storage": "0.1.0",
     "@kwiva/ui": "0.2.0"
   },
   "devDependencies": {

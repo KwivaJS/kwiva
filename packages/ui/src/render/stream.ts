@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import {
   documentEpilogue,
   documentPrologue,
+  documentPrologueWithSeed,
   type HydrationSeed,
 } from "./renderer";
 
@@ -17,6 +18,9 @@ export interface StreamPageOptions {
   readonly clientScript: string;
   readonly extraScripts?: ReadonlyArray<string>;
   readonly onError?: (error: unknown) => void;
+  /** Emit the seed in the prologue so hydration can start before data flushes. */
+  readonly earlySeed?: boolean;
+  readonly status?: number;
 }
 
 /**
@@ -34,7 +38,11 @@ export async function streamPage(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        controller.enqueue(encoder.encode(documentPrologue(options.head)));
+        const prologue =
+          options.earlySeed === true
+            ? documentPrologueWithSeed(options.head, options.seed)
+            : documentPrologue(options.head);
+        controller.enqueue(encoder.encode(prologue));
         reader = body.getReader();
         for (;;) {
           const { done, value } = await reader.read();
@@ -49,6 +57,7 @@ export async function streamPage(
               ...(options.extraScripts !== undefined
                 ? { extraScripts: options.extraScripts }
                 : {}),
+              omitSeed: options.earlySeed === true,
             })
           )
         );
@@ -63,7 +72,7 @@ export async function streamPage(
     },
   });
   return new Response(stream, {
-    status: 200,
+    status: options.status ?? 200,
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }

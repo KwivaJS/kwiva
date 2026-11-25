@@ -33,6 +33,7 @@ export type {
 export { createAppContext, createContext } from "./context";
 export type {
   AppContext,
+  PermissionChecker,
   RequestContext,
   RequestContextWith,
   Session,

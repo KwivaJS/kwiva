@@ -1,8 +1,8 @@
 // @kwiva/auth — identity, sessions, policies (M5).
 //
-// Sealed engines: node:crypto (session signing, scrypt passwords) stays
-// inside the `session/` domain; `react` is a peer-only dependency for
-// `useSession` (never bundled by the framework).
+// Runtime crypto uses Web Crypto / Bun.CryptoHasher; legacy scrypt password
+// verification keeps node:crypto in `session/password.ts` (documented
+// exception). `react` is a peer-only dependency for `useSession`.
 
 export { emailPassword, magicLink, oauth, validateAuthConfig } from "./config";
 export type {
@@ -77,7 +77,13 @@ export { createRateLimiter, defaultRateLimiter } from "./login";
 export type { RateLimiter, RateLimitResult, RateLimitWindow } from "./login";
 export { createAuthController } from "./controller";
 export type { AuthControllerOptions } from "./controller";
-export { can, cannot, definePolicy, splitAbility } from "./policy";
+export {
+  can,
+  cannot,
+  definePolicy,
+  installPermissionChecker,
+  splitAbility,
+} from "./policy";
 export type {
   DefinePolicyOptions,
   Policy,

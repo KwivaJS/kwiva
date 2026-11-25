@@ -44,6 +44,8 @@ export interface RouteOptions {
   tags?: string[];
   deprecated?: boolean;
   openAPI?: Record<string, unknown>;
+  /** Ability checked by the installed permission checker before the handler. */
+  permission?: string;
 }
 
 export interface WsOptions {

@@ -1,9 +1,9 @@
-// Password hashing — scrypt via node:crypto (M5).
-//
-// Passwords hash with scrypt (node:crypto; NOT `Bun.password` — the `bun`
-// engine is data-owned per the engine seal).
+// Password hashing — scrypt for legacy `scrypt$...` hashes.
 
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+// Documented exception: node:crypto `scrypt` only — no Bun/Web Crypto equivalent.
+import { scrypt } from "node:crypto";
+
+import { constantTimeEqual, randomHex } from "../crypto";
 
 const SCRYPT_KEYLEN = 64;
 
@@ -27,7 +27,7 @@ function scryptAsync(
 
 /** Hash a password with scrypt (`scrypt$salt$hash`, hex-encoded). */
 export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString("hex");
+  const salt = randomHex(16);
   const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN);
   return `scrypt$${salt}$${derived.toString("hex")}`;
 }
@@ -56,5 +56,5 @@ export async function verifyPassword(
   if (expected.length !== SCRYPT_KEYLEN) return false;
   const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN);
   if (derived.length !== expected.length) return false;
-  return timingSafeEqual(derived, expected);
+  return constantTimeEqual(derived, expected);
 }

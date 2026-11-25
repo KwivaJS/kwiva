@@ -1,18 +1,27 @@
-// @kwiva/ui/server — node-only page serving (M4, batch 4.6).
+// @kwiva/ui/server — Bun-native server-only page serving (M4, batch 4.6).
 //
-// `createPagesController` compiles discovered pages into an `@kwiva/http`
-// controller (pages ride the same `Controller` surface: middleware, auth,
-// `onError` behave exactly like RPC routes); `discoverLayouts` scans
-// `src/ui/layouts/`. Imported by boot code (`@kwiva/cli`) — never by
-// browser bundles (node:fs + the http engine stay server-side).
+// `createPagesController` compiles discovered pages into ONE `@kwiva/http`
+// fallback route: Elysia keeps serving controllers, WS and static assets,
+// while page precedence is decided by the owned ranked matcher. Pages still
+// ride the same `Controller` surface for middleware and errors.
+// `discoverLayouts` scans `src/ui/layouts/`. Imported by boot code
+// (`@kwiva/cli`) — never by browser bundles.
 
-import { readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
-import { pathToFileURL } from "node:url";
+import {
+  bunFileUrl,
+  bunJoinPath,
+  bunResolvePath,
+  bunWalkFiles,
+} from "@kwiva/core";
+import {
+  defineController,
+  type Controller,
+  type HttpContext,
+} from "@kwiva/http";
 
-import { defineController, type Controller } from "@kwiva/http";
-
-import { renderPage, type RenderOptions } from "./renderer";
+import { renderRoute } from "./route";
+import type { RenderOptions } from "./renderer";
+import { pageTree } from "../pages/tree";
 import type { DiscoveredPage } from "../pages/pages";
 import type { DiscoveredLayout } from "../pages/layout-resolution";
 
@@ -20,23 +29,27 @@ import type { DiscoveredLayout } from "../pages/layout-resolution";
 export interface PagesControllerOptions extends RenderOptions {}
 
 /**
- * Compile pages into a controller: one GET route per pattern, page
- * middleware first, then `load` → render. The pattern rides into the JSON
- * envelope (`RenderOptions.pattern`) for soft navigation.
+ * Compile pages into ONE fallback controller. Elysia registers controllers,
+ * WS and dev assets first; this catch-all owns page matching, middleware and
+ * rendering. The matched pattern rides into the JSON envelope for soft nav.
  */
 export function createPagesController(
   pages: ReadonlyArray<DiscoveredPage>,
   options: PagesControllerOptions = {}
 ): Controller {
+  const tree = pageTree(pages, options.layouts ?? []);
   return defineController({
     routes: (api) => {
-      for (const entry of pages) {
-        api.get(entry.pattern, {
-          middleware: [...entry.page.middleware],
-          handler: (ctx) =>
-            renderPage(entry.page, ctx, { ...options, pattern: entry.pattern }),
-        });
-      }
+      // Elysia 2's router ranks param routes above wildcards, so a generated
+      // static page (`/posts`) would be stolen by an app route like `/:id`.
+      // Register every generated page pattern as a dispatch hint to the SAME
+      // owned handler; matching, params and precedence stay in `matchRoute`.
+      const handler = (ctx: HttpContext): Promise<Response> =>
+        renderRoute(ctx, { ...options, tree, pages });
+      pages.forEach((entry, index) => {
+        api.get(entry.pattern, { name: `page${String(index)}`, handler });
+      });
+      api.get("/*", { name: "pageNotFound", handler });
     },
   });
 }
@@ -58,21 +71,13 @@ function isLayoutFile(name: string): boolean {
   );
 }
 
-function walkLayouts(dir: string, base: string, out: string[]): void {
-  let entries: string[];
+async function layoutFiles(base: string): Promise<string[]> {
   try {
-    entries = readdirSync(dir).sort();
+    return (await bunWalkFiles(base)).filter((file) =>
+      isLayoutFile(file.slice(file.lastIndexOf("/") + 1))
+    );
   } catch {
-    return; // folder absent — no layouts
-  }
-  for (const name of entries) {
-    const abs = join(dir, name);
-    const rel = relative(base, abs).split("\\").join("/");
-    if (statSync(abs).isDirectory()) {
-      walkLayouts(abs, base, out);
-    } else if (isLayoutFile(name)) {
-      out.push(rel);
-    }
+    return []; // folder absent — no layouts
   }
 }
 
@@ -83,12 +88,11 @@ function walkLayouts(dir: string, base: string, out: string[]): void {
 export async function discoverLayouts(
   root: string = process.cwd()
 ): Promise<DiscoveredLayout[]> {
-  const base = join(root, "src", "ui", "layouts");
-  const files: string[] = [];
-  walkLayouts(base, base, files);
+  const base = bunResolvePath(root, "src", "ui", "layouts");
+  const files = await layoutFiles(base);
   const layouts: DiscoveredLayout[] = [];
   for (const file of files) {
-    const mod = (await import(pathToFileURL(join(base, file)).href)) as Record<
+    const mod = (await import(bunFileUrl(bunJoinPath(base, file)))) as Record<
       string,
       unknown
     >;

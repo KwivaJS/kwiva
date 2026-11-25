@@ -28,6 +28,8 @@ export interface BootOptions {
   macros?: Record<string, MacroDefinition>;
   resolvers?: Array<[string, Resolver]>;
   appCtx: AppContext;
+  /** Add `{plural}.{action}` abilities to generated model routes. */
+  enforceAutoRestPermissions?: boolean;
   openAPI?: OpenAPIOptions;
 }
 
@@ -57,7 +59,11 @@ export function bootApp(
     bound.push(routes);
   }
   if (options.models !== undefined) {
-    const specs = mountAutoRoutes(elysia, options.models);
+    const specs = mountAutoRoutes(elysia, options.models, {
+      appCtx: options.appCtx,
+      resolvers: options.resolvers,
+      enforcePermissions: options.enforceAutoRestPermissions,
+    });
     void specs;
   }
   const manifest = assembleManifest(bound);

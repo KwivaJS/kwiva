@@ -12,11 +12,15 @@
 // rebuild the bundle and bump the generation (no respawn, browser reloads
 // via SSE).
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-
+import { bunJoinPath, bunWriteText } from "@kwiva/core";
 import { bootAppFromRoot } from "@kwiva/testing/boot";
 import { defineController, type Controller } from "@kwiva/http";
 
+import {
+  ASSETS_PREFIX,
+  assetResponse,
+  readClientAssetManifest,
+} from "./assets";
 import { buildClientBundle } from "./build";
 
 /** Options for `bootDevServer`. */
@@ -25,7 +29,7 @@ export interface DevServerOptions {
   port?: number;
   /** Bundle output dir (default `<root>/src/.kwiva/dist`). */
   clientOutDir?: string;
-  /** Client script URL (default `/__kwiva/client.js`). */
+  /** Client script URL (default `/__kwiva/assets/client.js`). */
   clientScript?: string;
   /** Skip the initial client build (tests pre-build). */
   skipBuild?: boolean;
@@ -52,24 +56,72 @@ const RELOAD_SNIPPET = `(() => {
 })();
 `;
 
+/** Path of the generation marker under a client dist dir. */
+function generationFile(distDir: string): string {
+  return bunJoinPath(distDir, ".generation.json");
+}
+
+/**
+ * `Bun.file`/`Bun.write` are async but `readGeneration`/`bumpGeneration` are
+ * sync public APIs. A tiny `bun -e` child performs the marker read (and, for
+ * bumps, the write) synchronously from the caller's perspective — no Node
+ * filesystem imports. The SSE loop uses the async reader below instead, so
+ * polling never pays for a subprocess.
+ */
+function runSync(script: string, args: string[]): string {
+  const result = Bun.spawnSync(["bun", "-e", script, ...args], {
+    stdout: "pipe",
+  });
+  if (result.exitCode !== 0) {
+    throw new Error(
+      new TextDecoder().decode(result.stderr).trim() || "generation I/O failed"
+    );
+  }
+  return new TextDecoder().decode(result.stdout).trim();
+}
+
+const READ_GENERATION = [
+  "let gen = 0;",
+  "try {",
+  "  const parsed = JSON.parse(await Bun.file(process.argv[1]).text());",
+  "  if (typeof parsed.gen === 'number') gen = parsed.gen;",
+  "} catch {}",
+  "process.stdout.write(String(gen));",
+].join("\n");
+
+const BUMP_GENERATION = [
+  "let gen = 0;",
+  "try {",
+  "  const parsed = JSON.parse(await Bun.file(process.argv[1]).text());",
+  "  if (typeof parsed.gen === 'number') gen = parsed.gen;",
+  "} catch {}",
+  "const next = gen + 1;",
+  "await Bun.write(process.argv[1], JSON.stringify({ gen: next }));",
+  "process.stdout.write(String(next));",
+].join("\n");
+
 /** Read the bundle generation (bumped on every rebuild/restart). */
 export function readGeneration(distDir: string): number {
+  const value = Number(runSync(READ_GENERATION, [generationFile(distDir)]));
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Bump the bundle generation (browser reloads on change). */
+export function bumpGeneration(distDir: string): number {
+  const value = Number(runSync(BUMP_GENERATION, [generationFile(distDir)]));
+  return Number.isFinite(value) ? value : 1;
+}
+
+/** Async generation read for the SSE loop (no subprocess per poll). */
+async function readGenerationAsync(distDir: string): Promise<number> {
   try {
     const parsed = JSON.parse(
-      readFileSync(`${distDir}/.generation.json`, "utf8")
+      await Bun.file(generationFile(distDir)).text()
     ) as { gen?: unknown };
     return typeof parsed.gen === "number" ? parsed.gen : 0;
   } catch {
     return 0;
   }
-}
-
-/** Bump the bundle generation (browser reloads on change). */
-export function bumpGeneration(distDir: string): number {
-  mkdirSync(distDir, { recursive: true });
-  const next = readGeneration(distDir) + 1;
-  writeFileSync(`${distDir}/.generation.json`, JSON.stringify({ gen: next }));
-  return next;
 }
 
 /** Emit the child serve file (supervision entrypoint). */
@@ -93,13 +145,14 @@ async function prepareClient(
 ): Promise<string> {
   const build =
     options.skipBuild === true ? undefined : await buildClientBundle(root);
-  const distDir = (options.clientOutDir ?? `${root}/src/.kwiva/dist`)
-    .split("\\")
-    .join("/");
+  const distDir =
+    options.clientOutDir === undefined
+      ? bunJoinPath(root, "src", ".kwiva", "dist")
+      : options.clientOutDir.split("\\").join("/");
   if (build === undefined) {
     bumpGeneration(distDir);
   } else {
-    writeFileSync(`${distDir}/.generation.json`, JSON.stringify({ gen: 1 }));
+    await bunWriteText(generationFile(distDir), JSON.stringify({ gen: 1 }));
   }
   return distDir;
 }
@@ -107,11 +160,17 @@ async function prepareClient(
 function createDevAssetsController(distDir: string): Controller {
   return defineController({
     routes: (api) => {
+      // Backward-compatible alias — keep relative chunk imports resolving
+      // under the canonical `/__kwiva/assets/` directory.
       api.get("/__kwiva/client.js", {
-        handler: () =>
-          new Response(Bun.file(`${distDir}/client.js`), {
-            headers: { "content-type": "application/javascript" },
-          }),
+        handler: (ctx) =>
+          Response.redirect(
+            new URL(`${ASSETS_PREFIX}client.js`, ctx.request.url),
+            302
+          ),
+      });
+      api.get("/__kwiva/assets/*", {
+        handler: (ctx) => assetResponse(distDir, ctx.request),
       });
       api.get("/__kwiva/reload.js", {
         handler: () =>
@@ -122,18 +181,23 @@ function createDevAssetsController(distDir: string): Controller {
       api.get("/__kwiva/reload", {
         handler: (ctx) =>
           ctx.stream((stream) => {
-            let last = readGeneration(distDir);
-            stream.enqueue({ gen: last });
+            let last = -1;
+            const poll = async (): Promise<void> => {
+              if (stream.closed) return;
+              const gen = await readGenerationAsync(distDir);
+              if (stream.closed) return;
+              if (gen !== last) {
+                last = gen;
+                stream.enqueue({ gen });
+              }
+            };
+            void poll();
             const timer = setInterval(() => {
               if (stream.closed) {
                 clearInterval(timer);
                 return;
               }
-              const gen = readGeneration(distDir);
-              if (gen !== last) {
-                last = gen;
-                stream.enqueue({ gen });
-              }
+              void poll();
             }, 500);
             return () => clearInterval(timer);
           }),
@@ -156,13 +220,15 @@ export async function bootDevServer(
   const port = options.port ?? 3000;
   const distDir = await prepareClient(root, options);
   const devAssets = createDevAssetsController(distDir);
+  const assets = await readClientAssetManifest(distDir);
 
   const booted = await bootAppFromRoot({
     root,
     name: "dev",
     port,
-    clientScript: options.clientScript ?? "/__kwiva/client.js",
+    clientScript: options.clientScript ?? `${ASSETS_PREFIX}client.js`,
     extraScripts: ["/__kwiva/reload.js"],
+    assets,
     extraControllers: [{ name: "DevAssetsController", controller: devAssets }],
   });
   await booted.server.start(port);

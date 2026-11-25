@@ -145,7 +145,7 @@ describe("bootDevServer", () => {
       expect(page.headers.get("content-type")).toContain("text/html");
       const html = await page.text();
       expect(html).toContain("<p>Posts</p>");
-      expect(html).toContain('src="/__kwiva/client.js"');
+      expect(html).toContain('src="/__kwiva/assets/client.js"');
       expect(html).toContain("/__kwiva/reload.js");
 
       const envelope = await fetch(`${server.url}/posts`, {
@@ -160,6 +160,28 @@ describe("bootDevServer", () => {
       const bundle = await fetch(`${server.url}/__kwiva/client.js`);
       expect(bundle.status).toBe(200);
       expect(bundle.headers.get("content-type")).toContain("javascript");
+
+      const manifest = await fetch(
+        `${server.url}/__kwiva/assets/asset-manifest.gen.json`
+      );
+      expect(manifest.status).toBe(200);
+      expect(manifest.headers.get("cache-control")).toBe("no-cache");
+      const listed = (await manifest.json()) as {
+        files: Record<string, string>;
+      };
+      const chunkPath = Object.entries(listed.files).find(([name]) =>
+        name.startsWith("chunk:")
+      )?.[1];
+      expect(chunkPath).toBeString();
+      const chunk = await fetch(
+        `${server.url}/__kwiva/assets/${String(chunkPath)}`
+      );
+      expect(chunk.status).toBe(200);
+      expect(chunk.headers.get("cache-control")).toContain("immutable");
+      const traversal = await fetch(
+        `${server.url}/__kwiva/assets/%2e%2e%2f%2e%2e%2fpackage.json`
+      );
+      expect(traversal.status).toBe(404);
 
       const snippet = await fetch(`${server.url}/__kwiva/reload.js`);
       expect(await snippet.text()).toContain("EventSource");
