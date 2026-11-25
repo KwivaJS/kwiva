@@ -30,7 +30,14 @@ import { assetTags } from "./assets";
 import { documentEpilogue, documentPrologueWithSeed } from "./document";
 import { renderHead, renderNotFound, type RenderOptions } from "./renderer";
 import { streamPage } from "./stream";
-import type { HydrationSeed, RouteDataEntry, RouteEnvelopeV2 } from "./types";
+import type { HydrationSeed, RouteEnvelopeV2 } from "./types";
+import {
+  buildEnvelope,
+  buildSeed,
+  jsonEnvelope,
+  notFoundEnvelope,
+  redirectEnvelope,
+} from "./route-envelope";
 
 /** Options for the route-level renderer. */
 export interface RenderRouteOptions extends RenderOptions {
@@ -139,18 +146,6 @@ function composeTree(
   return tree;
 }
 
-function jsonEnvelope(envelope: RouteEnvelopeV2, status: number): Response {
-  // Legacy v1 fields stay alongside v2 for one major so existing soft-nav
-  // clients keep working while the router runtime migrates.
-  const legacy = {
-    component: envelope.pattern,
-    props: envelope.matches[0]?.data ?? {},
-    head: envelope.head,
-    url: envelope.url,
-  };
-  return Response.json({ ...legacy, ...envelope }, { status });
-}
-
 interface LoadedRoute {
   readonly status: RouteEnvelopeV2["status"];
   readonly props: unknown;
@@ -233,6 +228,24 @@ function documentResponse(
   );
 }
 
+/** Resolve head markup and client script for a document response. */
+function headAndScript(
+  options: RenderRouteOptions,
+  head: PageHead,
+  pattern: string
+): { headHtml: string; clientScript: string } {
+  const tags =
+    options.assets === undefined
+      ? { head: "", script: undefined }
+      : assetTags(options.assets, options.entry);
+  return {
+    headHtml: [renderHead(head, pattern), tags.head]
+      .filter((part) => part !== "")
+      .join("\n    "),
+    clientScript: tags.script ?? options.clientScript ?? "/__kwiva/client.js",
+  };
+}
+
 /** Render a matched route for an HTTP request (document or envelope v2). */
 export async function renderRoute(
   ctx: HttpContext,
@@ -259,19 +272,15 @@ export async function renderRoute(
     return jsonEnvelope(notFoundEnvelope(pathname, leafId), 404);
   }
   if (loaded.redirect !== undefined) {
+    const envelope = redirectEnvelope(
+      pathname,
+      leafId,
+      status,
+      search,
+      loaded.redirect
+    );
     return jsonEnvelope(
-      {
-        version: 2,
-        status: status,
-        url: pathname,
-        routeId: leafId,
-        pattern: match.pattern,
-        params: match.params,
-        search,
-        head: {},
-        matches: [],
-        redirect: loaded.redirect,
-      },
+      { ...envelope, pattern: match.pattern, params: match.params },
       status
     );
   }
@@ -281,39 +290,28 @@ export async function renderRoute(
     options.layouts ?? [],
     resolveHead(entry.page, pageProps)
   );
-  const matches: RouteDataEntry[] = [
-    {
-      id: leafId,
-      ...(status === 400 ? { boundary: "error" as const } : { data: props }),
-    },
-  ];
-  const envelope: RouteEnvelopeV2 = {
-    version: 2,
-    status,
-    url: pathname,
-    routeId: leafId,
-    pattern: match.pattern,
-    params: match.params,
+  const envelope = buildEnvelope(
+    pathname,
+    match.pattern,
+    leafId,
+    match.params,
     search,
-    head: head as unknown as Record<string, unknown>,
-    matches,
-    ...(ctx.session !== undefined ? { session: ctx.session } : {}),
-  };
+    status,
+    props,
+    head,
+    ctx.session
+  );
   if (
     ctx.request.headers.get("accept")?.includes("application/json") === true
   ) {
     return jsonEnvelope(envelope, status);
   }
 
-  const tags =
-    options.assets === undefined
-      ? { head: "", script: undefined }
-      : assetTags(options.assets, options.entry);
-  const headHtml = [renderHead(head, match.pattern), tags.head]
-    .filter((part) => part !== "")
-    .join("\n    ");
-  const clientScript =
-    tags.script ?? options.clientScript ?? "/__kwiva/client.js";
+  const { headHtml, clientScript } = headAndScript(
+    options,
+    head,
+    match.pattern
+  );
   const tree = composeTree(
     entry,
     props,
@@ -322,33 +320,15 @@ export async function renderRoute(
     match.params,
     options.layouts ?? []
   );
-  const seed: HydrationSeed = {
-    version: 2,
-    url: pathname,
-    component: match.pattern,
-    props: props as Record<string, unknown>,
-    session: ctx.session,
-    head: head as unknown as Record<string, unknown>,
-    matches: { [leafId]: props },
-  };
+  const seed = buildSeed(
+    pathname,
+    match.pattern,
+    leafId,
+    props as Record<string, unknown>,
+    ctx.session,
+    head
+  );
   return documentResponse(options, headHtml, tree, seed, clientScript, status);
-}
-
-function notFoundEnvelope(
-  pathname: string,
-  routeId = "not-found"
-): RouteEnvelopeV2 {
-  return {
-    version: 2,
-    status: 404,
-    url: pathname,
-    routeId,
-    pattern: "/404",
-    params: {},
-    search: {},
-    head: { title: "Not found" },
-    matches: [{ id: routeId, boundary: "notFound" }],
-  };
 }
 
 export { renderNotFound };

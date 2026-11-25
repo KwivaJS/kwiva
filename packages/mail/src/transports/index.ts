@@ -10,6 +10,13 @@ export {
   resetTransport,
   setTransport,
 } from "./transports";
+export {
+  createTransportFromConfig,
+  mailTransportNames,
+  registerMailTransport,
+  resetMailTransports,
+  unregisterMailTransport,
+} from "./registry";
 export type {
   Address,
   MailAttachment,

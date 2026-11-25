@@ -6,7 +6,8 @@
  * SMTP/SendGrid/Resend are documented future transports (interface only).
  */
 export interface MailConfig {
-  transport?: "memory" | "console" | "smtp" | "sendgrid" | "resend";
+  /** Built-in name or a name registered via `registerMailTransport`. */
+  transport?: string;
   from?: string;
 }
 

@@ -2,7 +2,8 @@
 
 import type { MailConfig } from "./config";
 
-const TRANSPORTS: ReadonlySet<string> = new Set([
+/** Built-ins; other names must be registered via `registerMailTransport`. */
+export const BUILTIN_TRANSPORTS: ReadonlySet<string> = new Set([
   "memory",
   "console",
   "smtp",
@@ -26,12 +27,10 @@ export function validateMailConfig(section: unknown): MailConfig {
   const config: MailConfig = {};
   const transport = input["transport"];
   if (transport !== undefined) {
-    if (typeof transport !== "string" || !TRANSPORTS.has(transport)) {
-      throw new TypeError(
-        `mail.transport must be one of ${[...TRANSPORTS].join(", ")}`
-      );
+    if (typeof transport !== "string" || transport.length === 0) {
+      throw new TypeError("mail.transport must be a non-empty string");
     }
-    config.transport = transport as MailConfig["transport"];
+    config.transport = transport;
   }
   const from = input["from"];
   if (from !== undefined) {

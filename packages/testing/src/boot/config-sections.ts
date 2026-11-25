@@ -7,7 +7,12 @@ import { validateClientConfig } from "@kwiva/client";
 import { initCache, initKv, type ConfigDefinition } from "@kwiva/core";
 import { setEventsConfig, validateEventsConfig } from "@kwiva/events";
 import { validateJobsConfig } from "@kwiva/jobs";
-import { setMailConfig, validateMailConfig } from "@kwiva/mail";
+import {
+  createTransportFromConfig,
+  setMailConfig,
+  setTransport,
+  validateMailConfig,
+} from "@kwiva/mail";
 import { validateMcpConfig } from "@kwiva/mcp";
 import { validateSearchConfig } from "@kwiva/search";
 import { initStorage, validateStorageConfig } from "@kwiva/storage";
@@ -21,7 +26,13 @@ export function applyConfigSections(config: ConfigDefinition): void {
   const client = config["client"];
   if (client !== undefined) validateClientConfig(client);
   const mail = config["mail"];
-  if (mail !== undefined) setMailConfig(validateMailConfig(mail));
+  if (mail !== undefined) {
+    setMailConfig(validateMailConfig(mail));
+    // Config-driven selection: registered providers (or a built-in) win over
+    // whatever transport a previous test or app installed.
+    const configured = createTransportFromConfig();
+    if (configured !== undefined) setTransport(configured);
+  }
   const events = config["events"];
   if (events !== undefined) setEventsConfig(validateEventsConfig(events));
   const cache = config["cache"];

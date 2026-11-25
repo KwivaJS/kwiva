@@ -18,9 +18,10 @@ describe("validateMailConfig", () => {
     expect(() => validateMailConfig(null)).toThrow(/must be an object/);
   });
 
-  test("rejects an unknown transport", () => {
-    expect(() => validateMailConfig({ transport: "pigeon" })).toThrow(
-      /mail.transport must be one of/
+  test("accepts provider names and rejects an empty transport", () => {
+    expect(() => validateMailConfig({ transport: "pigeon" })).not.toThrow();
+    expect(() => validateMailConfig({ transport: "" })).toThrow(
+      /mail.transport must be a non-empty string/
     );
   });
 

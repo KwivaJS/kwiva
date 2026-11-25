@@ -16,6 +16,12 @@ export * from "./model";
 export { escapeHtml } from "./html";
 export { isRecord } from "./guards";
 export {
+  DEFAULT_RETRY_POLICY,
+  retryDelay,
+  type OutboundMessage,
+  type RetryPolicy,
+} from "./work";
+export {
   getDotPath,
   issuesToFields,
   parseWithSchema,
