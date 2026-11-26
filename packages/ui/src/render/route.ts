@@ -246,6 +246,30 @@ function headAndScript(
   };
 }
 
+function resolvedHead(
+  entry: DiscoveredPage,
+  layouts: readonly DiscoveredLayout[] | undefined,
+  props: unknown
+): PageHead {
+  return mergeHead(
+    layouts ?? [],
+    resolveHead(entry.page, props as Record<string, unknown>)
+  );
+}
+
+function redirectResponse(
+  pathname: string,
+  leafId: string,
+  status: RouteEnvelopeV2["status"],
+  search: Record<string, unknown>,
+  pattern: string,
+  params: Record<string, string>,
+  redirect: string
+): Response {
+  const envelope = redirectEnvelope(pathname, leafId, status, search, redirect);
+  return jsonEnvelope({ ...envelope, pattern, params }, status);
+}
+
 /** Render a matched route for an HTTP request (document or envelope v2). */
 export async function renderRoute(
   ctx: HttpContext,
@@ -272,24 +296,18 @@ export async function renderRoute(
     return jsonEnvelope(notFoundEnvelope(pathname, leafId), 404);
   }
   if (loaded.redirect !== undefined) {
-    const envelope = redirectEnvelope(
+    return redirectResponse(
       pathname,
       leafId,
       status,
       search,
+      match.pattern,
+      match.params,
       loaded.redirect
-    );
-    return jsonEnvelope(
-      { ...envelope, pattern: match.pattern, params: match.params },
-      status
     );
   }
 
-  const pageProps = props as Record<string, unknown>;
-  const head = mergeHead(
-    options.layouts ?? [],
-    resolveHead(entry.page, pageProps)
-  );
+  const head = resolvedHead(entry, options.layouts, props);
   const envelope = buildEnvelope(
     pathname,
     match.pattern,

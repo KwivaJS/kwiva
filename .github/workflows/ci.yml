@@ -34,12 +34,9 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - run: bun run typecheck
-
-      - run: bun run test
-
-      - run: bun test test/functionality/ --path-ignore-patterns="archive"
-
-      - run: bun scripts/ci-validate.ts
+      # ci-validate runs typecheck, per-package tests, build and the
+      # functionality suite in one pass; earlier standalone steps duplicated
+      # the first three stages.
+      - run: bun run ci
         env:
           DATABASE_URL: postgres://kwiva:kwiva@localhost:5432/kwiva_test

@@ -18,7 +18,7 @@
     "test": "bun run workspace test",
     "typecheck": "bun run workspace typecheck",
     "lint": "bun run workspace lint",
-    "ci": "bun run typecheck && bun run test && bun scripts/ci-validate.ts"
+    "ci": "bun scripts/ci-validate.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",
