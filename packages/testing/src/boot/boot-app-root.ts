@@ -8,12 +8,10 @@
 // host it without a graph cycle (http→ui cycles; core is the root).
 
 import {
-  assembleApp,
-  createAppContext,
+  createKernel,
   createLogger,
-  loadConfig,
-  type AppContext,
   type ConfigDefinition,
+  type Kernel,
   type Logger,
   type UnitRegistry,
 } from "@kwiva/core";
@@ -83,6 +81,8 @@ export interface BootedRoot {
   readonly models: Array<{ name: string; model: object }>;
   /** Discovered unit counts (`controllers`/`pages`/`policies`). */
   readonly appUnits: Record<string, number>;
+  /** The composed kernel (services instantiated, ownership-based dispose). */
+  readonly kernel: Kernel;
 }
 
 function isControllerLike(unit: unknown): boolean {
@@ -91,16 +91,6 @@ function isControllerLike(unit: unknown): boolean {
     unit !== null &&
     Array.isArray((unit as { routes?: unknown }).routes)
   );
-}
-
-/** Load `src/config/*.ts`, validate, and apply (single home for wiring). */
-async function loadAppConfig(
-  root: string,
-  env: Record<string, string | undefined>
-): Promise<ConfigDefinition> {
-  const config = await loadConfig("src/config", root, env);
-  applyConfigSections(config);
-  return config;
 }
 
 const modelsByRoot = new Map<string, Array<{ name: string; model: object }>>();
@@ -121,24 +111,46 @@ function discoveredModels(
   return modelsByRoot.get(root) ?? [];
 }
 
-/** Build the app context, overriding only the bags callers pass. */
-function buildAppContext(
+function configureDatabaseFromConfig(
   config: ConfigDefinition,
-  options: BootAppRootOptions,
-  logger: Logger
-): AppContext {
-  return createAppContext(
-    config as never,
-    options.services ?? {},
-    options.state ?? {},
-    options.decorate ?? {},
-    options.resolve ?? {},
-    logger
+  options: BootAppRootOptions
+): void {
+  if (options.configureDb === false) return;
+  const section = config["database"];
+  if (typeof section !== "object" || section === null) return;
+  configureDatabase(section as Parameters<typeof configureDatabase>[0]);
+}
+
+/** Build the pages controller from discovered page units and layouts. */
+async function pagesControllerFor(
+  registry: UnitRegistry,
+  root: string,
+  options: BootAppRootOptions
+): Promise<{ controller: Controller; count: number }> {
+  const pages = pagesFromRegistry(
+    registry.pages.map((unit) => ({
+      name: unit.name,
+      source: unit.source,
+      unit: unit.unit,
+      ...(unit.route !== undefined ? { route: unit.route } : {}),
+    }))
   );
+  const layouts = await discoverLayouts(root);
+  return {
+    controller: createPagesController(pages, {
+      layouts,
+      clientScript: options.clientScript ?? "/__kwiva/client.js",
+      ...(options.extraScripts !== undefined
+        ? { extraScripts: options.extraScripts }
+        : {}),
+      ...(options.assets !== undefined ? { assets: options.assets } : {}),
+    }),
+    count: pages.length,
+  };
 }
 
 /**
- * Assemble `src/` under `root`, configure the database when the section
+ * Compose through the shared kernel, configure the database when the section
  * exists, register policies, mount controllers + pages + WS routes, and
  * return the unlistened server handle. Never calls `listen` — callers
  * decide (`server.start(port)` for dev, `server.handle(req)` in tests).
@@ -151,18 +163,20 @@ export async function bootAppFromRoot(
   const port = options.port ?? 0;
   const env = process.env as Record<string, string | undefined>;
 
-  const config = await loadAppConfig(root, env);
-  if (
-    options.configureDb !== false &&
-    typeof config["database"] === "object" &&
-    config["database"] !== null
-  ) {
-    configureDatabase(
-      config["database"] as Parameters<typeof configureDatabase>[0]
-    );
-  }
+  const kernel = await createKernel({
+    app: { name: options.name ?? "test" },
+    root,
+    env,
+    logger,
+    applyConfigSections,
+    ...(options.state !== undefined ? { state: options.state } : {}),
+    ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
+    ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
+  });
+  const { config, registry, appCtx } = kernel;
+  Object.assign(appCtx.services, options.services ?? {});
+  configureDatabaseFromConfig(config, options);
 
-  const registry = await assembleApp({ name: options.name ?? "test" }, root);
   const controllers = registry.controllers.filter((unit) =>
     isControllerLike(unit.unit)
   );
@@ -170,26 +184,9 @@ export async function bootAppFromRoot(
     registry.policies.map((unit) => ({ [unit.name]: unit.unit }))
   );
   registerPolicies(policies);
+  const { controller: pagesController, count: pageCount } =
+    await pagesControllerFor(registry, root, options);
 
-  const pages = pagesFromRegistry(
-    registry.pages.map((unit) => ({
-      name: unit.name,
-      source: unit.source,
-      unit: unit.unit,
-      ...(unit.route !== undefined ? { route: unit.route } : {}),
-    }))
-  );
-  const layouts = await discoverLayouts(root);
-  const pagesController = createPagesController(pages, {
-    layouts,
-    clientScript: options.clientScript ?? "/__kwiva/client.js",
-    ...(options.extraScripts !== undefined
-      ? { extraScripts: options.extraScripts }
-      : {}),
-    ...(options.assets !== undefined ? { assets: options.assets } : {}),
-  });
-
-  const appCtx = buildAppContext(config, options, logger);
   const server: AppServer = createServer({ port });
   const models =
     options.models ??
@@ -198,6 +195,7 @@ export async function bootAppFromRoot(
       : undefined);
   const manifest = bootApp(server, {
     appCtx,
+    macros: kernel.macros as never,
     controllers: [
       ...controllers.map((unit) => ({
         name: unit.name,
@@ -216,8 +214,9 @@ export async function bootAppFromRoot(
     models: discoveredModels(root),
     appUnits: {
       controllers: controllers.length,
-      pages: pages.length,
+      pages: pageCount,
       policies: Object.keys(policies).length,
     },
+    kernel,
   };
 }

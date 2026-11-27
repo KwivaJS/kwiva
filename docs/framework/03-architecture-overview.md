@@ -105,6 +105,17 @@ auth, pages, and jobs. The M11 config sections add the cache/KV facades
 (Postgres FTS, ADR-0020), and the MCP server (ADR-0021). Providers derive from
 config sections; execution order at runtime is always the pipeline order.
 
+## Kernel composition
+
+`createKernel()` (`@kwiva/core`) is the additive composition entry point behind
+both the CLI dev path and `withApp`. It loads config, applies host-injected
+section initializers, discovers units, instantiates service factories, honors
+`AppDefinition.state/decorate/resolve/macros`, and returns
+`{ appCtx, registry, config, services, macros, dispose() }`. Package-specific
+initialization is injected, so core keeps zero `@kwiva/*` dependencies.
+`bootAppFromRoot` composes through the kernel and exposes it as
+`BootedRoot.kernel`; callers still decide whether to listen.
+
 ## Key invariants
 
 - App code imports only `@kwiva/*` (ADR-0009).

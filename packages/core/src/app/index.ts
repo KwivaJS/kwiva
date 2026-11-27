@@ -25,3 +25,5 @@ export type { UnitKind, UnitRegistry, RegisteredUnit } from "./discover";
 export { assembleApp } from "./assemble";
 export { defineService, instantiateServices } from "./define-service";
 export type { ServiceFactory } from "./define-service";
+export { createKernel } from "./kernel";
+export type { Kernel, KernelOptions } from "./kernel";
