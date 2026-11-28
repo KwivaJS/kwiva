@@ -48,7 +48,7 @@ entry, stateless invocations, and no in-process background work.
 
 **Out of scope**
 
-- `@kwiva/studio` and `@kwiva/ui-kit` (M12). Vercel AI Gateway and Edge Config
+- `@kwiva/panel` and `@kwiva/ui-kit` (M12). Vercel AI Gateway and Edge Config
   seams are deferred with an ADR-backed decision, not built in these waves.
 - Replacing Kwiva auth with a Vercel-native identity product.
 - Running PGLite in production. Its filesystem is instance-local and
@@ -96,8 +96,9 @@ Verified against this repository:
   entry (`packages/http/src/server/server.ts:57`).
 - `server.start()` and `server.handle()` already share the same Elysia
   instance, so dev/prod parity is testable without a second router.
-- `loadAppConfig(root)` and `applyConfigSections(config)` are the single config
-  wiring seam (`packages/cli/src/server/config-sections.ts:21-54`).
+- `loadAppConfig(root)` is the CLI loader and `applyConfigSections(config)` is
+  the shared config wiring seam in `packages/testing/src/boot/config-sections.ts`;
+  the CLI re-exports it from `packages/cli/src/server/config-sections.ts`.
 - Production `driver: "postgres"` uses the vendored `{ SQL } from "bun"`
   dialect (`packages/data/src/dialect/bun-sql.ts:1`,
   `packages/data/src/dialect/kysely.ts:40`).
@@ -108,9 +109,9 @@ Verified against this repository:
 - Cache/KV support `redis` and `postgres` Keyv drivers with `CACHE_URL`,
   `REDIS_URL`, and `DATABASE_URL` fallbacks
   (`packages/core/src/store/keyv-adapter.ts:76-93`). The default is `memory`.
-- Jobs currently allow only `driver: "memory"`
-  (`packages/jobs/src/config/jobs-config.ts:30,57`); Croner is the sealed
-  scheduling engine in the uncommitted follow-up work.
+- Jobs allow `driver: "memory" | "pg-boss"` with env references, not literal
+  credentials (`packages/jobs/src/config/jobs-config.ts:29-65`); Croner is the
+  sealed scheduling engine.
 - MCP streamable HTTP forbids `auth: "none"` and requires session or bearer
   auth (`packages/mcp/src/config/mcp-config.ts:52-54`). The HTTP handler is not
   auto-mounted.
@@ -119,9 +120,9 @@ Verified against this repository:
   is the proven pattern.
 - Hashed asset names resolve through `assetUrl()` and
   `KWIVA_ASSET_MANIFEST` (`packages/storage/src/assets/assets.ts:47-56`).
-- No Vercel integration doc or `@kwiva/vercel` package exists yet.
-- `docs/research/08-bun.md:35` says Bun is not available on Vercel. That note
-  is stale relative to the verified runtime list and must be corrected in V0.
+- No `@kwiva/vercel` package exists yet; this document is the integration plan.
+- The stale Bun-on-Vercel note in `docs/research/08-bun.md` is corrected: Bun is
+  an official Vercel Functions runtime and is the product-DX default.
 
 **Items requiring a spike before implementation** (each is an exit criterion
 of V0):
@@ -159,15 +160,22 @@ The pieces this plan uses:
 | Vercel Blob                                              | User uploads and generated files                                           |
 | Vercel Cron                                              | Time-based triggers that call an authenticated internal endpoint           |
 | Environment variables and secrets                        | Per-environment config injected into functions                             |
-| Preview Deployments                                      | Branch-scoped URLs and data for development and review                     |
-| Firewall, WAF, rate limiting, bot filtering              | Edge policy before requests reach the function                             |
+| Preview Deployments                                      | Branch-scoped origin URLs and data for development and review              |
+| Firewall and rate limiting                               | Origin hardening behind the Cloudflare edge owner                          |
 | Log drains, OpenTelemetry, Web Analytics, Speed Insights | Operational and client observability                                       |
-| Custom domains and TLS                                   | Production and per-environment hostnames                                   |
+| Custom domains and TLS                                   | Origin hostnames only; Cloudflare owns production domains and TLS          |
 | CLI and REST API                                         | `link`, `env`, `deploy`, `promote`, `alias`, `logs`, rollback              |
 
 Legacy Vercel Postgres and Vercel KV are not target services. Use the Neon and
 Upstash Marketplace integrations so credentials are injected and billing is
 unified.
+
+This document is superseded by decision D2 in
+`docs/features/cloud-platform-integrations.md` for production topology:
+Cloudflare is always in front, including for Vercel compute. Cloudflare owns
+domains, TLS, WAF, bot control, preview access, and rate limiting. Vercel
+Firewall, rate limiting, and domains are origin-hardening controls only and do
+not replace the Cloudflare policy layer.
 
 ## Why this is platform integration
 
@@ -185,8 +193,9 @@ this sense. Vercel touches six framework seams at once:
    token scoping, and asset manifests need provider-side wiring.
 5. **Work.** Croner and the memory job driver assume a long-lived process.
    Vercel needs external queuing and a trigger endpoint.
-6. **Trust.** Edge policy, secrets, preview access, and MCP bearer auth must be
-   configured outside app code and still honour Kwiva's auth authority.
+6. **Trust.** Cloudflare edge policy and Vercel origin hardening, secrets,
+   preview access, and MCP bearer auth must be configured outside app code and
+   still honour Kwiva's auth authority.
 
 Doing this in app code would scatter Vercel SDK calls through controllers and
 break the engine-import gate. A provider package keeps the boundary sealed.
@@ -277,42 +286,42 @@ Every item below is either required for a production deployment, optional with
 a named trigger, or explicitly deferred. This is the checklist the phases
 consume.
 
-| #   | Kwiva concern                  | Vercel integration                       | Owning package                    | Status                             |
-| --- | ------------------------------ | ---------------------------------------- | --------------------------------- | ---------------------------------- |
-| 1   | HTTP routing                   | Functions, one fetch entry               | `@kwiva/http`, `@kwiva/vercel`    | Required                           |
-| 2   | Runtime                        | Bun Functions, Fluid compute             | `@kwiva/vercel`                   | Required                           |
-| 3   | Database                       | Neon Marketplace Postgres                | `@kwiva/data`, `@kwiva/vercel`    | Required                           |
-| 4   | Pool                           | Neon transaction pooler                  | `@kwiva/vercel`                   | Required                           |
-| 5   | Migrations                     | CI job via direct URL                    | `@kwiva/data`, `@kwiva/vercel`    | Required                           |
-| 6   | Search                         | Postgres FTS                             | `@kwiva/data`, `@kwiva/search`    | Required                           |
-| 7   | Cache                          | Upstash Redis                            | `@kwiva/core`, `@kwiva/vercel`    | Required                           |
-| 8   | KV                             | Upstash Redis, namespaced                | `@kwiva/core`, `@kwiva/vercel`    | Required                           |
-| 9   | File storage                   | Vercel Blob                              | `@kwiva/storage`                  | Required                           |
-| 10  | Uploads                        | Signed URLs, CDN-enforced constraints    | `@kwiva/storage`, `@kwiva/vercel` | Required                           |
-| 11  | Static client                  | Static output + CDN                      | `@kwiva/vercel`                   | Required                           |
-| 12  | Hashed assets                  | `KWIVA_ASSET_MANIFEST`                   | `@kwiva/storage`, `@kwiva/vercel` | Required                           |
-| 13  | MCP                            | Streamable HTTP at `/mcp`, bearer auth   | `@kwiva/mcp`, `@kwiva/vercel`     | Required                           |
-| 14  | Auth                           | Kwiva auth authority + edge gating       | `@kwiva/auth`, `@kwiva/vercel`    | Required                           |
-| 15  | Auth provider                  | `@kwiva/auth-better-auth` coexistence    | `@kwiva/auth-better-auth`         | Optional, ADR-gated                |
-| 16  | Mail                           | `mail-resend` or `mail-smtp`             | `@kwiva/mail-*`                   | Required for apps that send mail   |
-| 17  | Jobs                           | Vercel Cron + external queue             | `@kwiva/jobs`, `@kwiva/vercel`    | Required for scheduled/queued work |
-| 18  | Events                         | In-process sync/queued                   | `@kwiva/events`                   | Required, no platform service      |
-| 19  | Realtime                       | SSE fallback or external provider        | `@kwiva/http`, `@kwiva/vercel`    | Conditional; WS deferred           |
-| 20  | Health                         | `/health/live`, `/health/ready`          | `@kwiva/vercel`                   | Required                           |
-| 21  | Logging                        | Log drain + correlation id               | `@kwiva/core`, `@kwiva/vercel`    | Required                           |
-| 22  | Metrics and alerts             | Vercel observability + OTEL              | `@kwiva/vercel`                   | Required                           |
-| 23  | Secrets                        | Project env, encrypted secrets           | `@kwiva/vercel` CLI               | Required                           |
-| 24  | Previews                       | Preview Deployments + branch data        | `@kwiva/vercel`, `@kwiva/neon`    | Required                           |
-| 25  | Domains and TLS                | Custom domains per environment           | `@kwiva/vercel`                   | Required                           |
-| 26  | Edge security                  | Firewall, WAF, rate limiting, bot filter | `@kwiva/vercel`                   | Required                           |
-| 27  | Custom headers/redirects       | `vercel.json`                            | `@kwiva/vercel`                   | Required                           |
-| 28  | Multi-tenancy                  | Tenant-scoped cache/storage prefixes     | `@kwiva/data`, `@kwiva/core`      | Required when tenancy is enabled   |
-| 29  | Typed client                   | Eden Treaty against deployed URL         | `@kwiva/client`                   | Required                           |
-| 30  | AI Gateway                     | Optional LLM/embedding calls             | new subpath after ADR             | Deferred                           |
-| 31  | Edge Config                    | Optional feature flags                   | new subpath after ADR             | Deferred                           |
-| 32  | Queue service                  | Vercel Queues or Upstash QStash          | `@kwiva/jobs` after ADR           | Optional, spike in V0              |
-| 33  | Web Analytics / Speed Insights | Client-side snippets                     | `@kwiva/vercel` config            | Optional                           |
-| 34  | Studio / ui-kit                | M12 derivation                           | `@kwiva/studio`, `@kwiva/ui-kit`  | Out of scope                       |
+| #   | Kwiva concern                  | Vercel integration                                      | Owning package                       | Status                             |
+| --- | ------------------------------ | ------------------------------------------------------- | ------------------------------------ | ---------------------------------- |
+| 1   | HTTP routing                   | Functions, one fetch entry                              | `@kwiva/http`, `@kwiva/vercel`       | Required                           |
+| 2   | Runtime                        | Bun Functions, Fluid compute                            | `@kwiva/vercel`                      | Required                           |
+| 3   | Database                       | Neon Marketplace Postgres                               | `@kwiva/data`, `@kwiva/vercel`       | Required                           |
+| 4   | Pool                           | Neon transaction pooler                                 | `@kwiva/vercel`                      | Required                           |
+| 5   | Migrations                     | CI job via direct URL                                   | `@kwiva/data`, `@kwiva/vercel`       | Required                           |
+| 6   | Search                         | Postgres FTS                                            | `@kwiva/data`, `@kwiva/search`       | Required                           |
+| 7   | Cache                          | Upstash Redis                                           | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
+| 8   | KV                             | Upstash Redis, namespaced                               | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
+| 9   | File storage                   | Vercel Blob                                             | `@kwiva/storage`                     | Required                           |
+| 10  | Uploads                        | Signed URLs, CDN-enforced constraints                   | `@kwiva/storage`, `@kwiva/vercel`    | Required                           |
+| 11  | Static client                  | Static output + CDN                                     | `@kwiva/vercel`                      | Required                           |
+| 12  | Hashed assets                  | `KWIVA_ASSET_MANIFEST`                                  | `@kwiva/storage`, `@kwiva/vercel`    | Required                           |
+| 13  | MCP                            | Streamable HTTP at `/mcp`, bearer auth                  | `@kwiva/mcp`, `@kwiva/vercel`        | Required                           |
+| 14  | Auth                           | Kwiva auth authority + edge gating                      | `@kwiva/auth`, `@kwiva/vercel`       | Required                           |
+| 15  | Auth provider                  | `@kwiva/auth-better-auth` coexistence                   | `@kwiva/auth-better-auth`            | Optional, ADR-gated                |
+| 16  | Mail                           | `mail-resend` or `mail-smtp`                            | `@kwiva/mail-*`                      | Required for apps that send mail   |
+| 17  | Jobs                           | Vercel Cron + external queue                            | `@kwiva/jobs`, `@kwiva/vercel`       | Required for scheduled/queued work |
+| 18  | Events                         | In-process sync/queued                                  | `@kwiva/events`                      | Required, no platform service      |
+| 19  | Realtime                       | SSE fallback or external provider                       | `@kwiva/http`, `@kwiva/vercel`       | Conditional; WS deferred           |
+| 20  | Health                         | `/health/live`, `/health/ready`                         | `@kwiva/vercel`                      | Required                           |
+| 21  | Logging                        | Log drain + correlation id                              | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
+| 22  | Metrics and alerts             | Vercel observability + OTEL                             | `@kwiva/vercel`                      | Required                           |
+| 23  | Secrets                        | Project env, encrypted secrets                          | `@kwiva/vercel` CLI                  | Required                           |
+| 24  | Previews                       | Preview Deployments + branch data                       | `@kwiva/vercel`, `@kwiva/neon`       | Required                           |
+| 25  | Domains and TLS                | Cloudflare production domains; Vercel origin hosts only | `@kwiva/cloudflare`, `@kwiva/vercel` | Required                           |
+| 26  | Edge security                  | Cloudflare WAF/rate limiting; Vercel origin hardening   | `@kwiva/cloudflare`, `@kwiva/vercel` | Required                           |
+| 27  | Custom headers/redirects       | `vercel.json`                                           | `@kwiva/vercel`                      | Required                           |
+| 28  | Multi-tenancy                  | Tenant-scoped cache/storage prefixes                    | `@kwiva/data`, `@kwiva/core`         | Required when tenancy is enabled   |
+| 29  | Typed client                   | Eden Treaty against deployed URL                        | `@kwiva/client`                      | Required                           |
+| 30  | AI Gateway                     | Optional LLM/embedding calls                            | new subpath after ADR                | Deferred                           |
+| 31  | Edge Config                    | Optional feature flags                                  | new subpath after ADR                | Deferred                           |
+| 32  | Queue service                  | Vercel Queues or Upstash QStash                         | `@kwiva/jobs` after ADR              | Optional, spike in V0              |
+| 33  | Web Analytics / Speed Insights | Client-side snippets                                    | `@kwiva/vercel` config               | Optional                           |
+| 34  | Panel / ui-kit                 | M12 derivation                                          | `@kwiva/panel`, `@kwiva/ui-kit`      | Out of scope                       |
 
 ## Package decision — `@kwiva/vercel`
 
@@ -542,9 +551,9 @@ PKCE OAuth, and password confirmation.
 - Configure cookie `Secure`, `SameSite`, and domain for the Vercel hostname.
 - Preview URLs get their own cookie domain and auth secrets; never share
   production session signing keys.
-- Apply Vercel Firewall and rate limiting to `/auth/*`, `/mcp`, and admin
-  routes before requests reach the function. Edge policy is a filter, not the
-  authority.
+- Cloudflare WAF and rate limiting protect `/auth/*`, `/mcp`, and admin routes
+  before requests reach the origin. Vercel Firewall may add allowlisting only.
+  Either layer is a filter, not the auth authority.
 - `@kwiva/auth-better-auth` (uncommitted follow-up work at the time of this
   plan) may coexist for platform-native JWT or preview testing. Do not share
   sessions automatically. Replacing Kwiva auth requires a separate ADR and
@@ -582,8 +591,9 @@ PKCE OAuth, and password confirmation.
 
 ## Jobs, scheduled work, and durable execution
 
-`jobs.driver` is currently `memory`, and Croner is the sealed scheduler. Both
-assume a long-lived process.
+`jobs.driver` currently accepts `"memory" | "pg-boss"`, and Croner is the
+sealed scheduler. Both assume a process or worker that can run to completion;
+neither makes a Vercel Function durable.
 
 Target shape:
 
@@ -618,23 +628,29 @@ reuses an instance.
 
 ## Edge security and platform policy
 
-- Firewall rules at the edge for `/auth/*`, `/admin/*`, and `/mcp`.
-- Rate limiting per environment and route, with stricter limits on auth and
-  MCP endpoints.
-- Managed WAF rules and bot filtering for public apps.
+D2 assigns production edge policy to Cloudflare. The Vercel side is limited to
+origin hardening:
+
+- Cloudflare WAF, bot filtering, rate limiting, Access, domains, and TLS apply
+  before requests reach the Vercel origin.
+- Vercel Firewall rules may allowlist the Cloudflare origin and block direct
+  origin access to `/auth/*`, `/admin/*`, and `/mcp`. They do not replace WAF,
+  bot filtering, or public rate limiting.
 - Custom security headers in `vercel.json`: HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`, frame ancestors. Use CSP only after validating the client
   bundle and Blob CDN domains.
 - Redirects and rewrites in `vercel.json`; SPA fallback points at the function
   entry.
-- Custom domains per environment with TLS verification tracked in the
-  deployment checklist.
-- Preview access protection for non-public projects.
-- Secrets are encrypted project env variables. No secrets in `vercel.json`,
-  client bundles, or the repo.
+- Vercel domains and TLS certificate state are recorded for the origin only;
+  Cloudflare remains the canonical hostname and TLS terminator.
+- Cloudflare Access protects non-public previews; Kwiva remains the app-facing
+  auth authority.
+- Secrets are encrypted project env variables referenced by name. No secrets
+  in `vercel.json`, client bundles, or the repo.
 
-All of this lives in `@kwiva/vercel/policy` and generated config. App code
-never imports Vercel SDKs to set a header or a firewall rule.
+`@kwiva/vercel/policy` owns origin policy and generated config;
+`@kwiva/cloudflare` owns edge policy. App code never imports Vercel or
+Cloudflare SDKs to set a header, firewall rule, or WAF rule.
 
 ## Build pipeline
 
@@ -681,7 +697,8 @@ The CLI stays thin: argument parsing, output formatting, and delegation only.
 
 Each preview gets:
 
-- its own Vercel URL and optional custom domain;
+- its own Vercel origin URL; the Cloudflare preview hostname is the canonical
+  URL unless C4 confirms explicit exposure of the Vercel URL;
 - a Neon branch from `docs/integrations/neon.md`, with its own
   `DATABASE_URL` and `DATABASE_URL_DIRECT`;
 - a Blob path prefix, for example `preview/<sha>/`;
@@ -701,7 +718,7 @@ Preview data is never a copy of production. Use seeded fixtures. Use
 5. Migrations are separate, forward-only, and expand/contract.
 6. Engines stay sealed in their owning package.
 7. Provider SDK calls stay inside `@kwiva/vercel`.
-8. Edge policy filters; Kwiva auth decides.
+8. Cloudflare edge policy and Vercel origin policy filter; Kwiva auth decides.
 9. Preview environments are isolated by data, not just by hostname.
 10. Deployment artifacts are immutable; rollback is alias promotion.
 11. Anything durable needs an external service, not a warm instance.
@@ -709,23 +726,23 @@ Preview data is never a copy of production. Use seeded fixtures. Use
 
 ## ADRs required before implementation
 
-Numbering must be allocated after the conflict described in
-`docs/features/cloud.md` §3.6 is resolved. Do not hard-code ADR numbers in
-implementation code.
+ADR-0025 is the accepted numbering registry
+(`docs/framework/adr/ADR-0025-adr-numbering-registry.md`). This plan owns
+ADR-0039 through ADR-0049. Do not hard-code ADR numbers in implementation code.
 
-| Topic              | Decision needed                                                |
-| ------------------ | -------------------------------------------------------------- |
-| Vercel Bun runtime | Bun as production target; Node only as a documented fallback   |
-| Provider boundary  | `@kwiva/vercel` owns build, runtime, env, and policy           |
-| Production data    | Pooled Neon URL at runtime, direct URL in CI, no PGLite        |
-| Shared state       | Redis required in production; memory/file fail the build       |
-| Blob adapter       | Signed uploads through the existing `vercel-blob` driver       |
-| MCP auth           | Streamable HTTP with bearer auth; no session affinity          |
-| Durable work       | Cron trigger plus external queue; separate queue engine ADR    |
-| Realtime           | SSE fallback; WebSocket routes are dev-only until proven       |
-| Edge policy        | All Vercel edge config generated from provider config          |
-| Assets             | Manifest-driven hashed assets in static output                 |
-| Optional AI/flags  | AI Gateway and Edge Config seams only with a concrete use case |
+| Topic              | Decision needed                                                   |
+| ------------------ | ----------------------------------------------------------------- |
+| Vercel Bun runtime | Bun as production target; Node fallback requires an ADR amendment |
+| Provider boundary  | `@kwiva/vercel` owns build, runtime, env, and policy              |
+| Production data    | Pooled Neon URL at runtime, direct URL in CI, no PGLite           |
+| Shared state       | Redis required in production; memory/file fail the build          |
+| Blob adapter       | Signed uploads through the existing `vercel-blob` driver          |
+| MCP auth           | Streamable HTTP with bearer auth; no session affinity             |
+| Durable work       | Cron trigger plus external queue; separate queue engine ADR       |
+| Realtime           | SSE fallback; WebSocket routes are dev-only until proven          |
+| Edge policy        | Cloudflare owns edge policy; Vercel origin policy only            |
+| Assets             | Manifest-driven hashed assets in static output                    |
+| Optional AI/flags  | AI Gateway and Edge Config seams only with a concrete use case    |
 
 ## Phase V0 — Spikes and ADRs
 
@@ -1265,7 +1282,7 @@ No wave starts on an unverified assumption from a previous wave.
 - WebSocket upgrades inside Vercel Functions until a spike proves support.
 - In-memory-only jobs or events treated as durable.
 - Schema downgrades or automatic DB rollback.
-- Building `@kwiva/studio`, `@kwiva/ui-kit`, AI Gateway, or Edge Config
+- Building `@kwiva/panel`, `@kwiva/ui-kit`, AI Gateway, or Edge Config
   integrations in these waves.
 - One Vercel Function per route.
 

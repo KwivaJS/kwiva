@@ -1,7 +1,8 @@
 # Refactoring decisions
 
 Decision log for the framework-wide architecture review. Existing ADR numbers
-are never renumbered; new decisions get the next free block.
+are never renumbered; new decisions draw from the reserved blocks in
+`docs/framework/adr/ADR-0025-adr-numbering-registry.md`.
 
 ## D1 — One kernel, one boot seam (accepted)
 
@@ -28,7 +29,7 @@ per-package status tables were deleted, not duplicated.
 
 ## D4 — Runtime objects with ownership (accepted)
 
-`AuthRuntime`, `JobRuntime`, `createStorage`, `defineEventBus`, `createKernel`
+`AuthRuntime`, `JobRuntime`, `createStorage`, `createEventBus`, `createKernel`
 own process state and expose `install()`/`dispose()`. Module globals remain as
 delegating shims for backward compatibility. Multi-app hosts and tests can now
 isolate state.

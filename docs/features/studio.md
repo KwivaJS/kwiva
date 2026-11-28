@@ -1,5 +1,12 @@
 # Kwiva Studio Implementation Plan
 
+> **SUPERSEDED — 2026-11-28.** `@kwiva/studio` is merged into `@kwiva/panel`.
+> This document is kept only as historical rationale for the generated-screen
+> guarantees. The canonical plans are `docs/features/panel.md` (composition,
+> routes, security, ops) and `docs/features/ui-kit.md` (shadcn components,
+> Phosphor icons, tokens). Its ADR block was merged into ADR-0066–ADR-0079 by
+> amendment to `docs/framework/adr/ADR-0025-adr-numbering-registry.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build Kwiva Studio as the in-built, opt-in generated operations UI for Kwiva apps, derived from the frozen model IR, policy- and tenant-aware by default, and portable to local Bun, Neon Functions, and Cloudflare Workers bundles.
@@ -102,13 +109,18 @@ Include as much as possible by designing the full inventory now, tagging every i
 
 ### 3.1 Packages
 
-The active repo has 14 packages:
+The active repo has 19 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp
+@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
+@kwiva/auth-better-auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
+@kwiva/mail-smtp, @kwiva/store-redis
 ```
+
+The provider packages are config-selected adapters with internal builders and
+installers; none is an app-facing `defineX` factory.
 
 Neither `@kwiva/studio` nor `@kwiva/ui-kit` exists. M12 is deferred in `docs/phases/00-master-plan.md`.
 
@@ -665,7 +677,9 @@ Each wave ends with a green local gate, a small changeset, and no provider-manag
 - [ ] **Step 2: Confirm package names and subpaths.** Use `@kwiva/ui-kit@0.0.1` with `.` and `/build`; use `@kwiva/studio@0.0.1` with `.`, `/manifest`, and `/server`.
 - [ ] **Step 3: Pin the Base UI package and version.** Candidate is `@base-ui/react`. Add the exact package and version to `ENGINE_OWNERS` in S1.
 - [ ] **Step 4: Pin the Tailwind integration.** Use Tailwind v4 with the approved compiler and record how Bun consumes `studio.css`.
-- [ ] **Step 5: Resolve ADR numbering.** Cloudflare reserves ADR-0025 through ADR-0037 and modules proposes ADR-0038 and ADR-0039. Allocate the next free contiguous block instead of assuming a number.
+- [ ] **Step 5: Use the resolved ADR numbering.** ADR-0025 is the numbering
+      registry; Studio owns ADR-0066 through ADR-0073. Use a number from that
+      block and never hard-code it in implementation code.
 - [ ] **Step 6: Confirm the guard contract.** Use `can('studio.access')` through `@kwiva/auth`. Do not accept a raw role string.
 - [ ] **Step 7: Record verification order.** Implement Studio locally first, then verify the same bundle on Neon Functions and Cloudflare Workers. This is a verification order, not a product topology decision.
 - [ ] **Step 8: Record Preact as Later.** Keep components free of avoidable React-only APIs, but do not block V1.
@@ -1008,7 +1022,8 @@ Required doc edits across the waves:
 
 ## 10. ADRs to add
 
-Allocate these from the next free contiguous ADR block after S0 resolves numbering. The numbers below are placeholders for planning only.
+Allocate these from ADR-0066 through ADR-0073 in the ADR-0025 registry. The
+numbers below are placeholders for planning only.
 
 | ADR                 | Decision                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -1049,7 +1064,7 @@ Recommended defaults are reflected in this plan. Confirm them in S0 before imple
 3. UI kit scope is the full approved Base UI and Tailwind set. The lean React and CSS alternative is rejected.
 4. Audit is in V1. Impersonation is V1.x and disabled by default.
 5. Shell shape is one `/studio` shell with generated concrete pages. A separate admin app is rejected.
-6. ADR numbering comes from the next free contiguous block after the current accepted and reserved ADRs.
+6. ADR numbering comes from the Studio block in the ADR-0025 registry.
 7. Base UI package and version are confirmed and pinned in S0.
 8. Preference persistence uses local storage in V1 and a server adapter later.
 9. Raw SQL console, Preact, server-saved views, external i18n sync, advanced row-level scoping, and addon screens are Later and opt-in.

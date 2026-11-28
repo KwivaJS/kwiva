@@ -1,5 +1,6 @@
 // Store builder — create the configured driver (ADR-0019).
 
+import { checkEnvRefs, readEnvRef, type EnvRefs } from "../config/env";
 import { createKeyvDriver } from "./keyv-adapter";
 import type { StoreDriver } from "./store-contract";
 import type { StorePurpose } from "./types";
@@ -7,6 +8,7 @@ import type { StorePurpose } from "./types";
 export interface StoreSectionConfig {
   driver?: string;
   url?: string;
+  env?: EnvRefs;
   file?: { dir?: string };
 }
 
@@ -37,12 +39,15 @@ export function createStore(
   purpose: StorePurpose = "kv"
 ): StoreDriver {
   const name = config.driver ?? "memory";
+  checkEnvRefs(config.env, `${purpose}.env`);
+  const url = config.url ?? readEnvRef(config.env ?? {}, "url");
+  const resolved = { ...config, url };
   const external = externalDrivers.get(name);
-  if (external !== undefined) return external(config, purpose);
+  if (external !== undefined) return external(resolved, purpose);
   return createKeyvDriver(
     {
-      driver: config.driver ?? "memory",
-      url: config.url,
+      driver: name,
+      url,
       file: config.file ? { dir: config.file.dir } : undefined,
     },
     purpose

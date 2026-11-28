@@ -1,4 +1,4 @@
-// defineEventBus — first-class event catalog / interception seam (additive).
+// createEventBus — first-class event catalog / interception seam (additive).
 //
 // Each `defineEvent` still owns its private subscriber registry; the bus does
 // not replace that delivery path. It adds a catalog (name ↔ event identity),
@@ -56,7 +56,7 @@ export interface EventBusEntry<
   readonly event: KwivaEvent<T>;
 }
 
-/** Options accepted by `defineEventBus`. */
+/** Options accepted by `createEventBus`. */
 export interface EventBusOptions {
   /**
    * Delivery driver. Defaults to `EventsConfig.driver` (with `queued` as an
@@ -172,7 +172,7 @@ function register(
   assertActive(state);
   if (typeof first === "string") {
     if (typeof second !== "object") {
-      throw new TypeError("defineEventBus.register requires an event");
+      throw new TypeError("createEventBus.register requires an event");
     }
     return catalog(state, second, first);
   }
@@ -256,7 +256,7 @@ function dispose(state: BusState): void {
 }
 
 /** Build an empty event bus. */
-export function defineEventBus(options: EventBusOptions = {}): EventBus {
+export function createEventBus(options: EventBusOptions = {}): EventBus {
   const state: BusState = {
     driver: resolveDriver(options),
     middleware: [...(options.middleware ?? [])],

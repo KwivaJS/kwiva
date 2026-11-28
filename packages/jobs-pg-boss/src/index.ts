@@ -6,15 +6,14 @@ import {
   type QueueEngine,
 } from "@kwiva/jobs";
 
-import { definePgBossQueue } from "./engine";
+import { createPgBossQueue } from "./engine";
 
-export { definePgBossQueue } from "./engine";
 export type { PgBossLike, PgBossQueue, PgBossQueueOptions } from "./engine";
 
 /** Install pg-boss as the default queue engine; returns an uninstaller. */
 export function installPgBossQueue(
-  options: Parameters<typeof definePgBossQueue>[0] = {}
+  options: Parameters<typeof createPgBossQueue>[0] = {}
 ): () => void {
-  setDefaultEngine(definePgBossQueue(options) as QueueEngine);
+  setDefaultEngine(createPgBossQueue(options) as QueueEngine);
   return () => resetDefaultEngine();
 }

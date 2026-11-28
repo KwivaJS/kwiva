@@ -3,7 +3,6 @@ export {
   Attachment,
   ConsoleTransport,
   MemoryTransport,
-  defineMailTransport,
   formatAddress,
   formatAddresses,
   getTransport,

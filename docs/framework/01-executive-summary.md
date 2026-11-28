@@ -101,6 +101,6 @@ how layers fit together; `07-feature-catalog.md` is the complete surface;
 
 The framework is past foundation and has landed the M11 data platform
 (storage, cache/KV, search, MCP). Milestones run from M0 (foundation) through
-M11; M12 (derivation — Studio and ui-kit) is deferred. The package set, engine
+M11; M12 (derivation — Panel and ui-kit) is deferred. The package set, engine
 ownership, and construct surface in this docset are the implementation
 contract.

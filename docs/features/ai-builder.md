@@ -4,21 +4,22 @@
 
 **Goal:** Build a Lovable-like prompt-to-app builder inside Kwiva Cloud that generates, explains, previews, reviews, exports, and iteratively edits real Kwiva source code while emitting only supported `defineX` factories, `kwiva make:*` generators, frozen model IR references, and gate-clean patches.
 
-**Architecture:** Add ADR-gated `@kwiva/ai` with a browser-safe root contract, a server orchestrator, a sealed LLM provider subpath, and an evaluation subpath. The builder never writes arbitrary source into an app. It produces a versioned, reviewable `AiPatch` artifact through a fixed plan → generate → validate → preview → approve → apply loop. Cloud C6 deploys validated patches as isolated Neon branches with Cloudflare-protected preview URLs. Studio remains the embedded app UI; the builder is a Cloud product.
+**Architecture:** Add ADR-gated `@kwiva/ai` with a browser-safe root contract, a server orchestrator, a sealed LLM provider subpath, and an evaluation subpath. The builder never writes arbitrary source into an app. It produces a versioned, reviewable `AiPatch` artifact through a fixed plan → generate → validate → preview → approve → apply loop. Cloud C6 deploys validated patches as isolated Neon branches with Cloudflare-protected preview URLs. `@kwiva/panel` remains the embedded app UI; the builder is a Cloud product.
 
 **Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/core` model IR, `@kwiva/cli` generator registry (`planConstruct`/`writeConstruct`), `Bun.build({ files })` generated manifests, `@kwiva/deploy` artifact contracts, Neon preview branches, Cloudflare Access-protected preview hostnames, `@kwiva/mcp` deterministic tool catalog for app context, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
 - `docs/features/cloud.md` (C0 foundations, C2 Neon, C3 Cloudflare, C6 builder hook)
-- `docs/features/studio.md` (embedded UI boundary and generated Studio artifacts)
+- `docs/features/panel.md` (embedded UI boundary and generated Panel artifacts)
+- `docs/features/ui-kit.md` (visual components used by generated Panel screens)
 - `docs/framework/adr/ADR-0009-definex-surface-covenant.md`
 - `docs/framework/adr/ADR-0013-convention-based-assembly.md`
 - `docs/framework/adr/ADR-0021-mcp-v2-engine.md`
 - `docs/framework/07-feature-catalog.md`
 - `packages/cli/src/make/{registry,generator,templates}.ts`
 
-**Document map:** This file covers only the Lovable-like builder. See `docs/features/studio.md` for the in-built, opt-in embedded `/studio` UI, `docs/features/admin.md` and `docs/features/cms.md` for separately installed app packages the builder may generate as reviewed patches, and `docs/features/cloud.md` for the hosted control plane that runs this builder.
+**Document map:** This file covers only the Lovable-like builder. See `docs/features/panel.md` for the opt-in embedded `/panel` UI, `docs/features/ui-kit.md` for its visual layer, `docs/features/panel.md` and `docs/features/cms.md` for separately installed app packages the builder may generate as reviewed patches, and `docs/features/cloud.md` for the hosted control plane that runs this builder.
 
 **Audience and outcome:** This plan is for framework and platform maintainers. After implementing it, a user describes an app in Kwiva Cloud, receives a deterministic patch and a protected preview, edits it through follow-up prompts or visual anchors, reviews the diff, approves it, exports it to Git, and promotes it through the normal Cloud deployment pipeline.
 
@@ -45,7 +46,7 @@
 
 ## 0. Product boundary
 
-Kwiva AI Builder is a Cloud-hosted workspace. It is not embedded in a generated app and is not part of `/studio`.
+Kwiva AI Builder is a Cloud-hosted workspace. It is not embedded in a generated app and is not part of `/panel`.
 
 The builder does not do the following:
 
@@ -57,17 +58,17 @@ The builder does not do the following:
 - Write provider credentials into app source, `wrangler.jsonc`, `neon.ts`, generated manifests, or audit diffs.
 - Manage Neon or Cloudflare accounts directly. It calls `@kwiva/deploy` and the Cloud C6 hook.
 - Replace Git review. Export creates a branch or a patch; humans still review and merge.
-- Turn Studio into a visual page builder. Studio remains in-built, opt-in generated UI with code-level overrides.
+- Turn Panel into a visual page builder. Panel remains opt-in generated UI with code-level overrides; the builder emits reviewed source patches only.
 
 | Concern                                                                   | Owner                           | Document                  |
 | ------------------------------------------------------------------------- | ------------------------------- | ------------------------- |
-| In-built, opt-in embedded generated app UI                                | `@kwiva/studio`                 | `docs/features/studio.md` |
-| Curated back-office panel builder                                         | `@kwiva/admin`                  | `docs/features/admin.md`  |
+| Opt-in embedded and curated back office                                   | `@kwiva/panel`                  | `docs/features/panel.md`  |
+| Visual components, icons, tokens, and view engines                        | `@kwiva/ui-kit`                 | `docs/features/ui-kit.md` |
 | Content authoring and delivery                                            | `@kwiva/cms`                    | `docs/features/cms.md`    |
 | Hosted projects, deployments, databases, domains, security, observability | `@kwiva/cloud`, `@kwiva/deploy` | `docs/features/cloud.md`  |
 | Prompt-to-app generation and iterative patch workflow                     | `@kwiva/ai`                     | This plan                 |
 
-The builder consumes artifacts produced by the other plans: the generated app manifest, the Studio manifest when Studio is enabled, route-tree types, model IR descriptors, Admin and CMS manifests when those packages are installed, and Cloud deployment records. It produces only reviewable patches and deployment requests.
+The builder consumes artifacts produced by the other plans: the generated app manifest, the Panel manifest when Panel is enabled, route-tree types, model IR descriptors, the CMS manifest when CMS is installed, and Cloud deployment records. It produces only reviewable patches and deployment requests.
 
 ## 1. Reading order
 
@@ -77,8 +78,8 @@ Read these before implementing a wave:
 2. `docs/framework/adr/ADR-0013-convention-based-assembly.md` for config and default-folder conventions.
 3. `docs/framework/adr/ADR-0021-mcp-v2-engine.md` for the no-LLM-in-framework rule.
 4. `docs/framework/07-feature-catalog.md` and `packages/cli/src/make/` for generator names, folders, and suffixes.
-5. `docs/features/studio.md` for generated artifacts the builder may read or extend.
-6. `docs/features/admin.md` for Admin descriptor generation targets.
+5. `docs/features/panel.md` for Panel generated artifacts and descriptor generation targets.
+6. `docs/features/ui-kit.md` for the visual components and icon names generated code may use.
 7. `docs/features/cms.md` for CMS descriptor generation targets and the runtime-schema prohibition.
 8. `docs/features/cloud.md` for the C6 preview and deploy contract.
 9. The wave in section 7 that is being implemented.
@@ -101,13 +102,18 @@ Deliver these outcomes:
 
 ### 3.1 Packages
 
-The active repo has 14 packages:
+The active repo has 19 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp
+@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
+@kwiva/auth-better-auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
+@kwiva/mail-smtp, @kwiva/store-redis
 ```
+
+The provider packages are config-selected adapters with internal builders and
+installers; none is an app-facing `defineX` factory.
 
 `@kwiva/ai` does not exist. The Cloud plan proposes it as ADR-gated. No LLM SDK or provider client is currently sealed in `test/functionality/engine-imports.test.ts`.
 
@@ -138,27 +144,29 @@ Therefore:
 
 The builder must not open Neon or Cloudflare clients itself. It calls `@kwiva/deploy` contracts implemented by `@kwiva/neon` and `@kwiva/cloudflare`.
 
-### 3.5 Studio, Admin, and CMS integration seam
+### 3.5 Panel, UI kit, and CMS integration seam
 
-`docs/features/studio.md` defines generated artifacts under `src/.kwiva/`:
+`docs/features/panel.md` defines generated artifacts under `src/.kwiva/`:
 
 ```text
-studio.manifest.gen.ts
-studio.server.gen.ts
-studio-pages.gen.ts
-studio.assets.gen.ts
-entry.studio.tsx
-dist/studio.js
-dist/studio.css
+panel.manifest.gen.ts
+panel.server.gen.ts
+panel-pages.gen.ts
+panel.assets.gen.ts
+entry.panel.tsx
+dist/panel.js
+dist/panel.css
 ```
 
-The builder may read these as context and may generate app-level Studio config or `defineStudioScreen`, `defineStudioAction`, and `defineStudioWidget` overrides. It must not write into `dist/` or hand-edit generated source.
+The builder may read these as context and may generate `src/config/panel.ts` and `definePanel*` descriptors as reviewed patches. It must not write into `dist/`, hand-edit generated source, or bypass the Panel conflict policy. Generated screens import components and icon names from `@kwiva/ui-kit`; the builder never patches UI-kit internals or introduces a second icon set.
 
-The same rule applies to separately installed app packages. The builder may generate `src/config/admin.ts`, `src/config/cms.ts`, and `defineAdmin*` or `defineCms*` descriptors as reviewed patches. It must not mutate CMS content schemas at runtime, hand-edit generated manifests, or bypass approval. See `docs/features/admin.md` and `docs/features/cms.md` for the full factory catalogs.
+The same rule applies to CMS. The builder may generate `src/config/cms.ts` and `defineCms*` descriptors as reviewed patches. It must not mutate CMS content schemas at runtime, hand-edit generated manifests, or bypass approval. See `docs/features/panel.md`, `docs/features/ui-kit.md`, and `docs/features/cms.md` for the full factory and component catalogs.
 
 ### 3.7 ADR numbering conflict
 
-`docs/integrations/cloudflare.md` reserves ADR-0025 through ADR-0037. The Studio, Admin, CMS, and module plans also propose later numbers. Resolve the next free contiguous block in B0. Do not hard-code ADR numbers in source code.
+ADR-0025 is the accepted numbering registry
+(`docs/framework/adr/ADR-0025-adr-numbering-registry.md`). The AI builder owns
+ADR-0098 through ADR-0107. Do not hard-code ADR numbers in source code.
 
 ## 4. Target product
 
@@ -172,7 +180,7 @@ The Cloud builder UI has five panels:
 4. **Preview** — protected URL, deployment status, health checks, screenshot, and click-to-anchor selection.
 5. **History** — sessions, turns, patches, previews, approvals, exports, evaluations, and costs.
 
-This UI is a Cloud screen. It is not mounted in `/studio`.
+This UI is a Cloud screen. It is not mounted in `/panel`.
 
 ### 4.2 Core records
 
@@ -317,7 +325,7 @@ export const BlogRecipe = defineAiRecipe({
       "src/app/models/**",
       "src/app/http/controllers/**",
       "src/ui/pages/**",
-      "src/app/admin/**",
+      "src/app/panel/**",
       "src/app/cms/**",
     ],
     factories: [
@@ -325,9 +333,24 @@ export const BlogRecipe = defineAiRecipe({
       "defineController",
       "definePolicy",
       "definePage",
-      "defineAdminPanel",
-      "defineAdminResource",
-      "defineAdminAction",
+      "definePanel",
+      "definePanelResource",
+      "definePanelRelationManager",
+      "definePanelPage",
+      "definePanelWidget",
+      "definePanelAction",
+      "definePanelField",
+      "definePanelFilter",
+      "definePanelLens",
+      "definePanelMetric",
+      "definePanelNotification",
+      "definePanelTool",
+      "definePanelView",
+      "definePanelChart",
+      "definePanelStat",
+      "definePanelImport",
+      "definePanelExport",
+      "definePanelCommand",
       "defineCmsCollection",
       "defineCmsBlock",
       "defineCmsTaxonomy",
@@ -343,8 +366,7 @@ export const BlogRecipe = defineAiRecipe({
   context: {
     includeModelIr: true,
     includeRouteTree: true,
-    includeStudioManifest: true,
-    includeAdminManifest: true,
+    includePanelManifest: true,
     includeCmsManifest: true,
     includeCmsExtensionManifest: true,
   },
@@ -417,7 +439,7 @@ The builder reads context through a fixed context assembler:
 5. App file tree restricted to recipe allowlists.
 6. Existing tests that define expected behavior.
 7. Deterministic MCP tool catalog from `@kwiva/mcp` when enabled.
-8. Studio manifest descriptors when Studio is enabled.
+8. Panel manifest descriptors when Panel is enabled.
 
 The builder does not use provider management MCP tools. It does not read raw database rows from Neon or Cloudflare. Example values come from synthetic fixtures only.
 
@@ -432,7 +454,8 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Plan confirmation before source generation [B2/V1]
 - [ ] Model-first generation from frozen IR [B2/V1]
 - [ ] Controller, policy, contract, and page generation through existing factories [B2/V1]
-- [ ] Admin and CMS descriptor generation through reviewed patches [B6/V1.x]
+- [ ] Panel and CMS descriptor generation through reviewed patches [B6/V1.x]
+- [ ] Generated screens consume `@kwiva/ui-kit` components and Phosphor icon names only [B2/V1]
 - [ ] CMS extension descriptor and extension config generation through reviewed patches [B6/V1.x]
 - [ ] AI builder never installs, activates, or executes CMS extensions [B6/V1.x]
 - [ ] CMS runtime schema mutation is rejected; source patches are required [B2/V1]
@@ -591,7 +614,7 @@ Anchors are hints, not authority. The patch validator still enforces allowlists 
 
 | Risk      | Examples                                                                                                  | Preview rule                          | Production rule                          |
 | --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------- |
-| Low       | New page, copy change, Studio override, simple controller                                                 | Validation only                       | Explicit approval before promotion       |
+| Low       | New page, copy change, Panel override, simple controller                                                  | Validation only                       | Explicit approval before promotion       |
 | Medium    | New model, migration, policy, job, or seeder                                                              | Validation only; approval recommended | Explicit approval before promotion       |
 | High      | Auth config, policy broadening, direct SQL, provider config, CI-adjacent file, deletion of existing files | Explicit approval before preview      | Explicit approval plus final diff review |
 | Forbidden | Secrets, lockfile edits, gate edits, framework package edits, provider credentials                        | Reject patch                          | Reject patch                             |
@@ -617,11 +640,12 @@ Each wave ends with a green local gate, a small changeset, and no production dep
 
 **Files:** documentation and ADRs only.
 
-**Consumes:** ADR-0009, ADR-0013, ADR-0021, Cloud C0 decisions, Studio S0 decisions.
+**Consumes:** ADR-0009, ADR-0013, ADR-0021, Cloud C0 decisions, Panel phase A/B decisions and ADR-0066–ADR-0079.
 
 **Produces:** written decisions that unblock implementation.
 
-- [ ] **Step 1: Confirm `@kwiva/ai` is approved** and allocate the next free contiguous ADR block.
+- [ ] **Step 1: Confirm `@kwiva/ai` is approved** and draw ADR numbers from the
+      AI builder block, ADR-0098 through ADR-0107.
 - [ ] **Step 2: Confirm package subpaths** from section 4.4 and the no-provider-SDK-in-root rule.
 - [ ] **Step 3: Confirm `defineAiRecipe`** as the only new app-facing factory and `kwiva make:ai-recipe` as its generator.
 - [ ] **Step 4: Confirm the LLM provider adapter** and pin the SDK in `@kwiva/ai/providers` only.
@@ -858,7 +882,7 @@ git commit -m "feat(ai): add git export recipes and version management"
 - Consumes: all previous waves.
 - Produces: evaluation-gated releases, usage dashboards, audit events, and release documentation.
 
-- [ ] **Step 1: Build the golden prompt corpus** across blog, todo, admin, auth, jobs, storage, and multi-tenant templates.
+- [ ] **Step 1: Build the golden prompt corpus** across blog, todo, panel, auth, jobs, storage, and multi-tenant templates.
 - [ ] **Step 2: Implement graders** for structure, factory compliance, compile, tests, gates, smoke, secret leakage, forbidden imports, and semantic diff scope.
 - [ ] **Step 3: Calibrate a judge** against human labels and record agreement metrics.
 - [ ] **Step 4: Record base-model baselines** per provider or model change.
@@ -868,7 +892,7 @@ git commit -m "feat(ai): add git export recipes and version management"
 - [ ] **Step 8: Make raw prompt retention opt-in** and encrypted with retention expiry.
 - [ ] **Step 9: Add audit events** for generation, validation, preview, approval, rejection, export, revert, and eval promotion.
 - [ ] **Step 10: Run security review** for prompt injection, tenant isolation, artifact access, model-provider permissions, and log redaction.
-- [ ] **Step 11: Update package map, feature catalog, project structure, Cloud and Studio docs, phase plan, ADR index, and changesets.**
+- [ ] **Step 11: Update package map, feature catalog, project structure, Cloud, Panel, UI kit, phase plan, ADR index, and changesets.**
 - [ ] **Step 12: Run the full gate and commit.**
 
 ```bash
@@ -917,8 +941,9 @@ Required doc edits across waves:
 - `docs/framework/07-feature-catalog.md`: add `defineAiRecipe`, suffix `Recipe`, folder `src/app/ai/recipes`, generator `kwiva make:ai-recipe`, and the `kwiva ai:*` platform commands.
 - `docs/framework/project-structure.md`: add `src/config/ai.ts` and `src/app/ai/recipes/`.
 - `docs/features/cloud.md`: keep the C6 builder hook exact and document the preview request fields.
-- `docs/features/studio.md`: keep the in-built, opt-in embedded boundary and state that the builder may generate Studio config and factories but never hosts them.
-- `docs/features/admin.md` and `docs/features/cms.md`: keep Admin, CMS, and CMS extension descriptor generation in the reviewed patch catalog; keep runtime CMS schema mutation, extension installation, activation, execution, and provider management forbidden.
+- `docs/features/panel.md`: keep the opt-in embedded boundary and state that the builder may generate Panel config and factories but never hosts them.
+- `docs/features/ui-kit.md`: keep generated screens on shadcn-derived components and Phosphor icon names; no calendar, no patched UI-kit internals.
+- `docs/features/panel.md` and `docs/features/cms.md`: keep Panel, CMS, and CMS extension descriptor generation in the reviewed patch catalog; keep runtime CMS schema mutation, extension installation, activation, execution, and provider management forbidden.
 - `docs/framework/adr/`: add all AI ADRs with resolved numbers.
 - `docs/phases/00-master-plan.md`: add the AI builder milestone after M12 or as a Cloud product-track milestone approved by ADR.
 - `docs/r1-r2-r3.md`: add AI entries to the applicable release checklist without rewriting historical R0 through R3 status.
@@ -926,7 +951,8 @@ Required doc edits across waves:
 
 ## 10. ADRs to add
 
-Allocate these from the next free contiguous block after B0 resolves numbering. The labels below are planning placeholders.
+Allocate these from ADR-0098 through ADR-0107. The labels below are planning
+placeholders; only numbers in that block may be used.
 
 | ADR       | Decision                                                                                                                                        |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -957,8 +983,8 @@ Allocate these from the next free contiguous block after B0 resolves numbering. 
 | Git export bypasses review                  | No direct default-branch commit, no force push, draft PR, and CI status mirroring.                           |
 | Cost runaway                                | Rate limits, token quotas, spend controls, model allowlist, and session stop on abuse signals.               |
 | Evaluation overfits to golden prompts       | Human-labeled judge calibration, held-out cases, pass@k, and revert-rate monitoring.                         |
-| Scope creep into Studio visual builder      | Cloud-only workspace, embedded-only Studio boundary, and explicit non-goals.                                 |
-| ADR numbering collision                     | Resolve the next free block in B0 and keep numbers out of source code.                                       |
+| Scope creep into Panel visual builder       | Cloud-only workspace, reviewed-source Panel boundary, and explicit non-goals.                                |
+| ADR numbering collision                     | Use the ADR-0025 registry block and keep numbers out of source code.                                         |
 
 ## 12. Open decisions
 
@@ -974,7 +1000,7 @@ Recommended defaults are reflected in this plan. Confirm them in B0.
 8. Billing and spend controls follow the Cloud C6 billing provider choice.
 9. Visual screenshot anchors use hashed screenshot references and never store raw screenshots by default.
 10. Evaluation thresholds are set from base-model baselines recorded in B7.
-11. ADR numbers come from the next free contiguous block after provider, Studio, and module reservations.
+11. ADR numbers come from the AI builder block in the ADR-0025 registry.
 
 These decisions block B1 implementation until recorded in ADRs.
 
@@ -992,14 +1018,14 @@ The AI builder is complete when all of the following hold:
 8. Production promotion requires explicit approval and reuses the Cloud deployment pipeline.
 9. Git export creates a branch or draft pull request without bypassing CI or branch protection.
 10. Evaluation reports gate model, prompt, and recipe promotions with versioned datasets and baselines.
-11. Package map, feature catalog, project structure, Cloud and Studio docs, phase plan, ADR index, and changesets are updated.
+11. Package map, feature catalog, project structure, Cloud, Panel, UI kit, phase plan, ADR index, and changesets are updated.
 12. `bun run ci` and `bun test test/functionality/ --path-ignore-patterns="archive"` pass.
 
 ## 14. Verification register
 
 Confirm these facts during B0 and update this plan when resolved:
 
-- Exact ADR numbers after provider, Studio, and module reservations.
+- Exact ADR numbers after provider, Panel, UI-kit, and module reservations.
 - Exact LLM provider, SDK package, model identifier, and version pin.
 - Whether an AI Gateway adapter is approved or deferred.
 - Exact Git provider adapters inherited from Cloud C1.
@@ -1008,4 +1034,4 @@ Confirm these facts during B0 and update this plan when resolved:
 - Whether raw screenshots are ever stored, and if so, under what encryption and retention policy.
 - Exact evaluation thresholds for pass@k, acceptance rate, revert rate, secret-leak rate, and cost per accepted patch.
 - Whether Cloudflare Access policies require organization SSO or email-based rules for preview hostnames.
-- Whether the example templates used in B7 cover auth, jobs, storage, multi-tenancy, and Studio overrides.
+- Whether the example templates used in B7 cover auth, jobs, storage, multi-tenancy, and Panel overrides.

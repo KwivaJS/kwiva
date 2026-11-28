@@ -4,6 +4,7 @@
 // by the caller (cache / kv). Drivers never see raw JS values, so `memory`
 // and `file` are interchangeable and a future `redis` adapter slots in
 // without changing either facade.
+import type { EnvRefs } from "../config/env";
 import type { StoreDriver as StoreDriverType } from "./store-contract";
 export type StoreDriver = StoreDriverType;
 export type { StoreEntry } from "./store-contract";
@@ -27,6 +28,8 @@ export interface CacheConfig {
   file?: { dir?: string };
   /** Redis/Postgres connection string (else CACHE_URL / DATABASE_URL env). */
   url?: string;
+  /** Env var names for connection details; config stores names, not secrets. */
+  env?: EnvRefs;
   /** Extra time an `swr` entry remains serveable after its logical TTL. */
   swrGraceMs?: number;
   /** Host hook for background refresh; without it, SWR blocks for one call. */
@@ -41,6 +44,8 @@ export interface KvConfig {
   defaultTtl?: number;
   file?: { dir?: string };
   url?: string;
+  /** Env var names for connection details; config stores names, not secrets. */
+  env?: EnvRefs;
 }
 
 export const DEFAULT_CACHE_CONFIG: {

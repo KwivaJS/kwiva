@@ -40,7 +40,7 @@ These decisions were confirmed before this document was written.
 | D4  | Queue adapters are config-selected options                                                                   | `@kwiva/jobs` exposes multiple adapters; no hard-coded single queue service                        |
 | D5  | Vercel Blob is the default file disk for product-DX previews; Neon Object Storage stays default for Balanced | Storage capability is preset-driven with per-preview prefixes                                      |
 | D6  | `@kwiva/vercel` ships in the first cloud increment                                                           | Vercel work lands in C0, C1, C3, C4, C5, and C7                                                    |
-| D7  | ADR numbering uses the next free contiguous block                                                            | Numbers are allocated once after the existing conflict is resolved and never hard-coded in code    |
+| D7  | ADR numbering is allocated once in `ADR-0025`                                                                | Provider and product plans use their reserved blocks; no number is hard-coded in code              |
 
 D1 is interpreted as: Vercel Functions on Bun are the default compute for the
 **product-DX preset**, while Neon Functions remain the default for the
@@ -71,8 +71,8 @@ before C0.
 
 ### 2.2 Out of scope
 
-- `@kwiva/studio` and `@kwiva/ui-kit` (M12). The embedded `/studio` route
-  remains a separate product surface.
+- `@kwiva/panel` and `@kwiva/ui-kit` (M12). The embedded `/panel` route remains
+  a separate product surface.
 - Replacing Kwiva auth with a provider-native identity product.
 - Moving SQL or FTS out of `@kwiva/data`.
 - Replacing `@kwiva/jobs` with a provider queue primitive.
@@ -140,7 +140,7 @@ an app.
 
 Kwiva Cloud does not:
 
-- replace the embedded `/studio` route;
+- replace the embedded `/panel` route;
 - replace Kwiva auth with Neon Auth, Cloudflare Access, or a Vercel product;
 - move SQL or FTS into provider packages;
 - replace `@kwiva/jobs` with a provider queue;
@@ -353,7 +353,7 @@ export interface GeneratedCloudManifest {
   readonly modules: readonly ModuleEntry[];
   readonly layouts: readonly LayoutEntry[];
   readonly assets: readonly AssetEntry[];
-  readonly studio?: StudioEntry;
+  readonly panel?: PanelEntry;
   readonly deployment: DeploymentEntry;
   readonly target?: "neon" | "cloudflare" | "vercel";
   readonly planRefs?: readonly string[];
@@ -370,6 +370,8 @@ Rules:
   the manifest;
 - unknown fields are ignored by older readers;
 - unknown versions fail with an actionable error;
+- `PanelEntry` is the data-only deployment descriptor for the generated Panel
+  bundle and contains no source paths or secrets;
 - the dev path and build path assemble the same app.
 
 ### 7.2 Dialect conditions
@@ -656,13 +658,13 @@ rollback demo.
 - migration ordering against a real Neon branch;
 - branch-per-preview for all three topologies;
 - FTS query parity between dev and Neon;
-- Studio reads branch-scoped data only;
+- Database Studio reads branch-scoped data only;
 - no pooled DDL.
 
 **Changeset:** minor for `@kwiva/neon`, `@kwiva/data`, `@kwiva/cloud`.
 
-**Review stop C2:** branch topology diagram, migration logs, Studio scoping
-tests.
+**Review stop C2:** branch topology diagram, migration logs, Database Studio
+scoping tests.
 
 ### C3 — Compute adapters for all three runtimes
 
@@ -918,8 +920,9 @@ Gate updates expected:
 
 ## 13. ADRs to add
 
-Allocate from the next free contiguous block after resolving the conflict
-recorded in `docs/features/cloud.md` §3.6 and the new Vercel block.
+Allocate from ADR-0050 through ADR-0065, the Cloud block in the accepted
+numbering registry (`docs/framework/adr/ADR-0025-adr-numbering-registry.md`).
+These labels are local planning identifiers, not ADR numbers.
 
 | Planning label | Decision                                                                            |
 | -------------- | ----------------------------------------------------------------------------------- |
@@ -938,7 +941,7 @@ recorded in `docs/features/cloud.md` §3.6 and the new Vercel block.
 | Cloud ADR 13   | Vercel Node fallback requires an amendment and a new dialect decision               |
 | Cloud ADR 14   | Config-selected queue adapters behind `@kwiva/jobs`                                 |
 | Cloud ADR 15   | Storage adapters are preset-driven: Blob, Neon Object Storage, R2                   |
-| Cloud ADR 16   | ADR numbering conflict resolution across provider, Studio, AI, and module proposals |
+| Cloud ADR 16   | Cloud decisions use ADR-0050–ADR-0065 from the ADR-0025 registry                    |
 
 ## 14. Risks and mitigations
 
@@ -969,8 +972,7 @@ recorded in `docs/features/cloud.md` §3.6 and the new Vercel block.
 - Update `docs/framework/07-feature-catalog.md` with Cloud-facing `defineX`
   constructs and `make:` generators.
 - Update project structure docs for generated manifests and plan files.
-- Keep `docs/features/studio.md` and `docs/features/ai-builder.md` boundaries
-  distinct from Cloud.
+- Keep `docs/features/studio.md` and `docs/features/ai-builder.md` boundaries distinct from Cloud.
 - Add the cloud milestone to `docs/phases/00-master-plan.md` and release
   checklist entries to `docs/r1-r2-r3.md` without rewriting history.
 - Add all ADRs with resolved numbers.

@@ -123,7 +123,7 @@ export class RedisStore implements StoreDriver {
 }
 
 /** Define a Redis-backed store driver (ADR-0009 `defineX` contract). */
-export function defineRedisStore(options: RedisStoreOptions = {}): RedisStore {
+export function createRedisStore(options: RedisStoreOptions = {}): RedisStore {
   return new RedisStore(options);
 }
 
@@ -131,6 +131,6 @@ export function defineRedisStore(options: RedisStoreOptions = {}): RedisStore {
  * Register `driver: "redis-direct"` for `createStore`. Returns an uninstaller.
  */
 export function installRedisStore(options: RedisStoreOptions = {}): () => void {
-  registerStoreDriver("redis-direct", () => defineRedisStore(options));
+  registerStoreDriver("redis-direct", () => createRedisStore(options));
   return () => unregisterStoreDriver("redis-direct");
 }

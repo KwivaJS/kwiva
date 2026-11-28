@@ -1,11 +1,22 @@
+import {
+  getTransport,
+  mailTransportNames,
+  resetMailTransports,
+  resetTransport,
+} from "@kwiva/mail";
 import { describe, expect, test } from "bun:test";
 
-import { defineSmtpTransport } from "./index";
+import { installSmtpTransport } from "./index";
 
-describe("defineSmtpTransport", () => {
-  test("returns a mail transport definition", () => {
-    const definition = defineSmtpTransport({ host: "localhost" });
-    expect(definition.name).toBe("smtp");
-    expect(definition.create().name).toBe("smtp");
+describe("installSmtpTransport", () => {
+  test("registers SMTP as a config-selected transport", () => {
+    const uninstall = installSmtpTransport({ host: "localhost" });
+    expect(mailTransportNames()).toContain("smtp");
+    expect(getTransport().name).toBe("smtp");
+
+    uninstall();
+    expect(mailTransportNames()).not.toContain("smtp");
+    resetTransport();
+    resetMailTransports();
   });
 });

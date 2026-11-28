@@ -1,5 +1,7 @@
 // Mail section validation — `src/config/mail.ts` (ADR-0013).
 
+import { checkEnvRefs } from "@kwiva/core";
+
 import type { MailConfig } from "./config";
 
 /** Built-ins; other names must be registered via `registerMailTransport`. */
@@ -38,6 +40,10 @@ export function validateMailConfig(section: unknown): MailConfig {
       throw new TypeError("mail.from must be a non-empty string");
     }
     config.from = from;
+  }
+  checkEnvRefs(input["env"], "mail.env");
+  if (input["env"] !== undefined) {
+    config.env = input["env"] as MailConfig["env"];
   }
   return config;
 }

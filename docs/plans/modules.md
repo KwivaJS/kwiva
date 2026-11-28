@@ -1,9 +1,10 @@
 # Plan — app feature modules
 
 **Status**: Proposed · **Date**: 2026-11-17
-**ADR**: reserve `ADR-0038 — app feature modules` (or the next free number if
-the Cloudflare plan lands first and takes ADR-0025–ADR-0037). Phase M5 may
-reserve `ADR-0039 — module-aware generated manifest`.
+**ADR**: this plan owns `ADR-0108 — app feature modules` and
+`ADR-0109 — module-aware generated manifest` under the numbering registry in
+`docs/framework/adr/ADR-0025-adr-numbering-registry.md`. Phase M5 may write the
+second ADR from that reserved slot.
 **Scope**: framework contract, discovery, assembly, boot seam, CLI generators,
 docs, tests, and one example refactor. No new engine and no new package.
 **Sequence**: separate from R2b, Neon, and Cloudflare waves. Coordinate M5 with
@@ -630,8 +631,8 @@ This is an additive contract; no current manifest entry is removed.
 | `docs/framework/project-structure.md`                            | Add `src/modules/` tree and directory rules       |
 | `docs/framework/07-feature-catalog.md`                           | Add `defineModule` entry and generator name       |
 | `docs/framework/06-package-map.md`                               | Add module exports to `@kwiva/core`               |
-| `docs/framework/adr/ADR-0038-app-feature-modules.md`             | New ADR                                           |
-| `docs/framework/adr/ADR-0039-module-aware-generated-manifest.md` | New ADR in M5                                     |
+| `docs/framework/adr/ADR-0108-app-feature-modules.md`             | New ADR                                           |
+| `docs/framework/adr/ADR-0109-module-aware-generated-manifest.md` | New ADR in M5                                     |
 | `docs/r1-r2-r3.md` or new cycle doc                              | Sequence module work separately                   |
 | `docs/integrations/neon.md`                                      | Mention modules in generated manifest section     |
 | `docs/integrations/cloudflare.md`                                | Mention modules in generated manifest section     |
@@ -641,7 +642,7 @@ This is an additive contract; no current manifest entry is removed.
 
 ## 14. ADRs
 
-### 14.1 ADR-0038 — app feature modules
+### 14.1 ADR-0108 — app feature modules
 
 Decision record covering:
 
@@ -653,7 +654,7 @@ Decision record covering:
 - no new engine/package/graph edge
 - deferred inter-module imports and DI
 
-### 14.2 ADR-0039 — module-aware generated manifest
+### 14.2 ADR-0109 — module-aware generated manifest
 
 Decision record covering:
 
@@ -675,7 +676,7 @@ next free values and update this plan.
 
 Changes:
 
-- Write ADR-0038.
+- Write ADR-0108.
 - Add `defineModule`, `ModuleDefinition`, and barrel exports.
 - Add `AppDefinition.modules`.
 - Add unit tests for factory pass-through and additive registration.
@@ -806,7 +807,7 @@ Changes:
 
 Changes:
 
-- Write ADR-0039.
+- Write ADR-0109.
 - Extend generated manifest with module entries.
 - Add module-local migrations and seeders.
 - Add migration ordering tests.
@@ -972,7 +973,7 @@ Recommended defaults are listed first.
 
 The feature is done when:
 
-- ADR-0038 and ADR-0039 are merged.
+- ADR-0108 and ADR-0109 are merged.
 - `defineModule` is public from `@kwiva/core` with a `make:module` generator.
 - Modules are discovered from `src/modules/<scope>/module.ts`.
 - Module units are scoped and merged with global units.
@@ -992,12 +993,12 @@ The feature is done when:
 
 ## 21. Execution order
 
-1. **M0** — ADR-0038 and public contract.
+1. **M0** — ADR-0108 and public contract.
 2. **M1** — core discovery and scoped assembly.
 3. **M2** — boot seam, prefixes, and module config.
 4. **M3** — CLI generators.
 5. **M4** — `todo-app-m4-m7` refactor.
-6. **M5** — ADR-0039, manifest parity, migrations, seeders.
+6. **M5** — ADR-0109, manifest parity, migrations, seeders.
 7. **M6** — only documented, ADR-gated extensions.
 
 Keep each phase as its own changeset and separate from R2b, Neon, and

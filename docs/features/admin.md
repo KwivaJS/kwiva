@@ -1,5 +1,12 @@
 # Kwiva Admin (Panel Builder) Implementation Plan
 
+> **SUPERSEDED — 2026-11-28.** `@kwiva/admin` is merged into `@kwiva/panel`.
+> This document is kept only as historical rationale for Nova/Filament-style
+> resources, actions, lenses, metrics and widgets. The canonical plans are
+> `docs/features/panel.md` and `docs/features/ui-kit.md`. Its ADR block was
+> merged into ADR-0066–ADR-0079 by amendment to
+> `docs/framework/adr/ADR-0025-adr-numbering-registry.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build Kwiva Admin as a separately installed, opinionated panel builder for Kwiva apps. It combines Nova-style resources, actions, filters, lenses, metrics, custom tools, authorization, and inline relationships with Filament-style panels, schemas, forms, infolists, tables, actions, widgets, notifications, and plugin composition, while compiling everything through Kwiva’s in-built, opt-in Studio surface and its frozen model IR.
@@ -118,13 +125,18 @@ Include as much as possible by designing the full inventory now, tagging every i
 
 ### 3.1 Packages
 
-The active repo has 14 packages:
+The active repo has 19 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp
+@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
+@kwiva/auth-better-auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
+@kwiva/mail-smtp, @kwiva/store-redis
 ```
+
+The provider packages are config-selected adapters with internal builders and
+installers; none is an app-facing `defineX` factory.
 
 The following packages are proposed or planned and do not exist yet:
 
@@ -229,9 +241,11 @@ Important gate facts:
 
 ### 3.6 ADR numbering conflict
 
-`docs/integrations/cloudflare.md` reserves ADR-0025 through ADR-0037. `docs/features/studio.md`, `docs/features/cms.md`, `docs/features/cloud.md`, `docs/features/ai-builder.md`, and `docs/plans/modules.md` all propose numbers in that range or beyond.
-
-Resolve numbering in AD0 by allocating the next free contiguous block. Do not hard-code ADR numbers in source code.
+ADR-0025 is the accepted numbering registry
+(`docs/framework/adr/ADR-0025-adr-numbering-registry.md`). The conflict between
+Cloudflare, modules, Studio, CMS, Cloud, and AI builder proposals is resolved
+there: Admin owns ADR-0074 through ADR-0079. Do not hard-code ADR numbers in
+source code.
 
 ## 4. Target product
 
@@ -762,7 +776,8 @@ Each wave ends with a green local gate, a small changeset, and no provider-manag
 - [ ] **Step 6: Confirm descriptor policy.** V1 descriptors are source-only; no runtime UI descriptor store.
 - [ ] **Step 7: Confirm query safety.** No raw SQL lenses or metrics in V1.
 - [ ] **Step 8: Confirm package names and subpaths.** Use `@kwiva/admin@0.0.1` with `.`, `/manifest`, `/server`, and `/build`.
-- [ ] **Step 9: Resolve ADR numbering.** Allocate the next free contiguous block instead of assuming a number.
+- [ ] **Step 9: Use the resolved ADR numbering.** Admin draws from ADR-0074
+      through ADR-0079 in the ADR-0025 registry.
 - [ ] **Step 10: Commit the decision record.**
 
 ```bash
@@ -1011,7 +1026,8 @@ Required E2E checks:
 
 ## 10. ADRs to add
 
-Allocate these from the next free contiguous block after AD0 resolves numbering. The numbers below are planning labels only.
+Allocate these from ADR-0074 through ADR-0079 in the ADR-0025 registry. The
+numbers below are planning labels only.
 
 - `ADR — Kwiva Admin panel builder`
 - `ADR — Admin manifest schema and Studio lowering`

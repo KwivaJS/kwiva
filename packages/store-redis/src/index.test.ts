@@ -1,7 +1,8 @@
 import { createStore } from "@kwiva/core";
 import { describe, expect, test } from "bun:test";
 
-import { defineRedisStore, installRedisStore, RedisStore } from "./index";
+import { createRedisStore } from "./store";
+import { installRedisStore, RedisStore } from "./index";
 import type { RedisLike } from "./index";
 
 class FakeRedis implements RedisLike {
@@ -59,7 +60,7 @@ class FakeRedis implements RedisLike {
 describe("RedisStore", () => {
   test("round-trips values with an absolute expiry", async () => {
     const client = new FakeRedis();
-    const store = defineRedisStore({ client });
+    const store = createRedisStore({ client });
     await store.set("a", "1", Date.now() + 60_000);
     expect(await store.get("a")).toMatchObject({ value: "1" });
     expect((await store.get("a"))?.expiresAt).toBeGreaterThan(Date.now());
@@ -81,7 +82,7 @@ describe("RedisStore", () => {
 
   test("does not close an injected client and registers a driver", async () => {
     const client = new FakeRedis();
-    const driver = defineRedisStore({ client });
+    const driver = createRedisStore({ client });
     expect(driver).toBeInstanceOf(RedisStore);
     const uninstall = installRedisStore({ client });
     const fromConfig = createStore({ driver: "redis-direct" }, "cache");

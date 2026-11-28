@@ -2,11 +2,9 @@
 // App code imports only @kwiva/*; the `resend` engine never escapes.
 
 import {
-  defineMailTransport,
   registerMailTransport,
   setTransport,
   unregisterMailTransport,
-  type MailTransportDefinition,
   type OutgoingMessage,
   type Transport,
 } from "@kwiva/mail";
@@ -78,21 +76,14 @@ export class ResendTransport implements Transport {
   }
 }
 
-/** Define a Resend transport (ADR-0009 `defineX` contract). */
-export function defineResendTransport(
-  options: ResendTransportOptions
-): MailTransportDefinition {
-  return defineMailTransport({
-    name: "resend",
-    create: () => new ResendTransport(options),
-  });
-}
-
 /** Register and select Resend as the active transport; returns an uninstaller. */
 export function installResendTransport(
   options: ResendTransportOptions
 ): () => void {
-  registerMailTransport(defineResendTransport(options));
+  registerMailTransport({
+    name: "resend",
+    create: () => new ResendTransport(options),
+  });
   setTransport(new ResendTransport(options));
   return () => {
     unregisterMailTransport("resend");

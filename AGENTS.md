@@ -64,6 +64,10 @@ bun test test/functionality/ --path-ignore-patterns="archive"
 
 - Strict TypeScript: `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`
   from the root `tsconfig.json`.
+- Provider adapters are config-selected, not app-facing constructs. Use
+  `src/config/*.ts` to name a driver and its env/secret keys; keep engine
+  builders internal (`createX`/installers) and never export a provider
+  adapter as `defineX`.
 - One package per concern; independent semver via changesets once packages are
   re-created. Publish to the public npm registry under `@kwiva/*`.
 - Logging goes through `@kwiva/core`'s logger (evlog-backed, ADR-0004) — never

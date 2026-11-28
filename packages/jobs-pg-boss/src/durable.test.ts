@@ -1,7 +1,7 @@
 import { defineJob, isDurableEngine } from "@kwiva/jobs";
 import { describe, expect, test } from "bun:test";
 
-import { definePgBossQueue } from "./engine";
+import { createPgBossQueue } from "./engine";
 import type { PgBossLike } from "./engine";
 
 type Op =
@@ -100,7 +100,7 @@ const job = defineJob({ handler: () => "done" });
 
 function record(
   overrides: Record<string, unknown> = {}
-): Parameters<ReturnType<typeof definePgBossQueue>["enqueue"]>[0] {
+): Parameters<ReturnType<typeof createPgBossQueue>["enqueue"]>[0] {
   return {
     job,
     input: { id: 1 },
@@ -115,7 +115,7 @@ function record(
 describe("pg-boss durable engine", () => {
   test("start/health/stop lifecycle and capability guard", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     expect(isDurableEngine(engine)).toBe(true);
     expect(await engine.health()).toBe(false);
     await engine.start();
@@ -130,7 +130,7 @@ describe("pg-boss durable engine", () => {
 
   test("completion awaits the enqueue write before acking", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     const queued = engine.enqueue(record());
     await engine.complete(queued.id);
     expect(boss.completed).toEqual(["boss-1"]);
@@ -140,7 +140,7 @@ describe("pg-boss durable engine", () => {
 
   test("lease claims up to the limit with the requested lease duration", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss, jobs: { sendEmail: job } });
+    const engine = createPgBossQueue({ boss, jobs: { sendEmail: job } });
     await engine.start();
     engine.enqueue(record({ queue: "mail" }));
     engine.enqueue(record({ queue: "mail" }));
@@ -156,7 +156,7 @@ describe("pg-boss durable engine", () => {
 
   test("requeue: retry delays and release re-publishes immediately", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     const queued = engine.enqueue(record());
     await tick();
 
@@ -179,7 +179,7 @@ describe("pg-boss durable engine", () => {
 
   test("failure is awaited and carries the error to pg-boss", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     const queued = engine.enqueue(record());
     await engine.fail(queued.id, new Error("boom"));
     expect(boss.failed).toEqual([{ id: "boss-1", data: "Error: boom" }]);
@@ -188,7 +188,7 @@ describe("pg-boss durable engine", () => {
 
   test("backend I/O errors surface through durable operations", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     boss.errors.set("start", new Error("connect failed"));
     await expect(engine.start()).rejects.toThrow("connect failed");
     boss.errors.delete("start");
@@ -214,7 +214,7 @@ describe("pg-boss durable engine", () => {
 
   test("enqueue write failures surface when settling", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     boss.errors.set("send", new Error("send failed"));
     const queued = engine.enqueue(record());
     await expect(engine.complete(queued.id)).rejects.toThrow("send failed");

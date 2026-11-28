@@ -7,7 +7,7 @@ intended to be the broadest current reference app: every shipped framework
 feature through M11/R2b has a concrete, exercised role. It is deliberately more
 complex than the existing todo examples.
 
-`@kwiva/studio` and `@kwiva/ui-kit` are proposed M12 work and are out of scope.
+`@kwiva/panel` and `@kwiva/ui-kit` are proposed M12 work and are out of scope.
 
 ## 1. Product shape
 

@@ -6,7 +6,7 @@
 // (hand-written: valibot stays sealed to core/http/client per the engine seal).
 // `oauth()` entries are descriptors only; OAuth flows land in M8.
 
-import { isRecord, type User } from "@kwiva/core";
+import { checkEnvRefs, type EnvRefs, isRecord, type User } from "@kwiva/core";
 
 /** Resolve a user by stable identifier (id or email). */
 export type ResolveUser = (
@@ -82,8 +82,15 @@ export interface AuthSessionConfig {
   cookie?: AuthCookieOptions;
 }
 
+/** Config-selected identity adapter. Provider factories are internal. */
+export type AuthDriver = "core" | "better-auth";
+
 /** The `src/config/auth.ts` section: providers + session mechanics. */
 export interface AuthConfig {
+  /** Built-in session auth or the Better Auth provider adapter. */
+  driver?: AuthDriver;
+  /** Env var names for adapter credentials; config never stores secrets. */
+  env?: EnvRefs;
   providers: AuthProviderConfig[];
   session: AuthSessionConfig;
   /**
@@ -214,6 +221,14 @@ export function validateAuthConfig(
   section: unknown
 ): asserts section is AuthConfig {
   if (!isRecord(section)) fail("auth", "an object", section);
+  if (
+    section.driver !== undefined &&
+    section.driver !== "core" &&
+    section.driver !== "better-auth"
+  ) {
+    fail("auth.driver", '"core" | "better-auth"', section.driver);
+  }
+  checkEnvRefs(section.env, "auth.env");
   if (!Array.isArray(section.providers)) {
     fail("providers", "an array", section.providers);
   }

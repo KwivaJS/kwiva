@@ -70,7 +70,7 @@ the additive changes required in the Cloud plans.
   auth, Cloudflare edge policy, or `@kwiva/data`.
 - Automatic schema rollback, down migrations during deploy, and committing
   live-provider credentials or generated secrets.
-- Building `@kwiva/studio`, `@kwiva/ui-kit`, or the AI builder in these waves.
+- Building `@kwiva/panel`, `@kwiva/ui-kit`, or the AI builder in these waves.
 
 | Field                  | Value                                                                                                |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -248,9 +248,8 @@ Consequences for the locked decisions in
 - **D4 stays unchanged.** Queue adapters remain config-selected. In-process
   Croner is the bun-host default; `@kwiva/jobs-pg-boss` or a Redis-backed
   engine is the multi-replica option.
-- **D7 stays unchanged.** ADR numbers for this engine come from the next free
-  contiguous block after the conflict in `docs/features/cloud.md` §3.6 is
-  resolved; no number is hard-coded in code.
+- **D7 stays satisfied.** ADR-0025 resolved the conflict; this engine draws
+  from ADR-0110 through ADR-0119 and no number is hard-coded in code.
 - The capability registry and `ProviderComposition` gain an additive runtime
   value, `"bun-host"`, and a "Bun host" topology preset. B6 carries those
   amendments; until then this document is the source of truth for the engine.
@@ -610,9 +609,9 @@ container to preserve zero-downtime behavior.
 
 ## ADRs required before implementation
 
-Numbering follows D7: allocate the next free contiguous block after the
-conflict in `docs/features/cloud.md` §3.6 is resolved; do not hard-code
-numbers in implementation code.
+Numbering follows the ADR-0025 registry in
+`docs/framework/adr/ADR-0025-adr-numbering-registry.md`: this plan owns
+ADR-0110 through ADR-0119. Do not hard-code numbers in implementation code.
 
 | Topic             | Decision needed                                                            |
 | ----------------- | -------------------------------------------------------------------------- |
@@ -641,7 +640,7 @@ the ADRs.
   `kwiva migrate` through the unpooled URL.
 - Probe WebSocket upgrade, healthcheck hostname, volume deploy behavior, and
   SMTP egress; record each result.
-- Resolve ADR numbering per D7 and accept the ADR table above.
+- Draw numbers from ADR-0110 through ADR-0119 and accept the ADR table above.
 
 **Gates:** every spike has a recorded answer; no implementation wave depends
 on an unverified assumption; ADRs accepted or explicitly deferred.
@@ -1068,7 +1067,7 @@ suite.
 - Schema downgrades or automatic rollback of database changes.
 - Treating in-process jobs, Croner, or memory cache as durable on a
   multi-replica deployment.
-- Building `@kwiva/studio`, `@kwiva/ui-kit`, or the AI builder in these waves.
+- Building `@kwiva/panel`, `@kwiva/ui-kit`, or the AI builder in these waves.
 
 ## Decision log
 
@@ -1111,7 +1110,6 @@ Confirm these boundaries before implementation; each has an owner and a wave:
    (B4).
 5. **Cloud composition** — additive `bun-host` value and topology preset, with
    Cloudflare still the edge owner under D2 (B6).
-6. **ADR numbering** — next free contiguous block after the conflict in
-   `docs/features/cloud.md` §3.6 (B0).
+6. **ADR numbering** — ADR-0110 through ADR-0119 in the ADR-0025 registry (B0).
 7. **Mail transport** — HTTP transport preferred; SMTP only after the B0
    egress probe (B0, B5).

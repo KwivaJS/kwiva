@@ -1,8 +1,8 @@
 import { defineJob } from "@kwiva/jobs";
 import { describe, expect, test } from "bun:test";
 
-import { definePgBossQueue } from "./index";
-import type { PgBossLike } from "./index";
+import { createPgBossQueue } from "./engine";
+import type { PgBossLike } from "./engine";
 
 class FakeBoss implements PgBossLike {
   readonly queues: string[] = [];
@@ -57,7 +57,7 @@ const job = defineJob({ handler: () => "done" });
 
 function record(
   overrides: Partial<
-    Parameters<ReturnType<typeof definePgBossQueue>["enqueue"]>[0]
+    Parameters<ReturnType<typeof createPgBossQueue>["enqueue"]>[0]
   > = {}
 ) {
   return {
@@ -71,10 +71,10 @@ function record(
   };
 }
 
-describe("definePgBossQueue", () => {
+describe("createPgBossQueue", () => {
   test("mirrors enqueue synchronously and settles through pg-boss", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     await engine.start();
     expect(boss.started).toBe(true);
     expect(boss.queues).toEqual(["default"]);
@@ -95,11 +95,11 @@ describe("definePgBossQueue", () => {
 
   test("hydrates locked jobs using the stable job registry", async () => {
     const boss = new FakeBoss();
-    const first = definePgBossQueue({ boss, jobs: { sendEmail: job } });
+    const first = createPgBossQueue({ boss, jobs: { sendEmail: job } });
     first.enqueue(record({ uniqueKey: "k1", priority: 3 }));
     await tick();
 
-    const rebuilt = definePgBossQueue({ boss, jobs: { sendEmail: job } });
+    const rebuilt = createPgBossQueue({ boss, jobs: { sendEmail: job } });
     await rebuilt.hydrate();
     const [restored] = rebuilt.pending();
     expect(restored?.job).toBe(job);
@@ -110,7 +110,7 @@ describe("definePgBossQueue", () => {
 
   test("forwards terminal failures to pg-boss", async () => {
     const boss = new FakeBoss();
-    const engine = definePgBossQueue({ boss });
+    const engine = createPgBossQueue({ boss });
     const queued = engine.enqueue(record());
     await tick();
     engine.fail(queued.id, new Error("boom"));

@@ -34,10 +34,29 @@ describe("validateJobsConfig", () => {
     }
   });
 
-  test("rejects missing or non-memory drivers", () => {
+  test("accepts the closed set of queue drivers", () => {
+    expect(() => validateJobsConfig({ driver: "memory" })).not.toThrow();
+    expect(() =>
+      validateJobsConfig({
+        driver: "pg-boss",
+        env: { connectionString: "DATABASE_URL" },
+      })
+    ).not.toThrow();
+  });
+
+  test("rejects missing or unknown drivers", () => {
     expect(() => validateJobsConfig({})).toThrow(TypeError);
     expect(() => validateJobsConfig({ driver: "redis" })).toThrow(TypeError);
     expect(() => validateJobsConfig({ driver: undefined })).toThrow(TypeError);
+  });
+
+  test("rejects literal credentials in env references", () => {
+    expect(() =>
+      validateJobsConfig({
+        driver: "pg-boss",
+        env: { connectionString: "postgres://local/db" },
+      })
+    ).toThrow(/jobs\.env\.connectionString/);
   });
 
   test("rejects malformed queue/concurrency fields", () => {

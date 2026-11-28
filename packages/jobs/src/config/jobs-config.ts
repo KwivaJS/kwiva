@@ -9,7 +9,7 @@
 // Validators run per present section after env overrides. This module is
 // tested standalone against good/bad shapes.
 
-import { isRecord } from "@kwiva/core";
+import { checkEnvRefs, type EnvRefs, isRecord } from "@kwiva/core";
 
 /** Scheduler subsection of the jobs config. */
 export interface SchedulerConfig {
@@ -27,7 +27,10 @@ export interface ConnectionConfig {
 
 /** The `jobs` config section (`src/config/jobs.ts`). */
 export interface JobsConfig {
-  readonly driver: "memory";
+  /** Built-in in-process queue or the closed pg-boss adapter. */
+  readonly driver: "memory" | "pg-boss";
+  /** Env var names for adapter credentials; config never stores secrets. */
+  readonly env?: EnvRefs;
   readonly defaultQueue?: string;
   readonly concurrency?: number;
   readonly scheduler?: SchedulerConfig;
@@ -54,11 +57,12 @@ export function validateJobsConfig(section: unknown): void {
   if (!isRecord(section)) {
     throw new TypeError("config.jobs must be an object");
   }
-  if (section["driver"] !== "memory") {
+  if (section["driver"] !== "memory" && section["driver"] !== "pg-boss") {
     throw new TypeError(
-      `config.jobs.driver must be "memory", got ${String(section["driver"])}`
+      `config.jobs.driver must be "memory" | "pg-boss", got ${String(section["driver"])}`
     );
   }
+  checkEnvRefs(section["env"], "jobs.env");
   if (
     section["defaultQueue"] !== undefined &&
     typeof section["defaultQueue"] !== "string"

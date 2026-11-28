@@ -2,5 +2,8 @@
 // The Better Auth engine is sealed in this package; app code imports only
 // @kwiva/* surfaces.
 
-export * from "./definition";
+export type {
+  BetterAuthDefinition,
+  BetterAuthProviderOptions,
+} from "./definition";
 export * from "./server/index";

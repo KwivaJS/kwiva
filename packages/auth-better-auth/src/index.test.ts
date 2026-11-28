@@ -1,16 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
-import { defineBetterAuth } from "./index";
+import { createBetterAuthProvider } from "./definition";
 
-describe("defineBetterAuth", () => {
+describe("createBetterAuthProvider", () => {
   test("defaults the mount path and freezes the definition", () => {
-    const definition = defineBetterAuth({ appName: "todo" });
+    const definition = createBetterAuthProvider({ appName: "todo" });
     expect(definition.basePath).toBe("/api/auth");
     expect(Object.isFrozen(definition)).toBe(true);
     expect(Object.isFrozen(definition.options)).toBe(true);
   });
 
   test("keeps an explicit base path", () => {
-    expect(defineBetterAuth({ basePath: "/auth" }).basePath).toBe("/auth");
+    expect(createBetterAuthProvider({ basePath: "/auth" }).basePath).toBe(
+      "/auth"
+    );
   });
 });

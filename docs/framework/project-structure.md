@@ -22,6 +22,7 @@ kwiva-app/
 │   │   ├── storage.ts           #   default disk, disks, tenant prefix
 │   │   ├── search.ts            #   engine: "postgres", language
 │   │   ├── mcp.ts               #   route, transport, auth, models, readOnly
+│   │   ├── panel.ts             #   basePath, mode, features, abilities, views
 │   │   └── logger.ts            #   level, sink
 │   ├── app/
 │   │   ├── models/              # defineModel declarations (one per entity)
@@ -37,11 +38,35 @@ kwiva-app/
 │   │   ├── commands/            # defineCommand declarations (CLI commands)
 │   │   ├── mcp/
 │   │   │   └── tools/           # defineMcpTool declarations (Tool suffix)
+│   │   ├── panel/               # definePanel* declarations (proposed M12)
+│   │   │   ├── panels/          #   definePanel
+│   │   │   ├── resources/       #   definePanelResource
+│   │   │   ├── relations/       #   definePanelRelationManager
+│   │   │   ├── pages/           #   definePanelPage
+│   │   │   ├── widgets/         #   definePanelWidget
+│   │   │   ├── actions/         #   definePanelAction
+│   │   │   ├── fields/          #   definePanelField
+│   │   │   ├── filters/         #   definePanelFilter
+│   │   │   ├── lenses/          #   definePanelLens
+│   │   │   ├── metrics/         #   definePanelMetric
+│   │   │   ├── notifications/   #   definePanelNotification
+│   │   │   ├── tools/           #   definePanelTool
+│   │   │   ├── views/           #   definePanelView (no calendar)
+│   │   │   ├── charts/          #   definePanelChart
+│   │   │   ├── stats/           #   definePanelStat
+│   │   │   ├── imports/         #   definePanelImport
+│   │   │   ├── exports/         #   definePanelExport
+│   │   │   └── commands/        #   definePanelCommand
 │   │   └── mail/                # defineMail declarations (imported, not discovered)
 │   ├── ui/
 │   │   ├── pages/               # definePage declarations; file path = route (ADR-0014)
 │   │   └── layouts/             # plain layout components (root.tsx + path-mirrored)
 │   ├── .kwiva/                  # generated: route-tree types, runtimes (gitignored)
+│   │   ├── types/panel.manifest.gen.ts
+│   │   ├── types/panel.server.gen.ts
+│   │   ├── panel-pages.gen.ts
+│   │   ├── panel.assets.gen.ts
+│   │   └── entry.panel.tsx
 │   └── database/
 │       ├── migrations/          # defineMigration files (generated + manual)
 │       ├── seeders/             # defineSeeder files
@@ -59,7 +84,8 @@ kwiva-app/
 
 The only wiring file (ADR-0008) — and it wires nothing explicitly: `defineApp`
 discovers models, services, controllers, middleware, policies, jobs, events,
-tasks, commands, MCP tools, and pages from their default folders, and `@kwiva/core`
+tasks, commands, MCP tools, Panel descriptors, and pages from their default
+folders, and `@kwiva/core`
 loads `src/config/*.ts` itself (ADR-0013).
 
 ```ts
@@ -131,15 +157,26 @@ export default defineConfig({
 });
 ```
 
+## src/app/panel/ and the visual layer
+
+`src/app/panel/` is the default discovery tree for `@kwiva/panel`. One
+`definePanel*` factory lives per file; descriptors compile into
+`src/.kwiva/types/panel.manifest.gen.ts`, generated pages, and generated assets.
+`src/config/panel.ts` names the base path, mode, features, abilities and view
+flags only; it never holds credentials. `@kwiva/ui-kit` is a package, not an app
+folder: generated screens import its components, icon names, tokens, table,
+view and chart subpaths. It adds no calendar surface and no second icon set.
+
 ## Directory rules
 
 - One construct per file by default; `defineX` names match file names
   (`posts-controller.ts` exports `postsController`).
 - Discovered folders (models, services, http/controllers, http/middleware,
-  policies, jobs, events, tasks, commands, `mcp/tools`, pages) are registered
-  by folder scan — no imports in `bootstrap/app.ts`. `http/contracts/` holds
-  plain `defineContract` modules imported by controllers (never discovered).
-  `src/config/{cache,kv,storage,search,mcp}.ts` are plain sections (not
+  policies, jobs, events, tasks, commands, `mcp/tools`, pages, and every
+  `panel/**` folder above) are registered by folder scan — no imports in
+  `bootstrap/app.ts`. `http/contracts/` holds plain `defineContract` modules
+  imported by controllers (never discovered).
+  `src/config/{cache,kv,storage,search,mcp,panel}.ts` are plain sections (not
   factories); local storage files live in the gitignored `storage/` folder.
 - `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
   path-mirrored files scope their subtree (`admin/users.tsx` →

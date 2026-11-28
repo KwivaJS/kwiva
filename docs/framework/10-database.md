@@ -1057,7 +1057,7 @@ const Tenant = defineModel(
 ```
 
 Provisioning flow (scaffolded): sign-up → create tenant + owner membership →
-tenant Studio at `/studio`.
+tenant Panel at `/panel`.
 
 ### Multi-instance correctness
 

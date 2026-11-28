@@ -1,5 +1,7 @@
 // Mail config — the process-wide `MailConfig` (default sender, transport).
 
+import type { EnvRefs } from "@kwiva/core";
+
 /**
  * Future `src/config/mail.ts` section type (ADR-0013). Not wired into
  * `loadConfig` in M7 — transport selection from config ships later.
@@ -9,6 +11,8 @@ export interface MailConfig {
   /** Built-in name or a name registered via `registerMailTransport`. */
   transport?: string;
   from?: string;
+  /** Env var names for adapter credentials; config never stores secrets. */
+  env?: EnvRefs;
 }
 
 let mailConfig: MailConfig | undefined;

@@ -352,7 +352,7 @@ feat(ui): implement definePage and layout resolution
       `@tanstack/react-query` in `packages/client`
 - [x] Create `packages/client/src/client.ts`
 - [x] `ClientConfig` (`headers, credentials, fetch, baseUrl, onError,
-  websocket`) from `src/config/client.ts`
+websocket`) from `src/config/client.ts`
 - [x] `initClient(config)` — Eden Treaty runtime under a Kwiva route-id
       proxy (static types from the route tree, not Eden's Elysia-1.x
       inference — ADR-0016)
@@ -480,7 +480,7 @@ feat(ui): implement SSR, hydration, and finalize all exports
 - [ ] `onOneServer` scheduler mutex (multi-instance) — noted as future in
       the feature catalog
 - [ ] Horizon-style dashboards / supervisor process management — future
-      `@kwiva/studio` territory
+      `@kwiva/panel` territory
 - [ ] Partial reloads, deferred props, link prefetching — noted as post-M4
       follow-ups in `12-ui.md`
 - [ ] React Fast Refresh (state-preserving HMR) — future, behind the dev

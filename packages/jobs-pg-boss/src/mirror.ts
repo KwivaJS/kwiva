@@ -1,7 +1,7 @@
 // Internal pg-boss mirror: the synchronous `QueueEngine` surface plus the
 // awaited durable operations. Kept separate from the public factory so both
 // files stay inside the repository size budget. Nothing here is exported from
-// the package barrel — it is an implementation detail of `definePgBossQueue`.
+// the package barrel — it is an implementation detail of `createPgBossQueue`.
 
 import type { AnyJob, NewJobRecord, QueuedJobRecord } from "@kwiva/jobs";
 
@@ -187,7 +187,7 @@ function restoreRecord(
 function requireRegistry(state: MirrorState): void {
   if (Object.keys(state.jobsByKey).length === 0) {
     throw new Error(
-      "pg-boss lease requires a job registry: pass `jobs` to definePgBossQueue"
+      "pg-boss lease requires a job registry: pass `jobs` to createPgBossQueue"
     );
   }
 }
@@ -299,7 +299,7 @@ function dueRecords(
     );
 }
 
-/** Build the mirror behind one `definePgBossQueue` instance. */
+/** Build the mirror behind one `createPgBossQueue` instance. */
 export function createMirror(
   boss: PgBossLike,
   jobsByKey: Readonly<Record<string, AnyJob>>

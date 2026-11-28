@@ -8,4 +8,4 @@ export type {
   KvConfigLike,
 } from "./define-config";
 export { loadConfig } from "./loader";
-export { envVarFor } from "./env";
+export { checkEnvRefs, type EnvRefs, envVarFor, readEnvRef } from "./env";

@@ -2,11 +2,9 @@
 // Node/Bun and Neon Functions only; not usable in Cloudflare Workers.
 
 import {
-  defineMailTransport,
   registerMailTransport,
   setTransport,
   unregisterMailTransport,
-  type MailTransportDefinition,
   type OutgoingMessage,
   type Transport,
 } from "@kwiva/mail";
@@ -102,21 +100,14 @@ export class SmtpTransport implements Transport {
   }
 }
 
-/** Define an SMTP transport (ADR-0009 `defineX` contract). */
-export function defineSmtpTransport(
-  options: SmtpTransportOptions
-): MailTransportDefinition {
-  return defineMailTransport({
-    name: "smtp",
-    create: () => new SmtpTransport(options),
-  });
-}
-
 /** Register and select SMTP as the active transport; returns an uninstaller. */
 export function installSmtpTransport(
   options: SmtpTransportOptions
 ): () => void {
-  registerMailTransport(defineSmtpTransport(options));
+  registerMailTransport({
+    name: "smtp",
+    create: () => new SmtpTransport(options),
+  });
   setTransport(new SmtpTransport(options));
   return () => {
     unregisterMailTransport("smtp");

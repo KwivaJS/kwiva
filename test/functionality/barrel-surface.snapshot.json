@@ -5,7 +5,6 @@
     "BetterAuthServer",
     "BetterAuthSessionResult",
     "createBetterAuthServer",
-    "defineBetterAuth",
     "mountBetterAuth",
     "resolveBetterAuthSession",
     "withBetterAuthScope"
@@ -455,6 +454,7 @@
     "DEFAULT_RETRY_POLICY",
     "DumpError",
     "ERROR_STATUS",
+    "EnvRefs",
     "ErrorBody",
     "ErrorCode",
     "EventDefinition",
@@ -552,6 +552,7 @@
     "bunResolvePath",
     "bunWalkFiles",
     "bunWriteText",
+    "checkEnvRefs",
     "chunk",
     "codeForStatus",
     "collapse",
@@ -636,6 +637,7 @@
     "partition",
     "pluck",
     "provideConfig",
+    "readEnvRef",
     "registerStoreDriver",
     "request",
     "rescue",
@@ -770,6 +772,7 @@
     "BroadcastChannel",
     "BusEnvelope",
     "BusEvent",
+    "createEventBus",
     "DefineListenerOptions",
     "DefineSubscriberOptions",
     "EventBus",
@@ -792,7 +795,6 @@
     "assertNotEmitted",
     "assertNothingEmitted",
     "defineEvent",
-    "defineEventBus",
     "defineListener",
     "defineSubscriber",
     "emittedEvents",
@@ -940,7 +942,6 @@
     "PgBossLike",
     "PgBossQueue",
     "PgBossQueueOptions",
-    "definePgBossQueue",
     "installPgBossQueue"
   ],
   "packages/jobs/src/index.ts": [
@@ -1104,13 +1105,11 @@
   "packages/mail-resend/src/index.ts": [
     "ResendTransport",
     "ResendTransportOptions",
-    "defineResendTransport",
     "installResendTransport"
   ],
   "packages/mail-smtp/src/index.ts": [
     "SmtpTransport",
     "SmtpTransportOptions",
-    "defineSmtpTransport",
     "installSmtpTransport"
   ],
   "packages/mail/src/index.ts": [
@@ -1130,7 +1129,6 @@
     "Transport",
     "createTransportFromConfig",
     "defineMail",
-    "defineMailTransport",
     "escapeHtml",
     "formatAddress",
     "formatAddresses",
@@ -1299,7 +1297,6 @@
     "RedisLike",
     "RedisStore",
     "RedisStoreOptions",
-    "defineRedisStore",
     "installRedisStore"
   ],
   "packages/testing/src/boot/index.ts": [

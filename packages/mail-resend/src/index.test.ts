@@ -1,11 +1,22 @@
+import {
+  getTransport,
+  mailTransportNames,
+  resetMailTransports,
+  resetTransport,
+} from "@kwiva/mail";
 import { describe, expect, test } from "bun:test";
 
-import { defineResendTransport } from "./index";
+import { installResendTransport } from "./index";
 
-describe("defineResendTransport", () => {
-  test("returns a mail transport definition", () => {
-    const definition = defineResendTransport({ apiKey: "test-key" });
-    expect(definition.name).toBe("resend");
-    expect(definition.create().name).toBe("resend");
+describe("installResendTransport", () => {
+  test("registers Resend as a config-selected transport", () => {
+    const uninstall = installResendTransport({ apiKey: "test-key" });
+    expect(mailTransportNames()).toContain("resend");
+    expect(getTransport().name).toBe("resend");
+
+    uninstall();
+    expect(mailTransportNames()).not.toContain("resend");
+    resetTransport();
+    resetMailTransports();
   });
 });

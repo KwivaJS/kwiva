@@ -73,7 +73,7 @@ export interface Transport {
   send(message: OutgoingMessage): void | Promise<void>;
 }
 
-/** App-facing transport definition (ADR-0009 `defineX` contract). */
+/** Internal transport definition; adapters are selected by `src/config/mail.ts`. */
 export interface MailTransportDefinition {
   /** Provider identity, e.g. `resend` or `smtp`. */
   readonly name: string;
@@ -81,8 +81,8 @@ export interface MailTransportDefinition {
   create(): Transport;
 }
 
-/** Define a mail transport provider without importing its engine in app code. */
-export function defineMailTransport(
+/** Normalize a provider definition for the internal transport registry. */
+export function createMailTransportDefinition(
   definition: MailTransportDefinition
 ): MailTransportDefinition {
   return definition;

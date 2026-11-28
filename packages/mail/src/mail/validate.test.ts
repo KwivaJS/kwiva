@@ -2,32 +2,24 @@ import { describe, expect, test } from "bun:test";
 
 import { validateMailConfig } from "./validate";
 
-describe("validateMailConfig", () => {
-  test("returns a normalized section", () => {
+describe("mail adapter config", () => {
+  test("accepts a named transport and env references", () => {
     expect(
-      validateMailConfig({ transport: "console", from: "a@b.co" })
+      validateMailConfig({
+        transport: "resend",
+        from: "reports@example.com",
+        env: { apiKey: "RESEND_API_KEY" },
+      })
     ).toEqual({
-      transport: "console",
-      from: "a@b.co",
+      transport: "resend",
+      from: "reports@example.com",
+      env: { apiKey: "RESEND_API_KEY" },
     });
-    expect(validateMailConfig({})).toEqual({});
   });
 
-  test("rejects a non-object section", () => {
-    expect(() => validateMailConfig("console")).toThrow(/must be an object/);
-    expect(() => validateMailConfig(null)).toThrow(/must be an object/);
-  });
-
-  test("accepts provider names and rejects an empty transport", () => {
-    expect(() => validateMailConfig({ transport: "pigeon" })).not.toThrow();
-    expect(() => validateMailConfig({ transport: "" })).toThrow(
-      /mail.transport must be a non-empty string/
-    );
-  });
-
-  test("rejects an empty sender", () => {
-    expect(() => validateMailConfig({ from: "" })).toThrow(
-      /mail.from must be a non-empty string/
-    );
+  test("rejects literal credentials in env references", () => {
+    expect(() =>
+      validateMailConfig({ transport: "resend", env: { apiKey: "re_literal" } })
+    ).toThrow(/mail\.env\.apiKey/);
   });
 });

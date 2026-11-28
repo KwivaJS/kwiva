@@ -94,6 +94,7 @@ This plan uses Cloudflare's own documentation and Bun's bundler reference:
 - [ADR-0020 — Postgres FTS search](adr/ADR-0020-search-postgres-fts.md)
 - [ADR-0021 — MCP v2 engine](adr/ADR-0021-mcp-v2-engine.md)
 - [ADR-0024 — shared boot seam](adr/ADR-0024-shared-boot-seam.md)
+- [ADR-0025 — numbering registry](adr/ADR-0025-adr-numbering-registry.md)
 
 ## What Cloudflare is
 
@@ -561,38 +562,40 @@ CLI plan output must state which resources are shared and which are isolated.
 
 ## ADRs required before implementation
 
-Existing ADRs end at ADR-0024. Propose the next numbers:
+ADR-0001 through ADR-0024 are accepted. ADR-0025 is the numbering registry
+(`docs/framework/adr/ADR-0025-adr-numbering-registry.md`). This plan owns the
+reserved block ADR-0026 through ADR-0038; do not claim numbers outside it.
 
-1. **ADR-0025 — `@kwiva/cloudflare` package** — public provider at `0.0.1`;
+1. **ADR-0026 — `@kwiva/cloudflare` package** — public provider at `0.0.1`;
    define subpaths and make it the sole Cloudflare engine owner.
-2. **ADR-0026 — dual runtime and build target** — Bun is the development
+2. **ADR-0027 — dual runtime and build target** — Bun is the development
    runtime; a Bun-bundled web-standard Fetch handler is the production runtime
    hosted by Workers. `@kwiva/cloudflare` owns build and deploy.
-3. **ADR-0027 — binding-aware configuration** — map `fetch(request, env, ctx)`
+3. **ADR-0028 — binding-aware configuration** — map `fetch(request, env, ctx)`
    bindings into Core config; define the `process.env` boundary; never replace
    `process.env` wholesale.
-4. **ADR-0028 — Hyperdrive dialect in `@kwiva/data`** — third sealed dialect
+4. **ADR-0029 — Hyperdrive dialect in `@kwiva/data`** — third sealed dialect
    with per-request clients; transaction-mode constraints; `directUrl` stays
    deploy-only. Amends ADR-0010.
-5. **ADR-0029 — lazy boot and generated manifest** — 1-second startup budget,
+5. **ADR-0030 — lazy boot and generated manifest** — 1-second startup budget,
    memoized first-request boot, build-time manifest; additive option on
    `@kwiva/testing/boot`. Amends ADR-0024.
-6. **ADR-0030 — Workers Static Assets** — asset build output, `run_worker_first`
+6. **ADR-0031 — Workers Static Assets** — asset build output, `run_worker_first`
    routing, and version-skew behavior.
-7. **ADR-0031 — durable work adapters** — Queues and Workflows sit behind the
+7. **ADR-0032 — durable work adapters** — Queues and Workflows sit behind the
    `@kwiva/jobs` contract; Worker uptime is never an execution guarantee.
-8. **ADR-0032 — R2 via files-sdk** — confirm R2 is a configured `s3` disk in
+8. **ADR-0033 — R2 via files-sdk** — confirm R2 is a configured `s3` disk in
    `@kwiva/storage`; no new storage engine. Relates to ADR-0018.
-9. **ADR-0033 — cache/KV on Workers** — Keyv memory and Postgres drivers in the
+9. **ADR-0034 — cache/KV on Workers** — Keyv memory and Postgres drivers in the
    first waves; Workers KV adapter deferred to an ADR-0019 amendment.
-10. **ADR-0034 — Durable Object realtime** — opt-in WebSocket hub; Postgres
+10. **ADR-0035 — Durable Object realtime** — opt-in WebSocket hub; Postgres
     `LISTEN`/`NOTIFY` is not viable through Hyperdrive transaction pooling.
-11. **ADR-0035 — Management API client ownership** — `@kwiva/cloudflare/sdk`
+11. **ADR-0036 — Management API client ownership** — `@kwiva/cloudflare/sdk`
     is the sole owner of the Cloudflare Management API client.
-12. **ADR-0036 — platform MCP boundary** — Cloudflare management MCP is
+12. **ADR-0037 — platform MCP boundary** — Cloudflare management MCP is
     development-only; Kwiva's `/mcp` surface stays in the Worker. Relates to
     ADR-0021.
-13. **ADR-0037 — auth coexistence** — Cloudflare Access protects previews;
+13. **ADR-0038 — auth coexistence** — Cloudflare Access protects previews;
     Kwiva auth remains the app-facing authority.
 
 **Exit criteria**
@@ -625,7 +628,7 @@ Run these spikes:
 **Exit criteria**
 
 - All spikes green, with any adapter decisions recorded in an ADR amendment.
-- ADR-0025 through ADR-0037 merged as decisions land.
+- ADR-0026 through ADR-0038 merged as decisions land.
 - No implementation code merged that contradicts a spike result.
 
 ## Phase C1 — provider package, data path, and bindings

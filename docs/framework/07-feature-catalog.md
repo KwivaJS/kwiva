@@ -684,13 +684,15 @@ alternatives and `markdown` sources (rendered with string components
 The envelope carries `from` (defaults to `MailConfig.from`), `cc`, `bcc`,
 `replyTo` (named addresses supported), plus `tags`, `metadata`, and
 `attachments` (`Attachment.fromPath`/`fromData`). Dispatch runs over the
-`Transport` seam (`MemoryTransport`, `ConsoleTransport`;
-SMTP/SendGrid/Resend are documented future transports):
+`Transport` seam (`MemoryTransport`, `ConsoleTransport`, plus config-selected
+SMTP/Resend adapters):
 `Mail.to(user).send(data)` delivers now, `.queue(data)` records background
 intent (in-process until M6), `.later(ms, data)` waits first; pass a
 transport per call or set the default with `setTransport()`. Empty recipients
 throw `ValidationError`; transport failures surface as typed `KwivaError`.
-`MailConfig` (`@kwiva/mail`) is the future `src/config/mail.ts` section type.
+`MailConfig` (`@kwiva/mail`) is the `src/config/mail.ts` section type; it names
+the transport and env vars (`env: { apiKey: "RESEND_API_KEY" }`) but never
+holds credentials.
 
 ```ts
 const ReportMail = defineMail({
@@ -707,6 +709,23 @@ await ReportMail.to(user).queue({ title: "Q3" });
 ```
 
 Docs: `06-package-map.md#kwivamail`.
+
+### Config-selected provider adapters
+
+Provider packages implement internal builders, not app-facing `defineX`
+factories. App code selects them in `src/config/*.ts`; credentials stay in
+env vars or the Cloud secret store, and config names only the env keys:
+
+| Section                                   | Driver field | Adapter package                          |
+| ----------------------------------------- | ------------ | ---------------------------------------- |
+| `src/config/auth.ts`                      | `driver`     | `@kwiva/auth-better-auth`                |
+| `src/config/mail.ts`                      | `transport`  | `@kwiva/mail-smtp`, `@kwiva/mail-resend` |
+| `src/config/cache.ts`, `src/config/kv.ts` | `driver`     | `@kwiva/store-redis`                     |
+| `src/config/jobs.ts`                      | `driver`     | `@kwiva/jobs-pg-boss`                    |
+
+`checkEnvRefs` rejects literal secrets and accepts only `UPPER_SNAKE` env var
+names. A public `defineX` allowlist and adapter deny-list are enforced by
+`test/functionality/definex-surface.test.ts`.
 
 ## Storage, cache, and KV (plain facades)
 
@@ -753,8 +772,9 @@ failures throw `StorageError` with codes `STORAGE_NOT_FOUND`,
 
 Cache and KV live in `@kwiva/core` over sealed Keyv v6. The
 `src/config/cache.ts` and `src/config/kv.ts` sections select
-`memory|file(sqlite)|redis|postgres`; the process facades are `getCache()` and
-`getKv()`:
+`memory|file(sqlite)|redis|postgres`; use `env: { url: "CACHE_URL" }` for
+connection details instead of embedding credentials. The process facades are
+`getCache()` and `getKv()`:
 
 ```ts
 import { getCache, getKv } from "@kwiva/core";
@@ -848,6 +868,44 @@ an agent-side client config. Server-side helpers are exported from
 `@kwiva/mcp/server`.
 
 Docs: `11-server.md#mcp`, `06-package-map.md#kwivamcp`, ADR-0021.
+
+## definePanel* (proposed M12)
+
+`@kwiva/panel` supplies the single back-office surface that supersedes the
+separate Studio and Admin plans. All 18 factories ship with matching `make:`
+generators (ADR-0009). Const names carry the suffix below; descriptors are
+discovered from their default folders and compiled into one `PanelManifest`.
+Full contracts are in `docs/features/panel.md`.
+
+| Factory                      | Suffix            | Folder                        | Generator                           |
+| ---------------------------- | ----------------- | ----------------------------- | ----------------------------------- |
+| `definePanel`                | `Panel`           | `src/app/panel/panels`        | `kwiva make:panel`                  |
+| `definePanelResource`        | `Resource`        | `src/app/panel/resources`     | `kwiva make:panel-resource`         |
+| `definePanelRelationManager` | `RelationManager` | `src/app/panel/relations`     | `kwiva make:panel-relation-manager` |
+| `definePanelPage`            | `Page`            | `src/app/panel/pages`         | `kwiva make:panel-page`             |
+| `definePanelWidget`          | `Widget`          | `src/app/panel/widgets`       | `kwiva make:panel-widget`           |
+| `definePanelAction`          | `Action`          | `src/app/panel/actions`       | `kwiva make:panel-action`           |
+| `definePanelField`           | `Field`           | `src/app/panel/fields`        | `kwiva make:panel-field`            |
+| `definePanelFilter`          | `Filter`          | `src/app/panel/filters`       | `kwiva make:panel-filter`           |
+| `definePanelLens`            | `Lens`            | `src/app/panel/lenses`        | `kwiva make:panel-lens`             |
+| `definePanelMetric`          | `Metric`          | `src/app/panel/metrics`       | `kwiva make:panel-metric`           |
+| `definePanelNotification`    | `Notification`    | `src/app/panel/notifications` | `kwiva make:panel-notification`     |
+| `definePanelTool`            | `Tool`            | `src/app/panel/tools`         | `kwiva make:panel-tool`             |
+| `definePanelView`            | `View`            | `src/app/panel/views`         | `kwiva make:panel-view`             |
+| `definePanelChart`           | `Chart`           | `src/app/panel/charts`        | `kwiva make:panel-chart`            |
+| `definePanelStat`            | `Stat`            | `src/app/panel/stats`         | `kwiva make:panel-stat`             |
+| `definePanelImport`          | `Import`          | `src/app/panel/imports`       | `kwiva make:panel-import`           |
+| `definePanelExport`          | `Export`          | `src/app/panel/exports`       | `kwiva make:panel-export`           |
+| `definePanelCommand`         | `Command`         | `src/app/panel/commands`      | `kwiva make:panel-command`          |
+
+`definePanelScreen` is deliberately absent; screen overrides live on
+`definePanelResource`. `definePanelView` supports `table`, `board`, `timeline`,
+`gallery` and `split` only. There is no calendar view, page, field or widget.
+UI components and icons come from `@kwiva/ui-kit` and are not `defineX`
+constructs.
+
+Docs: `docs/features/panel.md`, `docs/features/ui-kit.md`,
+`06-package-map.md#proposed-m12-product-packages`, ADR-0066–ADR-0079.
 
 ## `kwiva make:*` generators
 
@@ -974,27 +1032,54 @@ the harness re-exports them, it does not reimplement them.
 
 ## Appendix — construct ownership
 
-| Construct        | Owner package | Const suffix    |
-| ---------------- | ------------- | --------------- |
-| defineApp        | core          | —               |
-| defineConfig     | core          | —               |
-| defineController | http          | `Controller`    |
-| defineContract   | http          | —               |
-| defineMiddleware | http          | `Middleware`    |
-| defineRoute      | http          | —               |
-| defineModel      | data          | _(entity name)_ |
-| defineMigration  | data          | —               |
-| defineSeeder     | data          | —               |
-| definePolicy     | auth          | `Policy`        |
-| defineGate       | auth          | `Gate`          |
-| defineService    | core          | `Service`       |
-| definePage       | ui            | —               |
-| defineJob        | jobs          | `Job`           |
-| defineTask       | jobs          | `Task`          |
-| defineEvent      | events        | `Event`         |
-| defineMail       | mail          | `Mail`          |
-| defineCommand    | cli           | `Command`       |
-| defineMcpTool    | mcp           | `Tool`          |
+| Construct                  | Owner package | Const suffix      |
+| -------------------------- | ------------- | ----------------- |
+| defineApp                  | core          | —                 |
+| defineConfig               | core          | —                 |
+| defineController           | http          | `Controller`      |
+| defineContract             | http          | —                 |
+| defineMiddleware           | http          | `Middleware`      |
+| defineRoute                | http          | —                 |
+| defineModel                | data          | _(entity name)_   |
+| defineMigration            | data          | —                 |
+| defineSeeder               | data          | —                 |
+| definePolicy               | auth          | `Policy`          |
+| defineGate                 | auth          | `Gate`            |
+| defineService              | core          | `Service`         |
+| definePage                 | ui            | —                 |
+| defineJob                  | jobs          | `Job`             |
+| defineTask                 | jobs          | `Task`            |
+| defineEvent                | events        | `Event`           |
+| defineMail                 | mail          | `Mail`            |
+| defineCommand              | cli           | `Command`         |
+| defineMcpTool              | mcp           | `Tool`            |
+| definePanel                | panel         | `Panel`           |
+| definePanelResource        | panel         | `Resource`        |
+| definePanelRelationManager | panel         | `RelationManager` |
+| definePanelPage            | panel         | `Page`            |
+| definePanelWidget          | panel         | `Widget`          |
+| definePanelAction          | panel         | `Action`          |
+| definePanelField           | panel         | `Field`           |
+| definePanelFilter          | panel         | `Filter`          |
+| definePanelLens            | panel         | `Lens`            |
+| definePanelMetric          | panel         | `Metric`          |
+| definePanelNotification    | panel         | `Notification`    |
+| definePanelTool            | panel         | `Tool`            |
+| definePanelView            | panel         | `View`            |
+| definePanelChart           | panel         | `Chart`           |
+| definePanelStat            | panel         | `Stat`            |
+| definePanelImport          | panel         | `Import`          |
+| definePanelExport          | panel         | `Export`          |
+| definePanelCommand         | panel         | `Command`         |
+| defineSubscriber           | events        | —                 |
+| defineIsland               | ui            | —                 |
+
+`defineApp`, `defineRoute`, `defineSubscriber`, and `defineIsland` are the four
+app-facing factories without `make:*` generators; the other 37 map to the CLI
+generator registry, including all 18 proposed `definePanel*` factories.
+Provider-adapter builders (`createBetterAuthProvider`,
+`createMailTransportDefinition`, `createPgBossQueue`, `createRedisStore`, and
+the package installers) are internal and never listed here.
 
 ## Definition of done for a new construct
 

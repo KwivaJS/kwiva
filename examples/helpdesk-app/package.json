@@ -1,0 +1,37 @@
+{
+  "name": "helpdesk-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kwiva reference app: tickets, tenancy, SSR, events, jobs, MCP and the M11 data platform.",
+  "type": "module",
+  "scripts": {
+    "dev": "kwiva dev",
+    "build": "kwiva build",
+    "test": "bun test --pass-with-no-tests --timeout 30000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kwiva/auth": "workspace:*",
+    "@kwiva/client": "workspace:*",
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/events": "workspace:*",
+    "@kwiva/http": "workspace:*",
+    "@kwiva/jobs": "workspace:*",
+    "@kwiva/jobs-pg-boss": "workspace:*",
+    "@kwiva/mail": "workspace:*",
+    "@kwiva/mcp": "workspace:*",
+    "@kwiva/search": "workspace:*",
+    "@kwiva/storage": "workspace:*",
+    "@kwiva/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@kwiva/cli": "workspace:*",
+    "@kwiva/testing": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.7.0"
+  }
+}

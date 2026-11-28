@@ -22,6 +22,8 @@ import {
   type AppServer,
   type Controller,
   type ManifestEntry,
+  type Middleware,
+  type OpenAPIOptions,
 } from "@kwiva/http";
 import { policiesFromModules, registerPolicies } from "@kwiva/auth";
 import { pagesFromRegistry, type AssetManifest } from "@kwiva/ui";
@@ -65,6 +67,16 @@ export interface BootAppRootOptions {
   models?: object[];
   /** Logger for the app context (default: info-level core logger). */
   logger?: Logger;
+  /** Add `{plural}.{action}` abilities to generated model routes. */
+  enforceAutoRestPermissions?: boolean;
+  /** OpenAPI/Scalar docs mounted by `bootApp`. */
+  openAPI?: OpenAPIOptions;
+  /**
+   * Server-only middleware injected into page routes at boot. Page modules
+   * stay isomorphic (no auth/data engine imports); protected patterns get
+   * their middleware here, keyed by the discovered page pattern.
+   */
+  pageMiddleware?: (pattern: string) => Middleware[] | undefined;
 }
 
 /** A booted, unlistened app. */
@@ -127,7 +139,7 @@ async function pagesControllerFor(
   root: string,
   options: BootAppRootOptions
 ): Promise<{ controller: Controller; count: number }> {
-  const pages = pagesFromRegistry(
+  const discovered = pagesFromRegistry(
     registry.pages.map((unit) => ({
       name: unit.name,
       source: unit.source,
@@ -135,6 +147,23 @@ async function pagesControllerFor(
       ...(unit.route !== undefined ? { route: unit.route } : {}),
     }))
   );
+  // Page modules stay isomorphic; server-only middleware is attached to the
+  // discovered page entry here, ahead of the renderer's middleware pass.
+  const pages =
+    options.pageMiddleware === undefined
+      ? discovered
+      : discovered.map((entry) => {
+          const injected = options.pageMiddleware?.(entry.pattern);
+          return injected === undefined || injected.length === 0
+            ? entry
+            : {
+                ...entry,
+                page: {
+                  ...entry.page,
+                  middleware: [...injected, ...entry.page.middleware],
+                },
+              };
+        });
   const layouts = await discoverLayouts(root);
   return {
     controller: createPagesController(pages, {
@@ -205,6 +234,10 @@ export async function bootAppFromRoot(
       ...(options.extraControllers ?? []),
     ],
     ...(models !== undefined ? { models } : {}),
+    ...(options.enforceAutoRestPermissions !== undefined
+      ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
+      : {}),
+    ...(options.openAPI !== undefined ? { openAPI: options.openAPI } : {}),
   });
   return {
     server,

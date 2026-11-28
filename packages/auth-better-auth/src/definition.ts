@@ -1,4 +1,5 @@
-// App-facing Better Auth provider definition (ADR-0009 `defineX` contract).
+// Internal Better Auth provider definition. Provider adapters are selected by
+// `src/config/auth.ts`; they are not app-facing `defineX` factories.
 
 export interface BetterAuthProviderOptions {
   /** Application name shown by Better Auth. */
@@ -25,8 +26,8 @@ export interface BetterAuthDefinition {
   readonly basePath: string;
 }
 
-/** Define a Better Auth provider. */
-export function defineBetterAuth(
+/** Create a Better Auth provider definition for internal boot wiring. */
+export function createBetterAuthProvider(
   options: BetterAuthProviderOptions = {}
 ): BetterAuthDefinition {
   return Object.freeze({

@@ -24,7 +24,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `getCache`, `resetCache`, `CacheSetOptions`, `CacheWrapOptions`), the KV
   facade (`Kv`, `KvView`, `initKv`, `getKv`, `resetKv`, `KvSetOptions`), store
   contracts (`StoreDriver`, `StoreEntry`, `createStore`, `KeyvStore`,
-  `createKeyvDriver`, `CacheConfig`, `KvConfig`, `StoreDriverName`), the model
+  `createKeyvDriver`, `CacheConfig`, `KvConfig`, `StoreDriverName`), env-ref
+  validation helpers (`checkEnvRefs`, `readEnvRef`, `EnvRefs`) so config files
+  name variables instead of holding secrets, the model
   search types (`ModelSearchField`, `ModelSearchOptions`, `SearchWeight`), and
   the shared single-home helpers `escapeHtml`
   (HTML escaping) and the Standard Schema reader (`validateStandard`,
@@ -86,8 +88,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `createAuthController`), session helpers, client-side `useSession` and
   `useCan`.
 - **Depends on**: `@kwiva/core`, `@kwiva/http`.
-- **Public surface**: `AuthConfig` (the `src/config/auth.ts` section type,
-  ADR-0013) + `validateAuthConfig`, provider descriptors (`emailPassword`,
+- **Public surface**: `AuthConfig` (the `src/config/auth.ts` section type with
+  `driver: "core" | "better-auth"` and env references, ADR-0013) +
+  `validateAuthConfig`, provider descriptors (`emailPassword`,
   `magicLink`, `oauth`), session helpers (`createSession`, `getSession`,
   `refreshSession`, `destroySession`, `commitSession`, `rotateSession`,
   remember-me helpers, stores, scrypt passwords), `requireAuth`,
@@ -145,10 +148,12 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   (`parseCron`/`nextRun`/`isDue`, timezone-aware), the scheduler
   (`startScheduler`/`tick`/`withoutOverlapping`/`timeZone`, dispatching
   through the queue), and `JobsConfig`/`validateJobsConfig` (the
-  `src/config/jobs.ts` section type incl. `connections`, ADR-0013). Memory
-  engine only (engine ADR scheduled). Deferred to M8: `dispatchAfterResponse`
-  (HTTP lifecycle hook), crash-recovery redelivery (durable driver), `kwiva
-task` wiring.
+  `src/config/jobs.ts` section type incl. `connections`, ADR-0013). The
+  in-process memory driver and the config-selected `"pg-boss"` driver are
+  supported; external engines live in sealed provider packages and are never
+  app-facing `defineX` factories. Deferred to M8: `dispatchAfterResponse`
+  (HTTP lifecycle hook), crash-recovery redelivery for all durable drivers, and
+  `kwiva task` wiring.
 - **Depends on**: `@kwiva/core`.
 - **Public surface**: `defineJob`, `defineTask`, `dispatch`, `dispatchSync`,
   `dispatchChain`, `dispatchBatch`, `retryFailed`, `retryAllFailed`,
@@ -163,7 +168,8 @@ task` wiring.
 ## @kwiva/events — domain events
 
 - **Owns**: `defineEvent`, `defineListener`, publish/subscribe, outbox,
-  consumer dispatch (broker engine ADR scheduled). Delivery is in-process:
+  consumer dispatch through the internal `createEventBus` builder; no public
+  event-bus adapter factory. Delivery is in-process:
   `EventName.emit(data)` fans out to handlers registered via
   `EventName.on(listener, handler)`; `emitUntil` resolves the first
   non-undefined response; `emitIf`/`emitUnless` gate on a boolean.
@@ -194,9 +200,10 @@ task` wiring.
   `mailTable` — no JSX); `Attachment.fromPath`/`fromData` attach files.
   Ships memory (assertion-friendly) and console (framework-logger-backed)
   transports, plus string-template rendering (`renderString`, `escapeHtml`).
-  SMTP/SendGrid/Resend are documented future transports (interface only, no
-  engines). Markdown converts via the sealed `marked` engine. `MailConfig.from`
-  is the default sender (via `setMailConfig`).
+  Production transports are config-selected through `mail.transport`; Resend
+  and SMTP live in sealed provider packages with internal installers, never in
+  `defineX` factories. Markdown converts via the sealed `marked` engine.
+  `MailConfig.from` is the default sender (via `setMailConfig`).
 - **Depends on**: `@kwiva/core`.
 - **Public surface**: `defineMail`, `Mailable`/`PendingMail`
   (`send`/`queue`/`later`), `DefineMailOptions`, `MailField`, `Transport`,
@@ -205,8 +212,10 @@ task` wiring.
   `setTransport`/`getTransport`/`resetTransport`,
   `setMailConfig`/`getMailConfig`/`resetMailConfig`, `renderString`,
   `escapeHtml`, `markdownToHtml`, `renderMarkdown`, `mailButton`, `mailPanel`,
-  `mailTable`, `MailConfig` (the future `src/config/mail.ts` section type,
-  ADR-0013).
+  `MailTransportDefinition`, `registerMailTransport`, `unregisterMailTransport`,
+  `resetMailTransports`, `mailTransportNames`, `createTransportFromConfig`, and
+  `MailConfig` (the `src/config/mail.ts` section type with `transport` plus env
+  references, ADR-0013).
 
 ## @kwiva/storage — files and disks (ADR-0018)
 
@@ -291,8 +300,10 @@ task` wiring.
   `key:generate`, `defineCommand`, and the M11 commands
   `storage:sync <from> <to> [--prune] [--dry-run]`, `storage:clear [disk] [--force]`,
   `search:reindex [model]`, `mcp`, `mcp:print-config`, and `doctor` (which
-  validates storage, search, and MCP config). `config-sections` validates and
-  initializes the `cache`, `kv`, `storage`, `search`, and `mcp` sections.
+  validates storage, search, and MCP config). `config-sections` is a thin
+  re-export of the shared `applyConfigSections` seam in
+  `@kwiva/testing/boot`, which initializes `auth`, `mail`, `cache`, `kv`,
+  `storage`, `search`, `mcp`, `jobs`, and `events` plain config sections.
   Owns the dev server, build
   orchestration, and test runner directly on the Bun runtime — no toolchain
   engine; nothing toolchain-related is imported by app code. Owns **route-tree
@@ -313,6 +324,96 @@ task` wiring.
   `doctorCommand`, `storageSyncCommand`, `storageClearCommand`,
   `searchReindexCommand`, `mcpCommand`, `mcpPrintConfigCommand`.
 
+## Config-selected provider adapter packages
+
+These packages already exist. They are selected from plain `src/config/*.ts`
+sections by driver name; credentials are read from the environment or Cloud
+secret store. None exports an app-facing `defineX` factory or `make:` target.
+
+### @kwiva/auth-better-auth
+
+- **Owns**: the Better Auth engine, a Kysely-backed provider, session
+  resolution, scope hydration, and Elysia mounting. Selected with
+  `auth.driver: "better-auth"`.
+- **Depends on**: `@kwiva/core`, `@kwiva/data`, `@kwiva/http`.
+- **Public surface**: `createBetterAuthServer`, `resolveBetterAuthSession`,
+  `withBetterAuthScope`, `mountBetterAuth`, and their definition/option/result
+  types. The `createBetterAuthProvider` builder stays internal. Kwiva remains
+  the app-facing auth authority.
+
+### @kwiva/jobs-pg-boss
+
+- **Owns**: the pg-boss queue engine behind `@kwiva/jobs`. Selected with
+  `jobs.driver: "pg-boss"` plus env references in `src/config/jobs.ts`.
+- **Depends on**: `@kwiva/jobs`.
+- **Public surface**: `installPgBossQueue` and engine option types. No
+  `definePgBossQueue`.
+
+### @kwiva/store-redis
+
+- **Owns**: the `ioredis`-backed `StoreDriver` for cache/KV. Selected with
+  `cache.driver` or `kv.driver: "redis-direct"` plus `env.url`.
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: `installRedisStore`, `RedisStore`, and option/client
+  types. No `defineRedisStore`.
+
+### @kwiva/mail-resend
+
+- **Owns**: the sealed Resend engine and HTTP mail transport. Selected with
+  `mail.transport: "resend"` plus env references.
+- **Depends on**: `@kwiva/mail`.
+- **Public surface**: `ResendTransport`, `installResendTransport`, and option
+  types. No `defineResendTransport` or `defineMailTransport`.
+
+### @kwiva/mail-smtp
+
+- **Owns**: the sealed Nodemailer engine and SMTP transport for Bun, Node, and
+  Neon Functions; not a Cloudflare Worker transport. Selected with
+  `mail.transport: "smtp"` plus env references.
+- **Depends on**: `@kwiva/mail`.
+- **Public surface**: `SmtpTransport`, `installSmtpTransport`, and option
+  types. No `defineSmtpTransport` or `defineMailTransport`.
+
+## Proposed M12 product packages
+
+These packages do not exist yet. They follow `docs/features/panel.md` and
+`docs/features/ui-kit.md`; the superseded Studio and Admin plans are not
+separate packages.
+
+| Package               | Owns                                                                                                  | Depends on                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `@kwiva/ui-kit`       | shadcn-derived component source, Tailwind tokens, Phosphor registry, tables, views, charts, CSS build | `@kwiva/core` (logger); React is a peer dependency         |
+| `@kwiva/panel`        | `definePanel*` factories, manifests, generated screens, dashboards, actions, ops screens, audit seam  | core, ui, ui-kit, client, auth, http, data, events, jobs   |
+| `@kwiva/panel/server` | Panel controller, config validation, runners, adapters, policies, tenant scope, redacted audit sink   | core, http, data, auth, events, jobs, storage, search, mcp |
+
+`@kwiva/ui-kit` public subpaths: `.`, `/tokens`, `/forms`, `/table`, `/charts`,
+`/views`, `/icons`, `/build`, and `styles.css`. It has no Panel, CMS or Cloud
+dependency. `@kwiva/ui` depends on `@kwiva/ui-kit`; never the reverse. UI
+components are plain React exports, not `defineX` constructs.
+
+`@kwiva/panel` public subpaths: `.`, `/manifest`, `/server`, `/ops`, and
+`/build`. Default base path is `/panel`; one manifest and one route tree per
+panel. Panel is a client of the app's REST surface and does not create a second
+CRUD API. `@kwiva/cms` depends on Panel; Panel never depends on CMS.
+
+## Proposed cloud packages
+
+These packages do not exist yet. They follow `docs/features/cloud.md` and the
+three-provider source of truth in `docs/features/cloud-platform-integrations.md`.
+
+| Package             | Owns                                                                                           | Depends on                             |
+| ------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `@kwiva/deploy`     | Provider-neutral deployment records, artifacts, environments, previews, promotion, rollback    | `@kwiva/core`                          |
+| `@kwiva/cloud`      | Dashboard facade for projects, members, secrets, audit, usage, and capability composition      | core, deploy, neon, cloudflare, vercel |
+| `@kwiva/neon`       | Neon SDKs, Functions bundles, branches, Object Storage, Realtime, and data API                 | core, deploy                           |
+| `@kwiva/cloudflare` | Cloudflare SDKs, Worker bundles, Hyperdrive, R2, Static Assets, Queues, Workflows, edge policy | core, deploy                           |
+| `@kwiva/vercel`     | Vercel Bun Functions, `vercel.json`, Blob, Cron, env references, and origin policy             | core, deploy                           |
+| `@kwiva/ai`         | Cloud-side builder service and LLM seams; no model call in framework runtime or MCP            | core                                   |
+
+`@kwiva/vercel` owns build, runtime, env, and origin policy; CLI commands under
+`@kwiva/cli` are thin wrappers. Cloudflare owns production edge policy for
+every edge-fronted topology, including Vercel compute.
+
 ## Graph invariants
 
 - `@kwiva/core` is the root; everything depends on it.
@@ -325,5 +426,16 @@ task` wiring.
   and data. `@kwiva/cli` depends on all three (`storage`, `search`, `mcp`)
   in addition to the packages it already scripts — it is the entry point,
   so nothing depends on it. `@kwiva/core` still has zero `@kwiva/*` deps.
+- Config-selected adapters depend inward only: `auth-better-auth` depends on
+  core/data/http; `jobs-pg-boss` on jobs; `store-redis` on core; and each mail
+  provider on mail. They never define public framework constructs.
+- M12 keeps the graph acyclic: `@kwiva/ui-kit` depends only on core; `@kwiva/ui`
+  depends on ui-kit; Panel depends on ui-kit and app-facing framework packages
+  but never on cli, testing, cloud, provider packages or CMS. `@kwiva/cli` may
+  depend on `panel/manifest` and `panel/build`; `@kwiva/testing` may depend on
+  `panel/server` for the shared boot seam; `@kwiva/cms` depends on Panel.
+- Proposed provider packages also depend only on core and deploy. `@kwiva/cloud`
+  may depend on all provider packages; `@kwiva/cli` is the only package that may
+  depend on the whole graph.
 - The graph gate (`test/functionality/graph.test.ts`) verifies the edges above
   on every CI run.

@@ -59,7 +59,7 @@ export interface PgBossQueue extends DurableQueueEngine {
 }
 
 /** Create a durable QueueEngine backed by pg-boss. */
-export function definePgBossQueue(
+export function createPgBossQueue(
   options: PgBossQueueOptions = {}
 ): PgBossQueue {
   const boss = options.boss ?? createBoss(options);

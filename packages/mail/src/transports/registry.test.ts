@@ -3,11 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { resetMailConfig, setMailConfig } from "../mail/config";
 import {
   createTransportFromConfig,
-  defineMailTransport,
   registerMailTransport,
   resetMailTransports,
   unregisterMailTransport,
 } from "./index";
+import { createMailTransportDefinition } from "./types";
 
 describe("mail transport registry", () => {
   test("creates built-ins from config", () => {
@@ -19,7 +19,7 @@ describe("mail transport registry", () => {
   });
 
   test("creates registered providers from config", () => {
-    const provider = defineMailTransport({
+    const provider = createMailTransportDefinition({
       name: "test-provider",
       create: () => ({ name: "test-provider", send: () => undefined }),
     });

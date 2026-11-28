@@ -10,6 +10,36 @@ function camelToUpperSnake(value: string): string {
     .replace(/^_/, "");
 }
 
+/** Named environment variables; config stores names, never secret values. */
+export type EnvRefs = Readonly<Record<string, string>>;
+
+const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
+
+/** Validate an `env` section. Throws `TypeError` on a literal or bad name. */
+export function checkEnvRefs(value: unknown, path: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    throw new TypeError(`${path} must be an object of env var names`);
+  }
+  for (const [key, envName] of Object.entries(value)) {
+    if (typeof envName !== "string" || !ENV_NAME.test(envName)) {
+      throw new TypeError(
+        `${path}.${key} must be an UPPER_SNAKE env var name, got ${String(envName)}`
+      );
+    }
+  }
+}
+
+/** Read a named variable from the supplied environment. */
+export function readEnvRef(
+  refs: EnvRefs,
+  key: string,
+  env: Record<string, string | undefined> = process.env
+): string | undefined {
+  const name = refs[key];
+  return name === undefined ? undefined : env[name];
+}
+
 /** The env var that overrides `section.<keyPath>` (e.g. `database.pool.max`). */
 export function envVarFor(section: string, keyPath: string): string {
   const parts = [section, ...keyPath.split(".")].map(camelToUpperSnake);
