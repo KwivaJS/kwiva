@@ -33,9 +33,9 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0",
-    "@kwiva/data": "0.2.0",
-    "@kwiva/http": "0.2.0",
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/http": "workspace:*",
     "@better-auth/kysely-adapter": "1.7.26",
     "better-auth": "1.7.26"
   },

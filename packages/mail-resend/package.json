@@ -28,7 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/mail": "0.2.0",
+    "@kwiva/mail": "workspace:*",
     "resend": "^6.38.1"
   },
   "devDependencies": {

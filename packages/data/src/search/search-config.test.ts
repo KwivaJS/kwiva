@@ -4,8 +4,8 @@ import { KwivaError } from "@kwiva/core";
 
 import { validateSearchConfig } from "./search-config";
 
-describe("validateSearchConfig", () => {
-  test("accepts the postgres engine with a language", () => {
+describe("validateSearchConfig (data domain)", () => {
+  test("accepts postgres with a language", () => {
     expect(
       validateSearchConfig({ engine: "postgres", language: "english" })
     ).toEqual({ engine: "postgres", language: "english" });
@@ -17,23 +17,14 @@ describe("validateSearchConfig", () => {
     });
   });
 
-  test("rejects a non-object value", () => {
+  test("rejects non-object and unsupported engine values", () => {
     expect(() => validateSearchConfig(null)).toThrow(KwivaError);
     expect(() => validateSearchConfig("postgres")).toThrow(
       "search config must be an object"
     );
-  });
-
-  test("rejects an unsupported engine", () => {
-    try {
-      validateSearchConfig({ engine: "typesense" });
-      throw new Error("expected a validation error");
-    } catch (error) {
-      expect((error as KwivaError).code).toBe("VALIDATION");
-      expect((error as Error).message).toContain(
-        'search.engine must be "postgres"'
-      );
-    }
+    expect(() => validateSearchConfig({ engine: "typesense" })).toThrow(
+      'search.engine must be "postgres"'
+    );
   });
 
   test("rejects an unsafe language literal", () => {

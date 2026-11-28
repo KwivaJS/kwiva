@@ -39,9 +39,9 @@ docset section that owns the change.
   until the toolchain lands, lean on plain `bun` commands at the repo root.
 - Repo orchestration: root scripts drive the gate (`bun run workspace
 <build|test|typecheck|lint>` loops every package; `bun run ci` runs the full
-  pipeline). The `.moon/` config is parked — it targets the pre-1.0 schema and
-  fails to parse with installed moon ≥1.0; revive or drop it before relying on
-  moon.
+  pipeline). `.moon/` was removed — it targeted the pre-1.0 schema and could
+  not be parsed by moon ≥1.0. `scripts/workspace.ts` and `scripts/ci-validate.ts`
+  are the single toolchain. Internal `@kwiva/*` deps use `workspace:*`.
 
 ## Gates
 

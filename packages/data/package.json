@@ -33,7 +33,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0",
+    "@kwiva/core": "workspace:*",
     "kysely": "^0.29.6",
     "pluralize": "^8.0.0"
   },

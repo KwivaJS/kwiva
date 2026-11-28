@@ -8,6 +8,8 @@ export type {
   QueueEngine,
   QueuedJobRecord,
 } from "./engine";
+export { isDurableEngine } from "./durable";
+export type { DurableQueueEngine } from "./durable";
 export {
   getConnectionPriority,
   getDefaultEngine,

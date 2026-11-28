@@ -2,6 +2,8 @@
 
 import { isRecord } from "@kwiva/core/guards";
 
+import type { PageSnapshot } from "../render/types";
+
 /** One matched route's data/error state in an envelope. */
 export interface EnvelopeMatch {
   readonly id: string;
@@ -14,7 +16,7 @@ export interface EnvelopeMatch {
 export type RouteBoundary = "error" | "notFound" | "pending";
 
 /** One visit's envelope (v2 with legacy v1 fields). */
-export interface PageEnvelope {
+export interface PageEnvelope extends PageSnapshot {
   component: string;
   url: string;
   props: Record<string, unknown>;

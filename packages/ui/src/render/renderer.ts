@@ -8,25 +8,23 @@
 // `load` feeds both, so first paint and client visits agree.
 // `PageRedirect` → redirect response; `PageNotFound` → 404 shell.
 
-import { createElement, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 
 import type { HttpContext } from "@kwiva/http";
 import { escapeHtml } from "@kwiva/core/html";
 import type { HydrationSeed } from "./types";
 
+import { composeTree } from "../pages/compose";
 import {
   PageNotFound,
   PageRedirect,
   resolveHead,
   type Page,
 } from "../pages/define-page";
-import {
-  resolveLayouts,
-  type DiscoveredLayout,
-  type LayoutProps,
-} from "../pages/layout-resolution";
-import { documentEpilogue, documentPrologue, renderDocument } from "./document";
+import type { DiscoveredLayout } from "../pages/layout-resolution";
+import { renderDocument } from "./document";
+import { normalizeHead, serializeJsonLd } from "./head-fields";
 import { assetTags, type AssetManifest } from "./assets";
 import { streamPage } from "./stream";
 
@@ -68,9 +66,12 @@ export function renderHead(
   head: ReturnType<typeof resolveHead>,
   pagePath: string
 ): string {
+  const fields = normalizeHead(head, pagePath);
   const parts: string[] = [];
-  parts.push(`<title>${escapeHtml(head.title ?? pagePath)}</title>`);
-  for (const meta of head.meta ?? []) {
+  if (fields.title !== undefined) {
+    parts.push(`<title>${escapeHtml(fields.title)}</title>`);
+  }
+  for (const meta of fields.meta) {
     const attrs = Object.entries({
       ...(meta.name !== undefined ? { name: meta.name } : {}),
       ...(meta.property !== undefined ? { property: meta.property } : {}),
@@ -80,35 +81,22 @@ export function renderHead(
       .join(" ");
     parts.push(`<meta ${attrs}>`);
   }
-  for (const link of head.link ?? []) {
-    // Only known attributes reach the markup; an attacker-controlled `href`
-    // cannot inject a `javascript:` URL or unknown event-handler attributes.
-    const attrs: string[] = [];
-    const allowed = ["rel", "href", "media", "as", "crossorigin", "type"];
-    for (const key of allowed) {
-      const value = (link as Record<string, unknown>)[key];
-      if (value === undefined || value === null) continue;
-      const text = String(value);
-      if (key === "href" && !/^(https?:|\/|#)/i.test(text)) continue;
-      attrs.push(`${key}="${escapeHtml(text)}"`);
-    }
-    if (attrs.length > 0) parts.push(`<link ${attrs.join(" ")}>`);
+  for (const link of fields.link) {
+    const attrs = Object.entries(link)
+      .map(([key, value]) => `${key}="${escapeHtml(String(value))}"`)
+      .join(" ");
+    parts.push(`<link ${attrs}>`);
   }
-  if (head.canonical !== undefined) {
-    parts.push(`<link rel="canonical" href="${escapeHtml(head.canonical)}">`);
+  if (fields.canonical !== undefined) {
+    parts.push(`<link rel="canonical" href="${escapeHtml(fields.canonical)}">`);
   }
-  if (head.robots !== undefined) {
-    parts.push(`<meta name="robots" content="${escapeHtml(head.robots)}">`);
+  if (fields.robots !== undefined) {
+    parts.push(`<meta name="robots" content="${escapeHtml(fields.robots)}">`);
   }
-  const jsonLd =
-    head.jsonLd === undefined
-      ? []
-      : Array.isArray(head.jsonLd)
-        ? head.jsonLd
-        : [head.jsonLd];
-  for (const payload of jsonLd) {
-    const json = JSON.stringify(payload).replace(/</g, "\\u003c");
-    parts.push(`<script type="application/ld+json">${json}</script>`);
+  for (const payload of fields.jsonLd) {
+    parts.push(
+      `<script type="application/ld+json">${serializeJsonLd(payload)}</script>`
+    );
   }
   return parts.join("\n    ");
 }
@@ -128,27 +116,6 @@ export function renderNotFound(
     status: 404,
     headers: { "content-type": "text/html; charset=utf-8" },
   });
-}
-
-/** Compose a page render with its resolved layout chain (deepest wraps first). */
-function composePageTree<TProps>(
-  page: Page<TProps>,
-  props: TProps,
-  pathname: string,
-  layouts: ReadonlyArray<DiscoveredLayout>,
-  session: HttpContext["session"],
-  params: Record<string, string>
-): ReactElement | null {
-  let tree = page.render(props);
-  for (const layout of [...resolveLayouts(pathname, layouts)].reverse()) {
-    tree = createElement(layout.component, {
-      children: tree,
-      session,
-      url: pathname,
-      params,
-    } satisfies LayoutProps);
-  }
-  return tree;
 }
 
 /** Turn a resolved tree into a streamed or buffered document response. */
@@ -222,14 +189,13 @@ export async function renderPage<TProps>(
     });
   }
 
-  const tree = composePageTree(
-    page,
-    props,
+  const tree = composeTree(page.render(props), {
+    layouts: options.layouts ?? [],
     pathname,
-    options.layouts ?? [],
-    ctx.session,
-    { ...ctx.params, ...options.params }
-  );
+    url: pathname,
+    session: ctx.session,
+    params: { ...ctx.params, ...options.params },
+  });
   const tags =
     options.assets === undefined
       ? { head: "", script: undefined }

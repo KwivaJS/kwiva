@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0",
-    "@kwiva/data": "0.2.0",
-    "@kwiva/events": "0.2.0",
-    "@kwiva/http": "0.2.0",
-    "@kwiva/mail": "0.2.0"
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/events": "workspace:*",
+    "@kwiva/http": "workspace:*",
+    "@kwiva/mail": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.0"

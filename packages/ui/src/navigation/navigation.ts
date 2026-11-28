@@ -9,19 +9,12 @@
 // client-side from the bundled layouts manifest (same `resolveLayouts` rule
 // as the server).
 
-import {
-  createContext,
-  createElement,
-  useContext,
-  type ReactElement,
-} from "react";
+import { createContext, useContext, type ReactElement } from "react";
 
 import type { Session } from "@kwiva/core";
 
-import {
-  resolveLayouts,
-  type DiscoveredLayout,
-} from "../pages/layout-resolution";
+import type { PageSnapshot } from "../render/types";
+import type { DiscoveredLayout } from "../pages/layout-resolution";
 import {
   compareRank,
   compileRoute,
@@ -29,9 +22,8 @@ import {
   matchRoute,
 } from "../routing";
 import type { RouteTree } from "../routing";
-import type { LayoutProps } from "../pages/layout-resolution";
+import { composeTree } from "../pages/compose";
 import type { Page } from "../pages/define-page";
-import { ErrorBoundary } from "../pages/error-boundary";
 import { renderBoundaryContent } from "./boundaries";
 
 export { fetchEnvelope } from "./envelope";
@@ -39,7 +31,7 @@ export type { EnvelopeMatch, PageEnvelope, RouteBoundary } from "./envelope";
 import type { RouteBoundary } from "./envelope";
 
 /** Current page state (`usePage`). */
-export interface PageState {
+export interface PageState extends PageSnapshot {
   url: string;
   component: string;
   props: Record<string, unknown>;
@@ -269,25 +261,15 @@ export function renderPageState(
   const bundled = resolvePageForState(state, pages, tree);
   const params =
     state.params ?? matchPattern(bundled.pattern, pathnameOf(state.url)) ?? {};
-  const content = createElement(ErrorBoundary, {
-    children: renderBoundaryContent(state, bundled.page),
-    fallback: (error: unknown, reset: () => void) =>
-      bundled.page.errorComponent?.(error, reset) ??
-      createElement("div", { role: "alert" }, "Something went wrong"),
+  return composeTree(renderBoundaryContent(state, bundled.page), {
+    layouts,
+    pathname: pathnameOf(state.url),
+    url: state.url,
+    session: state.session,
+    params,
+    boundary: true,
+    errorComponent: bundled.page.errorComponent,
   });
-  let rendered: ReactElement = content;
-  for (const layout of [
-    ...resolveLayouts(pathnameOf(state.url), layouts),
-  ].reverse()) {
-    const layoutProps: LayoutProps = {
-      children: rendered,
-      session: state.session,
-      url: state.url,
-      params,
-    };
-    rendered = createElement(layout.component, layoutProps);
-  }
-  return rendered;
 }
 
 export { NavigationContext };

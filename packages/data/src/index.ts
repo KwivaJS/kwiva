@@ -57,6 +57,14 @@ export {
   searchCapability,
 } from "./migrations/searchable";
 export { defineFactory } from "./factories/define-factory";
+export { validateSearchConfig, searchAcross } from "./search";
+export type {
+  SearchConfig,
+  SearchConfigSection,
+  SearchHit,
+  SearchAcrossOptions,
+  SearchModelOptions,
+} from "./search";
 export { db, getDb, transaction, upsert } from "./runtime";
 export { configureDatabase, closeDatabase, getKysely } from "./dialect/kysely";
 export type { DatabaseConfig, TenancyConfig } from "./dialect/config";

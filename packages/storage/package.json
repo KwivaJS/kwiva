@@ -28,7 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0",
+    "@kwiva/core": "workspace:*",
     "files-sdk": "^3.1.2"
   },
   "peerDependencies": {

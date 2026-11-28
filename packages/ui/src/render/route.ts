@@ -10,7 +10,7 @@ import {
 } from "@kwiva/core/standard-schema";
 import type { HttpContext, Middleware } from "@kwiva/http";
 
-import { ErrorBoundary } from "../pages/error-boundary";
+import { composeTree } from "../pages/compose";
 import {
   PageBadRequest,
   PageNotFound,
@@ -18,11 +18,7 @@ import {
   resolveHead,
   type PageHead,
 } from "../pages/define-page";
-import {
-  resolveLayouts,
-  type DiscoveredLayout,
-  type LayoutProps,
-} from "../pages/layout-resolution";
+import type { DiscoveredLayout } from "../pages/layout-resolution";
 import type { DiscoveredPage } from "../pages/pages";
 import { matchRoute } from "../routing";
 import type { RouteTree } from "../routing";
@@ -120,32 +116,6 @@ function renderPageElement(
   }
 }
 
-function composeTree(
-  entry: DiscoveredPage,
-  props: unknown,
-  pathname: string,
-  session: HttpContext["session"],
-  params: Record<string, string>,
-  layouts: readonly DiscoveredLayout[]
-): ReactElement {
-  let tree: ReactElement = createElement(ErrorBoundary, {
-    children: renderPageElement(entry, props),
-    fallback: (error: unknown, reset: () => void) =>
-      entry.page.errorComponent?.(error, reset) ??
-      createElement("div", { role: "alert" }, "Something went wrong"),
-  });
-  for (const layout of [...resolveLayouts(pathname, layouts)].reverse()) {
-    const layoutProps: LayoutProps = {
-      children: tree,
-      session,
-      url: pathname,
-      params,
-    };
-    tree = createElement(layout.component, layoutProps);
-  }
-  return tree;
-}
-
 interface LoadedRoute {
   readonly status: RouteEnvelopeV2["status"];
   readonly props: unknown;
@@ -191,7 +161,7 @@ async function loadRoute(
 function documentResponse(
   options: RenderRouteOptions,
   headHtml: string,
-  tree: ReactElement,
+  tree: ReactElement | null,
   seed: HydrationSeed,
   clientScript: string,
   status: number = 200
@@ -330,14 +300,15 @@ export async function renderRoute(
     head,
     match.pattern
   );
-  const tree = composeTree(
-    entry,
-    props,
+  const tree = composeTree(renderPageElement(entry, props), {
+    layouts: options.layouts ?? [],
     pathname,
-    ctx.session,
-    match.params,
-    options.layouts ?? []
-  );
+    url: pathname,
+    session: ctx.session,
+    params: match.params,
+    boundary: true,
+    errorComponent: entry.page.errorComponent,
+  });
   const seed = buildSeed(
     pathname,
     match.pattern,

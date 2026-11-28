@@ -63,12 +63,14 @@ export {
   setJobCipher,
   setOutboxStore,
   getDefaultEngine,
+  isDurableEngine,
   resetConnectionPriorities,
   resetDefaultEngine,
   setConnectionPriorities,
   setDefaultEngine,
 } from "./queue";
 export type {
+  DurableQueueEngine,
   QueueEngine,
   QueuedJobRecord,
   NewJobRecord,

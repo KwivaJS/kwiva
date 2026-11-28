@@ -33,10 +33,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "0.2.0",
-    "@kwiva/core": "0.2.0",
-    "@kwiva/data": "0.2.0",
-    "@kwiva/http": "0.2.0",
+    "@kwiva/auth": "workspace:*",
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/http": "workspace:*",
     "@modelcontextprotocol/server": "^2.0.0"
   },
   "devDependencies": {

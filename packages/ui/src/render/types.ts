@@ -2,8 +2,29 @@
 
 import type { Session } from "@kwiva/core";
 
+/**
+ * Internal contract for the fields the hydration seed, the soft-visit envelope
+ * and the live page state all agree on. Transport-specific fields (`version`,
+ * `matches`, `query`, `props`, `status`, …) stay on their owning interfaces so
+ * no observable shape changes. Not re-exported from the public barrels.
+ */
+export interface PageSnapshot {
+  /** Current URL (pathname + search). Legacy seeds may omit it. */
+  readonly url?: string;
+  /** Resolved head, opaque on the wire. */
+  readonly head?: Record<string, unknown>;
+  /** Auth session placeholder; consumers narrow it to `Session | null`. */
+  session?: unknown;
+  /** Matched route identity (v2) and pattern. */
+  readonly routeId?: string;
+  readonly pattern?: string;
+  /** Matched path params and validated search. */
+  readonly params?: Record<string, string>;
+  readonly search?: Record<string, unknown>;
+}
+
 /** Seed embedded for hydration (`window.__KWIVA__`). */
-export interface HydrationSeed {
+export interface HydrationSeed extends PageSnapshot {
   /** Envelope/seed contract version. Legacy seeds omit it. */
   version?: 2;
   /** Per-route data keyed by route id (v2). */
@@ -30,7 +51,7 @@ export interface RouteDataEntry {
 }
 
 /** Soft-navigation envelope v2: per-route data instead of one flat props bag. */
-export interface RouteEnvelopeV2 {
+export interface RouteEnvelopeV2 extends PageSnapshot {
   readonly version: 2;
   readonly status: 200 | 302 | 400 | 404 | 500;
   readonly url: string;

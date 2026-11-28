@@ -1,6 +1,9 @@
 // Search configuration + validation (ADR-0020 D4). Config is a plain section
 // (no defineX factory — coding-standard rule 6); validation returns a typed
 // `SearchConfig` or throws a developer-facing KwivaError.
+//
+// Implementation moved here from @kwiva/search: Postgres FTS is owned by the
+// only SQL-writing package. @kwiva/search re-exports this surface unchanged.
 
 import { KwivaError, SEARCH_LANGUAGE_PATTERN } from "@kwiva/core";
 

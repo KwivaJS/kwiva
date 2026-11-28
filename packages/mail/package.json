@@ -28,7 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "0.2.0",
+    "@kwiva/core": "workspace:*",
     "marked": "^18.1.1"
   },
   "devDependencies": {
