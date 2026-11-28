@@ -12,55 +12,15 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
-import { isRecord } from "@kwiva/core/guards";
-
+import { routeKey } from "../route-codec";
 import { callRoute } from "../client";
 import { getQueryClient } from "./query-client";
 
+// Re-exports keep the existing module paths (and public barrel) unchanged.
+export { canonicalArgs, routeKey, splitRouteId } from "../route-codec";
+
 /** Route call args (`{ params?; query?; body? }`). */
 export type RouteArgs = Record<string, unknown>;
-
-/** Split `PostsController.get` → `["PostsController", "get"]`. */
-export function splitRouteId(routeId: string): [string, string] {
-  const dot = routeId.lastIndexOf(".");
-  if (dot === -1) return [routeId, ""];
-  return [routeId.slice(0, dot), routeId.slice(dot + 1)];
-}
-
-/**
- * Query key for a route call: `["kwiva", controller, method, args?]`.
- * Segmented (not dotted) so family invalidation (`["kwiva", controller]`)
- * prefix-matches every method — TanStack matches per segment.
- */
-/**
- * Deep-sort an argument object so `{a, b}` and `{b, a}` share one cache entry
- * and `undefined` values never create phantom keys.
- */
-export function canonicalArgs(args: RouteArgs): RouteArgs {
-  const walk = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(walk);
-    if (isRecord(value)) {
-      const out: Record<string, unknown> = {};
-      for (const key of Object.keys(value).sort()) {
-        const entry = value[key];
-        if (entry !== undefined) out[key] = walk(entry);
-      }
-      return out;
-    }
-    return value;
-  };
-  return walk(args) as RouteArgs;
-}
-
-export function routeKey(
-  routeId: string,
-  args?: RouteArgs
-): ReadonlyArray<unknown> {
-  const [controller, method] = splitRouteId(routeId);
-  return args === undefined
-    ? ["kwiva", controller, method]
-    : ["kwiva", controller, method, canonicalArgs(args)];
-}
 
 /** Options passthrough (everything except key/fn, which Kwiva owns). */
 export type QueryHookOptions<TData> = Omit<

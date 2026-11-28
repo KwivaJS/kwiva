@@ -102,8 +102,11 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
  * `loadConfig` in M7 — the events dispatcher that reads it ships later.
  */
 export interface EventsConfig {
-  /** Delivery driver (`sync` is the M7 behavior for every event). */
-  driver?: "sync" | "queued";
+  /**
+   * Delivery driver (`sync` is the M7 behavior for every event). `afterResponse`
+   * is the bus-level alias of `queued`, honored by `defineEventBus`.
+   */
+  driver?: "sync" | "queued" | "afterResponse";
   /** Prefix applied to derived broadcast channels by the future dispatcher. */
   prefix?: string;
 }

@@ -115,3 +115,5 @@ export type { SessionResponse, UseSessionResult } from "./client";
 export { createSessionController, sessionController } from "./controller";
 export type { SessionControllerOptions } from "./controller";
 export type { Session, User } from "@kwiva/core";
+export { createAuthRuntime } from "./runtime";
+export type { AuthRuntime, AuthRuntimeConfig } from "./runtime";

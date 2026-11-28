@@ -7,3 +7,12 @@ export * from "./config";
 export * from "./tool";
 export * from "./generation";
 export { createMcpFetch } from "./mcp";
+export { createMcpServerHandler } from "./server/create-mcp-fetch";
+export { mountMcpController } from "./server/mount-controller";
+export type { MountMcpControllerOptions } from "./server/mount-controller";
+export type {
+  McpRequestScope,
+  McpScopeResolver,
+  McpServerOptions,
+  ToolExecutionArgs,
+} from "./server/factory";

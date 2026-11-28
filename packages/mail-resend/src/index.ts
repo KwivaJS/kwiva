@@ -3,6 +3,9 @@
 
 import {
   defineMailTransport,
+  registerMailTransport,
+  setTransport,
+  unregisterMailTransport,
   type MailTransportDefinition,
   type OutgoingMessage,
   type Transport,
@@ -83,4 +86,15 @@ export function defineResendTransport(
     name: "resend",
     create: () => new ResendTransport(options),
   });
+}
+
+/** Register and select Resend as the active transport; returns an uninstaller. */
+export function installResendTransport(
+  options: ResendTransportOptions
+): () => void {
+  registerMailTransport(defineResendTransport(options));
+  setTransport(new ResendTransport(options));
+  return () => {
+    unregisterMailTransport("resend");
+  };
 }

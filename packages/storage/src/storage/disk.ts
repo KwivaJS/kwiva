@@ -30,24 +30,45 @@ import type {
 } from "./contracts";
 import { StorageError } from "./errors";
 import { createFilesAdapter } from "./files-adapter";
+import {
+  assertSafeKey,
+  assertSafePrefix,
+  assertWithinScope,
+  scopeKey,
+  scopePrefix,
+} from "./scope";
 
 const DEFAULT_SIGNED_TTL = 3600;
+
+/** Optional behaviour of a disk instance (recording is legacy-on by default). */
+export interface DiskOptions {
+  /** Keep an in-memory call log; production value objects opt out explicitly. */
+  record?: boolean;
+}
 
 /** A single configured disk. Obtain one via `storage.disk(name)`. */
 export class Disk {
   private readonly ready: Promise<StorageAdapter>;
   private readonly recorded: StorageCall[] = [];
+  private readonly recording: boolean;
 
   constructor(
     readonly name: string,
     readonly config: ResolvedDiskConfig,
     readonly tenant?: Required<StorageTenantConfig>,
-    adapter?: StorageAdapter | Promise<StorageAdapter>
+    adapter?: StorageAdapter | Promise<StorageAdapter>,
+    options: DiskOptions = {}
   ) {
+    this.recording = options.record ?? true;
     this.ready =
       adapter === undefined
         ? createFilesAdapter(name, config)
         : Promise.resolve(adapter);
+  }
+
+  /** The underlying adapter promise; shared when building recording views. */
+  adapter(): Promise<StorageAdapter> {
+    return this.ready;
   }
 
   /** Capability snapshot of the underlying adapter (for capability checks). */
@@ -66,40 +87,20 @@ export class Disk {
       );
     }
     const tenantId = tenantKeyToken(scope.tenantId);
-    if (
-      tenantId === "" ||
-      tenantId.split("/").some((part) => part === ".." || part === ".")
-    ) {
+    if (tenantId === "" || tenantId === ".." || tenantId === ".") {
       throw new StorageError(
         "STORAGE_INVALID",
         `invalid tenant id for disk "${this.name}"`
       );
     }
-    return [this.tenant.prefix, tenantId]
-      .filter((part) => part !== "")
-      .join("/");
+    const namespace = this.tenant.prefix.replace(/\/+$/, "");
+    assertSafePrefix(namespace);
+    return namespace === "" ? tenantId : `${namespace}/${tenantId}`;
   }
 
-  /** Apply the ambient tenant scope to a caller key. */
+  /** Apply the ambient tenant scope to a caller key via the one key helper. */
   qualify(key: string): string {
-    const clean = key.replace(/^\/+/, "");
-    if (clean === "") {
-      throw new StorageError(
-        "STORAGE_INVALID",
-        "storage key must not be empty"
-      );
-    }
-    if (
-      clean.includes("\\") ||
-      clean.split("/").some((segment) => segment === ".." || segment === ".")
-    ) {
-      throw new StorageError(
-        "STORAGE_INVALID",
-        `storage key "${key}" contains a path-traversal segment`
-      );
-    }
-    const root = this.tenantRoot();
-    return root === "" ? clean : `${root}/${clean}`;
+    return scopeKey(this.tenantRoot(), key.replace(/^\/+/, ""));
   }
 
   /** Add the tenant root to a prefix-based query, defaulting to all tenant files. */
@@ -110,11 +111,18 @@ export class Disk {
     if (root === "" && (opts?.prefix === undefined || opts.prefix === "")) {
       return opts;
     }
-    const prefix =
-      opts?.prefix === undefined || opts.prefix === ""
-        ? root
-        : this.qualify(opts.prefix);
+    const prefix = scopePrefix(root, (opts?.prefix ?? "").replace(/^\/+/, ""));
     return { ...(opts ?? {}), prefix } as T;
+  }
+
+  /** Validate metadata keys coming back from a provider before exposing them. */
+  private guardMeta<T extends FileMeta>(meta: T): T {
+    assertSafeKey(meta.key, "returned storage key");
+    return meta;
+  }
+
+  private guardPage(page: ListPage): ListPage {
+    return { ...page, items: page.items.map((item) => this.guardMeta(item)) };
   }
 
   /** Recorded operations (empty unless the disk is used through `fake()`). */
@@ -138,26 +146,28 @@ export class Disk {
       key: qualified,
       options: { ...(opts ?? {}), body },
     });
-    return (await this.ready).upload(qualified, body, opts);
+    return this.guardMeta(
+      await (await this.ready).upload(qualified, body, opts)
+    );
   }
 
   async get(key: string): Promise<StoredFile> {
     const qualified = this.qualify(key);
     this.record({ method: "get", key: qualified });
-    return (await this.ready).download(qualified);
+    return this.guardMeta(await (await this.ready).download(qualified));
   }
 
   /** Alias of `get()` with an explicit download verb in the call log. */
   async download(key: string): Promise<StoredFile> {
     const qualified = this.qualify(key);
     this.record({ method: "download", key: qualified });
-    return (await this.ready).download(qualified);
+    return this.guardMeta(await (await this.ready).download(qualified));
   }
 
   async head(key: string): Promise<FileMeta> {
     const qualified = this.qualify(key);
     this.record({ method: "head", key: qualified });
-    return (await this.ready).head(qualified);
+    return this.guardMeta(await (await this.ready).head(qualified));
   }
 
   async exists(key: string): Promise<boolean> {
@@ -174,17 +184,25 @@ export class Disk {
 
   async list(opts?: ListParams): Promise<ListPage> {
     this.record({ method: "list", options: opts });
-    return (await this.ready).list(this.qualifyListOptions(opts));
+    return this.guardPage(
+      await (await this.ready).list(this.qualifyListOptions(opts))
+    );
   }
 
   async listAll(opts?: ListParams): Promise<FileMeta[]> {
     this.record({ method: "listAll", options: opts });
-    return (await this.ready).listAll(this.qualifyListOptions(opts));
+    const files = await (
+      await this.ready
+    ).listAll(this.qualifyListOptions(opts));
+    return files.map((file) => this.guardMeta(file));
   }
 
   async search(pattern: string, opts?: SearchParams): Promise<FileMeta[]> {
     this.record({ method: "search", options: opts });
-    return (await this.ready).search(pattern, this.qualifyPrefixOptions(opts));
+    const files = await (
+      await this.ready
+    ).search(pattern, this.qualifyPrefixOptions(opts));
+    return files.map((file) => this.guardMeta(file));
   }
 
   async copy(from: string, to: string): Promise<void> {
@@ -204,11 +222,14 @@ export class Disk {
   /** Delete every object in this disk's tenant root (admin/CLI use). */
   async clear(): Promise<number> {
     const adapter = await this.ready;
-    const root = this.tenantRoot();
+    const root = scopePrefix(this.tenantRoot());
     const files = await adapter.listAll(
       root === "" ? undefined : { prefix: root }
     );
-    for (const file of files) await adapter.delete(file.key);
+    for (const file of files) {
+      assertWithinScope(file.key, root);
+      await adapter.delete(file.key);
+    }
     this.record({ method: "clear", options: { count: files.length } });
     return files.length;
   }
@@ -320,6 +341,7 @@ export class Disk {
   }
 
   private record(call: StorageCall): void {
+    if (!this.recording) return;
     this.recorded.push(call);
   }
 }

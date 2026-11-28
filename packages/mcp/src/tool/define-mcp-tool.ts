@@ -20,6 +20,7 @@ function emptyInput(): McpInput {
 /** Declare a custom MCP tool. Bind its name via `registerMcpTool`. */
 export function defineMcpTool(options: DefineMcpToolOptions): McpTool {
   let boundName: string | undefined = options.name;
+  let sealed = false;
   const tool: McpTool = {
     description: options.description,
     input: options.input ?? emptyInput(),
@@ -34,7 +35,11 @@ export function defineMcpTool(options: DefineMcpToolOptions): McpTool {
           `MCP tool already bound as "${boundName}" — cannot rebind to "${name}"`
         );
       }
+      if (sealed) {
+        throw new Error(`MCP tool "${boundName}" is frozen — cannot rebind`);
+      }
       boundName = name;
+      sealed = true;
     },
   };
   return tool;
@@ -57,4 +62,33 @@ export function toolName(tool: McpTool): string {
     );
   }
   return tool.name;
+}
+
+const frozenTools = new WeakSet<McpTool>();
+
+/** Bind and freeze a tool so its name, schema and handler cannot change. */
+export function freezeMcpTool(tool: McpTool): McpTool {
+  if (!frozenTools.has(tool)) {
+    tool.bindName(toolName(tool));
+    frozenTools.add(tool);
+  }
+  return Object.freeze(tool);
+}
+
+/**
+ * Register a set of tools atomically: duplicate names are rejected and each
+ * tool is frozen once bound. Existing `defineMcpTool` behavior is unchanged.
+ */
+export function registerMcpTools(tools: readonly McpTool[]): McpTool[] {
+  const seen = new Map<string, McpTool>();
+  for (const tool of tools) {
+    const name = toolName(tool);
+    const previous = seen.get(name);
+    if (previous !== undefined && previous !== tool) {
+      throw new Error(`duplicate MCP tool name "${name}"`);
+    }
+    seen.set(name, tool);
+    freezeMcpTool(tool);
+  }
+  return [...tools];
 }

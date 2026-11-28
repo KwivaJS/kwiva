@@ -325,6 +325,35 @@ describe("useForm", () => {
     el.remove();
   });
 
+  test("submit invalidates the route's controller family", async () => {
+    hits = [];
+    let post: ((routeId: string) => Promise<unknown>) | null = null;
+    function Probe(): null {
+      const form = useForm({ title: "Hi" });
+      useList("PostsController.list", { query: { page: 1 } });
+      useEffect(() => {
+        post = (routeId: string) => form.post(routeId);
+      }, [form.post]);
+      return null;
+    }
+    const { root, el } = mount();
+    await act(async () => {
+      root.render(createElement(ClientProvider, null, createElement(Probe)));
+    });
+    await settle();
+    expect(hits.filter((hit) => hit === "list")).toHaveLength(1);
+    const result = await act(async () =>
+      post === null ? undefined : post("PostsController.create")
+    );
+    expect(result).toEqual({ ok: true, echo: { title: "Hi" } });
+    await settle(100);
+    expect(hits).toContain("create");
+    // One initial read + one refetch after the form write.
+    expect(hits.filter((hit) => hit === "list")).toHaveLength(2);
+    root.unmount();
+    el.remove();
+  });
+
   test("validation failures map to errors without throwing", async () => {
     let latest: { errors?: Record<string, string[]>; processing?: boolean } =
       {};

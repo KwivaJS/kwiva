@@ -23,7 +23,8 @@ export interface MiddlewareDefinition {}
 export interface JobDefinition {}
 export interface EventDefinition {}
 export interface TaskDefinition {}
-export interface CommandDefinition {}
+export type { CommandDefinition } from "../command/define-command";
+import type { CommandDefinition } from "../command/define-command";
 
 /** Page definition seam (ADR-0014): an explicit `path` wins over derivation. */
 export interface PageDefinition {

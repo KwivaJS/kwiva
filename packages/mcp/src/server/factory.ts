@@ -186,8 +186,13 @@ export function makeRegistrarFactory(
 ): McpRegistrarFactory {
   return async (registrar, ctx) => {
     const scope = await resolveScope(options, ctx.request);
+    const seen = new Set<string>();
     for (const tool of options.tools) {
       const name = toolName(tool);
+      if (seen.has(name)) {
+        throw new Error(`duplicate MCP tool name "${name}"`);
+      }
+      seen.add(name);
       registrar.registerTool(
         name,
         {

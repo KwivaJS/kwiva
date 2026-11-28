@@ -5,6 +5,13 @@ export * from "./async";
 export * from "./bun-native";
 export * from "./cache";
 export * from "./collection";
+export {
+  defineCommand,
+  optionKind,
+  type CommandOption,
+  type CommandOptionKind,
+  type CommandOptions,
+} from "./command";
 export * from "./config";
 export * from "./context";
 export * from "./helpers";

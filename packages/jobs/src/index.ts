@@ -125,6 +125,8 @@ export {
 } from "./batch";
 
 export { startWorker, executeWithRetry, defaultSleeper } from "./worker";
+export { createJobRuntime } from "./runtime";
+export type { JobRuntime, JobRuntimeOptions } from "./runtime";
 export type {
   Sleeper,
   RetryRunOptions,

@@ -10,14 +10,13 @@
 
 import { treaty } from "@elysia/eden";
 import {
-  KwivaError,
   codeForStatus,
   normalizeError,
   type ErrorCode,
-  type KwivaErrorOptions,
 } from "@kwiva/core/errors";
 import { isRecord } from "@kwiva/core/guards";
 
+import { ClientRequestError, substitutePath } from "./route-codec";
 import {
   validateClientConfig,
   type ClientConfig,
@@ -29,6 +28,7 @@ import {
 } from "./auth/token-refresh";
 import type { CallOptions, TypedClient } from "./route-types";
 
+export { substitutePath } from "./route-codec";
 export type { CallOptions } from "./route-types";
 
 /** Runtime route map (generated `routePaths` + method per route id). */
@@ -138,22 +138,6 @@ export function getClientSnapshot(): ClientSnapshot {
   };
 }
 
-/** Client-side failures are real Errors carrying the normalized shape. */
-class ClientRequestError extends KwivaError {
-  readonly status: number;
-
-  constructor(
-    code: ErrorCode,
-    message: string,
-    status: number,
-    options: KwivaErrorOptions = {}
-  ) {
-    super(code, message, options);
-    this.name = "ClientRequestError";
-    this.status = status;
-  }
-}
-
 /** Normalize an Eden failure into the framework error shape (then throw). */
 export function toClientError(
   status: number,
@@ -175,30 +159,6 @@ export function toClientError(
       : {}),
     ...(normalized.fields !== undefined ? { fields: normalized.fields } : {}),
   };
-}
-
-/** Substitute `:params` from args (throws when a segment is missing). */
-export function substitutePath(
-  template: string,
-  params: Record<string, string> | undefined,
-  routeId: string
-): string[] {
-  return template
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => {
-      if (!segment.startsWith(":")) return segment;
-      const name = segment.slice(1);
-      const value = params?.[name];
-      if (value === undefined || value === "") {
-        throw new ClientRequestError(
-          "VALIDATION",
-          `missing path param "${name}" for route "${routeId}"`,
-          0
-        );
-      }
-      return value;
-    });
 }
 
 function mergeQuery(

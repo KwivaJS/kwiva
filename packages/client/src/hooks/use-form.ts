@@ -11,6 +11,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { callRoute, toClientError } from "../client";
+import { invalidate, routeFamily } from "./use-mutation";
 
 /** Field errors (`field → messages`). */
 export type FormErrors = Record<string, string[]>;
@@ -63,7 +64,11 @@ async function submitForm(
   setProcessing(true);
   setErrors({});
   try {
-    return await callRoute(routeId, { ...args, body });
+    const result = await callRoute(routeId, { ...args, body });
+    // Writes share the mutation path: a successful submit refreshes every
+    // read under the route's controller family (validation errors do not).
+    await invalidate(routeFamily(routeId));
+    return result;
   } catch (error: unknown) {
     const shape = toClientError(0, error);
     if (shape.fields !== undefined) {

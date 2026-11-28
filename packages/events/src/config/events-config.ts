@@ -2,7 +2,11 @@
 
 import type { EventsConfig } from "../event/define-event";
 
-const DRIVERS: ReadonlySet<string> = new Set(["sync", "queued"]);
+const DRIVERS: ReadonlySet<string> = new Set([
+  "sync",
+  "queued",
+  "afterResponse",
+]);
 
 let eventsConfig: EventsConfig | undefined;
 

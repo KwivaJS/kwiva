@@ -1,0 +1,237 @@
+// defineEventBus unit tests — catalog, subscriptions, middleware, delegation,
+// disposal, and delivery drivers.
+
+import { afterEach, describe, expect, test } from "bun:test";
+
+import { KwivaError, runWithAfterResponse } from "@kwiva/core";
+
+import { resetEventsConfig, setEventsConfig } from "../config";
+import { defineEvent } from "../event/define-event";
+import { defineEventBus } from "./define-event-bus";
+
+type Payload = { id: string };
+
+afterEach(() => resetEventsConfig());
+
+describe("defineEventBus catalog", () => {
+  test("registers by name or identity and introspects with list()", () => {
+    const Created = defineEvent<Payload>();
+    const Updated = defineEvent<Payload>();
+    const bus = defineEventBus();
+
+    expect(bus.register(Created, "created")).toBe("created");
+    expect(bus.register("updated", Updated)).toBe("updated");
+    expect(bus.register(Created, "duplicate")).toBe("created");
+
+    const listed = bus.list();
+    expect(listed.map((entry) => entry.name)).toEqual(["created", "updated"]);
+    expect((listed[0]?.event as unknown) === Created).toBe(true);
+    expect((listed[1]?.event as unknown) === Updated).toBe(true);
+    bus.dispose();
+  });
+
+  test("emitting an unregistered event auto-registers it by identity", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus();
+    await bus.emit(Created, { id: "1" });
+    expect(bus.list()).toHaveLength(1);
+    expect((bus.list()[0]?.event as unknown) === Created).toBe(true);
+  });
+
+  test("emitting an unknown name fails with a typed error", async () => {
+    const bus = defineEventBus();
+    const error = await bus
+      .emit("missing", { id: "1" })
+      .catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(KwivaError);
+    expect((error as KwivaError).code).toBe("NOT_FOUND");
+  });
+});
+
+describe("defineEventBus subscriptions", () => {
+  test("on() subscribes by name or identity and returns an unsubscribe", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    const offByIdentity = bus.on(Created, (p: Payload) => {
+      seen.push(`identity:${p.id}`);
+    });
+    const offByName = bus.on("created", (p: Payload) => {
+      seen.push(`name:${p.id}`);
+    });
+
+    await bus.emit("created", { id: "1" });
+    expect(seen.sort()).toEqual(["identity:1", "name:1"]);
+
+    offByIdentity();
+    offByName();
+    offByIdentity();
+    await bus.emit(Created, { id: "2" });
+    expect(seen.sort()).toEqual(["identity:1", "name:1"]);
+    bus.dispose();
+  });
+});
+
+describe("defineEventBus middleware", () => {
+  test("middleware runs in order, intercepts the envelope, and delegates", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus();
+    const order: string[] = [];
+    bus.register(Created, "created");
+    bus.use(async (envelope, next) => {
+      order.push(`first:${envelope.payload.id}`);
+      await next({ ...envelope, payload: { id: "transformed" } });
+      order.push("first:after");
+    });
+    bus.use(async (envelope, next) => {
+      order.push(`second:${envelope.name}`);
+      await next(envelope);
+      order.push("second:after");
+    });
+    const seen: string[] = [];
+    bus.on(Created, (p: Payload) => {
+      seen.push(p.id);
+    });
+
+    await bus.emit(Created, { id: "original" });
+    expect(seen).toEqual(["transformed"]);
+    expect(order).toEqual([
+      "first:original",
+      "second:created",
+      "second:after",
+      "first:after",
+    ]);
+
+    const removeFirst = bus.use(() => undefined);
+    expect(bus.list()).toHaveLength(1);
+    removeFirst();
+    bus.dispose();
+  });
+
+  test("middleware can short-circuit delivery without calling next", async () => {
+    const Created = defineEvent<Payload>();
+    let handled = 0;
+    const bus = defineEventBus({
+      middleware: [
+        () => {
+          handled += 1;
+        },
+      ],
+    });
+    bus.on(Created, () => {
+      handled += 100;
+    });
+    await bus.emit(Created, { id: "1" });
+    expect(handled).toBe(1);
+    bus.dispose();
+  });
+});
+
+describe("defineEventBus delegation", () => {
+  test("keeps direct listeners, broadcast metadata, and emitUntil intact", async () => {
+    const Created = defineEvent<Payload>({
+      broadcast: (p) => `chat.${p.id}`,
+    });
+    const bus = defineEventBus();
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => {
+      seen.push(`direct:${p.id}`);
+    });
+    bus.on(Created, (p: Payload) => {
+      seen.push(`bus:${p.id}`);
+    });
+
+    await bus.emit(Created, { id: "x" });
+    expect(seen.sort()).toEqual(["bus:x", "direct:x"]);
+    expect(Created.channelFor({ id: "x" })).toBe("chat.x");
+    expect(await Created.emitUntil({ id: "y" })).toBeUndefined();
+    bus.dispose();
+  });
+
+  test("preserves queued-event deferral when the bus driver is sync", async () => {
+    const Queued = defineEvent<Payload>({ queued: true });
+    const bus = defineEventBus();
+    const seen: string[] = [];
+    Queued.on("queued", (p: Payload) => {
+      seen.push(p.id);
+    });
+    await runWithAfterResponse(async () => {
+      await bus.emit(Queued, { id: "q" });
+      expect(seen).toEqual([]);
+    });
+    expect(seen).toEqual(["q"]);
+    bus.dispose();
+  });
+});
+
+describe("defineEventBus driver", () => {
+  test("sync is the default and awaits delivery", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus();
+    expect(bus.driver).toBe("sync");
+    let handled = false;
+    bus.on(Created, async () => {
+      await Promise.resolve();
+      handled = true;
+    });
+    await bus.emit(Created, { id: "1" });
+    expect(handled).toBe(true);
+    bus.dispose();
+  });
+
+  test("afterResponse defers middleware and delivery until the scope drains", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus({ driver: "afterResponse" });
+    const order: string[] = [];
+    bus.use((envelope, next) => {
+      order.push(`middleware:${envelope.payload.id}`);
+      return next(envelope);
+    });
+    bus.on(Created, (p: Payload) => {
+      order.push(`handler:${p.id}`);
+    });
+
+    await runWithAfterResponse(async () => {
+      await bus.emit(Created, { id: "1" });
+      expect(order).toEqual([]);
+    });
+    expect(order).toEqual(["middleware:1", "handler:1"]);
+    bus.dispose();
+  });
+
+  test("reads EventsConfig.driver, including the queued alias", () => {
+    setEventsConfig({ driver: "queued" });
+    expect(defineEventBus().driver).toBe("afterResponse");
+    setEventsConfig({ driver: "afterResponse" });
+    expect(defineEventBus().driver).toBe("afterResponse");
+    setEventsConfig({ driver: "sync" });
+    expect(defineEventBus().driver).toBe("sync");
+    expect(defineEventBus({ driver: "afterResponse" }).driver).toBe(
+      "afterResponse"
+    );
+  });
+});
+
+describe("defineEventBus disposal", () => {
+  test("detaches bus subscriptions, clears the catalog, and rejects reuse", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = defineEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    bus.on(Created, (p: Payload) => {
+      seen.push(`bus:${p.id}`);
+    });
+    Created.on("direct", (p: Payload) => {
+      seen.push(`direct:${p.id}`);
+    });
+
+    bus.dispose();
+    bus.dispose();
+    expect(bus.list()).toEqual([]);
+    await Created.emit({ id: "1" });
+    expect(seen).toEqual(["direct:1"]);
+    expect(() => bus.on(Created, () => undefined)).toThrow(/disposed/);
+    await expect(bus.emit(Created, { id: "2" })).rejects.toThrow(/disposed/);
+  });
+});

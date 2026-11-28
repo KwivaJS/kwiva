@@ -1,6 +1,6 @@
 // @kwiva/storage — storage domain: disks, facade, fake, and Kwiva contracts
 // (ADR-0018). The sealed engine adapter is intentionally NOT re-exported.
-export { Disk } from "./disk";
+export { Disk, type DiskOptions } from "./disk";
 export {
   Storage,
   initStorage,
@@ -16,9 +16,18 @@ export {
   assertUploaded,
 } from "./fake";
 export type { FakeStorage, UploadAssertionOptions } from "./fake";
+export { RecordingDisk, type RecordingView } from "./recording";
+export { assertSafeKey, scopeKey } from "./scope";
+export {
+  createStorage,
+  type CreateStorageOptions,
+  type ScopedStorage,
+  type StorageValue,
+} from "./value";
 export { StorageError, isStorageError, storageCodeOf } from "./errors";
 export type { StorageErrorCode } from "./errors";
 export type {
+  DiskLike,
   FileMeta,
   KwivaFileHandle,
   ListPage,

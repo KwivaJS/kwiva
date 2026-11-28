@@ -1,12 +1,8 @@
 // Storage facade + singleton (ADR-0018). `initStorage` configures the shared
-// `storage` object; default-disk methods proxy to `disk()`.
+// `storage` object; every operation delegates to a default `createStorage()`
+// value object, so the singleton carries no recording log of its own.
 
-import {
-  validateStorageConfig,
-  type ResolvedDiskConfig,
-  type ResolvedStorageConfig,
-  type StorageConfig,
-} from "../config/storage";
+import type { StorageConfig } from "../config/storage";
 import type {
   FileMeta,
   KwivaFileHandle,
@@ -23,51 +19,46 @@ import type {
   StoredFile,
   UploadResult,
 } from "./contracts";
-import { Disk } from "./disk";
-import { StorageError } from "./errors";
+import type { Disk } from "./disk";
 import { FakeDisk, type FakeStorage } from "./fake";
+import { createRecordingView } from "./recording";
+import { createStorage, type StorageValue } from "./value";
 
+/** Process-wide shim over one default storage value object. */
 export class Storage {
-  private config: ResolvedStorageConfig = validateStorageConfig({});
-  private readonly disks = new Map<string, Disk>();
+  private value: StorageValue = createStorage();
   private fakeDisk: FakeDisk | undefined;
 
-  /** Re-configure the facade, discarding cached disks. */
+  /** Re-configure the facade, discarding the previous value and cached disks. */
   configure(config: StorageConfig = {}): void {
-    this.config = validateStorageConfig(config);
-    this.disks.clear();
+    this.value.dispose();
+    this.value = createStorage(config);
+    this.fakeDisk = undefined;
+  }
+
+  /** Release the default value object; later use fails closed. */
+  dispose(): void {
+    this.value.dispose();
     this.fakeDisk = undefined;
   }
 
   /** Named disk, or the default disk (the fake disk while `fake()` is active). */
   disk(name?: string): Disk {
-    if (name === undefined) {
-      return this.fakeDisk ?? this.disk(this.config.default);
-    }
-    const existing = this.disks.get(name);
-    if (existing !== undefined) return existing;
-    const diskConfig: ResolvedDiskConfig | undefined = this.config.disks[name];
-    if (diskConfig === undefined) {
-      throw new StorageError(
-        "STORAGE_INVALID",
-        `unknown storage disk "${name}"`
-      );
-    }
-    const created = new Disk(name, diskConfig, this.config.tenant);
-    this.disks.set(name, created);
-    return created;
+    if (name === undefined && this.fakeDisk !== undefined) return this.fakeDisk;
+    return this.value.disk(name);
   }
 
-  /** Swap the default disk to an in-memory disk that records calls. */
+  /** Swap the default disk to an in-memory recording disk. */
   fake(): FakeStorage {
     this.fakeDisk ??= new FakeDisk();
     const disk = this.fakeDisk;
+    const view = createRecordingView(disk);
     return {
       disk,
       get calls() {
-        return disk.calls();
+        return view.calls;
       },
-      reset: () => disk.clearCalls(),
+      reset: view.reset,
       restore: () => {
         if (this.fakeDisk === disk) this.fakeDisk = undefined;
       },

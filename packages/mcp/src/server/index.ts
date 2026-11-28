@@ -2,6 +2,8 @@
 // Governing ADR: ADR-0021 (engine sealed in ../mcp/mcp-adapter.ts).
 
 export { createMcpServerHandler } from "./create-mcp-fetch";
+export { mountMcpController } from "./mount-controller";
+export type { MountMcpControllerOptions } from "./mount-controller";
 export { runStdio } from "./stdio";
 export type { RunStdioOptions } from "./stdio";
 export {

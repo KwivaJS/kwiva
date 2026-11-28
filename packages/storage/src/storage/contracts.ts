@@ -141,6 +141,35 @@ export interface StorageCall {
   options?: unknown;
 }
 
+/** The app-facing disk surface, shared by `Disk` and its scoped/recording views. */
+export interface DiskLike {
+  readonly name: string;
+  capabilities(): Promise<StorageCapabilities>;
+  /** Qualify a caller key with this disk's tenant root. */
+  qualify(key: string): string;
+  calls(): readonly StorageCall[];
+  clearCalls(): void;
+  put(key: string, body: StorageBody, opts?: PutOptions): Promise<UploadResult>;
+  get(key: string): Promise<StoredFile>;
+  download(key: string): Promise<StoredFile>;
+  head(key: string): Promise<FileMeta>;
+  exists(key: string): Promise<boolean>;
+  delete(key: string): Promise<void>;
+  list(opts?: ListParams): Promise<ListPage>;
+  listAll(opts?: ListParams): Promise<FileMeta[]>;
+  search(pattern: string, opts?: SearchParams): Promise<FileMeta[]>;
+  copy(from: string, to: string): Promise<void>;
+  move(from: string, to: string): Promise<void>;
+  clear(): Promise<number>;
+  url(key: string, opts?: StorageUrlOptions): Promise<string>;
+  signedUrl(key: string, opts?: SignedUrlOptions): Promise<string>;
+  signedUploadUrl(
+    key: string,
+    opts: SignedUploadOptions
+  ): Promise<SignedUpload>;
+  file(key: string): KwivaFileHandle;
+}
+
 /** File-handle surface returned by `Disk.file(key)`. */
 export interface KwivaFileHandle {
   readonly key: string;

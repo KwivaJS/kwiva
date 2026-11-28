@@ -9,7 +9,7 @@
 //
 // A live-socket registry feeds `useConnectionState`'s aggregate status.
 
-import { substitutePath } from "../client";
+import { buildRouteUrl } from "../route-codec";
 import { bindSocketEvents, dispatchFrame } from "./socket-events";
 
 export type WsSocketStatus = "idle" | "active" | "error" | "completed";
@@ -142,23 +142,6 @@ function trackSocket(record: { status: WsSocketStatus }): () => void {
 
 function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
-}
-
-function buildUrl(
-  baseUrl: string,
-  path: string,
-  params: Record<string, string> | undefined,
-  routeId: string,
-  query?: Record<string, string>
-): string {
-  const segments = substitutePath(path, params, routeId);
-  const cleanBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
-  const url = `${cleanBase}/${segments.map(encodeURIComponent).join("/")}`;
-  if (query === undefined) return url;
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) search.set(key, value);
-  const suffix = search.toString();
-  return suffix === "" ? url : `${url}?${suffix}`;
 }
 
 /** Per-connection callbacks shared by the errored factory + transport. */
@@ -339,7 +322,7 @@ export function connectRoute(
   const query = args?.["query"] as Record<string, string> | undefined;
   let url: string;
   try {
-    url = buildUrl(
+    url = buildRouteUrl(
       options.baseUrl,
       entry.path,
       params,

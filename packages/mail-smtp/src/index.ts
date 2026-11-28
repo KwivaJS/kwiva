@@ -3,6 +3,9 @@
 
 import {
   defineMailTransport,
+  registerMailTransport,
+  setTransport,
+  unregisterMailTransport,
   type MailTransportDefinition,
   type OutgoingMessage,
   type Transport,
@@ -107,4 +110,15 @@ export function defineSmtpTransport(
     name: "smtp",
     create: () => new SmtpTransport(options),
   });
+}
+
+/** Register and select SMTP as the active transport; returns an uninstaller. */
+export function installSmtpTransport(
+  options: SmtpTransportOptions
+): () => void {
+  registerMailTransport(defineSmtpTransport(options));
+  setTransport(new SmtpTransport(options));
+  return () => {
+    unregisterMailTransport("smtp");
+  };
 }
