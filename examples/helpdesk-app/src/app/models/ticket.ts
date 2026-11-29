@@ -8,13 +8,10 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Ticket = defineModel(
   (f) => ({
     id: f.id(),
-    workspaceId: f.uuid(),
     subject: f.string(),
     body: f.text(),
     status: f.enum("open", "pending", "resolved", "closed").default("open"),
     priority: f.enum("low", "normal", "high", "urgent").default("normal"),
-    requesterId: f.uuid(),
-    assigneeId: f.uuid().optional(),
     workspace: f.belongsTo("Workspace"),
     requester: f.belongsTo("User"),
     assignee: f.belongsTo("User").optional(),

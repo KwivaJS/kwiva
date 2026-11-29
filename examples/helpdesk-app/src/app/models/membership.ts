@@ -4,8 +4,6 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Membership = defineModel(
   (f) => ({
     id: f.id(),
-    workspaceId: f.uuid(),
-    userId: f.uuid(),
     role: f.enum("owner", "agent", "viewer").default("viewer"),
     workspace: f.belongsTo("Workspace"),
     user: f.belongsTo("User"),

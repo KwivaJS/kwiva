@@ -91,11 +91,17 @@ async function discoverFolder(
   // kind stays flat (subfolders are helpers, never units).
   const files = kind === "pages" ? await walkFiles(abs) : await topFiles(abs);
   const units: RegisteredUnit[] = [];
+  const seen = new Set<object>();
   for (const file of files) {
     const absPath = bunJoinPath(abs, file);
     const mod = await importModule(file, absPath);
     for (const [name, unit] of Object.entries(mod)) {
       if (typeof unit !== "object" || unit === null) continue;
+      // Folder barrels re-export the same const from unit files. Register the
+      // identity once so a barrel cannot double-mount a controller/page or
+      // instantiate a service twice.
+      if (seen.has(unit)) continue;
+      seen.add(unit);
       const source = bunRelativePath(root, absPath);
       const registered: RegisteredUnit = { name, source, unit };
       if (kind === "pages") {

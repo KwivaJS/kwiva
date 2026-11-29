@@ -19,10 +19,24 @@ export interface PgliteOptions {
  * we create parents first — this lets nested paths such as `./var/pgdata`
  * work on first boot (ADR-0010).
  */
+let ambient: PGlite | undefined;
+
 function openPglite(dataDir?: string): PGlite {
-  if (dataDir === undefined) return new PGlite();
-  mkdirSync(dataDir, { recursive: true });
-  return new PGlite(dataDir);
+  const instance =
+    dataDir === undefined
+      ? new PGlite()
+      : (mkdirSync(dataDir, { recursive: true }), new PGlite(dataDir));
+  ambient = instance;
+  return instance;
+}
+
+/**
+ * The embedded PGLite instance opened by the most recent dialect creation.
+ * Lets the durable queue share the app's in-process PostgreSQL (pg-boss's
+ * native PGLite adapter); `undefined` when the postgres driver is active.
+ */
+export function getPglite(): PGlite | undefined {
+  return ambient;
 }
 
 /** Kysely over an embedded Postgres (PGLite). Caller owns `destroy()`. */

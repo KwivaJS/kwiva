@@ -8,8 +8,6 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Comment = defineModel(
   (f) => ({
     id: f.id(),
-    ticketId: f.uuid(),
-    userId: f.uuid(),
     body: f.text(),
     ticket: f.belongsTo("Ticket"),
     user: f.belongsTo("User"),

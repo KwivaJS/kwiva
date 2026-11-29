@@ -4,9 +4,8 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Tag = defineModel(
   (f) => ({
     id: f.id(),
-    workspaceId: f.uuid(),
     name: f.string(),
-    workspace: f.belongsTo("Workspace"),
+    workspace: f.belongsTo("Workspace").optional(),
   }),
   {
     timestamps: true,

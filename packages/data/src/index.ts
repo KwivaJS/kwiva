@@ -67,5 +67,6 @@ export type {
 } from "./search";
 export { db, getDb, transaction, upsert } from "./runtime";
 export { configureDatabase, closeDatabase, getKysely } from "./dialect/kysely";
+export { getPglite } from "./dialect/pglite";
 export type { DatabaseConfig, TenancyConfig } from "./dialect/config";
 export type { KyselyInstance } from "./dialect/kysely";

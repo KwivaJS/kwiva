@@ -13,7 +13,9 @@ export const createTagsTicketTagsActivities = defineMigration(
   (db) => {
     db.createTable("tags", (t) => {
       t.id();
-      t.addColumn("workspace_id", (c) => c.uuid().references("workspaces"));
+      t.addColumn("workspace_id", (c) =>
+        c.uuid().nullable().references("workspaces")
+      );
       t.addColumn("name", (c) => c.string());
       t.timestamps();
     });

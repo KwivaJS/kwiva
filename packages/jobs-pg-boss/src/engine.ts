@@ -5,8 +5,12 @@
 
 import type { AnyJob, DurableQueueEngine, QueuedJobRecord } from "@kwiva/jobs";
 import { PgBoss } from "pg-boss";
+import { fromPglite, type PGliteLike } from "pg-boss/dist/adapters/index.js";
 
 import { createMirror, type Envelope } from "./mirror";
+
+/** Embedded PostgreSQL surface needed by pg-boss's PGLite adapter. */
+export type { PGliteLike };
 
 /** The slice of pg-boss this engine uses (injectable for tests). */
 export interface PgBossLike {
@@ -32,6 +36,8 @@ export interface PgBossLike {
 export interface PgBossQueueOptions {
   /** Postgres connection string (defaults to `DATABASE_URL`). */
   readonly connectionString?: string;
+  /** Embedded PGLite instance; selects pg-boss's native in-process adapter. */
+  readonly pglite?: PGliteLike;
   /** Inject a boss client (tests); the engine does not stop injected clients. */
   readonly boss?: PgBossLike;
   /** Queues created on `start()` and scanned by `hydrate()` (default `default`). */
@@ -43,9 +49,17 @@ export interface PgBossQueueOptions {
 }
 
 function createBoss(options: PgBossQueueOptions): PgBossLike {
+  if (options.pglite !== undefined) {
+    return new PgBoss({
+      db: fromPglite(options.pglite),
+      backend: "pglite",
+    }) as unknown as PgBossLike;
+  }
   const url = options.connectionString ?? process.env.DATABASE_URL;
   if (url === undefined) {
-    throw new Error("pg-boss queue requires connectionString or DATABASE_URL");
+    throw new Error(
+      "pg-boss queue requires pglite, connectionString or DATABASE_URL"
+    );
   }
   return new PgBoss(url) as unknown as PgBossLike;
 }

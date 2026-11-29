@@ -8,8 +8,6 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const TicketTag = defineModel(
   (f) => ({
     id: f.id(),
-    ticketId: f.uuid(),
-    tagId: f.uuid(),
     ticket: f.belongsTo("Ticket"),
     tag: f.belongsTo("Tag"),
   }),

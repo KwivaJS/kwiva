@@ -38,7 +38,12 @@ export const createTicketsCommentsAttachments = defineMigration(
     db.createTable("attachments", (t) => {
       t.id();
       t.addColumn("ticket_id", (c) => c.uuid().references("tickets"));
-      t.addColumn("uploader_id", (c) => c.uuid().references("users"));
+      t.addColumn("uploader_id", (c) =>
+        c.uuid().nullable().references("users")
+      );
+      t.addColumn("workspace_id", (c) =>
+        c.uuid().nullable().references("workspaces")
+      );
       t.addColumn("key", (c) => c.string());
       t.addColumn("mime", (c) => c.string());
       t.addColumn("size", (c) => c.integer());

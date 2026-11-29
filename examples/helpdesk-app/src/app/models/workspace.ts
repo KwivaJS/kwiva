@@ -7,6 +7,7 @@ export const Workspace = defineModel(
     slug: f.string().unique(),
     name: f.string(),
     settings: f.json<Record<string, unknown>>().default({}),
+    owner: f.belongsTo("User").optional(),
   }),
   {
     timestamps: true,

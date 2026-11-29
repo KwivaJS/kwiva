@@ -8,8 +8,6 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Activity = defineModel(
   (f) => ({
     id: f.id(),
-    workspaceId: f.uuid(),
-    actorId: f.uuid(),
     action: f.string(),
     subjectType: f.string(),
     subjectId: f.string(),

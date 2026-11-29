@@ -8,12 +8,24 @@ import {
 
 import { createPgBossQueue } from "./engine";
 
-export type { PgBossLike, PgBossQueue, PgBossQueueOptions } from "./engine";
+export type {
+  PgBossLike,
+  PgBossQueue,
+  PgBossQueueOptions,
+  PGliteLike,
+} from "./engine";
 
-/** Install pg-boss as the default queue engine; returns an uninstaller. */
+/**
+ * Install pg-boss as the default queue engine. The returned disposer stops a
+ * durable engine (releasing its boss) before restoring the previous engine.
+ */
 export function installPgBossQueue(
   options: Parameters<typeof createPgBossQueue>[0] = {}
-): () => void {
-  setDefaultEngine(createPgBossQueue(options) as QueueEngine);
-  return () => resetDefaultEngine();
+): () => Promise<void> {
+  const engine = createPgBossQueue(options);
+  setDefaultEngine(engine as QueueEngine);
+  return async () => {
+    await engine.stop();
+    resetDefaultEngine();
+  };
 }

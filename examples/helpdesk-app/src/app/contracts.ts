@@ -122,6 +122,7 @@ export interface TicketServiceApi {
 export interface WorkspaceServiceApi {
   bySlug(slug: string): Promise<WorkspaceView | null>;
   register(input: RegisterWorkspaceInput): Promise<WorkspaceView>;
+  update(slug: string, name: string): Promise<WorkspaceView>;
   memberRole(userId: string, workspaceId: string): Promise<Role | null>;
   assertMember(userId: string, workspaceId: string): Promise<Role>;
 }

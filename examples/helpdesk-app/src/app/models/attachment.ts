@@ -4,17 +4,17 @@ import { defineModel, registerModel } from "@kwiva/data";
 export const Attachment = defineModel(
   (f) => ({
     id: f.id(),
-    ticketId: f.uuid(),
-    uploaderId: f.uuid(),
     key: f.string(),
     mime: f.string(),
     size: f.integer(),
     ticket: f.belongsTo("Ticket"),
-    uploader: f.belongsTo("User"),
+    uploader: f.belongsTo("User").optional(),
+    workspace: f.belongsTo("Workspace").optional(),
   }),
   {
     timestamps: true,
     softDelete: true,
+    tenantField: "workspaceId",
     permission: "attachments",
     scopes: {
       forTicket: (q, ticketId: string) => q.where((f) => f.ticketId, ticketId),

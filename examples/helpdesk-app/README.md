@@ -13,9 +13,11 @@ bun run typecheck
 bun test
 ```
 
-Hermetic defaults: PGLite database, in-process queue, memory mail/cache/KV,
-local disks under `storage/`. Set `DATABASE_URL` to enable the pg-boss durable
-queue; see `.env.example` for the other opt-in providers.
+Hermetic defaults: PGLite database, pg-boss durable queue using pg-boss's
+native PGLite adapter (no external broker), memory mail/cache/KV, local disks
+under `storage/`. Set `DATABASE_URL` to run pg-boss against a real Postgres;
+see `.env.example` for the other opt-in providers. The queue is stopped and
+restored on teardown so each test is isolated.
 
 ## Feature map
 

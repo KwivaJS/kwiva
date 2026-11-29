@@ -21,14 +21,28 @@ export function defineService<T extends Record<string, unknown>>(
   };
 }
 
-/** Instantiate discovered service factories against the app kernel. */
+/** True when a discovered unit is a `defineService` factory. */
+function isServiceFactory(value: unknown): value is ServiceFactory {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { create?: unknown }).create === "function"
+  );
+}
+
+/**
+ * Instantiate discovered service factories against the app kernel.
+ * Discovery registers every object export in `src/app/services`, so helper
+ * objects (mailables, scope helpers, barrels) are skipped like pages and
+ * controllers are filtered by their owning packages.
+ */
 export function instantiateServices(
   factories: Record<string, ServiceFactory>,
   app: AppContext
 ): Record<string, unknown> {
   const services: Record<string, unknown> = {};
   for (const [name, factory] of Object.entries(factories)) {
-    services[name] = factory.create(app);
+    if (isServiceFactory(factory)) services[name] = factory.create(app);
   }
   return services;
 }

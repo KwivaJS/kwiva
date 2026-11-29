@@ -1,0 +1,41 @@
+import { getCache } from "@kwiva/core";
+import { defineJob } from "@kwiva/jobs";
+import { v } from "@kwiva/http";
+
+import { ticketServices } from "../events/context";
+
+export type WarmSearchIndexInput = {
+  workspace?: string;
+  limit?: number;
+};
+
+// WarmSearchIndexJob — touches searchable tickets after a bulk seed and
+// records a cache marker so the next summary read is known to be fresh.
+export const WarmSearchIndexJob = defineJob<WarmSearchIndexInput>({
+  input: v.object({
+    workspace: v.optional(v.pipe(v.string(), v.minLength(1))),
+    limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(5000))),
+  }),
+  queue: "search",
+  tries: 2,
+  handler: async (input, ctx) => {
+    const services = ticketServices();
+    const workspace = input.workspace ?? "all";
+    const rows =
+      services === undefined || input.workspace === undefined
+        ? []
+        : await services.TicketService.list(input.workspace, {
+            limit: input.limit ?? 500,
+          });
+    await getCache().set(
+      `search:warm:${workspace}`,
+      { count: rows.length, warmedAt: new Date().toISOString() },
+      { tags: ["tickets", `tickets:${workspace}`] }
+    );
+    ctx.logger.info("search index warmed", {
+      workspace,
+      count: rows.length,
+    });
+    return { workspace, count: rows.length };
+  },
+});

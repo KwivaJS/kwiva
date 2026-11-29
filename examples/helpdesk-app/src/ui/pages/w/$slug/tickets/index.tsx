@@ -88,7 +88,7 @@ function TicketList({
   // Typed client takes over after hydration; `initialData` is the SSR payload
   // from `load`, so the first paint never waits for a second round-trip.
   const query = useList<TicketView[]>(
-    "TicketsController.list",
+    "DeskTicketController.getTickets",
     { query: { slug } },
     { initialData: tickets, staleTime: 30_000 }
   );

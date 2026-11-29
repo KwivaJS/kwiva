@@ -741,6 +741,7 @@
     "defineSeeder",
     "getDb",
     "getKysely",
+    "getPglite",
     "migrate",
     "migrateDown",
     "migrateGenerate",
@@ -940,6 +941,7 @@
   ],
   "packages/jobs-pg-boss/src/index.ts": [
     "PgBossLike",
+    "PGliteLike",
     "PgBossQueue",
     "PgBossQueueOptions",
     "installPgBossQueue"
