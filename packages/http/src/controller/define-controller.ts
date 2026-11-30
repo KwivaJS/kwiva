@@ -1,7 +1,7 @@
 // defineController — the unified route factory (ADR-0007).
 //
 // Const name IS the identity (no string name); route ids bind at mount time
-// (`bindRouteIds`), the same pattern as models (`registerModel`). The builder
+// (`bindRouteIds`), the same pattern as models (`bindName`). The builder
 // collects `RouteDefinition`s; Elysia compilation happens in `pipeline/`.
 
 import type { HttpContext } from "../pipeline/context";

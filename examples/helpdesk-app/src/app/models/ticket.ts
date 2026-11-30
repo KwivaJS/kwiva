@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /**
  * Core desk record: tenant-scoped, soft-deletable and Postgres-FTS indexed.
@@ -39,5 +39,3 @@ export const Ticket = defineModel(
     },
   }
 );
-
-registerModel("Ticket", Ticket as never);

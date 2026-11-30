@@ -95,6 +95,9 @@ export function defineModel<
   const ModelImpl = createModelClass(ir, bound);
   attachStatics(ModelImpl, bound, scopes);
   bindModel(ModelImpl, bound);
+  if (opts.name !== undefined) {
+    (ModelImpl as { bindName(name: string): void }).bindName(opts.name);
+  }
   return ModelImpl as unknown as Model<SystemFields<F, O>, ScopeMapOf<F, O>>;
 }
 

@@ -26,12 +26,7 @@ export type {
   AnyField,
   AnyRelation,
 } from "./fields";
-export {
-  registerModel,
-  resolveModel,
-  registeredModels,
-  resetRegistry,
-} from "./register";
+export { resolveModel, registeredModels, resetRegistry } from "./register";
 export {
   clearModelEventHandlers,
   fireHooks,

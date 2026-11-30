@@ -5,7 +5,7 @@ import type { ModelDefinition, ModelHook } from "@kwiva/core";
 import { createInstance } from "../instance";
 import { mergeHooks } from "../hooks";
 import type { HookHandler } from "../hooks";
-import { tableFor } from "../register";
+import { bindModelName } from "../register";
 import type { BoundModel } from "../types";
 
 export function createModelClass(
@@ -16,8 +16,7 @@ export function createModelClass(
     static readonly ir: ModelDefinition = definition;
 
     static bindName(name: string): void {
-      bound.name = name;
-      bound.table = tableFor(name);
+      bindModelName(name, ModelImpl);
     }
 
     static index(columns: string[], name?: string): unknown {

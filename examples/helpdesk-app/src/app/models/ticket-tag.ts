@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /**
  * Pivot between tickets and tags. REST is off: the auto routes would collide
@@ -16,5 +16,3 @@ export const TicketTag = defineModel(
     uniques: [["ticket_id", "tag_id"]],
   }
 );
-
-registerModel("TicketTag", TicketTag as never);

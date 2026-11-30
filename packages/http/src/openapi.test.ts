@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createAppContext, createLogger } from "@kwiva/core";
-import { defineModel, registerModel, resetRegistry } from "@kwiva/data";
+import { defineModel, resetRegistry } from "@kwiva/data";
 import * as v from "valibot";
 
 import { defineController, v as schema } from "./index";
@@ -140,12 +140,14 @@ describe("openapi", () => {
   test("emits model component schemas", async () => {
     resetRegistry();
     try {
-      const Todo = defineModel((f) => ({
-        id: f.id(),
-        title: f.string(),
-        done: f.boolean().default(false),
-      }));
-      registerModel("Todo", Todo as never);
+      const Todo = defineModel(
+        (f) => ({
+          id: f.id(),
+          title: f.string(),
+          done: f.boolean().default(false),
+        }),
+        { name: "Todo" }
+      );
       const server = createServer({ port: 0 });
       bootApp(server, {
         appCtx: testApp(),

@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /** Auth identity for the help-desk example (M5 auth users map onto this). */
 export const User = defineModel(
@@ -19,5 +19,3 @@ export const User = defineModel(
     },
   }
 );
-
-registerModel("User", User as never);

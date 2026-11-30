@@ -14,12 +14,7 @@ import {
   type ConfigDefinition,
   type ServiceFactory,
 } from "@kwiva/core";
-import {
-  configureDatabase,
-  migrate,
-  registerModel,
-  resetRegistry,
-} from "@kwiva/data";
+import { configureDatabase, migrate, resetRegistry } from "@kwiva/data";
 import {
   bootApp,
   createServer,
@@ -136,7 +131,6 @@ export async function createTodoServer(
   resetUsers();
   resetSessions();
 
-  registerModel("Todo", Todo as never);
   configureDatabase({
     driver: "pglite",
     ...(options.dataDir !== undefined ? { dataDir: options.dataDir } : {}),

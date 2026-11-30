@@ -1,8 +1,8 @@
 // `defineMcpTool` — app-facing factory for custom agent tools (ADR-0021 D6).
 //
 // The const name is the tool identity, bound at discovery time the same way
-// models are bound via `registerModel`. The registered name is the const name
-// plus the `Tool` suffix convention (e.g. `DraftInvoiceEmailTool`).
+// models are bound via their `bindName` seam. The registered name is the const
+// name plus the `Tool` suffix convention (e.g. `DraftInvoiceEmailTool`).
 
 import type {
   DefineMcpToolOptions,

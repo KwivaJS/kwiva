@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /** Tenant root. `settings` is a JSON column with a read/write cast. */
 export const Workspace = defineModel(
@@ -18,5 +18,3 @@ export const Workspace = defineModel(
     },
   }
 );
-
-registerModel("Workspace", Workspace as never);

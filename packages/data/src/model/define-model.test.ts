@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { defineModel } from "./define-model";
-import { registerModel, resolveModel, resetRegistry } from "./register";
+import { bindModelName, resolveModel, resetRegistry } from "./register";
 import { boundOf } from "./define-model";
 
 describe("defineModel", () => {
@@ -116,9 +116,29 @@ describe("defineModel", () => {
   test("registry binds const names (table derivation)", () => {
     resetRegistry();
     const BlogPost = defineModel((f) => ({ id: f.id() }));
-    registerModel("BlogPost", BlogPost);
+    bindModelName("BlogPost", BlogPost);
     expect(boundOf(BlogPost)?.table).toBe("blog_posts");
     expect(resolveModel("blogpost")).toBe(BlogPost);
+    resetRegistry();
+  });
+
+  test("explicit name binds at definition (programmatic models)", () => {
+    resetRegistry();
+    const Invoice = defineModel((f) => ({ id: f.id() }), { name: "Invoice" });
+    expect(boundOf(Invoice)?.name).toBe("Invoice");
+    expect(boundOf(Invoice)?.table).toBe("invoices");
+    expect(resolveModel("Invoice")).toBe(Invoice);
+    resetRegistry();
+  });
+
+  test("a second model cannot claim the same bound name", () => {
+    resetRegistry();
+    const First = defineModel((f) => ({ id: f.id() }), { name: "Ledger" });
+    const Second = defineModel((f) => ({ id: f.id() }));
+    expect(() => bindModelName("Ledger", Second)).toThrow(
+      'model "Ledger" is already registered by another definition'
+    );
+    expect(resolveModel("Ledger")).toBe(First);
     resetRegistry();
   });
 });

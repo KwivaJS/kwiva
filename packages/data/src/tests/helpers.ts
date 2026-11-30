@@ -13,7 +13,7 @@ import { columnsFromIR } from "../migrations/ddl";
 import { boundOf } from "../model/define-model";
 import { pivotTable } from "../query/naming";
 import {
-  registerModel,
+  bindModelName,
   registeredModels,
   resetRegistry,
   resolveModel,
@@ -29,7 +29,7 @@ export function registerFixtures(
 ): void {
   resetRegistry();
   for (const { name, model } of models) {
-    registerModel(name, model);
+    bindModelName(name, model);
   }
 }
 
@@ -40,7 +40,7 @@ export async function setupTestDb(
   await closeDatabase().catch(() => undefined);
   resetRegistry();
   for (const { name, model } of models) {
-    registerModel(name, model);
+    bindModelName(name, model);
   }
   configureDatabase({ driver: "pglite" });
   await syncSchema();

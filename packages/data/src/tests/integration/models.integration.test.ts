@@ -12,7 +12,7 @@ import {
 } from "bun:test";
 
 import { defineModel } from "../../model/define-model";
-import { registerModel } from "../../model/register";
+import { bindModelName } from "../../model/register";
 import { ALL_FIXTURES, Post, User } from "../fixtures/models";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";
 
@@ -108,7 +108,7 @@ describe("model instances", () => {
           .replace(/\s+/g, "-");
       }
     });
-    registerModel("Slugged", Slugged);
+    bindModelName("Slugged", Slugged);
     const { syncSchema } = await import("../helpers");
     await syncSchema();
     const row = await Slugged.create({ title: "Hello World" });
@@ -128,7 +128,7 @@ describe("model instances", () => {
       (f) => ({ id: f.id(), name: f.string(), tenantId: f.uuid() }),
       { tenantField: "tenantId" }
     );
-    registerModel("Project", Project);
+    bindModelName("Project", Project);
     const { syncSchema } = await import("../helpers");
     await syncSchema();
     const acme = crypto.randomUUID();
@@ -154,7 +154,7 @@ describe("model instances", () => {
         guarded: ["admin"],
       }
     );
-    registerModel("Guarded", Guarded);
+    bindModelName("Guarded", Guarded);
     const { syncSchema } = await import("../helpers");
     await syncSchema();
     const row = await Guarded.create({ title: "T", admin: true } as never);
@@ -174,7 +174,7 @@ describe("model instances", () => {
         computed: { shouty: (row) => `${row["title"]}`.toUpperCase() },
       }
     );
-    registerModel("Secret", Secret);
+    bindModelName("Secret", Secret);
     const { syncSchema } = await import("../helpers");
     await syncSchema();
     const row = await Secret.create({ title: "hi", password: "x" });

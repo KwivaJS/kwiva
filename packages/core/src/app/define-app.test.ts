@@ -3,7 +3,12 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { defineApp, derivePageRoute, discoverUnits } from "../index";
+import {
+  defineApp,
+  derivePageRoute,
+  discoverKind,
+  discoverUnits,
+} from "../index";
 
 describe("defineApp", () => {
   test("returns an AppDefinition record (not a server)", () => {
@@ -64,6 +69,37 @@ describe("discoverUnits pages", () => {
       expect(routes).toEqual(["/posts", "/posts/:id"]);
       expect(registry.models).toEqual([]);
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("discoverUnits model binding", () => {
+  test("binds a discovered model class to its exported const name", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-model-bind-"));
+    const boundNames: string[] = [];
+    (globalThis as Record<string, unknown>)["__kwivaTestBoundNames"] =
+      boundNames;
+    try {
+      const modelsDir = join(root, "src", "app", "models");
+      mkdirSync(modelsDir, { recursive: true });
+      writeFileSync(
+        join(modelsDir, "widget.ts"),
+        [
+          "class WidgetModel {",
+          "  static bindName(name: string) {",
+          "    (globalThis as any).__kwivaTestBoundNames.push(name);",
+          "  }",
+          "}",
+          "export const Widget = WidgetModel;",
+          "",
+        ].join("\n")
+      );
+      const units = await discoverKind(root, "models");
+      expect(units.map((unit) => unit.name)).toEqual(["Widget"]);
+      expect(boundNames).toEqual(["Widget"]);
+    } finally {
+      delete (globalThis as Record<string, unknown>)["__kwivaTestBoundNames"];
       rmSync(root, { recursive: true, force: true });
     }
   });

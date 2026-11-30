@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /**
  * Ticket discussion. Tenancy is inherited from the parent ticket relation:
@@ -22,5 +22,3 @@ export const Comment = defineModel(
     },
   }
 );
-
-registerModel("Comment", Comment as never);

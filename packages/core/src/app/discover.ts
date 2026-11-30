@@ -81,6 +81,18 @@ async function importModule(
   return mod;
 }
 
+/**
+ * Bind a discovered model to its exported const name. The model package owns
+ * the registry; core only relies on the structural `bindName` seam (the same
+ * pattern as controllers' `bindRouteIds`).
+ */
+function bindModelName(name: string, unit: object): void {
+  const bind = (unit as { bindName?: unknown }).bindName;
+  if (typeof bind === "function") {
+    (bind as (name: string) => void).call(unit, name);
+  }
+}
+
 /** Discover one unit kind from its default folder (import + register). */
 async function discoverFolder(
   root: string,
@@ -96,12 +108,18 @@ async function discoverFolder(
     const absPath = bunJoinPath(abs, file);
     const mod = await importModule(file, absPath);
     for (const [name, unit] of Object.entries(mod)) {
-      if (typeof unit !== "object" || unit === null) continue;
+      if (
+        (typeof unit !== "object" || unit === null) &&
+        typeof unit !== "function"
+      ) {
+        continue;
+      }
       // Folder barrels re-export the same const from unit files. Register the
       // identity once so a barrel cannot double-mount a controller/page or
       // instantiate a service twice.
-      if (seen.has(unit)) continue;
-      seen.add(unit);
+      if (seen.has(unit as object)) continue;
+      seen.add(unit as object);
+      if (kind === "models") bindModelName(name, unit);
       const source = bunRelativePath(root, absPath);
       const registered: RegisteredUnit = { name, source, unit };
       if (kind === "pages") {

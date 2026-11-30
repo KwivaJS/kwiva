@@ -2,19 +2,14 @@
 // scopes, CRUD, and the auto-exposed REST specs (mounted at M3).
 import { describe, expect, test } from "bun:test";
 
-import {
-  configureDatabase,
-  closeDatabase,
-  registerModel,
-  resetRegistry,
-} from "@kwiva/data";
+import { configureDatabase, closeDatabase, resetRegistry } from "@kwiva/data";
 import { restRoutes } from "@kwiva/data";
 import { Todo } from "./src/app/models/todo";
 
 describe("todo-app-m2", () => {
   test("CRUD + scopes + REST specs", async () => {
     resetRegistry();
-    registerModel("Todo", Todo as never);
+    Todo.bindName("Todo");
     configureDatabase({ driver: "pglite" });
     const { syncTestSchema } = await import("./support");
     await syncTestSchema();

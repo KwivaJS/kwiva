@@ -2,12 +2,7 @@
 // App code imports only `@kwiva/*`; schemas come from `@kwiva/http`'s `v`.
 
 import { createAppContext, createLogger } from "@kwiva/core";
-import {
-  configureDatabase,
-  migrate,
-  registerModel,
-  resetRegistry,
-} from "@kwiva/data";
+import { configureDatabase, migrate, resetRegistry } from "@kwiva/data";
 import { bootApp, createServer, type AppServer } from "@kwiva/http";
 import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
 
@@ -35,7 +30,7 @@ export async function createTodoServer(
 ): Promise<TodoServer> {
   resetRegistry();
   resetTransport();
-  registerModel("Todo", Todo as never);
+  Todo.bindName("Todo");
   configureDatabase({
     driver: "pglite",
     ...(options.dataDir !== undefined ? { dataDir: options.dataDir } : {}),

@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /** Soft-deletable upload metadata; bytes live in @kwiva/storage. */
 export const Attachment = defineModel(
@@ -21,5 +21,3 @@ export const Attachment = defineModel(
     },
   }
 );
-
-registerModel("Attachment", Attachment as never);

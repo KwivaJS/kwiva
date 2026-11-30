@@ -748,7 +748,6 @@
     "migrateStatus",
     "onModelEvent",
     "probeSearch",
-    "registerModel",
     "registeredModels",
     "reindexSearch",
     "resetRegistry",

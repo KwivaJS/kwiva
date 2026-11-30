@@ -134,6 +134,11 @@ export type ScopeMapOf<F extends FieldsRecord, O> = O extends {
 // ---------------------------------------------------------------------------
 
 export interface ModelOptionsInput<F extends FieldsRecord = FieldsRecord> {
+  /**
+   * Explicit model name for programmatic/additive models that discovery
+   * cannot name. Discovered models take the exported const name instead.
+   */
+  name?: string;
   timestamps?: boolean;
   softDelete?: boolean;
   audit?: boolean;
@@ -164,9 +169,9 @@ export interface ModelOptionsInput<F extends FieldsRecord = FieldsRecord> {
 // ---------------------------------------------------------------------------
 
 export interface BoundModel {
-  /** Registered const name (undefined until `registerModel`). */
+  /** Bound const name (undefined until discovery or `defineModel({ name })`). */
   name: string | undefined;
-  /** Derived table name (undefined until registration). */
+  /** Derived table name (undefined until the model is bound). */
   table: string | undefined;
   ir: ModelDefinition;
   hooks: HooksMap;
@@ -203,7 +208,7 @@ export type Model<
   [K in keyof S]: (...args: any[]) => ScopedBuilder<F, S>;
 } & {
   new (data?: Partial<InputOf<F>>): InstanceRow<F>;
-  /** Internal: stamp the registered name + table (called by `registerModel`). */
+  /** Internal: stamp the bound name + table (called by discovery). */
   bindName(name: string): void;
 };
 

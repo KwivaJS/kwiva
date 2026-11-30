@@ -29,7 +29,6 @@ export type {
   ModelEventHandler,
 } from "./model/hooks";
 export {
-  registerModel,
   resolveModel,
   registeredModels,
   resetRegistry,

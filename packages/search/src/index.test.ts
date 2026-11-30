@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { KwivaError } from "@kwiva/core";
 import {
   defineModel,
-  registerModel,
   searchAcross as dataSearchAcross,
   validateSearchConfig as dataValidate,
   type Model,
@@ -27,8 +26,9 @@ describe("@kwiva/search re-export shim", () => {
   });
 
   test("federated search keeps its merge behavior", async () => {
-    const model = defineModel((f) => ({ id: f.id(), title: f.string() }), {});
-    registerModel("ShimPost", model as object);
+    const model = defineModel((f) => ({ id: f.id(), title: f.string() }), {
+      name: "ShimPost",
+    });
     (model as unknown as { search: unknown }).search = () => ({
       limit: (n: number) => ({
         get: async () =>

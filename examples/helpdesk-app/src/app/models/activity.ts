@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 /**
  * Tenant audit feed. `audit: true` declares the createdBy/updatedBy columns;
@@ -33,5 +33,3 @@ export const Activity = defineModel(
     },
   }
 );
-
-registerModel("Activity", Activity as never);

@@ -151,7 +151,7 @@ export interface ResolvedBinding {
 export function resolveBinding(bound: BoundModel): ResolvedBinding {
   if (bound.table === undefined || bound.name === undefined) {
     throw new Error(
-      "model is not registered — call registerModel(name, model) or boot the app before querying"
+      "model is not registered — boot the app or pass `name` to defineModel before querying"
     );
   }
   const maps = tableColumns(bound.ir);

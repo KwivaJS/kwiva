@@ -15,7 +15,7 @@ import { defineMigration } from "../../migrations/define-migration";
 import { generatableModels, migrateGenerate } from "../../migrations/generate";
 import { migrate, migrateDown, migrateStatus } from "../../migrations/runner";
 import { defineModel } from "../../model/define-model";
-import { registerModel } from "../../model/register";
+import { bindModelName } from "../../model/register";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";
 
 describe("migrations", () => {
@@ -84,7 +84,7 @@ describe("migrations", () => {
       }),
       {}
     );
-    registerModel("Widget", Widget);
+    bindModelName("Widget", Widget);
     const first = await migrateGenerate(generatableModels([Widget as object]));
     expect(
       first.operations.some(
@@ -110,7 +110,7 @@ describe("migrations", () => {
       }),
       {}
     );
-    registerModel("Gadget", Gadget);
+    bindModelName("Gadget", Gadget);
     const { syncSchema } = await import("../helpers");
     await syncSchema();
     // Simulate drift: drop the CHECK straight in SQL.

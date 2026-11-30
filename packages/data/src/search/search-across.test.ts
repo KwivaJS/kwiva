@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { KwivaError } from "@kwiva/core";
 
 import { defineModel, type Model } from "../model/define-model";
-import { registerModel } from "../model/register";
+import { bindModelName } from "../model/register";
 import type { SearchOptions } from "../query/clauses/search";
 import { searchAcross } from "./search-across";
 
@@ -20,7 +20,7 @@ function stubModel(
   calls?: SearchCall[]
 ): Model {
   const model = defineModel((f) => ({ id: f.id(), title: f.string() }), {});
-  registerModel(name, model as object);
+  bindModelName(name, model as object);
   (model as unknown as { search: unknown }).search = (
     term: string,
     options: SearchOptions

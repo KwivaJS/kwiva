@@ -35,9 +35,9 @@ describe("restRoutes", () => {
 
   test("routes: false emits nothing", async () => {
     const { defineModel } = await import("../../model/define-model");
-    const { registerModel } = await import("../../model/register");
+    const { bindModelName } = await import("../../model/register");
     const Hidden = defineModel((f) => ({ id: f.id() }), { routes: false });
-    registerModel("Hidden", Hidden);
+    bindModelName("Hidden", Hidden);
     expect(restRoutes(Hidden as never)).toEqual([]);
   });
 

@@ -1,7 +1,8 @@
 // Model registry — binds `defineModel` results to their const identity.
 //
-// `defineModel` cannot see its own const name, so models register by name at
-// discovery/boot time (M3) or explicitly in tests. Relation targets resolve
+// `defineModel` cannot see its own const name, so discovery calls the model's
+// `bindName` with the exported const name. Programmatic models that are not
+// discovered pass `{ name }` to `defineModel`. Relation targets resolve
 // through this registry (exact match, then case-insensitive fallback).
 //
 // The registry is intentionally opaque (`object`, not `Model`): the `Model`
@@ -36,8 +37,12 @@ function normalize(name: string): string {
   return name.toLowerCase();
 }
 
-/** Register a model under its const name; stamps `name` + `table`. Idempotent. */
-export function registerModel(name: string, model: object): void {
+/** Bind a model under its const name; stamps `name` + `table`. Idempotent. */
+export function bindModelName(name: string, model: object): void {
+  const bound = bindings.get(model);
+  if (bound === undefined) {
+    throw new Error(`model "${name}" was not created by defineModel`);
+  }
   const key = normalize(name);
   const existing = byName.get(key);
   if (existing !== undefined && existing !== model) {
@@ -45,12 +50,15 @@ export function registerModel(name: string, model: object): void {
       `model "${name}" is already registered by another definition`
     );
   }
+  if (bound.name !== undefined && bound.name !== name) {
+    throw new Error(
+      `model is already bound as "${bound.name}" — cannot rebind as "${name}"`
+    );
+  }
   byName.set(key, model);
   byName.set(name, model);
-  const bound = (model as { bindName?: (name: string) => void }).bindName;
-  if (typeof bound === "function") {
-    (model as { bindName: (name: string) => void }).bindName(name);
-  }
+  bound.name = name;
+  bound.table = tableFor(name);
 }
 
 /** Resolve a relation target to its model (exact, then case-insensitive). */
@@ -77,8 +85,14 @@ export function registeredModels(): object[] {
   return out;
 }
 
-/** Clear the registry (tests only — each test file gets a fresh registry). */
+/** Clear the registry and bound names (tests only — fresh registry per file). */
 export function resetRegistry(): void {
+  for (const model of new Set(byName.values())) {
+    const bound = bindings.get(model);
+    if (bound === undefined) continue;
+    bound.name = undefined;
+    bound.table = undefined;
+  }
   byName.clear();
 }
 

@@ -1,4 +1,4 @@
-import { defineModel, registerModel } from "@kwiva/data";
+import { defineModel } from "@kwiva/data";
 
 // Todo model (`src/app/models/`, discovered). `routes: false` keeps the
 // auto REST surface off — this fixture only exercises the explicit
@@ -18,6 +18,3 @@ export const Todo = defineModel(
   create(data: { title: string }): Promise<{ id: string }>;
   query(): unknown;
 };
-
-// Self-register on import (discovery imports this module).
-registerModel("Todo", Todo as never);

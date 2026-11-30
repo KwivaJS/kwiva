@@ -97,7 +97,7 @@ export async function searchAcross<
     if (name === undefined) {
       throw new KwivaError(
         "VALIDATION",
-        `searchAcross: model at index ${index} has no registered name — call registerModel(name, model) before searching`
+        `searchAcross: model at index ${index} has no registered name — boot the app or pass \`name\` to defineModel before searching`
       );
     }
     const perModel =
