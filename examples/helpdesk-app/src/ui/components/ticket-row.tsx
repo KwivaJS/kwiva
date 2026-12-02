@@ -1,6 +1,8 @@
 import { Link } from "@kwiva/ui";
 
 import type { TicketPriority, TicketStatus } from "../../app/contracts";
+import { cn } from "../lib/utils";
+import { Badge } from "./ui/badge";
 
 // TicketRow — presentational list item. No data access: the page `load`
 // supplies a plain wire ticket and this component only formats it.
@@ -20,11 +22,24 @@ export function TicketRow({
   assigneeId: string | null;
 }) {
   return (
-    <li className="ticket-row" data-status={status} data-priority={priority}>
-      <Link to={`/w/${slug}/tickets/${id}`}>{subject}</Link>
-      <span className="ticket-row__badge">{status}</span>
-      <span className="ticket-row__badge">{priority}</span>
-      <span className="ticket-row__assignee">
+    <li
+      className={cn("ticket-row", "flex flex-wrap items-center gap-3 p-3")}
+      data-status={status}
+      data-priority={priority}
+    >
+      <Link
+        to={`/w/${slug}/tickets/${id}`}
+        className="font-medium text-accent hover:underline"
+      >
+        {subject}
+      </Link>
+      <Badge className="ticket-row__badge">{status}</Badge>
+      <Badge className="ticket-row__badge" variant="secondary">
+        {priority}
+      </Badge>
+      <span
+        className={cn("ticket-row__assignee", "ml-auto text-xs text-muted")}
+      >
         {assigneeId === null ? "Unassigned" : assigneeId}
       </span>
     </li>

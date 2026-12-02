@@ -1,0 +1,8 @@
+/* Plain CSS entry for build-pipeline tests (no Tailwind installed in @kwiva/cli). */
+:root {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  font-family: sans-serif;
+}

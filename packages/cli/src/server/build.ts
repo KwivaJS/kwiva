@@ -21,6 +21,7 @@ import type { AssetManifest } from "@kwiva/ui";
 
 import { scanLayoutFiles, writeRouteTree } from "../codegen/route-tree";
 import { writeRoutes } from "../codegen/routes";
+import { stylesheetEntrypoint } from "./stylesheet";
 
 /** One page file for the entry (pattern + import path). */
 export interface EntryPage {
@@ -208,6 +209,12 @@ function assetManifestFromOutputs(
   const css: string[] = [];
   for (const output of outputs) {
     const relative = bunRelativePath(outDir, output.path);
+    // CSS entrypoints arrive as `entry-point` outputs too — classify by
+    // extension first so they land in `manifest.css`, never `files.client`.
+    if (/\.css$/i.test(relative)) {
+      css.push(relative);
+      continue;
+    }
     if (output.kind === "entry-point") {
       files["client"] = relative;
       files["client.js"] = relative;
@@ -218,7 +225,6 @@ function assetManifestFromOutputs(
       if (name !== undefined && name !== "") files[`chunk:${name}`] = relative;
       continue;
     }
-    if (/\.css$/i.test(relative)) css.push(relative);
   }
   const manifest: {
     entry: string;
@@ -317,8 +323,10 @@ export async function buildClientBundle(
 
   const outDir = options.outDir ?? bunJoinPath(kwivaDir, "dist");
   await cleanBuildOutput(outDir);
+  const stylesheet = await stylesheetEntrypoint(root, kwivaDir);
   const result = await Bun.build({
-    entrypoints: [entryFile],
+    entrypoints:
+      stylesheet === undefined ? [entryFile] : [entryFile, stylesheet],
     outdir: outDir,
     target: "browser",
     format: "esm",

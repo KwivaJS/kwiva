@@ -14,6 +14,7 @@ import { installPgBossQueue } from "@kwiva/jobs-pg-boss";
 import { mountMcpController, toolProviderFromTools } from "@kwiva/mcp";
 import { bootAppFromRoot } from "@kwiva/testing/boot";
 import type { AppServer } from "@kwiva/http";
+import type { AssetManifest } from "@kwiva/ui";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -40,6 +41,11 @@ export interface HelpdeskServer {
   readonly dispose: () => Promise<void>;
 }
 
+/** Optional boot wiring; `assets` injects the built stylesheet/script links. */
+export interface HelpdeskServerOptions {
+  readonly assets?: AssetManifest;
+}
+
 function pageMiddleware(pattern: string) {
   // Page modules stay isomorphic; auth middleware is attached at boot.
   if (pattern === "/login" || pattern === "/register") return [];
@@ -63,7 +69,9 @@ function installQueue(): () => Promise<void> {
 }
 
 /** Boot the app (registered, not listening). */
-export async function createHelpdeskServer(): Promise<HelpdeskServer> {
+export async function createHelpdeskServer(
+  options: HelpdeskServerOptions = {}
+): Promise<HelpdeskServer> {
   const auth = createAuthRuntime({
     secret:
       process.env["AUTH_SESSION_SECRET"] ?? "dev-only-insecure-placeholder",
@@ -86,6 +94,7 @@ export async function createHelpdeskServer(): Promise<HelpdeskServer> {
       scalar: { withDefaultFonts: false },
     },
     pageMiddleware,
+    ...(options.assets !== undefined ? { assets: options.assets } : {}),
     extraControllers: [
       {
         name: "AuthController",

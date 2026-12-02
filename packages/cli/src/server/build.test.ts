@@ -64,6 +64,10 @@ describe("buildClientBundle", () => {
       expect(statSync(built.outFile).size).toBeGreaterThan(0);
       const bundle = readFileSync(built.outFile, "utf8");
       expect(bundle).toContain("hydrateApp");
+
+      // Stylesheet entrypoint → emitted CSS recorded in the manifest.
+      expect(built.assetManifest.css).toContain("client.css");
+      expect(existsSync(join(dirname(built.outFile), "client.css"))).toBe(true);
     } finally {
       cleanFixture();
     }
@@ -146,7 +150,15 @@ describe("bootDevServer", () => {
       const html = await page.text();
       expect(html).toContain("<p>Posts</p>");
       expect(html).toContain('src="/__kwiva/assets/client.js"');
+      expect(html).toContain(
+        '<link rel="stylesheet" href="/__kwiva/assets/client.css">'
+      );
       expect(html).toContain("/__kwiva/reload.js");
+
+      const css = await fetch(`${server.url}/__kwiva/assets/client.css`);
+      expect(css.status).toBe(200);
+      expect(css.headers.get("content-type")).toContain("text/css");
+      expect(await css.text()).toContain("color-scheme");
 
       const envelope = await fetch(`${server.url}/posts`, {
         headers: { accept: "application/json" },

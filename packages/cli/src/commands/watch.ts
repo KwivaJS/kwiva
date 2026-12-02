@@ -6,6 +6,7 @@ export function isClientOnlyChange(relativePath: string): boolean {
   if (!normalized.startsWith("src/")) return false;
   if (normalized.startsWith("src/.kwiva/")) return false;
   if (normalized.startsWith("src/ui/")) return true;
+  if (/\.(css|scss|less)$/i.test(normalized)) return true;
   if (normalized === "src/config/client.ts") return true;
   if (normalized === "src/config/client.tsx") return true;
   return false;

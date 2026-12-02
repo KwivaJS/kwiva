@@ -7,12 +7,12 @@ import {
 } from "@kwiva/mail";
 
 import type { TicketServiceApi, TicketView } from "../contracts";
-import { inTenant } from "./scope";
 import {
   DeskTicketAssignedMail,
   DeskTicketCreatedMail,
   DeskTicketDigestMail,
-} from "./notification-mails";
+} from "../mail";
+import { inTenant } from "./scope";
 
 let fallback: Transport | undefined;
 
