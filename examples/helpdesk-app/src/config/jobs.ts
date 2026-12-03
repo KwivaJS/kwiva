@@ -1,28 +1,26 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig, env } from "@kwiva/core";
 
 // `jobs` — owned by @kwiva/jobs (JobsConfig).
 //
-// pg-boss is preferred for durable queues. The bootstrap only installs it when
-// a database is available: with the PGLite default it shares the embedded
-// Postgres via jobs-pg-boss; setting DATABASE_URL opts into a real Postgres.
+// pg-boss is preferred. The bootstrap installs it when a database is available
+// (PGLite shares its embedded Postgres; DATABASE_URL opts into real Postgres).
 // With neither, the in-process memory queue remains active. Credentials are
-// named in `env`, never stored here. JOBS_* overrides apply per field.
+// named in `env`, never stored here. JOBS_* overrides apply on top.
+const E = env();
+
 export default defineConfig({
-  /** Built-in in-process "memory" or the opt-in "pg-boss" adapter. */
-  driver: "pg-boss",
-  /** Names of env vars the driver reads (e.g. DATABASE_URL). */
+  /** memory (in-process) or pg-boss (durable adapter). */
+  driver: E.JOBS_DRIVER || "pg-boss",
+  /** Env var names the driver reads (values stay in the environment). */
   env: { DATABASE_URL: "DATABASE_URL" },
   /** Queue used when a job does not declare one. */
-  defaultQueue: "default",
-  /** Max concurrent jobs drained per queue. */
-  concurrency: 4,
+  defaultQueue: E.JOBS_DEFAULT_QUEUE || "default",
+  /** Max concurrent jobs per queue. */
+  concurrency: Number(E.JOBS_CONCURRENCY || "4"),
   scheduler: {
-    /** Enable the built-in cron ticker. */
-    enabled: true,
-    /** Poll interval in milliseconds. */
-    tickMs: 60_000,
-    /** IANA timezone for cron evaluation. */
-    timezone: "UTC",
+    enabled: E.JOBS_SCHEDULER_ENABLED !== "false",
+    tickMs: Number(E.JOBS_SCHEDULER_TICK_MS || "60000"),
+    timezone: E.JOBS_SCHEDULER_TIMEZONE || "UTC",
   },
   /** Per-queue drain priorities; higher values run first. */
   connections: {

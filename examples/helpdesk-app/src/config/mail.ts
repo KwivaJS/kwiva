@@ -1,16 +1,15 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig, env } from "@kwiva/core";
 
-// `mail` — owned by @kwiva/mail (MailConfig).
-//
-// Memory transport is hermetic (tests capture sent messages). Set MAIL_DRIVER
-// or MAIL_TRANSPORT=smtp (with the env vars named below) to opt into a real
-// provider; provider packages register their transport at boot. No credential
-// values live in this file.
+// `mail` — owned by @kwiva/mail (MailConfig). Memory transport is hermetic;
+// set MAIL_TRANSPORT=smtp (with the env vars named below) to opt into a real
+// provider. No credential values live in this file. MAIL_* overrides apply.
+const E = env();
+
 export default defineConfig({
-  /** Built-in "memory"/"console" or a registered provider name. */
-  transport: "memory",
-  /** Default From address used when a mailable omits one. */
-  from: "helpdesk@example.com",
+  /** memory | console | a registered provider name. */
+  transport: E.MAIL_TRANSPORT || "memory",
+  /** Default From address when a mailable omits one. */
+  from: E.MAIL_FROM || "helpdesk@example.com",
   /** Env var names read by provider adapters (values stay in the environment). */
   env: {
     host: "MAIL_HOST",

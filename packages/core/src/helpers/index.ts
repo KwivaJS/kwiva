@@ -30,6 +30,7 @@ export {
   auth,
   config,
   env,
+  envString,
   now,
   provideConfig,
   request,

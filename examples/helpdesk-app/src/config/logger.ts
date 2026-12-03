@@ -1,12 +1,13 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig, env } from "@kwiva/core";
 
-// `logger` — framework-owned core section (LoggerConfig). Logging in
-// framework runtime code goes through @kwiva/core's evlog-backed logger;
-// this section sets its process-wide defaults. Env overrides: LOGGER_LEVEL,
-// LOGGER_SINK.
+// `logger` — framework-owned core section (LoggerConfig). Logging in runtime
+// code goes through @kwiva/core's evlog-backed logger. LOGGER_LEVEL / LOGGER_SINK
+// override the file values (same names here → idempotent).
+const E = env();
+
 export default defineConfig({
-  /** Minimum level emitted: debug | info | warn | error. Default "info". */
-  level: "info",
-  /** Output shape: console | file | json. Default "console". */
-  sink: "console",
+  /** Minimum level: debug | info | warn | error. */
+  level: E.LOGGER_LEVEL || "info",
+  /** Output shape: console | file | json. */
+  sink: E.LOGGER_SINK || "console",
 });

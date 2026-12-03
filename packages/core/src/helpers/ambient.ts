@@ -40,21 +40,54 @@ export interface EnvOptions {
 /**
  * Read an environment variable with Laravel-style coercion
  * ("true"/"false"/"null"/numbers/JSON) and a default.
+ *
+ * With a key: `env("K", default)` coerces the raw value and falls back when
+ * the variable is **unset**. Without a key: `env()` returns the whole
+ * environment record (raw strings) so config files can write
+ * `env().K || "fixed"` — which also falls back on an empty string.
  */
+export function env(): Readonly<Record<string, string | undefined>>;
+export function env(
+  options: EnvOptions
+): Readonly<Record<string, string | undefined>>;
 export function env(
   key: string,
+  defaultValue?: unknown,
+  options?: EnvOptions
+): unknown;
+export function env(
+  keyOrOptions?: string | EnvOptions,
   defaultValue: unknown = null,
   options: EnvOptions = {}
 ): unknown {
+  const opts =
+    typeof keyOrOptions === "string" ? options : (keyOrOptions ?? options);
   const source =
-    options.source ?? (process.env as Record<string, string | undefined>);
-  const raw = source[key];
+    opts.source ?? (process.env as Record<string, string | undefined>);
+  if (typeof keyOrOptions !== "string") return source;
+
+  const raw = source[keyOrOptions];
   if (raw === undefined) return defaultValue;
   if (raw === "true") return true;
   if (raw === "false") return false;
   if (raw === "null") return null;
   if (raw === "empty") return "";
   return coerce(raw) ?? defaultValue;
+}
+
+/**
+ * Raw-string environment read for string-typed config fields. No coercion —
+ * `APP_NAME="5"` stays `"5"`, and an empty string stays empty. Falls back
+ * only when the variable is unset; use `env().K || "fixed"` for `||` semantics.
+ */
+export function envString(
+  key: string,
+  defaultValue: string,
+  options: EnvOptions = {}
+): string {
+  const source =
+    options.source ?? (process.env as Record<string, string | undefined>);
+  return source[key] ?? defaultValue;
 }
 
 /** The ambient authenticated user, or null when no auth scope is active. */

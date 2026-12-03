@@ -1,13 +1,15 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig, env } from "@kwiva/core";
 
-// `app` — framework-owned core section (AppConfig). Every field is optional;
-// the loader merges these values over its built-in defaults, then applies
-// APP_* environment overrides (e.g. APP_PORT, APP_HOST).
+// `app` — framework-owned core section (AppConfig). Values read env directly
+// (`env().X || fixed` / `envString`) so the file is self-describing; loadConfig
+// still applies APP_* overrides on top (same names → idempotent).
+const E = env();
+
 export default defineConfig({
-  /** App identity — used in boot names, logs and generated manifests. */
-  name: "helpdesk-app",
-  /** HTTP listen port. Default 3000, override with APP_PORT. */
-  port: 3000,
-  /** Bind address. Default "localhost", override with APP_HOST. */
-  host: "localhost",
+  /** App identity; APP_NAME otherwise "helpdesk-app". */
+  name: E.APP_NAME || "helpdesk-app",
+  /** Listen port; APP_PORT otherwise 3000. */
+  port: Number(E.APP_PORT || "3000"),
+  /** Bind address; APP_HOST otherwise "localhost". */
+  host: E.APP_HOST || "localhost",
 });

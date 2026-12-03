@@ -1,12 +1,11 @@
-import { createLogger, defineConfig } from "@kwiva/core";
+import { createLogger, defineConfig, env } from "@kwiva/core";
 import type { EventBusMiddleware } from "@kwiva/events";
 
-// `events` — owned by @kwiva/events (EventsConfig). The bus itself is
-// installed by the framework; this section only configures delivery and
-// middleware. EVENTS_* overrides apply per field.
-//
+// `events` — owned by @kwiva/events (EventsConfig). EVENTS_* overrides apply.
 // `sync` makes event→mail/activity/cache side effects observable in tests;
 // `afterResponse` (or `queued`) opts into bus-level deferred delivery.
+const E = env();
+
 const logger = createLogger({ level: "info" }).child({
   scope: "ticket-event-bus",
 });
@@ -22,12 +21,12 @@ const logEvents: EventBusMiddleware = (envelope, next) => {
 
 export default defineConfig({
   /** sync (awaited) | afterResponse (deferred) | queued (alias). */
-  driver: "sync",
+  driver: E.EVENTS_DRIVER || "sync",
   /** Prefix applied to derived broadcast channels. */
-  prefix: "helpdesk",
+  prefix: E.EVENTS_PREFIX || "helpdesk",
   /**
    * Extra listener/event folders beyond the default `src/app/{listeners,events}`;
-   * empty here to avoid attaching the discovered listeners twice.
+   * empty to avoid attaching discovered listeners twice.
    */
   discover: [],
   /** Bus-wide middleware applied in array order to every `bus.emit`. */

@@ -17,6 +17,7 @@ import {
   DumpError,
   dump,
   env,
+  envString,
   filled,
   head,
   last,
@@ -149,6 +150,18 @@ describe("ambient helpers", () => {
     expect(env("C", null, { source })).toBe(42);
     expect(env("D", null, { source })).toBe("");
     expect(env("MISSING", "default", { source })).toBe("default");
+  });
+
+  test("env() reads the whole record and envString stays raw", () => {
+    const source = { NAME: "5", EMPTY: "", TRUE: "true" };
+    expect(env({ source })).toBe(source);
+    expect(env({ source: {} }).APP_NAME).toBeUndefined();
+    expect(env({ source }).NAME || "fixed").toBe("5");
+    expect(env({ source }).EMPTY || "fixed").toBe("fixed");
+    expect(envString("NAME", "fixed", { source })).toBe("5");
+    expect(envString("TRUE", "fixed", { source })).toBe("true");
+    expect(envString("EMPTY", "fixed", { source })).toBe("");
+    expect(envString("MISSING", "fixed", { source })).toBe("fixed");
   });
 
   test("config scope", () => {
