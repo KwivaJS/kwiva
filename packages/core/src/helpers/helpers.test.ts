@@ -152,6 +152,15 @@ describe("ambient helpers", () => {
     expect(env("MISSING", "default", { source })).toBe("default");
   });
 
+  test("env keyed default: omitted/undefined -> undefined, null -> null", () => {
+    const source = { NULL: "null" };
+    expect(env("NOT_SET", undefined, { source })).toBeUndefined();
+    expect(env("NOT_SET", null, { source })).toBe(null);
+    expect(env("NULL", undefined, { source })).toBe(null);
+    expect(env("NOT_SET", 0, { source })).toBe(0);
+    expect(env("NOT_SET", false, { source })).toBe(false);
+  });
+
   test("env() reads the whole record and envString stays raw", () => {
     const source = { NAME: "5", EMPTY: "", TRUE: "true" };
     expect(env({ source })).toBe(source);

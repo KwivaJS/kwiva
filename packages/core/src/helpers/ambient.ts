@@ -42,9 +42,10 @@ export interface EnvOptions {
  * ("true"/"false"/"null"/numbers/JSON) and a default.
  *
  * With a key: `env("K", default)` coerces the raw value and falls back when
- * the variable is **unset**. Without a key: `env()` returns the whole
- * environment record (raw strings) so config files can write
- * `env().K || "fixed"` — which also falls back on an empty string.
+ * the variable is **unset**. An omitted default (or explicit `undefined`)
+ * yields `undefined`; `env("K", null)` yields `null`. Without a key: `env()`
+ * returns the whole environment record (raw strings) so config files can
+ * write `env().K || "fixed"` — which also falls back on an empty string.
  */
 export function env(): Readonly<Record<string, string | undefined>>;
 export function env(
@@ -57,7 +58,7 @@ export function env(
 ): unknown;
 export function env(
   keyOrOptions?: string | EnvOptions,
-  defaultValue: unknown = null,
+  defaultValue?: unknown,
   options: EnvOptions = {}
 ): unknown {
   const opts =

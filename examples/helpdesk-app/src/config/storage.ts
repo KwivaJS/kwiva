@@ -13,14 +13,14 @@ export default defineConfig({
       /** Filesystem root for local storage. */
       root: env("STORAGE_DISKS_ATTACHMENTS_ROOT", "./storage/attachments"),
       /** Public base URL; when set, url() never signs. */
-      publicUrl: env("STORAGE_DISKS_ATTACHMENTS_PUBLIC_URL", null) ?? undefined,
+      publicUrl: env("STORAGE_DISKS_ATTACHMENTS_PUBLIC_URL"),
       /** Driver-specific options passed through to the adapter. */
       options: {},
     },
     exports: {
       driver: env("STORAGE_DISKS_EXPORTS_DRIVER", "local"),
       root: env("STORAGE_DISKS_EXPORTS_ROOT", "./storage/exports"),
-      publicUrl: env("STORAGE_DISKS_EXPORTS_PUBLIC_URL", null) ?? undefined,
+      publicUrl: env("STORAGE_DISKS_EXPORTS_PUBLIC_URL"),
       options: {},
     },
   },

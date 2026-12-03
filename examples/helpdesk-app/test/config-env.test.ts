@@ -19,6 +19,9 @@ const KEYS = [
   "AUTH_SESSION_COOKIE_SECURE",
   "CACHE_PREFIX",
   "KV_NAMESPACE",
+  "DATABASE_DATA_DIR",
+  "DATABASE_DATABASE",
+  "DATABASE_PASSWORD",
 ] as const;
 
 afterEach(() => {
@@ -51,6 +54,16 @@ describe("env-driven config", () => {
       (loaded.auth as { session?: { cookie?: { secure?: unknown } } })?.session
         ?.cookie?.secure
     ).toBe(true);
+    // Optional keyed fields with no default are undefined when unset.
+    const db = loaded.database as {
+      dataDir?: unknown;
+      database?: unknown;
+      password?: unknown;
+    };
+    expect(db.dataDir).toBeUndefined();
+    expect(db.database).toBeUndefined();
+    expect(db.password).toBeUndefined();
+
     // No-key mode in cache.ts / kv.ts: `||` falls back on empty string.
     expect(loaded.cache?.prefix).toBe("helpdesk");
     expect(loaded.kv?.namespace).toBe("helpdesk");

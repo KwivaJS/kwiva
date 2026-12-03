@@ -380,8 +380,10 @@ export default defineConfig({
 Consequences of the keyed form: `APP_NAME=""` stays `""` (no fallback), and a
 string field such as `app.name` becomes a number/boolean if the env value is
 `"42"`/`"true"` (coercion is intentional; section validators reject invalid
-shapes such as a non-integer `app.port`). The `||` form in `cache.ts`/`kv.ts`
-keeps raw strings.
+shapes such as a non-integer `app.port`). An omitted default returns
+`undefined` when the variable is unset — `env("DATABASE_DATABASE")` is the
+pattern for optional fields — while `env("K", null)` explicitly returns `null`.
+The `||` form in `cache.ts`/`kv.ts` keeps raw strings.
 
 Secrets are never stored as literal values. Fields that need adapter
 credentials carry `EnvRefs` **names** (`env: { url: "CACHE_URL" }`,

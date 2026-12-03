@@ -12,3 +12,8 @@ exported from `@kwiva/core` and `@kwiva/core/helpers`.
 `applyEnvOverrides` remains in place; config sections may read env directly,
 with SECTION_KEY overrides applied afterward. `EnvRefs` still stores env var
 names only, never literal secrets.
+
+Runtime correction: a keyed `env("K")` with no default (or an explicit
+`undefined` default) now yields `undefined` when the variable is unset; it
+previously substituted `null`. `env("K", null)` still yields `null`, raw
+`"null"` still coerces to `null`, and coercion of set values is unchanged.
