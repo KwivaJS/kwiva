@@ -1,27 +1,58 @@
-// Config sections read env via `env().X || fixed` (empty string falls back),
-// with @kwiva/core's SECTION_KEY overlay applied on top.
+// Config sections read env with the keyed `env("VAR", default)` form (Laravel
+// coercion, default only when the variable is UNSET). `cache.ts` / `kv.ts`
+// keep the raw no-key mode (`env().VAR || fixed`). @kwiva/core's SECTION_KEY
+// overlay still applies afterwards (it skips empty-string values).
+//
+// Config modules are imported once and cached by loadConfig, so a single test
+// sets all env values before the first load and asserts every mode together.
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { loadConfig } from "@kwiva/core";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const KEYS = [
+  "APP_NAME",
+  "APP_HOST",
+  "APP_PORT",
+  "LOGGER_LEVEL",
+  "AUTH_SESSION_COOKIE_SECURE",
+  "CACHE_PREFIX",
+  "KV_NAMESPACE",
+] as const;
+
+afterEach(() => {
+  for (const key of KEYS) delete process.env[key];
+});
 
 describe("env-driven config", () => {
-  test("empty env value falls back to the fixed default", async () => {
-    const config = await loadConfig("src/config", ROOT, { APP_NAME: "" });
-    expect(config.app?.name).toBe("helpdesk-app");
-    expect(config.app?.host).toBe("localhost");
-  });
-
-  test("named env values are read and coerced", async () => {
-    const config = await loadConfig("src/config", ROOT, {
-      APP_NAME: "acme",
+  test("keyed form coerces; no-key cache/kv fall back on empty strings", async () => {
+    Object.assign(process.env, {
+      APP_NAME: "",
       APP_PORT: "4000",
       LOGGER_LEVEL: "warn",
+      AUTH_SESSION_COOKIE_SECURE: "true",
+      CACHE_PREFIX: "",
+      KV_NAMESPACE: "",
     });
-    expect(config.app?.name).toBe("acme");
-    expect(config.app?.port).toBe(4000);
-    expect(config.logger).toMatchObject({ level: "warn" });
+    const loaded = await loadConfig(
+      "src/config",
+      ROOT,
+      process.env as Record<string, string | undefined>
+    );
+
+    // Keyed form: empty string is a real value, not a fallback trigger.
+    expect(loaded.app?.name).toBe("");
+    // Unset keyed value falls back; numeric env coerces.
+    expect(loaded.app?.host).toBe("localhost");
+    expect(loaded.app?.port).toBe(4000);
+    expect(loaded.logger).toMatchObject({ level: "warn" });
+    expect(
+      (loaded.auth as { session?: { cookie?: { secure?: unknown } } })?.session
+        ?.cookie?.secure
+    ).toBe(true);
+    // No-key mode in cache.ts / kv.ts: `||` falls back on empty string.
+    expect(loaded.cache?.prefix).toBe("helpdesk");
+    expect(loaded.kv?.namespace).toBe("helpdesk");
   });
 });

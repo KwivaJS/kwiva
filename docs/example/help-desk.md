@@ -48,34 +48,34 @@ on memberships, and Postgres full-text search/GIN support for `tickets`.
 
 ## 2. Feature-to-package matrix
 
-| Feature              | How the example exercises it                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `defineApp`          | `bootstrap/app.ts` declares the app; default folders are discovered                                            |
-| `defineConfig`       | `src/config/*.ts` for app, database, auth, client, cache, kv, storage, search, mcp, logger, jobs, events, mail |
-| Models and auto REST | Auto CRUD at `/api/tickets`, `/api/comments`, etc.                                                             |
-| Relations            | `belongsTo`, `hasMany`, `manyToMany`, pivot model                                                              |
-| Model options        | `tenantField`, `globalScopes`, `softDelete`, `audit`, `casts`, `permission`, `search`, scopes, hooks           |
-| Contracts            | `defineContract` with `v` schemas for custom workflow routes                                                   |
-| Controllers          | `/api/desk/*` aggregate/workflow routes, avoiding auto-REST collisions                                         |
-| Middleware           | session loading, require auth, workspace resolution, membership check, ticket binding                          |
-| Policies and gates   | `TicketPolicy`, `WorkspacePolicy`, gates for owner/agent/viewer abilities                                      |
-| Auth                 | email/password, sessions, register/login/logout/me, data-backed `UserStore`                                    |
-| Pages/SSR            | dashboard, login/register, ticket list/detail/new, search, activity, settings                                  |
-| UI client            | `client` singleton, `ClientProvider`, data hooks, `Link`, soft navigation                                      |
-| WebSocket            | live ticket feed with channel policy and session-aware upgrade                                                 |
-| Events/listeners     | ticket created/commented/status-changed/attachment-added events; activity, mail, broadcast listeners           |
-| Jobs                 | digest mail, CSV export to storage, search-index warm job                                                      |
-| Tasks                | close stale tickets, purge soft-deleted attachment files                                                       |
-| Mail                 | `TicketCreatedMail`, `TicketAssignedMail`, `TicketDigestMail`, memory transport in tests                       |
-| Storage              | local attachment and export disks, tenant-prefixed keys, signed URLs, list/delete/copy/move                    |
-| Cache                | workspace summary counts, tag invalidation on ticket mutations                                                 |
-| KV                   | idempotency keys, UI preferences, webhook/notification dedupe with TTL                                         |
-| Search               | declarative Postgres FTS on Ticket, `/api/desk/search`, `kwiva search:reindex`                                 |
-| MCP                  | generated model tools plus custom tools; HTTP mount and `kwiva mcp` stdio                                      |
-| Commands             | `defineCommand` for seed, export, stats, reindex helpers                                                       |
-| Factories/seeders    | `defineFactory`, `defineSeeder`, idempotent demo workspace/users/tickets                                       |
-| OpenAPI              | Scalar docs through the boot seam                                                                              |
-| Testing              | custom composition-root harness, hermetic PGLite per test file, memory mail, temporary storage                 |
+| Feature              | How the example exercises it                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `defineApp`          | `bootstrap/app.ts` declares the app; default folders are discovered                                    |
+| `defineConfig`       | `src/config/*.ts` for app, database, auth, cache, kv, storage, search, mcp, logger, jobs, events, mail |
+| Models and auto REST | Auto CRUD at `/api/tickets`, `/api/comments`, etc.                                                     |
+| Relations            | `belongsTo`, `hasMany`, `manyToMany`, pivot model                                                      |
+| Model options        | `tenantField`, `globalScopes`, `softDelete`, `audit`, `casts`, `permission`, `search`, scopes, hooks   |
+| Contracts            | `defineContract` with `v` schemas for custom workflow routes                                           |
+| Controllers          | `/api/desk/*` aggregate/workflow routes, avoiding auto-REST collisions                                 |
+| Middleware           | session loading, require auth, workspace resolution, membership check, ticket binding                  |
+| Policies and gates   | `TicketPolicy`, `WorkspacePolicy`, gates for owner/agent/viewer abilities                              |
+| Auth                 | email/password, sessions, register/login/logout/me, data-backed `UserStore`                            |
+| Pages/SSR            | dashboard, login/register, ticket list/detail/new, search, activity, settings                          |
+| UI client            | `client` singleton, `ClientProvider`, data hooks, `Link`, soft navigation                              |
+| WebSocket            | live ticket feed with channel policy and session-aware upgrade                                         |
+| Events/listeners     | ticket created/commented/status-changed/attachment-added events; activity, mail, broadcast listeners   |
+| Jobs                 | digest mail, CSV export to storage, search-index warm job                                              |
+| Tasks                | close stale tickets, purge soft-deleted attachment files                                               |
+| Mail                 | `TicketCreatedMail`, `TicketAssignedMail`, `TicketDigestMail`, memory transport in tests               |
+| Storage              | local attachment and export disks, tenant-prefixed keys, signed URLs, list/delete/copy/move            |
+| Cache                | workspace summary counts, tag invalidation on ticket mutations                                         |
+| KV                   | idempotency keys, UI preferences, webhook/notification dedupe with TTL                                 |
+| Search               | declarative Postgres FTS on Ticket, `/api/desk/search`, `kwiva search:reindex`                         |
+| MCP                  | generated model tools plus custom tools; HTTP mount and `kwiva mcp` stdio                              |
+| Commands             | `defineCommand` for seed, export, stats, reindex helpers                                               |
+| Factories/seeders    | `defineFactory`, `defineSeeder`, idempotent demo workspace/users/tickets                               |
+| OpenAPI              | Scalar docs through the boot seam                                                                      |
+| Testing              | custom composition-root harness, hermetic PGLite per test file, memory mail, temporary storage         |
 
 ## 3. Proposed layout
 
@@ -141,11 +141,12 @@ examples/helpdesk-app/
 │   │   │   ├── ticket-policy.ts
 │   │   │   ├── workspace-policy.ts
 │   │   │   └── workspace-role.ts    # XGate const suffix
-│   │   ├── events/                  # defineEvent and defineListener (make:listener target)
+│   │   ├── events/                  # defineEvent declarations
 │   │   │   ├── ticket-created.ts
 │   │   │   ├── ticket-commented.ts
 │   │   │   ├── ticket-status-changed.ts
-│   │   │   ├── attachment-added.ts
+│   │   │   └── attachment-added.ts
+│   │   ├── listeners/               # defineListener units (make:listener target)
 │   │   │   ├── record-activity-listener.ts
 │   │   │   ├── send-ticket-mail-listener.ts
 │   │   │   ├── broadcast-ticket-event-listener.ts
@@ -346,6 +347,49 @@ Abilities are plural-tolerant, matching `@kwiva/auth`.
 - WebSocket upgrade uses the same session resolution
 
 ## 7. M11 data platform usage
+
+### Configuration and environment
+
+Every `src/config/*.ts` section is a plain `defineConfig({...})` section — no
+factory. Config values read the environment at module load; `loadConfig` then
+applies its own `SECTION_KEY` overrides (e.g. `APP_PORT`, `DATABASE_POOL_MAX`)
+on top, followed by built-in defaults. There is no `src/config/client.ts`: the
+CLI's generated client entry falls back to `window.location.origin`.
+
+Two `env()` forms are used in this example:
+
+```ts
+import { defineConfig, env } from "@kwiva/core";
+
+// Most sections: keyed form. Laravel-style coercion, default only when UNSET.
+//   "42" -> 42, "true" -> true, "false" -> false, "empty" -> "", unset -> default
+export default defineConfig({
+  name: env("APP_NAME", "helpdesk-app"),
+  port: env("APP_PORT", 3000),
+  enabled: env("MCP_ENABLED", true),
+});
+
+// cache.ts and kv.ts: raw no-key form, `||` also falls back on an empty string.
+const E = env();
+export default defineConfig({
+  prefix: E.CACHE_PREFIX || "helpdesk",
+  namespace: E.KV_NAMESPACE || "helpdesk",
+});
+```
+
+Consequences of the keyed form: `APP_NAME=""` stays `""` (no fallback), and a
+string field such as `app.name` becomes a number/boolean if the env value is
+`"42"`/`"true"` (coercion is intentional; section validators reject invalid
+shapes such as a non-integer `app.port`). The `||` form in `cache.ts`/`kv.ts`
+keeps raw strings.
+
+Secrets are never stored as literal values. Fields that need adapter
+credentials carry `EnvRefs` **names** (`env: { url: "CACHE_URL" }`,
+`{ sessionSecret: "AUTH_SESSION_SECRET" }`, `{ DATABASE_URL: "DATABASE_URL" }`);
+`checkEnvRefs` enforces `UPPER_SNAKE` names and `readEnvRef` reads the value at
+runtime. `"fixed_var"` fallbacks in this file are non-secret defaults only.
+`PGLite`/`DATABASE_URL` and pg-boss defaults are documented in `database.ts`
+and `jobs.ts`.
 
 ### Storage
 
@@ -556,8 +600,9 @@ Stop after each phase for review.
    service imports via `ctx.context.services`.
 4. **Auto REST collisions avoided.** Auto CRUD stays on `/api/{model}`; custom
    workflows live under `/api/desk`.
-5. **Client config stays browser-safe.** Follow m4-m7's plain `as const`
-   `src/config/client.ts` pattern.
+5. **No client config section.** `src/config/client.ts` was removed; the CLI
+   generated entry falls back to `baseUrl: window.location.origin`. Keep any
+   browser-side config plain data and engine-free if reintroduced.
 6. **Error envelope shape:** `error.fields`, not a flattened field map.
 7. **Mail is raw HTML.** Do not expect markdown rendering.
 8. **No engine imports outside owners.** App code imports only framework-facing
