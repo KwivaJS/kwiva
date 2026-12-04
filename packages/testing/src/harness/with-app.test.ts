@@ -92,3 +92,30 @@ describe("withApp", () => {
     BOOT_TIMEOUT
   );
 });
+
+describe("withApp http verb helpers", () => {
+  test(
+    "http.get / http.post hit routes in-process without a port",
+    async () => {
+      await withApp(
+        async (ctx) => {
+          const listed = await ctx.http.get("/todos");
+          expect(listed.status).toBe(200);
+
+          const created = await ctx.http.post("/todos", {
+            body: JSON.stringify({ title: "Via helper" }),
+            headers: { "content-type": "application/json" },
+          });
+          expect(created.status).toBe(200);
+
+          const after = (await (await ctx.http.get("/todos")).json()) as Array<{
+            title: string;
+          }>;
+          expect(after.some((row) => row.title === "Via helper")).toBe(true);
+        },
+        { cwd: ROOT }
+      );
+    },
+    BOOT_TIMEOUT
+  );
+});

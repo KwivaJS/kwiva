@@ -32,6 +32,8 @@ export interface WithAppContext {
   server: AppServer;
   /** Web-standard entry bound to the server. */
   handler: (request: Request) => Promise<Response>;
+  /** Convenience HTTP verbs over `handler` (no listening port). */
+  http: WithAppHttp;
   /** The in-process typed client. */
   client: TypedClient;
   /** The assembled unit registry (discovery). */
@@ -40,6 +42,36 @@ export interface WithAppContext {
   config: ConfigDefinition;
   /** The route manifest returned by `bootApp`. */
   manifest: ManifestEntry[];
+}
+
+/** In-process HTTP verb helpers bound to `handler`. */
+interface WithAppHttp {
+  get(path: string, init?: RequestInit): Promise<Response>;
+  post(path: string, init?: RequestInit): Promise<Response>;
+  put(path: string, init?: RequestInit): Promise<Response>;
+  patch(path: string, init?: RequestInit): Promise<Response>;
+  delete(path: string, init?: RequestInit): Promise<Response>;
+  request(method: string, path: string, init?: RequestInit): Promise<Response>;
+}
+
+function makeHttp(
+  handler: (request: Request) => Promise<Response>,
+  baseUrl: string
+): WithAppHttp {
+  const request = (
+    method: string,
+    path: string,
+    init?: RequestInit
+  ): Promise<Response> =>
+    handler(new Request(new URL(path, baseUrl), { ...(init ?? {}), method }));
+  return {
+    request,
+    get: (path, init) => request("GET", path, init),
+    post: (path, init) => request("POST", path, init),
+    put: (path, init) => request("PUT", path, init),
+    patch: (path, init) => request("PATCH", path, init),
+    delete: (path, init) => request("DELETE", path, init),
+  };
 }
 
 /** Options for `withApp`. */
@@ -117,6 +149,10 @@ export async function withApp<T>(
     const ctx: WithAppContext = {
       server: boot.server,
       handler: (request: Request) => boot!.server.handle(request),
+      http: makeHttp(
+        (request: Request) => boot!.server.handle(request),
+        options.baseUrl ?? "http://localhost"
+      ),
       client: await createTestClient(boot.server, {
         root: cwd,
         ...(options.routes !== undefined ? { routes: options.routes } : {}),

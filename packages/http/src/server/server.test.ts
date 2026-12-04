@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
+import { createAppContext, createLogger } from "@kwiva/core";
 
+import { buildCtx } from "../pipeline/context";
 import { createServer } from "./server";
 
 describe("createServer", () => {
@@ -20,5 +22,33 @@ describe("createServer", () => {
     expect(res.status).toBe(404);
     await res.arrayBuffer().catch(() => undefined);
     await server.stop();
+  });
+
+  test("shutdown drains pending waitUntil work", async () => {
+    const appCtx = createAppContext(
+      {} as never,
+      {},
+      {},
+      {},
+      {},
+      createLogger({ level: "error" })
+    );
+    const ctx = buildCtx(
+      { request: new Request("http://localhost/") },
+      appCtx,
+      { params: {}, query: {}, body: undefined }
+    );
+    let finished = false;
+    ctx.waitUntil(
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          finished = true;
+          resolve();
+        }, 20);
+      })
+    );
+    const server = createServer();
+    await server.shutdown();
+    expect(finished).toBe(true);
   });
 });

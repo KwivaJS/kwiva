@@ -6,7 +6,12 @@
 
 import { Kysely, type Dialect } from "kysely";
 
-import { ConflictError, KwivaError, ValidationError } from "@kwiva/core";
+import {
+  ConflictError,
+  currentContext,
+  KwivaError,
+  ValidationError,
+} from "@kwiva/core";
 
 import { createBunSqlDialect, type BunSqlDialectConfig } from "./bun-sql";
 import type { DatabaseConfig } from "./config";
@@ -40,7 +45,7 @@ export function createKysely(
   const dialect: Dialect =
     config.driver === "postgres"
       ? createBunSqlDialect(toBunSqlConfig(config))
-      : createPgliteDialect(config.dataDir);
+      : createPgliteDialect(config.dataDir, config.extensions);
   return new Kysely<Record<string, Record<string, unknown>>>({
     dialect,
   });
@@ -81,14 +86,33 @@ function poolOptions(
 }
 
 let ambient: Kysely<Record<string, Record<string, unknown>>> | undefined;
+let ambientConfig: DatabaseConfig | undefined;
 
-/** Configure the ambient database (app boot; M3 wires this to config). */
+/**
+ * Legacy process-wide database shim. Prefer an app-owned handle on
+ * `AppContext.database` via `bootAppFromRoot`; this remains for CLI commands,
+ * seeds and tests that run outside a kernel scope.
+ */
 export function configureDatabase(config: DatabaseConfig): void {
+  ambientConfig = config;
   ambient = createKysely(config);
 }
 
-/** The ambient Kysely instance (throws when unconfigured). */
+/** The active database config, when booted through `configureDatabase`. */
+export function getDatabaseConfig(): DatabaseConfig | undefined {
+  return ambientConfig;
+}
+
+/**
+ * The active Kysely instance. Prefers the app-owned handle from the current
+ * `@kwiva/core` context scope; falls back to the legacy process-wide shim for
+ * CLI commands, seeds and tests that boot without a kernel.
+ */
 export function getKysely(): Kysely<Record<string, Record<string, unknown>>> {
+  const scoped = currentContext()?.database;
+  if (scoped !== undefined) {
+    return scoped as unknown as Kysely<Record<string, Record<string, unknown>>>;
+  }
   if (ambient === undefined)
     throw new KwivaError(
       "INTERNAL",
@@ -103,6 +127,7 @@ export async function closeDatabase(): Promise<void> {
     await ambient.destroy();
     ambient = undefined;
   }
+  ambientConfig = undefined;
 }
 
 // Internal funnel: the only re-export of Kysely pieces other package files

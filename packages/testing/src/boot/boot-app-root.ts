@@ -15,7 +15,14 @@ import {
   type Logger,
   type UnitRegistry,
 } from "@kwiva/core";
-import { configureDatabase, registeredModels, boundOf } from "@kwiva/data";
+import {
+  closeDatabase,
+  configureDatabase,
+  getKysely,
+  registeredModels,
+  boundOf,
+} from "@kwiva/data";
+import { disposeEventBus, mountEventUnits } from "@kwiva/events";
 import {
   bootApp,
   createServer,
@@ -70,7 +77,8 @@ export interface BootAppRootOptions {
   /** Add `{plural}.{action}` abilities to generated model routes. */
   enforceAutoRestPermissions?: boolean;
   /** OpenAPI/Scalar docs mounted by `bootApp`. */
-  openAPI?: OpenAPIOptions;
+  /** OpenAPI docs. `false`/`{enabled:false}` disables; falls back to `src/config/openapi.ts`. */
+  openAPI?: boolean | OpenAPIOptions;
   /**
    * Server-only middleware injected into page routes at boot. Page modules
    * stay isomorphic (no auth/data engine imports); protected patterns get
@@ -95,6 +103,11 @@ export interface BootedRoot {
   readonly appUnits: Record<string, number>;
   /** The composed kernel (services instantiated, ownership-based dispose). */
   readonly kernel: Kernel;
+  /**
+   * Coordinated shutdown: drain pending waitUntil tasks, stop the server,
+   * dispose the kernel (reverse order), then close the app-owned database.
+   */
+  shutdown(): Promise<void>;
 }
 
 function isControllerLike(unit: unknown): boolean {
@@ -126,11 +139,12 @@ function discoveredModels(
 function configureDatabaseFromConfig(
   config: ConfigDefinition,
   options: BootAppRootOptions
-): void {
-  if (options.configureDb === false) return;
+): ReturnType<typeof getKysely> | undefined {
+  if (options.configureDb === false) return undefined;
   const section = config["database"];
-  if (typeof section !== "object" || section === null) return;
+  if (typeof section !== "object" || section === null) return undefined;
   configureDatabase(section as Parameters<typeof configureDatabase>[0]);
+  return getKysely();
 }
 
 /** Build the pages controller from discovered page units and layouts. */
@@ -184,6 +198,37 @@ async function pagesControllerFor(
  * return the unlistened server handle. Never calls `listen` — callers
  * decide (`server.start(port)` for dev, `server.handle(req)` in tests).
  */
+/**
+ * Effective OpenAPI option. Explicit `options.openAPI` wins; otherwise a
+ * `src/config/openapi.ts` section is read (`enabled`, `title`, `path`, …).
+ * Returns `undefined` when neither is set so `bootApp` keeps its default.
+ */
+function openApiOption(
+  explicit: boolean | OpenAPIOptions | undefined,
+  config: ConfigDefinition
+): boolean | OpenAPIOptions | undefined {
+  if (explicit !== undefined) return explicit;
+  const section = config["openapi"];
+  if (section === undefined) return undefined;
+  if (section === false || section === true) return section;
+  if (typeof section === "object") return section as OpenAPIOptions;
+  return undefined;
+}
+
+/** Build the coordinated shutdown callback for one booted app. */
+export function makeShutdown(
+  server: AppServer,
+  kernel: Kernel,
+  appCtx: { database?: { destroy?(): Promise<void> } }
+): () => Promise<void> {
+  return async () => {
+    await server.shutdown();
+    await kernel.dispose();
+    if (appCtx.database?.destroy !== undefined) await appCtx.database.destroy();
+    else await closeDatabase();
+  };
+}
+
 export async function bootAppFromRoot(
   options: BootAppRootOptions = {}
 ): Promise<BootedRoot> {
@@ -198,13 +243,18 @@ export async function bootAppFromRoot(
     env,
     logger,
     applyConfigSections,
+    mountUnits: mountEventUnits,
+    disposers: [disposeEventBus],
     ...(options.state !== undefined ? { state: options.state } : {}),
     ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
     ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
   });
   const { config, registry, appCtx } = kernel;
   Object.assign(appCtx.services, options.services ?? {});
-  configureDatabaseFromConfig(config, options);
+  const database = configureDatabaseFromConfig(config, options);
+  if (database !== undefined) {
+    (appCtx as { database?: unknown }).database = database;
+  }
 
   const controllers = registry.controllers.filter((unit) =>
     isControllerLike(unit.unit)
@@ -237,7 +287,9 @@ export async function bootAppFromRoot(
     ...(options.enforceAutoRestPermissions !== undefined
       ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
       : {}),
-    ...(options.openAPI !== undefined ? { openAPI: options.openAPI } : {}),
+    ...(openApiOption(options.openAPI, config) !== undefined
+      ? { openAPI: openApiOption(options.openAPI, config) }
+      : {}),
   });
   return {
     server,
@@ -251,5 +303,6 @@ export async function bootAppFromRoot(
       policies: Object.keys(policies).length,
     },
     kernel,
+    shutdown: makeShutdown(server, kernel, appCtx),
   };
 }

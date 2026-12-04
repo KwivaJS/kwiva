@@ -4,6 +4,8 @@
 // pages mounted. The fixture has one controller (todos) and zero pages.
 
 import { describe, expect, test } from "bun:test";
+import { runWithContext } from "@kwiva/core";
+import { getKysely, type KyselyInstance } from "@kwiva/data";
 import { defineMiddleware } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
@@ -65,6 +67,98 @@ describe("bootAppFromRoot", () => {
       expect(seen).toEqual([]);
     } finally {
       await boot.server.stop();
+    }
+  });
+});
+
+describe("bootAppFromRoot openAPI config", () => {
+  test("src/config/openapi.ts { enabled: false } disables OpenAPI", async () => {
+    const { mkdtemp } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const tmp = await mkdtemp(join(tmpdir(), "kwiva-openapi-"));
+    await Bun.write(
+      join(tmp, "src", "config", "openapi.ts"),
+      "export default { enabled: false };\n"
+    );
+    const boot = await bootAppFromRoot({ root: tmp, name: "test" });
+    try {
+      const res = await boot.server.handle(
+        new Request("http://localhost/openapi.json")
+      );
+      expect(res.status).toBe(404);
+    } finally {
+      await boot.server.stop();
+    }
+  });
+
+  test("explicit openAPI arg wins over src/config/openapi.ts", async () => {
+    const { mkdtemp } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const tmp = await mkdtemp(join(tmpdir(), "kwiva-openapi-"));
+    await Bun.write(
+      join(tmp, "src", "config", "openapi.ts"),
+      "export default { enabled: false };\n"
+    );
+    const boot = await bootAppFromRoot({
+      root: tmp,
+      name: "test",
+      openAPI: { enabled: true },
+    });
+    try {
+      const res = await boot.server.handle(
+        new Request("http://localhost/openapi.json")
+      );
+      expect(res.status).toBe(200);
+    } finally {
+      await boot.server.stop();
+    }
+  });
+});
+
+describe("bootAppFromRoot app-owned database", () => {
+  test("two apps boot with different database handles in one process", async () => {
+    const { mkdtemp } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const firstRoot = await mkdtemp(join(tmpdir(), "kwiva-db-a-"));
+    const secondRoot = await mkdtemp(join(tmpdir(), "kwiva-db-b-"));
+    for (const [root, dir] of [
+      [firstRoot, join(firstRoot, "var", "pg-a")],
+      [secondRoot, join(secondRoot, "var", "pg-b")],
+    ] as const) {
+      await Bun.write(
+        join(root, "src", "config", "database.ts"),
+        `export default { driver: "pglite", dataDir: ${JSON.stringify(dir)} };\n`
+      );
+    }
+    const first = await bootAppFromRoot({ root: firstRoot, name: "a" });
+    const second = await bootAppFromRoot({ root: secondRoot, name: "b" });
+    try {
+      const a = first.kernel.appCtx as { database?: unknown };
+      const b = second.kernel.appCtx as { database?: unknown };
+      expect(a.database).toBeDefined();
+      expect(b.database).toBeDefined();
+      expect(a.database).not.toBe(b.database);
+      // Row-level proof: a write in app A is invisible to app B.
+      type ProbeDb = KyselyInstance<{ probe: { id: string } }>;
+      const inScope = <T>(
+        context: Parameters<typeof runWithContext>[0],
+        fn: (db: ProbeDb) => Promise<T>
+      ): Promise<T> =>
+        runWithContext(context, () => fn(getKysely() as unknown as ProbeDb));
+      const makeProbe = async (db: ProbeDb): Promise<void> => {
+        await db.schema.createTable("probe").addColumn("id", "text").execute();
+      };
+      await inScope(first.kernel.appCtx, async (db) => {
+        await makeProbe(db);
+        await db.insertInto("probe").values({ id: "only-a" }).execute();
+      });
+      await inScope(second.kernel.appCtx, async (db) => {
+        await makeProbe(db);
+        expect(await db.selectFrom("probe").select("id").execute()).toEqual([]);
+      });
+    } finally {
+      await second.shutdown();
+      await first.shutdown();
     }
   });
 });

@@ -19,23 +19,39 @@ export interface PermissionChecker {
   can(ctx: RequestContext, ability: string): boolean | Promise<boolean>;
 }
 
+/** The named-service bag an app context carries (see `ServicesOf`). */
+export type ServiceBag = Record<string, unknown>;
+
 /** App-scoped kernel: the typed analogue of Laravel's service container. */
-export interface AppContext {
+export interface AppContext<S extends ServiceBag = ServiceBag> {
   config: ConfigDefinition;
-  services: Record<string, unknown>;
+  services: S;
   state: Record<string, unknown>;
   decorate: Record<string, unknown>;
   resolve: Record<string, unknown>;
   logger: Logger;
   /** Installed by the auth package; absent means no permission enforcement. */
   permissions?: PermissionChecker;
+  /**
+   * App-owned database handle. Installed at boot by the host (data wrapper),
+   * read through the ambient app-context scope by `getKysely()`. Keeps core
+   * dependency-free while allowing two apps with different databases in one
+   * process; the deprecated `configureDatabase()` shim is the fallback.
+   */
+  database?: DatabaseSeam;
+}
+
+/** Minimal structural seam for an app-owned database (rule 2). */
+export interface DatabaseSeam {
+  destroy?(): Promise<void>;
+  [member: string]: unknown;
 }
 
 /**
  * The per-request context. Base fields are frozen in core; later phases
  * extend it additively via `RequestContextWith`.
  */
-export interface RequestContext {
+export interface RequestContext<S extends ServiceBag = ServiceBag> {
   request: Request;
   response: Response;
   params: Record<string, string>;
@@ -43,11 +59,14 @@ export interface RequestContext {
   body: unknown;
   store: Record<string, unknown>;
   logger: Logger;
-  context: AppContext;
+  context: AppContext<S>;
 }
 
 /** Extend the request context additively (e.g. `RequestContextWith<{ input: … }>`). */
-export type RequestContextWith<T> = RequestContext & T;
+export type RequestContextWith<
+  T,
+  S extends ServiceBag = ServiceBag,
+> = RequestContext<S> & T;
 
 /**
  * Auth session record (M5). Frozen additive-only: `@kwiva/http` and
@@ -74,22 +93,22 @@ export interface User {
 }
 
 /** Build the app-scoped kernel from the assembled app and merged config. */
-export function createAppContext(
+export function createAppContext<S extends ServiceBag = ServiceBag>(
   config: ConfigDefinition,
-  services: Record<string, unknown> = {},
+  services: S = {} as S,
   state: Record<string, unknown> = {},
   decorate: Record<string, unknown> = {},
   resolve: Record<string, unknown> = {},
   logger: Logger
-): AppContext {
+): AppContext<S> {
   return { config, services, state, decorate, resolve, logger };
 }
 
 /** Build a request context from an incoming Request and the app kernel. */
-export function createContext(
+export function createContext<S extends ServiceBag = ServiceBag>(
   request: Request,
-  app: AppContext
-): RequestContext {
+  app: AppContext<S>
+): RequestContext<S> {
   return {
     request,
     response: new Response(),

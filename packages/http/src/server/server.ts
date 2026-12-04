@@ -6,6 +6,8 @@
 
 import { Elysia } from "elysia";
 
+import { drainAllWaitUntil } from "../pipeline/context";
+
 export interface ServerOptions {
   port?: number;
 }
@@ -17,6 +19,8 @@ export interface AppServer {
   start(port?: number): Promise<AppServer>;
   /** Stop listening. */
   stop(): Promise<void>;
+  /** Drain pending work, then stop listening (graceful shutdown). */
+  shutdown(): Promise<void>;
   /** Web-standard entry: serve one request without listening. */
   handle(request: Request): Promise<Response>;
   /**
@@ -49,6 +53,13 @@ export function createServer(options: ServerOptions = {}): AppServer {
       return api;
     },
     async stop() {
+      if (listening) {
+        await elysia.stop();
+        listening = false;
+      }
+    },
+    async shutdown() {
+      await drainAllWaitUntil();
       if (listening) {
         await elysia.stop();
         listening = false;

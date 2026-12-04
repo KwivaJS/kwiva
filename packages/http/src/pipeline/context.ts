@@ -318,6 +318,7 @@ export function buildCtx(
       }),
     waitUntil: (promise: Promise<unknown>) => {
       pending.add(promise);
+      allPending.add(promise);
       void promise
         .catch((error: unknown) => {
           app.logger.error("waitUntil task failed", {
@@ -326,6 +327,7 @@ export function buildCtx(
         })
         .finally(() => {
           pending.delete(promise);
+          allPending.delete(promise);
         });
     },
   };
@@ -342,10 +344,18 @@ export function clientIpOf(request: Request): string {
 }
 
 const pendingByCtx = new WeakMap<object, Set<Promise<unknown>>>();
+/** Every pending waitUntil task across requests (for coordinated shutdown). */
+const allPending = new Set<Promise<unknown>>();
 
 /** Drain pending `waitUntil` tasks (tests + graceful shutdown). */
 export async function drainWaitUntil(ctx: HttpContext): Promise<void> {
   const pending = pendingByCtx.get(ctx);
   if (pending === undefined) return;
   await Promise.allSettled(pending);
+}
+
+/** Drain every pending waitUntil task in the process (graceful shutdown). */
+export async function drainAllWaitUntil(): Promise<void> {
+  if (allPending.size === 0) return;
+  await Promise.allSettled([...allPending]);
 }
