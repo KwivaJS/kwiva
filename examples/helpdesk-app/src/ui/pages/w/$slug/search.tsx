@@ -51,9 +51,9 @@ export const SearchPage = definePage<SearchPageProps>({
       robots: "noindex",
     }),
   load: async (ctx) => {
-    const { api, workspace } = await requireWorkspace(ctx);
+    const { ticketService, workspace } = await requireWorkspace(ctx);
     const query = ctx.query["q"] ?? "";
-    const hits = await api.TicketService.search(workspace.id, query, {
+    const hits = await ticketService.search(workspace.id, query, {
       limit: 20,
     });
     return { workspace, query, hits };

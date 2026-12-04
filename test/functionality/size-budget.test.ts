@@ -117,6 +117,11 @@ async function loadFileBaseline(): Promise<Baseline> {
   if (existsSync(FILE_BASELINE)) {
     return JSON.parse(await readFile(FILE_BASELINE, "utf8")) as Baseline;
   }
+  if (process.env["KWIVA_UPDATE_BASELINES"] !== "1") {
+    throw new Error(
+      `size-budget: missing baseline ${FILE_BASELINE}; re-run with KWIVA_UPDATE_BASELINES=1 to create it`
+    );
+  }
   const sizes = await measure();
   const oversize: Record<string, number> = {};
   for (const [file, count] of Object.entries(sizes)) {
@@ -133,6 +138,11 @@ async function loadFileBaseline(): Promise<Baseline> {
 async function loadFunctionBaseline(): Promise<Baseline> {
   if (existsSync(FUNCTION_BASELINE)) {
     return JSON.parse(await readFile(FUNCTION_BASELINE, "utf8")) as Baseline;
+  }
+  if (process.env["KWIVA_UPDATE_BASELINES"] !== "1") {
+    throw new Error(
+      `size-budget: missing baseline ${FUNCTION_BASELINE}; re-run with KWIVA_UPDATE_BASELINES=1 to create it`
+    );
   }
   const sizes = await measureFunctions();
   const oversize: Record<string, number> = {};

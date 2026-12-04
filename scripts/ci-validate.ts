@@ -3,11 +3,31 @@
 // Stages are aligned to the milestone gates in docs/phases/00-master-plan.md.
 
 import { $ } from "bun";
+import { readdirSync } from "node:fs";
+
+/** Run `typecheck` + `test` in every example that declares them. */
+async function verifyExamples(): Promise<void> {
+  const examples = readdirSync("examples").filter((name) =>
+    readdirSync(`examples/${name}`).includes("package.json")
+  );
+  for (const example of examples) {
+    const manifest = JSON.parse(
+      await Bun.file(`examples/${example}/package.json`).text()
+    ) as { scripts?: Record<string, string> };
+    for (const task of ["typecheck", "test"]) {
+      if (manifest.scripts?.[task] === undefined) continue;
+      process.stdout.write(`\n--- examples/${example}: ${task} ---\n`);
+      await $`bun run --cwd examples/${example} ${task}`;
+    }
+  }
+}
 
 const stages: Array<{ name: string; run: () => Promise<unknown> }> = [
-  { name: "typecheck (moon :typecheck)", run: () => $`bun run typecheck` },
-  { name: "unit (moon :test)", run: () => $`bun run test` },
-  { name: "build (moon :build)", run: () => $`bun run build` },
+  { name: "typecheck", run: () => $`bun run typecheck` },
+  { name: "lint", run: () => $`bun run lint` },
+  { name: "unit", run: () => $`bun run test` },
+  { name: "examples (typecheck + test)", run: verifyExamples },
+  { name: "build", run: () => $`bun run build` },
   {
     name: "functionality (test/functionality)",
     run: () => $`bun test test/functionality/ --path-ignore-patterns="archive"`,

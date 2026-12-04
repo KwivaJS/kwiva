@@ -118,7 +118,7 @@ export const TicketsIndexPage = definePage<TicketsIndexProps>({
       path: workspacePath(workspace.slug, "tickets"),
     }),
   load: async (ctx) => {
-    const { api, workspace } = await requireWorkspace(ctx);
+    const { ticketService, workspace } = await requireWorkspace(ctx);
     const status = oneOf(STATUSES, ctx.query["status"]);
     const priority = oneOf(PRIORITIES, ctx.query["priority"]);
     const search = ctx.query["q"];
@@ -127,7 +127,7 @@ export const TicketsIndexPage = definePage<TicketsIndexProps>({
       ...(priority === undefined ? {} : { priority }),
       ...(search === undefined || search === "" ? {} : { query: search }),
     };
-    const tickets = await api.TicketService.list(workspace.id, filters);
+    const tickets = await ticketService.list(workspace.id, filters);
     return { workspace, filters, tickets };
   },
   render: ({ workspace, filters, tickets }) => (

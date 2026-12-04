@@ -18,10 +18,10 @@ export const ActivityPage = definePage<ActivityPageProps>({
       robots: "noindex",
     }),
   load: async (ctx) => {
-    const { api, workspace } = await requireWorkspace(ctx);
+    const { activity, workspace } = await requireWorkspace(ctx);
     return {
       workspace,
-      activity: await api.ActivityService.list(workspace.id, 50),
+      activity: await activity.list(workspace.id, 50),
     };
   },
   render: ({ workspace, activity }) => (

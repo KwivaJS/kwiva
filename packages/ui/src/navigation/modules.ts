@@ -2,7 +2,7 @@
 
 import type { DiscoveredLayout } from "../pages/layout-resolution";
 import type { BundledPage } from "./navigation";
-import type { RouteMatchResult, RouteTree } from "../routing";
+import type { RouteMatchResult } from "../routing";
 
 /** A generated dynamic import for a page or layout module. */
 export type ModuleLoader = () => Promise<unknown>;

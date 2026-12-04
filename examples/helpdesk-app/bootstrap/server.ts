@@ -63,9 +63,9 @@ function installQueue(): () => Promise<void> {
   const url = process.env["DATABASE_URL"];
   const pglite = getPglite();
   if (url === undefined && pglite === undefined) return () => Promise.resolve();
-  return installPgBossQueue({
-    ...(url !== undefined ? { connectionString: url } : { pglite }),
-  });
+  return installPgBossQueue(
+    url !== undefined ? { connectionString: url } : { pglite }
+  );
 }
 
 /** Boot the app (registered, not listening). */

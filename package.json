@@ -17,7 +17,7 @@
     "build": "bun run workspace build",
     "test": "bun run workspace test",
     "typecheck": "bun run workspace typecheck",
-    "lint": "bun run workspace lint",
+    "lint": "bun run workspace lint && oxlint --deny-warnings test examples scripts",
     "ci": "bun scripts/ci-validate.ts"
   },
   "devDependencies": {
@@ -25,6 +25,7 @@
     "@types/bun": "^1.4.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
+    "oxlint": "^0.16.0",
     "prettier": "^3.9.9",
     "typescript": "^5.7.0"
   }

@@ -140,14 +140,15 @@ export const TicketDetailPage = definePage<TicketDetailProps>({
       },
     }),
   load: async (ctx) => {
-    const { api, workspace } = await requireWorkspace(ctx);
+    const { ticketService, attachment, workspace } =
+      await requireWorkspace(ctx);
     const id = ctx.params.id;
     if (id === undefined) notFound();
-    const ticket = await api.TicketService.byId(id);
+    const ticket = await ticketService.byId(id);
     if (ticket === null || ticket.workspaceId !== workspace.id) notFound();
     const [comments, attachments] = await Promise.all([
-      api.TicketService.comments(ticket.id),
-      api.AttachmentService.list(ticket.id),
+      ticketService.comments(ticket.id),
+      attachment.list(ticket.id),
     ]);
     return { workspace, ticket, comments, attachments };
   },

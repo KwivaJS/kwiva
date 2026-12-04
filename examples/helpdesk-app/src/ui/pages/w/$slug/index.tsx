@@ -44,10 +44,10 @@ export const WorkspaceIndexPage = definePage<WorkspaceIndexProps>({
       },
     }),
   load: async (ctx) => {
-    const { api, workspace, role } = await requireWorkspace(ctx);
+    const { ticketService, workspace, role } = await requireWorkspace(ctx);
     const [summary, recent] = await Promise.all([
-      api.TicketService.summary(workspace.id),
-      api.TicketService.list(workspace.id, { limit: 5 }),
+      ticketService.summary(workspace.id),
+      ticketService.list(workspace.id, { limit: 5 }),
     ]);
     return { workspace, role, summary, recent };
   },

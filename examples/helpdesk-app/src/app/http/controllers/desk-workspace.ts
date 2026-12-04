@@ -1,6 +1,7 @@
+import { WorkspaceService } from "../../services/workspace-service";
+import { loadService } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 
-import type { WorkspaceView } from "../../contracts";
 import {
   EnsureAuthenticatedMiddleware,
   LoadSessionMiddleware,
@@ -8,11 +9,7 @@ import {
   ResolveWorkspaceMiddleware,
 } from "../../auth";
 import { UpdateDeskWorkspace } from "../contracts/workspaces";
-import { servicesOf, validationError } from "../helpers";
-
-interface WorkspaceServiceWithUpdate {
-  update(slug: string, name: string): Promise<WorkspaceView>;
-}
+import { validationError } from "../helpers";
 
 /**
  * Workspace settings route. The explicit `name` pins the bound route id to
@@ -39,8 +36,7 @@ export const DeskWorkspaceController = defineController({
         if (name.trim() === "") {
           validationError({ name: ["required"] });
         }
-        const workspace = servicesOf(ctx)
-          .WorkspaceService as unknown as WorkspaceServiceWithUpdate;
+        const workspace = loadService(WorkspaceService, ctx);
         return workspace.update(ctx.params.slug, name);
       },
     });

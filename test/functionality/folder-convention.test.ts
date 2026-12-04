@@ -64,6 +64,11 @@ async function loadBaseline(violations: string[]): Promise<Baseline> {
   if (existsSync(BASELINE)) {
     return JSON.parse(await readFile(BASELINE, "utf8")) as Baseline;
   }
+  if (process.env["KWIVA_UPDATE_BASELINES"] !== "1") {
+    throw new Error(
+      `folder-convention: missing baseline ${BASELINE}; re-run with KWIVA_UPDATE_BASELINES=1 to create it`
+    );
+  }
   const baseline: Baseline = { missingIndex: violations };
   await writeFile(BASELINE, `${JSON.stringify(baseline, null, 2)}\n`);
   process.stdout.write(

@@ -166,6 +166,11 @@ describe("barrel-surface", () => {
     const current = await surface();
 
     if (!existsSync(SNAPSHOT)) {
+      if (process.env["KWIVA_UPDATE_BASELINES"] !== "1") {
+        throw new Error(
+          `barrel-surface: missing snapshot ${SNAPSHOT}; re-run with KWIVA_UPDATE_BASELINES=1 to create it`
+        );
+      }
       await writeFile(SNAPSHOT, `${JSON.stringify(current, null, 2)}\n`);
       process.stdout.write("barrel-surface: wrote snapshot\n");
       return;

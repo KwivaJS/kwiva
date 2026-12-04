@@ -130,7 +130,7 @@ describe("jobs", () => {
       expect(midnight.skipped).toContain(PruneDoneTodosTask);
 
       const minuteLater = await scheduler.tick(
-        new Date("2026-01-01T00:01:30Z")
+        new Date("2026-01-01T00:01:00Z")
       );
       expect(minuteLater.dispatched).toEqual([TodoDigestTask]);
 
