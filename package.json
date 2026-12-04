@@ -18,7 +18,8 @@
     "test": "bun run workspace test",
     "typecheck": "bun run workspace typecheck",
     "lint": "bun run workspace lint && oxlint --deny-warnings test examples scripts",
-    "ci": "bun scripts/ci-validate.ts"
+    "ci": "bun scripts/ci-validate.ts",
+    "verify:pack": "bun scripts/verify-cli-pack.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

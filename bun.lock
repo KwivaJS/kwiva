@@ -224,12 +224,12 @@
       "name": "@kwiva/data",
       "version": "0.2.0",
       "dependencies": {
+        "@electric-sql/pglite": "^0.5.8",
         "@kwiva/core": "workspace:*",
         "kysely": "^0.29.6",
         "pluralize": "^8.0.0",
       },
       "devDependencies": {
-        "@electric-sql/pglite": "^0.5.8",
         "@types/pluralize": "^0.0.33",
         "oxlint": "^0.16.0",
         "typescript": "^5.7.0",
