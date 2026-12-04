@@ -9,10 +9,8 @@ import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
 import { migrations } from "../database/migrations";
 import { Todo } from "../app/models/todo";
 import { TodoController } from "../app/controllers/todo";
-// Listener wiring: importing subscribes (defineListener auto-subscribes).
+import { getEventBus, installEventBus } from "@kwiva/events";
 import { NotifyTeamListener } from "../app/listeners/notify-team";
-
-void NotifyTeamListener;
 
 export interface TodoServer {
   server: AppServer;
@@ -47,6 +45,12 @@ export async function createTodoServer(
     {},
     logger
   );
+  // This early example assembles by hand, so it mounts its listener explicitly.
+  installEventBus();
+  NotifyTeamListener.attach(getEventBus(), {
+    ctx: appCtx,
+    name: "NotifyTeamListener",
+  });
   const server = createServer({ port: 0 });
   bootApp(server, {
     appCtx,
@@ -75,7 +79,9 @@ export async function startTodoServer(
 if (import.meta.main) {
   const booted = await startTodoServer(3000);
   console.debug("App booted on PORT: ", booted.server.port);
-  process.on("SIGINT", () => {
-    void booted.server.stop().then(() => process.exit(0));
-  });
+  const stop = (): void => {
+    void booted.server.shutdown().then(() => process.exit(0));
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }

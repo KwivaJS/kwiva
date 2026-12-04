@@ -129,8 +129,7 @@ export async function createHelpdeskServer(
       unbindTicketAppContext();
       await uninstallQueue();
       auth.dispose();
-      await booted.kernel.dispose();
-      await booted.server.stop();
+      await booted.shutdown();
     },
   };
 }

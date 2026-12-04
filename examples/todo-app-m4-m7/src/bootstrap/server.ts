@@ -16,6 +16,12 @@ import {
 } from "@kwiva/core";
 import { configureDatabase, migrate, resetRegistry } from "@kwiva/data";
 import {
+  installEventBus,
+  mountEventUnits,
+  setEventsConfig,
+  validateEventsConfig,
+} from "@kwiva/events";
+import {
   bootApp,
   createServer,
   defineController,
@@ -46,15 +52,6 @@ import { LoadSessionMiddleware } from "../app/http/middleware/load-session";
 import { GuestOnly } from "../app/auth/middleware";
 import { TodoSessionStore, resetSessions } from "../app/auth/session-store";
 import { resetUsers, TodoUserStore } from "../app/auth/users";
-// Side-effect imports: `defineListener` auto-subscribes on import.
-import { NotifyTeamListener } from "../app/listeners/notify-team-listener";
-import { BroadcastTodoListener } from "../app/listeners/broadcast-todo-listener";
-import { BroadcastTodoCompletedListener } from "../app/listeners/broadcast-todo-completed-listener";
-
-void NotifyTeamListener;
-void BroadcastTodoListener;
-void BroadcastTodoCompletedListener;
-
 /** The example root (this file lives at `<root>/src/bootstrap/server.ts`). */
 export const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -118,6 +115,7 @@ async function loadAppConfig(): Promise<ConfigDefinition> {
   return loadConfig("src/config", APP_ROOT, process.env, {
     auth: validateAuthConfig,
     jobs: validateJobsConfig,
+    events: validateEventsConfig,
   });
 }
 
@@ -141,6 +139,10 @@ export async function createTodoServer(
   setTransport(transport);
 
   const config = options.config ?? (await loadAppConfig());
+  if (config["events"] !== undefined) {
+    setEventsConfig(validateEventsConfig(config["events"]));
+  }
+  installEventBus();
   const logger = createLogger({ level: "error" });
   const appCtx = createAppContext(
     config,
@@ -154,6 +156,7 @@ export async function createTodoServer(
   // Discover units from the default folders, then instantiate services with
   // the now-live app context.
   const registry = await assembleApp(app, APP_ROOT);
+  await mountEventUnits(registry, appCtx, APP_ROOT);
   const factories: Record<string, ServiceFactory> = {};
   for (const unit of registry.services) {
     factories[unit.name] = unit.unit as ServiceFactory;
@@ -230,7 +233,9 @@ export async function startTodoServer(
 if (import.meta.main) {
   const booted = await startTodoServer(3000);
   console.debug("todo-app-m4-m7 listening on port", booted.server.port);
-  process.on("SIGINT", () => {
-    void booted.server.stop().then(() => process.exit(0));
-  });
+  const stop = (): void => {
+    void booted.server.shutdown().then(() => process.exit(0));
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }

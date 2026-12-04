@@ -135,6 +135,12 @@ export function emitServeFile(): string {
     "const server = await bootDevServer(root, { port });",
     "console.log(`kwiva dev → ${server.url}`);",
     "",
+    "// The supervisor sends SIGTERM on rebuild/shutdown; drain before exiting.",
+    "const stop = () =>",
+    "  void server.close().then(() => process.exit(0), () => process.exit(1));",
+    'process.on("SIGINT", stop);',
+    'process.on("SIGTERM", stop);',
+    "",
   ].join("\n");
 }
 
@@ -236,6 +242,6 @@ export async function bootDevServer(
     url: `http://localhost:${String(booted.server.port)}`,
     port: booted.server.port,
     appUnits: booted.appUnits,
-    close: () => booted.server.stop(),
+    close: () => booted.shutdown(),
   };
 }
