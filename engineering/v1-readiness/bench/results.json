@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-04T08:54:50.683Z",
+  "bun": "1.4.0",
+  "bombardier": "",
+  "platform": "win32",
+  "arch": "x64",
+  "duration": "3s",
+  "connections": "64",
+  "startupMs": 353.1,
+  "bundle": "562.0 KB (entry only; @kwiva/* external)",
+  "results": [
+    {
+      "name": "ping",
+      "rps": 27046.8,
+      "meanLatencyMs": 2361.663,
+      "p50": 2148,
+      "p95": 4005,
+      "p99": 5500,
+      "req2xx": 81188,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.005
+    },
+    {
+      "name": "query",
+      "rps": 14544,
+      "meanLatencyMs": 4425.223,
+      "p50": 3868,
+      "p95": 9199,
+      "p99": 14590,
+      "req2xx": 43283,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.003
+    },
+    {
+      "name": "body",
+      "rps": 13658.3,
+      "meanLatencyMs": 4677.864,
+      "p50": 4002,
+      "p95": 8965,
+      "p99": 13442,
+      "req2xx": 41021,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.006
+    },
+    {
+      "name": "video",
+      "rps": 24.6,
+      "meanLatencyMs": 295143.286,
+      "p50": 309060,
+      "p95": 365998,
+      "p99": 367998,
+      "req2xx": 56,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 2.083
+    },
+    {
+      "name": "middleware-1",
+      "rps": 27361,
+      "meanLatencyMs": 2336.197,
+      "p50": 2171,
+      "p95": 3938,
+      "p99": 5178,
+      "req2xx": 82078,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.002
+    },
+    {
+      "name": "middleware-3",
+      "rps": 26709.6,
+      "meanLatencyMs": 2393.363,
+      "p50": 2132,
+      "p95": 4001,
+      "p99": 5102,
+      "req2xx": 80127,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.002
+    },
+    {
+      "name": "validation",
+      "rps": 23731.1,
+      "meanLatencyMs": 2693.35,
+      "p50": 2271,
+      "p95": 4874,
+      "p99": 6825,
+      "req2xx": 71209,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.003
+    },
+    {
+      "name": "error",
+      "rps": 21917.6,
+      "meanLatencyMs": 2918.7,
+      "p50": 2457,
+      "p95": 5001,
+      "p99": 9586,
+      "req2xx": 0,
+      "req4xx": 65722,
+      "req5xx": 0,
+      "seconds": 3.002
+    },
+    {
+      "name": "service",
+      "rps": 22972.3,
+      "meanLatencyMs": 2809.238,
+      "p50": 2240,
+      "p95": 4984,
+      "p99": 7980,
+      "req2xx": 68250,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 3.001
+    }
+  ]
+}

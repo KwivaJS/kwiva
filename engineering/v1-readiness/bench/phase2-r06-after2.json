@@ -1,0 +1,812 @@
+{
+  "generatedAt": "2026-12-05T21:50:47.881Z",
+  "bun": "1.4.0",
+  "bombardier": "",
+  "platform": "win32",
+  "arch": "x64",
+  "duration": "5s",
+  "connections": "64",
+  "runs": 5,
+  "bundle": "562.4 KB (entry only; @kwiva/* external)",
+  "summary": {
+    "ping": {
+      "medianRps": 28978.6,
+      "minRps": 24804.2,
+      "maxRps": 33378.2
+    },
+    "query": {
+      "medianRps": 27827.9,
+      "minRps": 26026.4,
+      "maxRps": 28531.3
+    },
+    "body": {
+      "medianRps": 29466.2,
+      "minRps": 28409.9,
+      "maxRps": 31939.2
+    },
+    "video": {
+      "medianRps": 32,
+      "minRps": 29.4,
+      "maxRps": 35
+    },
+    "middleware-1": {
+      "medianRps": 31229.3,
+      "minRps": 30611,
+      "maxRps": 31487.5
+    },
+    "middleware-3": {
+      "medianRps": 28520.5,
+      "minRps": 27081.5,
+      "maxRps": 35358.6
+    },
+    "validation": {
+      "medianRps": 32014,
+      "minRps": 28040.5,
+      "maxRps": 35644.4
+    },
+    "headers": {
+      "medianRps": 28572.8,
+      "minRps": 26973.3,
+      "maxRps": 28693.8
+    },
+    "error": {
+      "medianRps": 26993.7,
+      "minRps": 22490.1,
+      "maxRps": 27408.6
+    },
+    "service": {
+      "medianRps": 31273.7,
+      "minRps": 18919.1,
+      "maxRps": 32682.8
+    }
+  },
+  "runsData": [
+    {
+      "startupMs": 340.3,
+      "results": [
+        {
+          "name": "ping",
+          "rps": 28630.7,
+          "meanLatencyMs": 2233.692,
+          "p50": 1884,
+          "p95": 4128,
+          "p99": 6056,
+          "req2xx": 143096,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.001
+        },
+        {
+          "name": "query",
+          "rps": 27827.9,
+          "meanLatencyMs": 2298.119,
+          "p50": 2073,
+          "p95": 3887,
+          "p99": 5253,
+          "req2xx": 139094,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "body",
+          "rps": 28409.9,
+          "meanLatencyMs": 2250.674,
+          "p50": 2003,
+          "p95": 3737,
+          "p99": 4810,
+          "req2xx": 142039,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "video",
+          "rps": 35,
+          "meanLatencyMs": 218180.432,
+          "p50": 231130,
+          "p95": 246752,
+          "p99": 248733,
+          "req2xx": 74,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 2.029
+        },
+        {
+          "name": "middleware-1",
+          "rps": 31229.3,
+          "meanLatencyMs": 2047.103,
+          "p50": 1941,
+          "p95": 3470,
+          "p99": 4871,
+          "req2xx": 156123,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "middleware-3",
+          "rps": 35358.6,
+          "meanLatencyMs": 1807.896,
+          "p50": 1691,
+          "p95": 3006,
+          "p99": 4004,
+          "req2xx": 176786,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.001
+        },
+        {
+          "name": "validation",
+          "rps": 32861.3,
+          "meanLatencyMs": 1945.404,
+          "p50": 1825,
+          "p95": 3344,
+          "p99": 4999,
+          "req2xx": 164299,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "headers",
+          "rps": 27885.5,
+          "meanLatencyMs": 2292.617,
+          "p50": 2166,
+          "p95": 3828,
+          "p99": 4995,
+          "req2xx": 139441,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "error",
+          "rps": 22490.1,
+          "meanLatencyMs": 2841.163,
+          "p50": 2315,
+          "p95": 5197,
+          "p99": 10202,
+          "req2xx": 0,
+          "req4xx": 112539,
+          "req5xx": 0,
+          "seconds": 5.005
+        },
+        {
+          "name": "service",
+          "rps": 18919.1,
+          "meanLatencyMs": 3380.72,
+          "p50": 2858,
+          "p95": 6001,
+          "p99": 9795,
+          "req2xx": 94520,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        }
+      ]
+    },
+    {
+      "startupMs": 335.1,
+      "results": [
+        {
+          "name": "ping",
+          "rps": 24804.2,
+          "meanLatencyMs": 2586.657,
+          "p50": 2265,
+          "p95": 4486,
+          "p99": 6046,
+          "req2xx": 123572,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "query",
+          "rps": 26450.4,
+          "meanLatencyMs": 2417.872,
+          "p50": 2178,
+          "p95": 4048,
+          "p99": 5707,
+          "req2xx": 132222,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "body",
+          "rps": 28502.1,
+          "meanLatencyMs": 2243.075,
+          "p50": 2000,
+          "p95": 3676,
+          "p99": 4959,
+          "req2xx": 142505,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "video",
+          "rps": 33.8,
+          "meanLatencyMs": 229434.315,
+          "p50": 231452,
+          "p95": 277579,
+          "p99": 286265,
+          "req2xx": 73,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 2.112
+        },
+        {
+          "name": "middleware-1",
+          "rps": 30840.3,
+          "meanLatencyMs": 2073.472,
+          "p50": 1855,
+          "p95": 3493,
+          "p99": 4620,
+          "req2xx": 154266,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.004
+        },
+        {
+          "name": "middleware-3",
+          "rps": 28439.6,
+          "meanLatencyMs": 2248.881,
+          "p50": 1977,
+          "p95": 3824,
+          "p99": 5082,
+          "req2xx": 142181,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "validation",
+          "rps": 32014,
+          "meanLatencyMs": 1997.333,
+          "p50": 1773,
+          "p95": 3601,
+          "p99": 5250,
+          "req2xx": 159987,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "headers",
+          "rps": 28675.1,
+          "meanLatencyMs": 2229.55,
+          "p50": 1958,
+          "p95": 3798,
+          "p99": 4930,
+          "req2xx": 143381,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "error",
+          "rps": 26558.7,
+          "meanLatencyMs": 2410.816,
+          "p50": 2174,
+          "p95": 3987,
+          "p99": 5099,
+          "req2xx": 0,
+          "req4xx": 132604,
+          "req5xx": 0,
+          "seconds": 5.001
+        },
+        {
+          "name": "service",
+          "rps": 31081.6,
+          "meanLatencyMs": 2057.078,
+          "p50": 1813,
+          "p95": 3547,
+          "p99": 4886,
+          "req2xx": 155366,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        }
+      ]
+    },
+    {
+      "startupMs": 280.6,
+      "results": [
+        {
+          "name": "ping",
+          "rps": 28978.6,
+          "meanLatencyMs": 2205.909,
+          "p50": 1997,
+          "p95": 3968,
+          "p99": 5266,
+          "req2xx": 144894,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "query",
+          "rps": 26026.4,
+          "meanLatencyMs": 2456.947,
+          "p50": 2199,
+          "p95": 4124,
+          "p99": 5562,
+          "req2xx": 130099,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "body",
+          "rps": 31939.2,
+          "meanLatencyMs": 2001.565,
+          "p50": 1803,
+          "p95": 3320,
+          "p99": 4334,
+          "req2xx": 159708,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "video",
+          "rps": 32,
+          "meanLatencyMs": 236949.239,
+          "p50": 240533,
+          "p95": 304639,
+          "p99": 330951,
+          "req2xx": 71,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 2.132
+        },
+        {
+          "name": "middleware-1",
+          "rps": 31401.9,
+          "meanLatencyMs": 2036.055,
+          "p50": 1844,
+          "p95": 3560,
+          "p99": 4998,
+          "req2xx": 156994,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "middleware-3",
+          "rps": 29555.3,
+          "meanLatencyMs": 2162.874,
+          "p50": 1939,
+          "p95": 3742,
+          "p99": 4885,
+          "req2xx": 147803,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "validation",
+          "rps": 28040.5,
+          "meanLatencyMs": 2281.13,
+          "p50": 2000,
+          "p95": 3966,
+          "p99": 5101,
+          "req2xx": 140117,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "headers",
+          "rps": 28572.8,
+          "meanLatencyMs": 2241.485,
+          "p50": 1980,
+          "p95": 3898,
+          "p99": 5384,
+          "req2xx": 142603,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "error",
+          "rps": 27408.6,
+          "meanLatencyMs": 2332.715,
+          "p50": 2098,
+          "p95": 3903,
+          "p99": 4994,
+          "req2xx": 0,
+          "req4xx": 137050,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "service",
+          "rps": 31918.6,
+          "meanLatencyMs": 2002.585,
+          "p50": 1829,
+          "p95": 3298,
+          "p99": 4285,
+          "req2xx": 159629,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        }
+      ]
+    },
+    {
+      "startupMs": 250.9,
+      "results": [
+        {
+          "name": "ping",
+          "rps": 33236.9,
+          "meanLatencyMs": 1923.476,
+          "p50": 1763,
+          "p95": 3100,
+          "p99": 4116,
+          "req2xx": 166204,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "query",
+          "rps": 28531.3,
+          "meanLatencyMs": 2241.32,
+          "p50": 2132,
+          "p95": 3521,
+          "p99": 4524,
+          "req2xx": 142644,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "body",
+          "rps": 29484.2,
+          "meanLatencyMs": 2168.456,
+          "p50": 1999,
+          "p95": 3529,
+          "p99": 4640,
+          "req2xx": 147397,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "video",
+          "rps": 30.2,
+          "meanLatencyMs": 258185.803,
+          "p50": 251169,
+          "p95": 340500,
+          "p99": 347783,
+          "req2xx": 66,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 2.14
+        },
+        {
+          "name": "middleware-1",
+          "rps": 30611,
+          "meanLatencyMs": 2087.915,
+          "p50": 1856,
+          "p95": 3462,
+          "p99": 4456,
+          "req2xx": 153085,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "middleware-3",
+          "rps": 27081.5,
+          "meanLatencyMs": 2360.285,
+          "p50": 2000,
+          "p95": 4468,
+          "p99": 6736,
+          "req2xx": 135459,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "validation",
+          "rps": 30136,
+          "meanLatencyMs": 2127.641,
+          "p50": 1940,
+          "p95": 3612,
+          "p99": 5032,
+          "req2xx": 150240,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "headers",
+          "rps": 26973.3,
+          "meanLatencyMs": 2370.402,
+          "p50": 2214,
+          "p95": 3787,
+          "p99": 5110,
+          "req2xx": 134880,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "error",
+          "rps": 27393.5,
+          "meanLatencyMs": 2333.744,
+          "p50": 2188,
+          "p95": 3701,
+          "p99": 4901,
+          "req2xx": 0,
+          "req4xx": 136976,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "service",
+          "rps": 32682.8,
+          "meanLatencyMs": 1955.39,
+          "p50": 1779,
+          "p95": 3183,
+          "p99": 4164,
+          "req2xx": 163473,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        }
+      ]
+    },
+    {
+      "startupMs": 248.8,
+      "results": [
+        {
+          "name": "ping",
+          "rps": 33378.2,
+          "meanLatencyMs": 1915.922,
+          "p50": 1739,
+          "p95": 3070,
+          "p99": 4086,
+          "req2xx": 166878,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "query",
+          "rps": 28179.6,
+          "meanLatencyMs": 2268.856,
+          "p50": 2127,
+          "p95": 3578,
+          "p99": 4632,
+          "req2xx": 140886,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "body",
+          "rps": 29466.2,
+          "meanLatencyMs": 2169.581,
+          "p50": 1999,
+          "p95": 3509,
+          "p99": 4762,
+          "req2xx": 147336,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "video",
+          "rps": 29.4,
+          "meanLatencyMs": 256012.439,
+          "p50": 255379,
+          "p95": 351520,
+          "p99": 359491,
+          "req2xx": 66,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 2.124
+        },
+        {
+          "name": "middleware-1",
+          "rps": 31487.5,
+          "meanLatencyMs": 2030.335,
+          "p50": 1839,
+          "p95": 3476,
+          "p99": 4672,
+          "req2xx": 157429,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "middleware-3",
+          "rps": 28520.5,
+          "meanLatencyMs": 2241.992,
+          "p50": 1999,
+          "p95": 3800,
+          "p99": 5017,
+          "req2xx": 142568,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.003
+        },
+        {
+          "name": "validation",
+          "rps": 35644.4,
+          "meanLatencyMs": 1793.934,
+          "p50": 1677,
+          "p95": 3038,
+          "p99": 4236,
+          "req2xx": 178168,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "headers",
+          "rps": 28693.8,
+          "meanLatencyMs": 2228.033,
+          "p50": 2000,
+          "p95": 3752,
+          "p99": 4790,
+          "req2xx": 143483,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "error",
+          "rps": 26993.7,
+          "meanLatencyMs": 2368.41,
+          "p50": 2174,
+          "p95": 3875,
+          "p99": 4985,
+          "req2xx": 0,
+          "req4xx": 134985,
+          "req5xx": 0,
+          "seconds": 5.002
+        },
+        {
+          "name": "service",
+          "rps": 31273.7,
+          "meanLatencyMs": 2044.277,
+          "p50": 1832,
+          "p95": 3528,
+          "p99": 4846,
+          "req2xx": 156341,
+          "req4xx": 0,
+          "req5xx": 0,
+          "seconds": 5.002
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "name": "ping",
+      "rps": 33378.2,
+      "meanLatencyMs": 1915.922,
+      "p50": 1739,
+      "p95": 3070,
+      "p99": 4086,
+      "req2xx": 166878,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "query",
+      "rps": 28179.6,
+      "meanLatencyMs": 2268.856,
+      "p50": 2127,
+      "p95": 3578,
+      "p99": 4632,
+      "req2xx": 140886,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "body",
+      "rps": 29466.2,
+      "meanLatencyMs": 2169.581,
+      "p50": 1999,
+      "p95": 3509,
+      "p99": 4762,
+      "req2xx": 147336,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "video",
+      "rps": 29.4,
+      "meanLatencyMs": 256012.439,
+      "p50": 255379,
+      "p95": 351520,
+      "p99": 359491,
+      "req2xx": 66,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 2.124
+    },
+    {
+      "name": "middleware-1",
+      "rps": 31487.5,
+      "meanLatencyMs": 2030.335,
+      "p50": 1839,
+      "p95": 3476,
+      "p99": 4672,
+      "req2xx": 157429,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "middleware-3",
+      "rps": 28520.5,
+      "meanLatencyMs": 2241.992,
+      "p50": 1999,
+      "p95": 3800,
+      "p99": 5017,
+      "req2xx": 142568,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.003
+    },
+    {
+      "name": "validation",
+      "rps": 35644.4,
+      "meanLatencyMs": 1793.934,
+      "p50": 1677,
+      "p95": 3038,
+      "p99": 4236,
+      "req2xx": 178168,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "headers",
+      "rps": 28693.8,
+      "meanLatencyMs": 2228.033,
+      "p50": 2000,
+      "p95": 3752,
+      "p99": 4790,
+      "req2xx": 143483,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "error",
+      "rps": 26993.7,
+      "meanLatencyMs": 2368.41,
+      "p50": 2174,
+      "p95": 3875,
+      "p99": 4985,
+      "req2xx": 0,
+      "req4xx": 134985,
+      "req5xx": 0,
+      "seconds": 5.002
+    },
+    {
+      "name": "service",
+      "rps": 31273.7,
+      "meanLatencyMs": 2044.277,
+      "p50": 1832,
+      "p95": 3528,
+      "p99": 4846,
+      "req2xx": 156341,
+      "req4xx": 0,
+      "req5xx": 0,
+      "seconds": 5.002
+    }
+  ]
+}

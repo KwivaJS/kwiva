@@ -35,6 +35,12 @@ stops Elysia. `BootedRoot.shutdown()` composes: server shutdown → kernel
 disposers (reverse order) → app-owned database `destroy()` (or the deprecated
 shim's `closeDatabase()`).
 
+D5 — The runtime entry points use that seam: `bootDevServer.close()` calls
+`booted.shutdown()`, the generated `serve.gen.ts` routes SIGINT/SIGTERM through
+it before `process.exit`, and the example servers call `server.shutdown()` on
+both signals. The supervisor's SIGTERM therefore drains in-flight work before
+the child exits or respawns.
+
 ## Consequences
 
 - Model/query code is unchanged: it still calls `getKysely()`, which is now
