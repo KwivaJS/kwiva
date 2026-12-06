@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { runWithContext } from "@kwiva/core";
 import { getKysely, type KyselyInstance } from "@kwiva/data";
-import { defineMiddleware } from "@kwiva/http";
+import { defineController, defineMiddleware } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
 import { bootAppFromRoot } from "./boot-app-root";
@@ -109,6 +109,34 @@ describe("bootAppFromRoot openAPI config", () => {
         new Request("http://localhost/openapi.json")
       );
       expect(res.status).toBe(200);
+    } finally {
+      await boot.server.stop();
+    }
+  });
+});
+
+describe("bootAppFromRoot injection seams", () => {
+  test("applies app resolvers to the request context (ADR-0138)", async () => {
+    const controller = defineController({
+      routes: (api) => {
+        api.get("/injected", (ctx) => ({
+          requestId: (ctx as never as Record<string, unknown>)["requestId"],
+        }));
+      },
+    });
+    const boot = await bootAppFromRoot({
+      root: ROOT,
+      name: "test",
+      configureDb: false,
+      resolve: { requestId: () => "req-1" },
+      extraControllers: [{ name: "InjectedController", controller }],
+    });
+    try {
+      const res = await boot.server.handle(
+        new Request("http://localhost/injected")
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ requestId: "req-1" });
     } finally {
       await boot.server.stop();
     }

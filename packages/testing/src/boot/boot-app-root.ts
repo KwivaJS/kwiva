@@ -13,6 +13,7 @@ import {
   type ConfigDefinition,
   type Kernel,
   type Logger,
+  type Resolver,
   type UnitRegistry,
 } from "@kwiva/core";
 import {
@@ -275,6 +276,9 @@ export async function bootAppFromRoot(
   const manifest = bootApp(server, {
     appCtx,
     macros: kernel.macros as never,
+    // App-declared resolvers are stored on the app context by the kernel
+    // (ADR-0138); the shared boot seam must forward them to every transport.
+    resolvers: Object.entries(appCtx.resolve) as Array<[string, Resolver]>,
     controllers: [
       ...controllers.map((unit) => ({
         name: unit.name,

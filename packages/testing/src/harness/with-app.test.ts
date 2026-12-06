@@ -6,6 +6,7 @@
 // calls throw.
 
 import { describe, expect, test } from "bun:test";
+import { defineController } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
 import { withApp } from "./with-app";
@@ -114,6 +115,36 @@ describe("withApp http verb helpers", () => {
           expect(after.some((row) => row.title === "Via helper")).toBe(true);
         },
         { cwd: ROOT }
+      );
+    },
+    BOOT_TIMEOUT
+  );
+});
+
+describe("withApp injection seams", () => {
+  test(
+    "resolve and decorate options reach the booted app (ADR-0138)",
+    async () => {
+      const controller = defineController({
+        routes: (api) => {
+          api.get("/injected", (ctx) => ({
+            requestId: (ctx as never as Record<string, unknown>)["requestId"],
+          }));
+        },
+      });
+      await withApp(
+        async (ctx) => {
+          const res = await ctx.http.get("/injected");
+          expect(res.status).toBe(200);
+          expect(await res.json()).toEqual({ requestId: "req-2" });
+        },
+        {
+          cwd: ROOT,
+          db: false,
+          decorate: { marker: "decorated" },
+          resolve: { requestId: () => "req-2" },
+          extraControllers: [{ name: "InjectedController", controller }],
+        }
       );
     },
     BOOT_TIMEOUT

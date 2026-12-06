@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 
+import { defineService, serviceNameOf } from "./define-service";
 import { createKernel } from "./kernel";
 
 const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "kernel-app");
@@ -48,5 +49,25 @@ describe("createKernel", () => {
 
     await kernel.dispose();
     expect(disposed).toEqual(["second", "first"]);
+  });
+
+  test("a named factory overrides a discovered service at boot (ADR-0138)", async () => {
+    const Override = defineService(() => ({
+      greet: (name: string) => `override ${name}`,
+    }));
+    const kernel = await createKernel({
+      root: ROOT,
+      services: { GreetingService: Override },
+    });
+    try {
+      const service = kernel.services["GreetingService"] as {
+        greet(name: string): string;
+      };
+      expect(service.greet("ada")).toBe("override ada");
+      expect(kernel.appCtx.services["GreetingService"]).toBe(service);
+      expect(serviceNameOf(Override)).toBe("GreetingService");
+    } finally {
+      await kernel.dispose();
+    }
   });
 });

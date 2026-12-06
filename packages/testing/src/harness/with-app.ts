@@ -96,6 +96,10 @@ export interface WithAppOptions {
   services?: Record<string, unknown>;
   /** State bag for the app context. */
   state?: Record<string, unknown>;
+  /** Decorations for the app context. */
+  decorate?: Record<string, unknown>;
+  /** Per-request resolver pairs (`ctx.<name>`), ADR-0138. */
+  resolve?: Record<string, unknown>;
 }
 
 let active = false;
@@ -136,6 +140,8 @@ export async function withApp<T>(
       configureDb: false,
       ...(options.services !== undefined ? { services: options.services } : {}),
       ...(options.state !== undefined ? { state: options.state } : {}),
+      ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
+      ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
       ...(options.extraControllers !== undefined
         ? { extraControllers: options.extraControllers }
         : {}),
