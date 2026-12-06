@@ -1,6 +1,6 @@
 # Phase 0 baseline — evidence freeze (2026-12-04)
 
-## Repository state (recorded, not committed)
+## Repository state (recorded before the Phase 0/1/2 commits)
 
 - `HEAD = 7b5ea8b33b7ba9bee855c0f87f7aad1dea62f9f2`
 - `git status --porcelain | wc -l = 196` (pre-existing R4 working tree plus
@@ -9,6 +9,12 @@
 - CI before Phase 1: `bun run ci` green (typecheck/lint/unit/build/
   functionality) with the new lint stage and example-verification stage
   described below; after all Phase 1 edits it is re-verified green.
+
+**Follow-up (2026-12-06):** the Phase 0/1/2 work was committed in
+`778ded6..db3c281`; the pre-existing R4 tree (190 paths) remains uncommitted as
+found. `bun.lock` was reconciled with the already-modified package manifests
+when root `oxlint` and the PGLite runtime dependency were added; its diff
+matches those manifest edits.
 
 ## ADR numbers allocated
 
