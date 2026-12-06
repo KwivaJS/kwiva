@@ -12,6 +12,7 @@ import {
   paramsOf,
   splitInput,
   type ElysiaContextSource,
+  type InputParts,
 } from "./context";
 import type { RouteDefinition } from "../controller/define-controller";
 import type { ContractRawInput } from "../controller/define-contract";
@@ -28,9 +29,12 @@ interface PartResult {
 export function validateInput(
   context: ElysiaContextSource,
   route: RouteDefinition,
-  overrides?: Partial<ContractRawInput>
+  overrides?: Partial<ContractRawInput>,
+  /** Boot-compiled sections; callers without one fall back to introspection. */
+  parts?: InputParts
 ): PartResult {
-  const parts = route.input === undefined ? undefined : splitInput(route.input);
+  const sections =
+    parts ?? (route.input === undefined ? undefined : splitInput(route.input));
   const rawBody = overrides?.body ?? context.body;
   const rawQuery = (overrides?.query ?? context.query) as Record<
     string,
@@ -41,28 +45,29 @@ export function validateInput(
   let params = overrides?.params ?? paramsOf(context.params);
   let headers: Record<string, string | undefined> | undefined;
   let cookies: Record<string, string> | undefined;
-  if (parts !== undefined) {
-    if (parts.body !== undefined) body = parsePart("body", parts.body, rawBody);
-    if (parts.query !== undefined)
-      query = parsePart("query", parts.query, rawQuery) as Record<
+  if (sections !== undefined) {
+    if (sections.body !== undefined)
+      body = parsePart("body", sections.body, rawBody);
+    if (sections.query !== undefined)
+      query = parsePart("query", sections.query, rawQuery) as Record<
         string,
         unknown
       >;
-    if (parts.params !== undefined)
-      params = parsePart("params", parts.params, params) as Record<
+    if (sections.params !== undefined)
+      params = parsePart("params", sections.params, params) as Record<
         string,
         string
       >;
-    if (parts.headers !== undefined)
+    if (sections.headers !== undefined)
       headers = parsePart(
         "headers",
-        parts.headers,
+        sections.headers,
         overrides?.headers ?? headersOf(context.request)
       ) as Record<string, string | undefined>;
-    if (parts.cookie !== undefined)
+    if (sections.cookie !== undefined)
       cookies = parsePart(
         "cookie",
-        parts.cookie,
+        sections.cookie,
         overrides?.cookies ?? cookiesOf(context.request)
       ) as Record<string, string>;
   }

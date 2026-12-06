@@ -77,13 +77,20 @@ function headersOfCtx(ctx: object): Map<string, string> {
 export function applyHeaders<T extends Response>(ctx: object, response: T): T {
   const bag = headerBag.get(ctx);
   if (bag === undefined || bag.size === 0) return response;
-  const headers = new Headers(response.headers);
-  for (const [name, value] of bag) headers.set(name, value);
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  }) as T;
+  // Responses we create are mutable; avoid cloning the whole response just to
+  // set a header. Immutable responses (e.g. from fetch) need the clone path.
+  try {
+    for (const [name, value] of bag) response.headers.set(name, value);
+    return response;
+  } catch {
+    const headers = new Headers(response.headers);
+    for (const [name, value] of bag) headers.set(name, value);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    }) as T;
+  }
 }
 
 /** True when the ctx has staged response headers. */
@@ -173,18 +180,33 @@ export function paramsOf(
   return out;
 }
 
+// A request is walked by buildCtx, `prepare`, and validation. Parse once.
+const headersByRequest = new WeakMap<
+  Request,
+  Record<string, string | undefined>
+>();
+const cookiesByRequest = new WeakMap<Request, Record<string, string>>();
+
 export function headersOf(
   request: Request | undefined
 ): Record<string, string | undefined> {
   if (request === undefined) return {};
-  return headersRecord(request.headers);
+  const cached = headersByRequest.get(request);
+  if (cached !== undefined) return cached;
+  const parsed = headersRecord(request.headers);
+  headersByRequest.set(request, parsed);
+  return parsed;
 }
 
 export function cookiesOf(
   request: Request | undefined
 ): Record<string, string> {
   if (request === undefined) return {};
-  return parseCookies(request.headers.get("cookie"));
+  const cached = cookiesByRequest.get(request);
+  if (cached !== undefined) return cached;
+  const parsed = parseCookies(request.headers.get("cookie"));
+  cookiesByRequest.set(request, parsed);
+  return parsed;
 }
 
 /** Split an input contract into per-part schemas (valibot/zod objects). */
@@ -218,6 +240,9 @@ export function splitInput(input: unknown): {
   }
   return parts;
 }
+
+/** The five input sections, split once at route compile time. */
+export type InputParts = ReturnType<typeof splitInput>;
 
 /** Raw request parts handed to a contract `prepare` hook. */
 export function rawInputOf(source: {
@@ -283,8 +308,8 @@ export function buildCtx(
     query: (elysia.query ?? {}) as Record<string, string>,
     body: elysia.body,
     input,
-    headers: headersRecord(request.headers),
-    cookies: parseCookies(request.headers.get("cookie")),
+    headers: headersOf(request),
+    cookies: cookiesOf(request),
     session: null,
     user: null,
     bound: {},

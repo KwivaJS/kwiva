@@ -10,13 +10,18 @@ import {
   provideConfig,
   runWithAfterResponse,
   runWithAuth,
+  runWithContext,
   runWithRequest,
   type AppContext,
 } from "@kwiva/core";
 
 import type { Middleware } from "../middleware/define-middleware";
 import type { RouteDefinition } from "../controller/define-controller";
-import type { HttpContext } from "./context";
+import type {
+  ContractAuthorize,
+  ContractPrepare,
+} from "../controller/define-contract";
+import type { HttpContext, InputParts } from "./context";
 import {
   applyHeaders,
   definedOverrides,
@@ -24,6 +29,7 @@ import {
   hasHeaders,
   rawInputOf,
   sourceOf,
+  splitInput,
   stashKwiva,
   buildCtx,
 } from "./context";
@@ -33,6 +39,40 @@ import { resolveBindings } from "./binding";
 import { toSSEResponse } from "../stream";
 
 export const CONTINUE = Symbol.for("kwiva.continue");
+
+/** Route-level work resolved once at mount instead of on every request. */
+export interface CompiledPass {
+  readonly parts: InputParts | undefined;
+  readonly middleware: Middleware[];
+  readonly hooks: RouteDefinition["beforeHandle"];
+  readonly authorize: ContractAuthorize | undefined;
+  readonly permission: string | undefined;
+  readonly hasPermissions: boolean;
+  readonly prepare: ContractPrepare | undefined;
+  readonly resolvers: Array<[string, unknown]> | undefined;
+  readonly state: Record<string, unknown> | undefined;
+  readonly decorate: Record<string, unknown> | undefined;
+}
+
+/** Compile a route's pipeline (H-3/H-5/H-7); callbacks and refs stay live. */
+export function compilePass(
+  route: RouteDefinition,
+  app: AppContext,
+  resolvers: Array<[string, unknown]> | undefined
+): CompiledPass {
+  return {
+    parts: route.input === undefined ? undefined : splitInput(route.input),
+    middleware: route.middleware as Middleware[],
+    hooks: route.beforeHandle,
+    authorize: route.contract?.request?.authorize,
+    permission: route.permission,
+    hasPermissions: app.permissions !== undefined,
+    prepare: route.contract?.request?.prepare,
+    resolvers,
+    state: app.state,
+    decorate: app.decorate,
+  };
+}
 
 /** Run the middleware pre-pass; returns a Response to short-circuit or null. */
 export async function runMiddleware(
@@ -70,22 +110,74 @@ export async function applyResolvers(
   }
 }
 
+/** Middleware → bindings → authorization → hooks → resolvers (inside context scope). */
+async function runPipelineSteps(
+  compiled: CompiledPass,
+  route: RouteDefinition,
+  app: AppContext,
+  kwiva: HttpContext
+): Promise<Response | void> {
+  // Middleware pre-pass (Laravel-order: before middleware).
+  // Refs are resolved at boot (`resolveMiddlewareRefs`); only concrete steps remain.
+  const shortCircuit = await runMiddleware(compiled.middleware, kwiva);
+  if (shortCircuit !== null) return shortCircuit;
+  // Route model binding: after middleware (auth/tenancy), before hooks.
+  await resolveBindings(route, kwiva);
+  // Contract authorization: after middleware established the auth context,
+  // before route hooks, resolvers, and the handler.
+  const authorize = compiled.authorize;
+  if (authorize !== undefined) {
+    const allowed = await authorize(kwiva);
+    if (allowed !== true) throw new KwivaError("FORBIDDEN", "Forbidden");
+  }
+  // Route permission namespace (`permission: "posts.update"`). Enforced
+  // through the auth-installed checker on AppContext when one is present.
+  if (
+    compiled.permission !== undefined &&
+    compiled.hasPermissions &&
+    (await app.permissions?.can(kwiva, compiled.permission)) !== true
+  ) {
+    throw new KwivaError("FORBIDDEN", "Forbidden");
+  }
+  // Downstream phases run inside the stashed auth scope (when middleware
+  // established one), so ambient `authorize()` keeps working in hooks,
+  // resolvers, and the handler.
+  const scope = authScopeOf(kwiva);
+  const downstream = async (): Promise<Response | void> => {
+    // Route-level beforeHandle hooks.
+    for (const fn of compiled.hooks) {
+      const result = await fn(kwiva);
+      if (result instanceof Response) return result;
+    }
+    // Per-request resolvers (app `resolve`).
+    await applyResolvers(kwiva, compiled.resolvers);
+  };
+  if (scope === undefined) {
+    const done = await downstream();
+    if (done !== undefined) return done;
+  } else {
+    const done = await runWithAuth(scope, downstream);
+    if (done !== undefined) return done;
+  }
+}
+
 /** Build a fully-compiled beforeHandle for a route (pipeline pre-pass). */
 export function compileBeforeHandle(
   route: RouteDefinition,
   app: AppContext,
   resolvers: Array<[string, unknown]> | undefined
 ): (elysiaCtx: object) => Promise<Response | void> {
+  const compiled = compilePass(route, app, resolvers);
   return async (elysiaCtx: object) => {
     const source = sourceOf(elysiaCtx);
     const runPipeline = async (): Promise<Response | void> => {
       source.body = await resolveBody(source);
-      const prepare = route.contract?.request?.prepare;
+      const prepare = compiled.prepare;
       const overrides =
         prepare === undefined
           ? undefined
           : definedOverrides(await prepare(rawInputOf(source)));
-      const input = validateInput(source, route, overrides);
+      const input = validateInput(source, route, overrides, compiled.parts);
       const kwiva = buildCtx(
         {
           request: source.request,
@@ -98,53 +190,16 @@ export function compileBeforeHandle(
         input
       );
       stashKwiva(elysiaCtx, kwiva);
-      Object.assign(kwiva.store, app.state ?? {});
-      Object.assign(kwiva, app.decorate ?? {});
-      // Middleware pre-pass (Laravel-order: before middleware).
-      // Refs are resolved at boot (`resolveMiddlewareRefs`); only concrete steps remain.
-      const shortCircuit = await runMiddleware(
-        route.middleware as Middleware[],
-        kwiva
+      if (compiled.state !== undefined)
+        Object.assign(kwiva.store, compiled.state);
+      if (compiled.decorate !== undefined)
+        Object.assign(kwiva, compiled.decorate);
+      // Everything after ctx construction runs inside the ambient app-context
+      // scope, so middleware, hooks, resolvers and handlers can call
+      // `loadService(Factory)` without threading the context through.
+      return runWithContext(app, () =>
+        runPipelineSteps(compiled, route, app, kwiva)
       );
-      if (shortCircuit !== null) return shortCircuit;
-      // Route model binding: after middleware (auth/tenancy), before hooks.
-      await resolveBindings(route, kwiva);
-      // Contract authorization: after middleware established the auth context,
-      // before route hooks, resolvers, and the handler.
-      const authorize = route.contract?.request?.authorize;
-      if (authorize !== undefined) {
-        const allowed = await authorize(kwiva);
-        if (allowed !== true) throw new KwivaError("FORBIDDEN", "Forbidden");
-      }
-      // Route permission namespace (`permission: "posts.update"`). Enforced
-      // through the auth-installed checker on AppContext when one is present.
-      if (
-        route.permission !== undefined &&
-        app.permissions !== undefined &&
-        (await app.permissions.can(kwiva, route.permission)) !== true
-      ) {
-        throw new KwivaError("FORBIDDEN", "Forbidden");
-      }
-      // Downstream phases run inside the stashed auth scope (when middleware
-      // established one), so ambient `authorize()` keeps working in hooks,
-      // resolvers, and the handler.
-      const scope = authScopeOf(kwiva);
-      const downstream = async (): Promise<Response | void> => {
-        // Route-level beforeHandle hooks.
-        for (const fn of route.beforeHandle) {
-          const result = await fn(kwiva);
-          if (result instanceof Response) return result;
-        }
-        // Per-request resolvers (app `resolve`).
-        await applyResolvers(kwiva, resolvers);
-      };
-      if (scope === undefined) {
-        const done = await downstream();
-        if (done !== undefined) return done;
-      } else {
-        const done = await runWithAuth(scope, downstream);
-        if (done !== undefined) return done;
-      }
     };
     return provideConfig(app.config, () =>
       runWithRequest(source.request, runPipeline)
@@ -217,7 +272,9 @@ export function wrapHandler(
     };
     return runWithAfterResponse(() =>
       provideConfig(kwiva.context.config, () =>
-        runWithRequest(kwiva.request, runHandler)
+        runWithRequest(kwiva.request, () =>
+          runWithContext(kwiva.context, runHandler)
+        )
       )
     );
   };

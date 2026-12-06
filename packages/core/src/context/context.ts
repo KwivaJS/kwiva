@@ -109,9 +109,14 @@ export function createContext<S extends ServiceBag = ServiceBag>(
   request: Request,
   app: AppContext<S>
 ): RequestContext<S> {
+  // `response` is a legacy placeholder (no runtime reader). Keep the public
+  // type intact but allocate the Response only if someone actually reads it.
+  let placeholder: Response | undefined;
   return {
     request,
-    response: new Response(),
+    get response(): Response {
+      return (placeholder ??= new Response());
+    },
     params: {},
     query: {},
     body: undefined,
