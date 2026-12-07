@@ -8,6 +8,7 @@
 import { closeDatabase, resetRegistry } from "@kwiva/data";
 import { resetHub } from "@kwiva/http";
 import { resetTransport } from "@kwiva/mail";
+import { createHttpHelpers } from "@kwiva/testing";
 
 import { createTodoServer, type TodoServer } from "../src/bootstrap/server";
 import { seedUser, type TodoUser } from "../src/app/auth/users";
@@ -36,6 +37,11 @@ export function sessionCookieOf(response: Response): string {
 /** Boot the app (no listeners started beyond the discovered ones). */
 export async function boot(): Promise<TodoServer> {
   return createTodoServer();
+}
+
+/** In-process HTTP verb helpers for a booted server (no listening port). */
+export function httpFor(booted: TodoServer) {
+  return createHttpHelpers((request: Request) => booted.server.handle(request));
 }
 
 /** Boot the app and sign a seeded user in over HTTP, returning its cookie. */

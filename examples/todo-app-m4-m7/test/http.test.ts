@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   authed,
   bootWithUser,
+  httpFor,
   login,
   sessionCookieOf,
   teardown,
@@ -31,12 +32,11 @@ afterEach(async () => {
 describe("todos HTTP API", () => {
   test("CRUD round-trips with filters and summary", async () => {
     const { booted, session } = await bootWithUser();
+    const http = httpFor(booted);
 
-    const createdRes = await booted.server.handle(
-      new Request(
-        "http://localhost/todos",
-        authed(json({ title: "Write tests" }, { method: "POST" }), session)
-      )
+    const createdRes = await http.post(
+      "/todos",
+      authed(json({ title: "Write tests" }), session)
     );
     expect(createdRes.status).toBe(201);
     const created = (await createdRes.json()) as TodoRow;
@@ -46,20 +46,17 @@ describe("todos HTTP API", () => {
       ownerId: session.user.id,
     });
 
-    const listRes = await booted.server.handle(
-      new Request("http://localhost/todos", authed({}, session))
-    );
+    const listRes = await http.get("/todos", authed({}, session));
     expect(listRes.status).toBe(200);
     expect(((await listRes.json()) as TodoRow[]).map((row) => row.id)).toEqual([
       created.id,
     ]);
 
-    const openRes = await booted.server.handle(
-      new Request("http://localhost/todos?filter=open", authed({}, session))
-    );
+    const openRes = await http.get("/todos?filter=open", authed({}, session));
     expect(((await openRes.json()) as TodoRow[]).length).toBe(1);
-    const doneEmptyRes = await booted.server.handle(
-      new Request("http://localhost/todos?filter=done", authed({}, session))
+    const doneEmptyRes = await http.get(
+      "/todos?filter=done",
+      authed({}, session)
     );
     expect(((await doneEmptyRes.json()) as TodoRow[]).length).toBe(0);
 

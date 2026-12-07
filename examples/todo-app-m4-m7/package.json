@@ -19,6 +19,7 @@
     "@kwiva/http": "workspace:*",
     "@kwiva/jobs": "workspace:*",
     "@kwiva/mail": "workspace:*",
+    "@kwiva/testing": "workspace:*",
     "@kwiva/ui": "workspace:*"
   },
   "devDependencies": {

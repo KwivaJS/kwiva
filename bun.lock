@@ -85,6 +85,7 @@
         "@kwiva/http": "0.0.1",
         "@kwiva/jobs": "0.0.1",
         "@kwiva/mail": "0.0.1",
+        "@kwiva/testing": "0.1.0",
         "@kwiva/ui": "0.0.1",
       },
       "devDependencies": {

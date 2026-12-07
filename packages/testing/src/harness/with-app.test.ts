@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { defineController } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
-import { withApp } from "./with-app";
+import { createHttpHelpers, withApp } from "./with-app";
 
 const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "app");
 
@@ -119,6 +119,45 @@ describe("withApp http verb helpers", () => {
     },
     BOOT_TIMEOUT
   );
+});
+
+describe("withApp nesting", () => {
+  test(
+    "nesting: 'reuse' joins the active boot without a second teardown",
+    async () => {
+      await withApp(
+        async (outer) => {
+          await withApp(
+            async (inner) => {
+              expect(inner.server).toBe(outer.server);
+              expect(inner.client).toBe(outer.client);
+              const res = await inner.http.get("/todos");
+              expect(res.status).toBe(200);
+            },
+            { cwd: ROOT, nesting: "reuse" }
+          );
+        },
+        { cwd: ROOT }
+      );
+      // A subsequent top-level call is a fresh boot.
+      await withApp(
+        async (ctx) => {
+          const res = await ctx.http.get("/todos");
+          expect(res.status).toBe(200);
+        },
+        { cwd: ROOT }
+      );
+    },
+    BOOT_TIMEOUT
+  );
+
+  test("createHttpHelpers works with a standalone handler", async () => {
+    const http = createHttpHelpers(
+      (request) => Promise.resolve(new Response(new URL(request.url).pathname)),
+      "http://example.test"
+    );
+    expect(await (await http.get("/standalone")).text()).toBe("/standalone");
+  });
 });
 
 describe("withApp injection seams", () => {

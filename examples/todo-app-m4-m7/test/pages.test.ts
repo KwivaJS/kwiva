@@ -3,7 +3,14 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { authed, boot, bootWithUser, login, teardown } from "./harness";
+import {
+  authed,
+  boot,
+  bootWithUser,
+  httpFor,
+  login,
+  teardown,
+} from "./harness";
 
 const html = (init: RequestInit = {}): RequestInit => ({
   ...init,
@@ -41,17 +48,14 @@ describe("pages", () => {
 
   test("authenticated home renders counts and todo links", async () => {
     const { booted, session } = await bootWithUser();
-    const created = await booted.server.handle(
-      new Request(
-        "http://localhost/todos",
-        authed(jsonBody({ title: "Rendered" }, { method: "POST" }), session)
-      )
+    const http = httpFor(booted);
+    const created = await http.post(
+      "/todos",
+      authed(jsonBody({ title: "Rendered" }), session)
     );
     const todo = (await created.json()) as { id: string };
 
-    const res = await booted.server.handle(
-      new Request("http://localhost/", authed(html(), session))
-    );
+    const res = await http.get("/", authed(html(), session));
     const body = await res.text();
     // React's SSR inserts `<!-- -->` between interpolated text nodes.
     expect(body).toMatch(/1(<!-- -->\s*)?open/);

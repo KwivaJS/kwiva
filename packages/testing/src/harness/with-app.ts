@@ -4,7 +4,8 @@
 // wires the fresh-PGLite-per-test lifecycle by default (each test file is
 // hermetic, per `10-database.md`), hands the test an in-process client,
 // and tears down every module-global the boot touched.
-// Sequential per file: nested `withApp` throws.
+// Sequential per file by default: nested `withApp` throws. Pass
+// `nesting: "reuse"` to join the active boot instead (ADR-0138/R-11).
 
 import { resetDefaultRegistry } from "@kwiva/auth";
 import {
@@ -33,7 +34,7 @@ export interface WithAppContext {
   /** Web-standard entry bound to the server. */
   handler: (request: Request) => Promise<Response>;
   /** Convenience HTTP verbs over `handler` (no listening port). */
-  http: WithAppHttp;
+  http: HttpHelpers;
   /** The in-process typed client. */
   client: TypedClient;
   /** The assembled unit registry (discovery). */
@@ -44,8 +45,8 @@ export interface WithAppContext {
   manifest: ManifestEntry[];
 }
 
-/** In-process HTTP verb helpers bound to `handler`. */
-interface WithAppHttp {
+/** In-process HTTP verb helpers bound to a handler. */
+export interface HttpHelpers {
   get(path: string, init?: RequestInit): Promise<Response>;
   post(path: string, init?: RequestInit): Promise<Response>;
   put(path: string, init?: RequestInit): Promise<Response>;
@@ -54,10 +55,14 @@ interface WithAppHttp {
   request(method: string, path: string, init?: RequestInit): Promise<Response>;
 }
 
-function makeHttp(
+/**
+ * Build HTTP verb helpers over any in-process handler (no listening port).
+ * `withApp` uses this internally; other harnesses can reuse it directly.
+ */
+export function createHttpHelpers(
   handler: (request: Request) => Promise<Response>,
-  baseUrl: string
-): WithAppHttp {
+  baseUrl = "http://localhost"
+): HttpHelpers {
   const request = (
     method: string,
     path: string,
@@ -100,9 +105,15 @@ export interface WithAppOptions {
   decorate?: Record<string, unknown>;
   /** Per-request resolver pairs (`ctx.<name>`), ADR-0138. */
   resolve?: Record<string, unknown>;
+  /**
+   * Nested calls: `"throw"` (default) rejects, `"reuse"` joins the active
+   * boot with its options ignored and no extra teardown.
+   */
+  nesting?: "throw" | "reuse";
 }
 
 let active = false;
+let activeContext: WithAppContext | undefined;
 
 /** Reset every module-global the boot touched. */
 async function teardown(server: AppServer): Promise<void> {
@@ -124,6 +135,9 @@ export async function withApp<T>(
   options: WithAppOptions = {}
 ): Promise<T> {
   if (active) {
+    if (options.nesting === "reuse" && activeContext !== undefined) {
+      return await fn(activeContext);
+    }
     throw new Error(
       "nested withApp is not supported — wait for the outer call to finish"
     );
@@ -155,7 +169,7 @@ export async function withApp<T>(
     const ctx: WithAppContext = {
       server: boot.server,
       handler: (request: Request) => boot!.server.handle(request),
-      http: makeHttp(
+      http: createHttpHelpers(
         (request: Request) => boot!.server.handle(request),
         options.baseUrl ?? "http://localhost"
       ),
@@ -171,11 +185,13 @@ export async function withApp<T>(
     if (useDb) {
       await setupTestDb(boot.models);
     }
+    activeContext = ctx;
     return await fn(ctx);
   } finally {
     if (boot !== undefined) {
       await teardown(boot.server);
     }
+    activeContext = undefined;
     active = false;
   }
 }

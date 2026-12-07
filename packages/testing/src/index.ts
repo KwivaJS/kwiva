@@ -7,7 +7,9 @@
 // lifecycle (`@kwiva/data/testing`), and the fakes owned by their
 // packages (`fakeQueue`, event fakes) — engines are never imported here.
 export {
+  createHttpHelpers,
   withApp,
+  type HttpHelpers,
   type WithAppContext,
   type WithAppOptions,
 } from "./harness/with-app";
