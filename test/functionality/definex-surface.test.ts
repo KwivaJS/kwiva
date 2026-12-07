@@ -4,42 +4,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 
+import {
+  PROVIDER_ADAPTER_FACTORIES,
+  PUBLIC_DEFINE_FACTORIES,
+} from "../../scripts/definex-allowlist";
+
 const SNAPSHOT = new URL("./barrel-surface.snapshot.json", import.meta.url);
-
-const PUBLIC_DEFINE_FACTORIES = [
-  "defineApp",
-  "defineCommand",
-  "defineConfig",
-  "defineContract",
-  "defineController",
-  "defineEvent",
-  "defineFactory",
-  "defineGate",
-  "defineIsland",
-  "defineJob",
-  "defineListener",
-  "defineMail",
-  "defineMcpTool",
-  "defineMiddleware",
-  "defineMigration",
-  "defineModel",
-  "definePage",
-  "definePolicy",
-  "defineRoute",
-  "defineSeeder",
-  "defineService",
-  "defineSubscriber",
-  "defineTask",
-] as const;
-
-const PROVIDER_ADAPTER_FACTORIES = [
-  "defineBetterAuth",
-  "defineMailTransport",
-  "definePgBossQueue",
-  "defineRedisStore",
-  "defineResendTransport",
-  "defineSmtpTransport",
-] as const;
 
 interface Surface {
   readonly [entryPoint: string]: readonly string[];

@@ -39,8 +39,9 @@ must not claim a number from another block. The labels inside planning tables
 | ADR-0133–ADR-0135 | CLI application shell, terminal rendering engines, command bus (`docs/r1-r2-r3.md`, R4)        | 3              |
 | ADR-0136–ADR-0137 | v1 release integrity: Elysia beta risk acceptance, app-owned DB + shutdown                     | 2              |
 | ADR-0138          | Dependency injection model (boot singletons + per-request resolvers)                           | 1              |
+| ADR-0139          | Public API standard and request-context contract                                               | 1              |
 
-The first unallocated number is ADR-0139. Add a new owner block by amending
+The first unallocated number is ADR-0140. Add a new owner block by amending
 this ADR before writing the new ADR file.
 
 ## Rules

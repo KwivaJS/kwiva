@@ -1,0 +1,189 @@
+// Curated rows for the generated API reference (ADR-0139 D2). Signatures are
+// intentionally concise: the barrel snapshot supplies exact exported names,
+// while this table supplies purpose, owning package and generator. A drift
+// test checks that every row names a real factory and every allowlisted
+// factory has a row.
+
+import { MAKE_TARGETS, type MakeKind } from "../packages/cli/src/make/registry";
+
+export interface FactoryRow {
+  readonly factory: string;
+  readonly pkg: string;
+  readonly signature: string;
+  readonly purpose: string;
+  /** `undefined` for grandfathered composite/declaration factories. */
+  readonly make?: MakeKind;
+  /** Location for rows without a generator. */
+  readonly location?: string;
+}
+
+export const FACTORY_ROWS: readonly FactoryRow[] = [
+  {
+    factory: "defineApp",
+    pkg: "@kwiva/core",
+    signature: "defineApp(options: AppDefinition): AppDefinition",
+    purpose: "Application record; discovery is driven by default folders.",
+    location: "bootstrap/app.ts",
+  },
+  {
+    factory: "defineCommand",
+    pkg: "@kwiva/core",
+    signature: "defineCommand(signature: string, options): CommandDefinition",
+    purpose: "App command with a CLI signature and handler.",
+    make: "command",
+  },
+  {
+    factory: "defineConfig",
+    pkg: "@kwiva/core",
+    signature: "defineConfig<T>(section: T): T",
+    purpose: "Config section (plain module, not a discovered unit).",
+    make: "config",
+  },
+  {
+    factory: "defineContract",
+    pkg: "@kwiva/http",
+    signature: "defineContract(options): Contract",
+    purpose: "Typed input/output/authorize contract module.",
+    make: "contract",
+  },
+  {
+    factory: "defineController",
+    pkg: "@kwiva/http",
+    signature: "defineController(options: ControllerOptions): Controller",
+    purpose: "HTTP routes, middleware, bindings and hooks.",
+    make: "controller",
+  },
+  {
+    factory: "defineEvent",
+    pkg: "@kwiva/events",
+    signature: "defineEvent<T>(options?): KwivaEvent<T>",
+    purpose: "Named domain event with optional payload validation.",
+    make: "event",
+  },
+  {
+    factory: "defineFactory",
+    pkg: "@kwiva/data",
+    signature: "defineFactory<F>(fields: F): Factory<F>",
+    purpose: "Test/demo record factory for a model.",
+    make: "factory",
+  },
+  {
+    factory: "defineGate",
+    pkg: "@kwiva/auth",
+    signature: "defineGate<TResource>(options): Gate<TResource>",
+    purpose: "Authorization gate (single ability check).",
+    make: "gate",
+  },
+  {
+    factory: "defineIsland",
+    pkg: "@kwiva/ui",
+    signature: "defineIsland<Props>(options): Island<Props>",
+    purpose: "Interactive UI island hydrated on the client.",
+    location: "src/ui/islands/",
+  },
+  {
+    factory: "defineJob",
+    pkg: "@kwiva/jobs",
+    signature: "defineJob<TInput>(options): Job<TInput>",
+    purpose: "Queued background job.",
+    make: "job",
+  },
+  {
+    factory: "defineListener",
+    pkg: "@kwiva/events",
+    signature: "defineListener<T>(options): Listener<T>",
+    purpose: "Named event listener mounted at boot.",
+    make: "listener",
+  },
+  {
+    factory: "defineMail",
+    pkg: "@kwiva/mail",
+    signature: "defineMail<TRecipient, TData>(options): Mail",
+    purpose: "Mail template with typed recipient and data.",
+    make: "mail",
+  },
+  {
+    factory: "defineMcpTool",
+    pkg: "@kwiva/mcp",
+    signature: "defineMcpTool(options: DefineMcpToolOptions): McpTool",
+    purpose: "MCP tool exposed over the mounted server.",
+    make: "mcp-tool",
+  },
+  {
+    factory: "defineMiddleware",
+    pkg: "@kwiva/http",
+    signature: "defineMiddleware(step: MiddlewareStep): Middleware",
+    purpose: "Request middleware step.",
+    make: "middleware",
+  },
+  {
+    factory: "defineMigration",
+    pkg: "@kwiva/data",
+    signature: "defineMigration(options): Migration",
+    purpose: "Ordered schema migration.",
+    make: "migration",
+  },
+  {
+    factory: "defineModel",
+    pkg: "@kwiva/data",
+    signature: "defineModel<F>(fields: F): Model<F>",
+    purpose: "Model, query builder and auto-exposed REST routes.",
+    make: "model",
+  },
+  {
+    factory: "definePage",
+    pkg: "@kwiva/ui",
+    signature: "definePage<Props>(options): Page<Props>",
+    purpose: "Server-rendered page with a derived route.",
+    make: "page",
+  },
+  {
+    factory: "definePolicy",
+    pkg: "@kwiva/auth",
+    signature: "definePolicy<TResource>(options): Policy<TResource>",
+    purpose: "Resource policy with named abilities.",
+    make: "policy",
+  },
+  {
+    factory: "defineRoute",
+    pkg: "@kwiva/http",
+    signature: "defineRoute<C>(contract: C, handler): Route<C>",
+    purpose: "Contract-bound route declared inside a controller.",
+    location: "inside defineController routes()",
+  },
+  {
+    factory: "defineSeeder",
+    pkg: "@kwiva/data",
+    signature: "defineSeeder(options): Seeder",
+    purpose: "Database seeder.",
+    make: "seeder",
+  },
+  {
+    factory: "defineService",
+    pkg: "@kwiva/core",
+    signature: "defineService<T>(factory: (ctx) => T): ServiceFactory<T>",
+    purpose: "Boot singleton; resolve with loadService().",
+    make: "service",
+  },
+  {
+    factory: "defineSubscriber",
+    pkg: "@kwiva/events",
+    signature: "defineSubscriber(options): Subscriber",
+    purpose: "Event subscriber declared beside its event.",
+    location: "beside the emitting event module",
+  },
+  {
+    factory: "defineTask",
+    pkg: "@kwiva/jobs",
+    signature: "defineTask(options: DefineTaskOptions): Task",
+    purpose: "Scheduled recurring task.",
+    make: "task",
+  },
+];
+
+/** Folder and suffix for a row's generator, or its declared location. */
+export function locationOf(row: FactoryRow): string {
+  if (row.make === undefined) return row.location ?? "—";
+  const target = MAKE_TARGETS[row.make];
+  return `${target.folder} (suffix: ${target.suffix || "none"})`;
+}

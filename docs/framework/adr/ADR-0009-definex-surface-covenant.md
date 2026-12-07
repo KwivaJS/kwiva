@@ -1,17 +1,30 @@
 ---
 title: ADR-0009 — App-facing surface: defineX factories, sealed engines, acyclic packages
-status: Accepted — amended by ADR-0013 (2026-10-01)
+status: Accepted — amended by ADR-0013 (2026-10-01), ADR-0139 (2026-12-06)
 date: 2026-09-19
 scope: full framework
 ---
+
+> **Amended by ADR-0139 (2026-12-06).** A construct is `defineX`-eligible only
+> when it has all four of: an app-facing declaration, runtime semantics, a
+> `kwiva make:*` generator, and a default discovery folder. If any is missing,
+> it ships as a type or a `configureX`/config section instead. `defineConfig`
+> (a plain section) and `defineContract` (a plain module) are the two named
+> exceptions. Four existing composite factories — `defineApp`, `defineRoute`,
+> `defineIsland` and `defineSubscriber` — are grandfathered: they declare an
+> app-facing value but have no standalone generator or default folder. New
+> constructs after this amendment must pass the full test. The public catalog
+> is enumerated by the `defineX` allowlist gate and published in
+> `docs/framework/api-reference.md`; the factory pair remains the definition of
+> done.
 
 > **Amended by ADR-0013 (2026-10-01).** The factory list drops
 > `defineClient`; `defineDatabase`, `defineAuth`, and `defineLayout` never
 > appear here and are removed from the surface (config sections and folder
 > conventions replace them). For discovered units (models, controllers,
 > middleware, services, policies, pages, jobs, events, tasks, commands),
-> the register step in the definition of done means *lived in its default
-> folder* — explicit `defineApp` arrays are additive for units outside the
+> the register step in the definition of done means _lived in its default
+> folder_ — explicit `defineApp` arrays are additive for units outside the
 > app tree. Field references additionally accept snake_case column strings
 > typed by Kysely (ADR-0013 D5).
 
@@ -75,8 +88,8 @@ The framework covenant has three parts.
    inside the single
    `@kwiva/*` package that wraps it. Application code and other framework
    packages import the wrappers, never the engines. The dependency scan in
-  `test/functionality/engine-imports.test.ts` (the engine-seal gate) enforces
-  the seal and fails the build if a wrapper is bypassed.
+   `test/functionality/engine-imports.test.ts` (the engine-seal gate) enforces
+   the seal and fails the build if a wrapper is bypassed.
 
 3. **Acyclic package graph.** The `@kwiva/*` package dependency graph is
    strictly acyclic. The graph gate in `test/functionality/graph.test.ts`
