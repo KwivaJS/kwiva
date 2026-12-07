@@ -598,9 +598,25 @@ api.get("/posts/:id", async (ctx) => {
 | `ctx.header(name, value)` / `ctx.setHeaders({…})` | stage response headers (applied by the pipeline finalizer, including on `Response` results and `afterHandle` hooks) |
 | `ctx.json(data, init?)`                           | JSON `Response`                                                                                                     |
 | `ctx.text(body, init?)`                           | `text/plain` `Response`                                                                                             |
+| `ctx.html(body, init?)`                           | `text/html; charset=utf-8` `Response`                                                                               |
 | `ctx.noContent()`                                 | `204` `Response`                                                                                                    |
 | `ctx.redirect(path, status?)`                     | redirect `Response`                                                                                                 |
 | `ctx.ip`                                          | client address (`x-forwarded-for` / `x-real-ip`)                                                                    |
+
+#### Query values and services
+
+`ctx.query` is the **raw** query bag typed as `QueryValues` (`string |
+string[]`, ADR-0139). The pinned Elysia beta currently keeps only the last
+value of a repeated key, so narrow before treating a value as a single string;
+the type also accommodates adapters that surface every value as an array.
+`ctx.input.query` is different: it holds the values
+parsed by the route's Standard Schema and is typed `Record<string, unknown>`
+because a schema may produce any type.
+
+The request context has no `services` member. Use `loadService(Factory)` or
+`ctx.context.services` for boot singletons; a `defineListener` handler receives
+the app context as `ctx.ctx`. Resolvers declared in `defineApp({ resolve })`
+install their values on the request context as `ctx.<name>` (ADR-0138).
 
 ### Middleware order
 

@@ -31,6 +31,32 @@ describe("request parsing cache", () => {
   });
 });
 
+describe("query and response helpers", () => {
+  test("raw query preserves repeated keys without a cast (ADR-0139)", () => {
+    const ctx = buildCtx(
+      {
+        request: new Request("http://localhost/?tag=a&tag=b"),
+        query: { tag: ["a", "b"] },
+      },
+      app,
+      { params: {}, query: {}, body: undefined }
+    );
+    expect(ctx.query["tag"]).toEqual(["a", "b"]);
+    expect(ctx.input.query["tag"]).toBeUndefined();
+  });
+
+  test("ctx.html is a text/html response with a caller override", () => {
+    const ctx = buildCtx({ request: new Request("http://localhost/") }, app, {
+      params: {},
+      query: {},
+      body: undefined,
+    });
+    const res = ctx.html("<h1>Hello</h1>", { status: 201 });
+    expect(res.status).toBe(201);
+    expect(res.headers.get("content-type")).toContain("text/html");
+  });
+});
+
 describe("applyHeaders", () => {
   test("sets headers on a mutable response without cloning", () => {
     const ctx = buildCtx({ request: new Request("http://localhost/") }, app, {

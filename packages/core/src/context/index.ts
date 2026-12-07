@@ -30,12 +30,16 @@ export type {
   TransactionFlushError,
   TransactionScope,
 } from "./transaction-als";
+export { currentContext, hasContextScope, runWithContext } from "./context-als";
 export { createAppContext, createContext } from "./context";
 export type {
   AppContext,
   PermissionChecker,
+  QueryValue,
+  QueryValues,
   RequestContext,
   RequestContextWith,
+  ServiceBag,
   Session,
   User,
 } from "./context";

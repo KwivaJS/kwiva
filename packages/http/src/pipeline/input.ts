@@ -36,10 +36,8 @@ export function validateInput(
   const sections =
     parts ?? (route.input === undefined ? undefined : splitInput(route.input));
   const rawBody = overrides?.body ?? context.body;
-  const rawQuery = (overrides?.query ?? context.query) as Record<
-    string,
-    unknown
-  >;
+  const rawQuery: Record<string, unknown> =
+    overrides?.query ?? context.query ?? {};
   let body = rawBody;
   let query = rawQuery;
   let params = overrides?.params ?? paramsOf(context.params);

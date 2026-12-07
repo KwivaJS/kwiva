@@ -13,6 +13,7 @@
 import {
   createContext,
   type AppContext,
+  type QueryValues,
   type RequestContextWith,
   type Session,
   type User,
@@ -52,6 +53,8 @@ export type HttpContext = RequestContextWith<{
   setHeaders(headers: Record<string, string>): void;
   json(data: unknown, init?: ResponseInit): Response;
   text(body: string, init?: ResponseInit): Response;
+  /** HTML response (`text/html; charset=utf-8`) for simple handlers. */
+  html(body: string, init?: ResponseInit): Response;
   noContent(): Response;
   redirect(path: string, status?: number): Response;
   waitUntil(promise: Promise<unknown>): void;
@@ -155,7 +158,7 @@ export function headersRecord(
 export interface ElysiaContextLike {
   request?: Request;
   params?: Record<string, string | undefined>;
-  query?: Record<string, unknown>;
+  query?: QueryValues;
   body?: unknown;
   store?: Record<string, unknown>;
 }
@@ -163,7 +166,7 @@ export interface ElysiaContextLike {
 export interface ElysiaContextSource {
   request?: Request;
   params?: Record<string, string | undefined>;
-  query?: Record<string, unknown>;
+  query?: QueryValues;
   body?: unknown;
   store?: Record<string, unknown>;
 }
@@ -253,7 +256,7 @@ export function rawInputOf(source: {
 }): ContractRawInput {
   return {
     params: paramsOf(source.params),
-    query: (source.query ?? {}) as Record<string, unknown>,
+    query: source.query ?? {},
     body: source.body,
     headers: headersOf(source.request),
     cookies: cookiesOf(source.request),
@@ -305,7 +308,7 @@ export function buildCtx(
   const ctx: HttpContext = {
     ...base,
     params,
-    query: (elysia.query ?? {}) as Record<string, string>,
+    query: elysia.query ?? {},
     body: elysia.body,
     input,
     headers: headersOf(request),
@@ -329,6 +332,15 @@ export function buildCtx(
         ...init,
         headers: {
           "content-type": "text/plain; charset=utf-8",
+          ...init?.headers,
+        },
+      }),
+    html: (body: string, init?: ResponseInit) =>
+      new Response(body, {
+        status: 200,
+        ...init,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
           ...init?.headers,
         },
       }),

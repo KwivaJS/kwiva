@@ -22,6 +22,16 @@ export interface PermissionChecker {
 /** The named-service bag an app context carries (see `ServicesOf`). */
 export type ServiceBag = Record<string, unknown>;
 
+/**
+ * A raw query-string value. Repeated keys are arrays where the host query
+ * parser supports them (ADR-0139); validated input narrows this further via
+ * the route's Standard Schema and stays `unknown` at the `input.query` seam.
+ */
+export type QueryValue = string | string[];
+
+/** The raw query-string bag on a request context. */
+export type QueryValues = Record<string, QueryValue>;
+
 /** App-scoped kernel: the typed analogue of Laravel's service container. */
 export interface AppContext<S extends ServiceBag = ServiceBag> {
   config: ConfigDefinition;
@@ -55,7 +65,7 @@ export interface RequestContext<S extends ServiceBag = ServiceBag> {
   request: Request;
   response: Response;
   params: Record<string, string>;
-  query: Record<string, string>;
+  query: QueryValues;
   body: unknown;
   store: Record<string, unknown>;
   logger: Logger;

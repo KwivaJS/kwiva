@@ -11,7 +11,7 @@
 //   upgrade); the Kwiva ctx is carried upgrade → `open` in a WeakMap keyed by
 //   the upgrade `Request` (identity is shared: `ws.data.elysia.request`).
 
-import type { AppContext } from "@kwiva/core";
+import type { AppContext, QueryValues } from "@kwiva/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
 import type { Middleware } from "../middleware/define-middleware";
@@ -30,7 +30,7 @@ export interface UpgradeSource {
   body?: unknown;
   request?: Request;
   params?: Record<string, string | undefined>;
-  query?: Record<string, unknown>;
+  query?: QueryValues;
 }
 
 /** Upgrade-built Kwiva ctx, carried to `open` by upgrade-Request identity. */
@@ -89,21 +89,26 @@ export function compileWsBeforeHandle(
     if (source.body !== undefined) return;
     try {
       const request = source.request ?? new Request("http://localhost");
+      const rawQuery = source.query ?? {};
       const validated = validateUpgradeInput(route, {
         params: paramsOf(source.params),
-        query: (source.query ?? {}) as Record<string, unknown>,
+        query: rawQuery,
         headers: request.headers,
       });
       const kwiva = buildCtx(
         {
           request,
           params: validated.params,
-          query: validated.query,
+          query: rawQuery,
           body: undefined,
           store: {},
         },
         app,
-        validated
+        {
+          params: validated.params,
+          query: validated.query,
+          body: validated.body,
+        }
       );
       Object.assign(kwiva.store, app.state ?? {});
       Object.assign(kwiva, app.decorate ?? {});

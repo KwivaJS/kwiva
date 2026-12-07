@@ -151,7 +151,7 @@ export function openConnection(
   if (kwiva === undefined && elysia?.request !== undefined) {
     // Defensive fallback (upgrade pass skipped): unvalidated ctx.
     const params = paramsOf(elysia.params);
-    const query = (elysia.query ?? {}) as Record<string, unknown>;
+    const query = elysia.query ?? {};
     kwiva = buildCtx(
       {
         request: elysia.request,

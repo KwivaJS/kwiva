@@ -555,6 +555,8 @@
     "PathSegment",
     "PermissionChecker",
     "PolicyDefinition",
+    "QueryValue",
+    "QueryValues",
     "RateLimitedError",
     "RegisteredUnit",
     "RelationDefinition",
