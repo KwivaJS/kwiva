@@ -3,6 +3,7 @@ import { definePage, Link } from "@kwiva/ui";
 
 import { TicketRow } from "../../../../components/ticket-row";
 import { pageHead } from "../../../../layouts/root";
+import { queryString } from "../../../../lib/query";
 import { requireWorkspace, workspacePath } from "../../../../lib/workspace";
 import type {
   TicketFilters,
@@ -119,9 +120,9 @@ export const TicketsIndexPage = definePage<TicketsIndexProps>({
     }),
   load: async (ctx) => {
     const { ticketService, workspace } = await requireWorkspace(ctx);
-    const status = oneOf(STATUSES, ctx.query["status"]);
-    const priority = oneOf(PRIORITIES, ctx.query["priority"]);
-    const search = ctx.query["q"];
+    const status = oneOf(STATUSES, queryString(ctx.query["status"]));
+    const priority = oneOf(PRIORITIES, queryString(ctx.query["priority"]));
+    const search = queryString(ctx.query["q"]);
     const filters: TicketFilters = {
       ...(status === undefined ? {} : { status }),
       ...(priority === undefined ? {} : { priority }),

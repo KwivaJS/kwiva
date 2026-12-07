@@ -1,8 +1,9 @@
 import { useForm } from "@kwiva/client";
 import { definePage, redirect } from "@kwiva/ui";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 
 import { pageHead } from "../layouts/root";
+import { queryString } from "../lib/query";
 
 type LoginProps = {
   authed: boolean;
@@ -12,7 +13,7 @@ type LoginProps = {
 /** Progressive enhancement: inert during SSR, active after hydration. */
 function LoginForm({ returnTo }: { returnTo: string }) {
   const form = useForm({ email: "", password: "" });
-  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const result = await form.post("AuthController.addLogin");
     if (result !== undefined) window.location.assign(returnTo);
@@ -62,7 +63,7 @@ export const LoginPage = definePage<LoginProps>({
   }),
   load: (ctx) => {
     if (ctx.user !== null) redirect("/");
-    const raw = ctx.query["returnTo"];
+    const raw = queryString(ctx.query["returnTo"]);
     const safe =
       raw !== undefined && raw.startsWith("/") && !raw.startsWith("//");
     return { authed: false, returnTo: safe ? raw : "/" };

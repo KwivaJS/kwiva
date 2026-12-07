@@ -2,6 +2,7 @@ import { useList } from "@kwiva/client";
 import { definePage } from "@kwiva/ui";
 
 import { pageHead } from "../../../layouts/root";
+import { queryString } from "../../../lib/query";
 import { requireWorkspace, workspacePath } from "../../../lib/workspace";
 import type { SearchHitView, WorkspaceView } from "../../../../app/contracts";
 
@@ -52,7 +53,7 @@ export const SearchPage = definePage<SearchPageProps>({
     }),
   load: async (ctx) => {
     const { ticketService, workspace } = await requireWorkspace(ctx);
-    const query = ctx.query["q"] ?? "";
+    const query = queryString(ctx.query["q"]) ?? "";
     const hits = await ticketService.search(workspace.id, query, {
       limit: 20,
     });
