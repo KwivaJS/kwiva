@@ -15,6 +15,7 @@ import {
   bunWalkFiles,
   bunWriteText,
   discoverKind,
+  type CommandIO,
 } from "@kwiva/core";
 import {
   configureDatabase,
@@ -28,7 +29,9 @@ import {
 import { bindRouteIds } from "@kwiva/http";
 import { runTask, type Task } from "@kwiva/jobs";
 
+import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";
+import { scaffoldFiles } from "./scaffold-files";
 
 /** Load object exports from a flat folder under the app root. */
 async function loadFolder<T>(
@@ -69,43 +72,60 @@ async function applyDatabase(root: string): Promise<void> {
 }
 
 /** `kwiva migrate` — apply all migrations. */
-export async function migrateCommand(root: string): Promise<void> {
+export async function migrateCommand(
+  root: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const migrations = await loadFolder<Migration>(
     root,
     "src/database/migrations"
   );
   await migrate(migrations.map((entry) => entry.value));
-  console.log(
+  io.success(
     `kwiva migrate → applied ${String(migrations.length)} migration(s)`
   );
 }
 
 /** `kwiva migrate:status` — list applied and pending migrations. */
-export async function migrateStatusCommand(root: string): Promise<void> {
+export async function migrateStatusCommand(
+  root: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const migrations = await loadFolder<Migration>(
     root,
     "src/database/migrations"
   );
   const status = await migrateStatus(migrations.map((entry) => entry.value));
-  console.log(`applied: ${status.applied.join(", ") || "(none)"}`);
-  console.log(`pending: ${status.pending.join(", ") || "(none)"}`);
+  io.table(
+    ["State", "Migrations"],
+    [
+      ["applied", status.applied.join(", ") || "(none)"],
+      ["pending", status.pending.join(", ") || "(none)"],
+    ]
+  );
 }
 
 /** `kwiva migrate:down` — roll back the last batch. */
-export async function migrateDownCommand(root: string): Promise<void> {
+export async function migrateDownCommand(
+  root: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const migrations = await loadFolder<Migration>(
     root,
     "src/database/migrations"
   );
   await migrateDown(migrations.map((entry) => entry.value));
-  console.log("kwiva migrate:down → rolled back last batch");
+  io.success("kwiva migrate:rollback → rolled back last batch");
 }
 
 /** `kwiva migrate:generate` — diff model IR against the live schema. */
-export async function migrateGenerateCommand(root: string): Promise<void> {
+export async function migrateGenerateCommand(
+  root: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const models = (await discoverKind(root, "models")).map((unit) => ({
     ir: (
@@ -115,9 +135,9 @@ export async function migrateGenerateCommand(root: string): Promise<void> {
     name: unit.name,
   }));
   const diff = await migrateGenerate(models);
-  console.log(diff.source);
+  io.line(diff.source);
   if (diff.extra.length > 0) {
-    console.log(`\nunmanaged tables: ${diff.extra.join(", ")}`);
+    io.warn(`unmanaged tables: ${diff.extra.join(", ")}`);
   }
 }
 
@@ -127,20 +147,28 @@ interface Seeder {
 }
 
 /** `kwiva seed [name]` — run all seeders or one by name. */
-export async function seedCommand(root: string, only?: string): Promise<void> {
+export async function seedCommand(
+  root: string,
+  only?: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const seeders = await loadFolder<Seeder>(root, "src/database/seeders");
   await seed(
     seeders.map((entry) => ({ name: entry.name, seeder: entry.value })),
     only
   );
-  console.log(
-    `kwiva seed → ran ${String(only === undefined ? seeders.length : 1)} seeder(s)`
+  io.success(
+    `kwiva db:seed → ran ${String(only === undefined ? seeders.length : 1)} seeder(s)`
   );
 }
 
 /** `kwiva task <name>` — run a task by its exported const name. */
-export async function taskCommand(root: string, name: string): Promise<void> {
+export async function taskCommand(
+  root: string,
+  name: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   await applyDatabase(root);
   const tasks = await discoverKind(root, "tasks");
   const found = tasks.find((unit) => unit.name === name);
@@ -150,42 +178,86 @@ export async function taskCommand(root: string, name: string): Promise<void> {
     );
   }
   const result = await runTask(found.unit as Task);
-  if (result !== undefined) console.log(result);
+  if (result !== undefined) io.line(String(result));
+}
+
+export interface RouteRow {
+  readonly method: string;
+  readonly path: string;
+  readonly name: string;
+}
+
+export interface RouteListOptions {
+  readonly json?: boolean;
+  readonly method?: string;
+  readonly path?: string;
+  readonly name?: string;
+}
+
+/** Assemble the route manifest and normalize it for listing. */
+export async function collectRoutes(root: string): Promise<RouteRow[]> {
+  await loadAppConfig(root);
+  const registry = await assembleApp({ name: "cli" }, root);
+  return registry.controllers
+    .flatMap((unit) =>
+      bindRouteIds(unit.name, unit.unit as Parameters<typeof bindRouteIds>[1])
+    )
+    .map((route) => ({
+      method: route.method.toUpperCase(),
+      path: route.fullPath,
+      name: route.routeId ?? "",
+    }));
 }
 
 /** `kwiva route:list` — print the assembled route manifest. */
-export async function routeListCommand(root: string): Promise<void> {
-  await loadAppConfig(root);
-  const registry = await assembleApp({ name: "cli" }, root);
-  const manifest = registry.controllers.flatMap((unit) =>
-    bindRouteIds(unit.name, unit.unit as Parameters<typeof bindRouteIds>[1])
-  );
-  for (const route of manifest) {
-    console.log(
-      `${route.method.padEnd(6)} ${route.fullPath.padEnd(30)} ${route.routeId ?? ""}`
-    );
+export async function routeListCommand(
+  root: string,
+  io: CommandIO = createOutput(),
+  options: RouteListOptions = {}
+): Promise<void> {
+  let rows = await collectRoutes(root);
+  if (options.method !== undefined && options.method.length > 0) {
+    const method = options.method.toUpperCase();
+    rows = rows.filter((row) => row.method === method);
   }
-  console.log(`\n${String(manifest.length)} route(s)`);
+  if (options.path !== undefined && options.path.length > 0) {
+    rows = rows.filter((row) => row.path.includes(options.path!));
+  }
+  if (options.name !== undefined && options.name.length > 0) {
+    rows = rows.filter((row) => row.name.includes(options.name!));
+  }
+  if (options.json === true) {
+    io.json(rows);
+    return;
+  }
+  io.table(
+    ["Method", "Path", "Name"],
+    rows.map((row) => [row.method, row.path, row.name])
+  );
+  io.line(`${String(rows.length)} route(s)`);
 }
 
-/** `kwiva key:generate` — append a fresh APP_KEY to the app's .env. */
-export async function keyGenerateCommand(root: string): Promise<void> {
+/** `kwiva key:generate` — append (or rotate) APP_KEY in the app's .env. */
+export async function keyGenerateCommand(
+  root: string,
+  force = false,
+  io: CommandIO = createOutput()
+): Promise<void> {
   const envPath = bunJoinPath(root, ".env");
   const existing = (await bunExists(envPath)) ? await bunReadText(envPath) : "";
-  if (/^APP_KEY=/m.test(existing)) {
-    throw new Error("APP_KEY already set in .env — remove it first to rotate");
+  if (/^APP_KEY=/m.test(existing) && !force) {
+    throw new Error("APP_KEY already set in .env — pass --force to rotate");
   }
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const key = btoa(String.fromCharCode(...bytes));
-  const prefix = existing.length > 0 && !existing.endsWith("\n") ? "\n" : "";
-  await Bun.write(
-    bunResolvePath(envPath),
-    `${existing}${prefix}APP_KEY=${key}\n`,
-    {
-      mode: 0o600,
-    }
-  );
-  console.log("kwiva key:generate → wrote APP_KEY to .env");
+  const base = force
+    ? existing.replace(/^APP_KEY=.*$/m, "").replace(/\n{2,}/g, "\n")
+    : existing;
+  const prefix = base.length > 0 && !base.endsWith("\n") ? "\n" : "";
+  await Bun.write(bunResolvePath(envPath), `${base}${prefix}APP_KEY=${key}\n`, {
+    mode: 0o600,
+  });
+  io.success("kwiva key:generate → wrote APP_KEY to .env");
 }
 
 /** Sync existence check for files *and* directories (Bun.file only sees files). */
@@ -216,7 +288,11 @@ async function ensureFolder(folder: string): Promise<void> {
 }
 
 /** `kwiva create <name>` — scaffold a minimal app in a new folder. */
-export async function createCommand(root: string, name: string): Promise<void> {
+export async function createCommand(
+  root: string,
+  name: string,
+  io: CommandIO = createOutput()
+): Promise<void> {
   if (!/^[a-z][a-z0-9-]*$/.test(name)) {
     throw new Error(
       `invalid app name "${name}" (lowercase letters, digits, dashes)`
@@ -228,34 +304,24 @@ export async function createCommand(root: string, name: string): Promise<void> {
     "bootstrap",
     "src/config",
     "src/app/models",
+    "src/app/services",
     "src/app/http/controllers",
+    "src/app/http/middleware",
+    "src/app/http/contracts",
+    "src/app/jobs",
+    "src/app/events",
+    "src/app/listeners",
+    "src/app/policies",
+    "src/app/tasks",
+    "src/ui/pages",
+    "src/ui/layouts",
     "src/database/migrations",
     "src/database/seeders",
+    "test",
   ];
   for (const folder of folders) await ensureFolder(bunJoinPath(target, folder));
-  const files: Record<string, string> = {
-    "package.json": `${JSON.stringify(
-      {
-        name,
-        version: "0.1.0",
-        private: true,
-        type: "module",
-        scripts: { dev: "kwiva dev", build: "kwiva build", test: "kwiva test" },
-      },
-      null,
-      2
-    )}\n`,
-    "bootstrap/app.ts": `import { defineApp } from "@kwiva/core";\n\nexport default defineApp({ name: ${JSON.stringify(name)} });\n`,
-    "src/config/database.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "pglite" });\n`,
-    "src/config/app.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ port: 3000 });\n`,
-    "src/config/cache.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n`,
-    "src/config/kv.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n`,
-    "src/config/storage.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ tenant: { scoped: true, prefix: "tenants" } });\n`,
-    "src/config/mcp.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ enabled: false });\n`,
-    "src/database/migrations/index.ts": `/** Ordered migrations. */\nexport const migrations = [];\n`,
-  };
-  for (const [file, contents] of Object.entries(files)) {
+  for (const [file, contents] of Object.entries(scaffoldFiles(name))) {
     await bunWriteText(bunJoinPath(target, file), contents);
   }
-  console.log(`kwiva create → scaffolded ${target}`);
+  io.success(`kwiva create → scaffolded ${target}`);
 }

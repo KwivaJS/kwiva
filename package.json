@@ -20,6 +20,7 @@
     "lint": "bun run workspace lint && oxlint --deny-warnings test examples scripts",
     "ci": "bun scripts/ci-validate.ts",
     "verify:pack": "bun scripts/verify-cli-pack.ts",
+    "verify:scaffold": "bun scripts/verify-scaffold.ts",
     "api:reference": "bun scripts/api-reference.ts",
     "api:reference:check": "bun scripts/api-reference.ts --check"
   },

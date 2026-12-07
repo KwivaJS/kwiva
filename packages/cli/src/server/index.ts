@@ -15,4 +15,6 @@ export {
   readGeneration,
 } from "./dev";
 export type { DevServer, DevServerOptions } from "./dev";
+export { startApp } from "./serve";
+export type { StartAppOptions, StartedApp } from "./serve";
 export { applyConfigSections, loadAppConfig } from "./config-sections";
