@@ -34,7 +34,9 @@ kwiva-app/
 │   │   ├── policies/            # definePolicy declarations (authorization)
 │   │   ├── jobs/                # defineJob declarations (queued work)
 │   │   ├── events/              # defineEvent declarations (domain events)
+│   │   ├── listeners/           # defineListener declarations (make:listener)
 │   │   ├── tasks/               # defineTask declarations (scheduled/console)
+│   │   ├── workflows/           # defineWorkflow declarations (durable; Workflow suffix)
 │   │   ├── commands/            # defineCommand declarations (CLI commands)
 │   │   ├── mcp/
 │   │   │   └── tools/           # defineMcpTool declarations (Tool suffix)
@@ -72,13 +74,16 @@ kwiva-app/
 │       ├── seeders/             # defineSeeder files
 │       └── factories/           # model factories for seeders and tests
 ├── storage/                     # local disk files from src/config/storage.ts (gitignored)
-├── tests/
-│   ├── unit/                    # service, model, and helper tests
-│   └── feature/                 # request-level tests through the pipeline
+├── test/                        # withApp tests (in-process HTTP helpers)
 ├── .env.example                 # env keys referenced by src/config/*
-├── tsconfig.json                # strict, extends the framework base
-└── package.json                 # private app, @kwiva/* dependencies
+├── tsconfig.json                # standalone strict config (bun conditions)
+└── package.json                 # private app, pinned @kwiva/* dependencies
 ```
+
+`kwiva new` creates this tree, including a `bootstrap/server.ts` that calls
+`startApp()` from `@kwiva/cli` for a listening app with coordinated shutdown.
+The generated first test boots the app through `withApp` and calls `http.get("/")`
+without opening a port.
 
 ## bootstrap/app.ts
 
@@ -147,6 +152,13 @@ export default defineConfig({
   tenant: { scoped: true, prefix: "app" },
 });
 
+// src/config/workflows.ts
+export default defineConfig({
+  backend: "postgres",
+  postgres: { url: env("DATABASE_URL") },
+  worker: { concurrency: 10, leaseDurationMs: 30_000 },
+});
+
 // src/config/mcp.ts
 export default defineConfig({
   enabled: true,
@@ -176,7 +188,7 @@ view and chart subpaths. It adds no calendar surface and no second icon set.
   `panel/**` folder above) are registered by folder scan — no imports in
   `bootstrap/app.ts`. `http/contracts/` holds plain `defineContract` modules
   imported by controllers (never discovered).
-  `src/config/{cache,kv,storage,search,mcp,panel}.ts` are plain sections (not
+  `src/config/{cache,kv,storage,search,mcp,workflows,panel}.ts` are plain sections (not
   factories); local storage files live in the gitignored `storage/` folder.
 - `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
   path-mirrored files scope their subtree (`admin/users.tsx` →

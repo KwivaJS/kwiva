@@ -8,22 +8,26 @@ change is documented before it is built.
 
 ## Reading order
 
-| Path                          | What it answers                                              |
-| ----------------------------- | ------------------------------------------------------------ |
-| `01-executive-summary.md`     | What Kwiva is, in five minutes                               |
-| `02-naming-and-brand.md`      | Names, vocabulary, glossary                                  |
-| `03-architecture-overview.md` | Layers, request flow, package topology                       |
-| `04-stack-decision.md`        | Engines and where each sits                                  |
-| `05-responsibility-matrix.md` | Who owns what, engine by engine                              |
-| `06-package-map.md`           | Every `@kwiva/*` package and its surface                     |
-| `07-feature-catalog.md`       | Every app-facing construct, with signatures                  |
-| `08-use-cases.md`             | Who builds what with Kwiva                                   |
-| `09-client.md`                | Typed client and data hooks                                  |
-| `10-database.md`              | Database, models, migrations, seeding                        |
-| `11-server.md`                | Request lifecycle, routing, middleware, auth, API design     |
-| `12-ui.md`                    | Pages, layouts, rendering                                    |
-| `project-structure.md`        | The Laravel-shaped application layout                        |
-| `adr/`                        | Accepted ADR-0001–ADR-0025; proposed blocks through ADR-0119 |
+| Path                          | What it answers                                          |
+| ----------------------------- | -------------------------------------------------------- |
+| `01-executive-summary.md`     | What Kwiva is, in five minutes                           |
+| `02-naming-and-brand.md`      | Names, vocabulary, glossary                              |
+| `03-architecture-overview.md` | Layers, request flow, package topology                   |
+| `04-stack-decision.md`        | Engines and where each sits                              |
+| `05-responsibility-matrix.md` | Who owns what, engine by engine                          |
+| `06-package-map.md`           | Every `@kwiva/*` package and its surface                 |
+| `07-feature-catalog.md`       | Every app-facing construct, with signatures              |
+| `08-use-cases.md`             | Who builds what with Kwiva                               |
+| `09-client.md`                | Typed client and data hooks                              |
+| `10-database.md`              | Database, models, migrations, seeding                    |
+| `11-server.md`                | Request lifecycle, routing, middleware, auth, API design |
+| `12-ui.md`                    | Pages, layouts, rendering                                |
+| `13-workflows.md`             | Durable, resumable workflows                             |
+| `api-reference.md`            | Generated factory table and export index                 |
+| `dependency-injection.md`     | Boot singletons, overrides, and per-request resolvers    |
+| `cli-reference.md`            | `kwiva` CLI, `defineCommand`, signatures, I/O, catalog   |
+| `project-structure.md`        | The Laravel-shaped application layout                    |
+| `adr/`                        | Accepted through ADR-0139; see ADR-0025 for allocations  |
 
 The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
 `@kwiva/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwiva/core`),
@@ -32,8 +36,9 @@ The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
 numbering registry: Cloudflare owns ADR-0026–0038, Vercel 0039–0049, Cloud
 0050–0065, Panel 0066–0079 (the former Studio and Admin blocks, merged by
 amendment), CMS 0080–0097, AI builder 0098–0107, modules 0108–0109, Bun host
-0110–0119, and UI kit 0120–0131. A number is accepted only when its ADR file
-exists.
+0110–0119, UI kit 0120–0131, the v1 decisions ADR-0132–ADR-0139, and durable
+workflows ADR-0140. A number
+is accepted only when its ADR file exists.
 
 ## The docset in one paragraph
 

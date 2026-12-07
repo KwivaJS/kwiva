@@ -40,3 +40,20 @@ jobs:
       - run: bun run ci
         env:
           DATABASE_URL: postgres://kwiva:kwiva@localhost:5432/kwiva_test
+
+  release-probe:
+    runs-on: ubuntu-latest
+    needs: validate
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - run: bun install --frozen-lockfile
+
+      # Packed tarballs only — no registry copies of @kwiva/* are involved.
+      - run: bun run verify:pack
+      - run: bun run verify:scaffold
