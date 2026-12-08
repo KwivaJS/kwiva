@@ -211,6 +211,25 @@ export function resolvePage(
   return best.bundled;
 }
 
+/**
+ * Resolve a pathname, falling back to the bundled `/404` page. Direct
+ * hydration of an unmatched URL must render the not-found page exactly like a
+ * server 404 instead of throwing and aborting the mount.
+ */
+export function resolvePageOrFallback(
+  pathname: string,
+  pages: ReadonlyArray<BundledPage>,
+  tree?: RouteTree
+): BundledPage {
+  try {
+    return resolvePage(pathname, pages, tree);
+  } catch (error: unknown) {
+    const fallback = pages.find((candidate) => candidate.pattern === "/404");
+    if (fallback === undefined) throw error;
+    return fallback;
+  }
+}
+
 /** Merge preserved prop keys from the previous state into the next. */
 export function mergePreserved(
   previous: Record<string, unknown>,
@@ -256,7 +275,9 @@ export function renderPageState(
   state: PageState,
   pages: ReadonlyArray<BundledPage>,
   layouts: ReadonlyArray<DiscoveredLayout>,
-  tree?: RouteTree
+  tree?: RouteTree,
+  /** Opaque dehydrated query state; only the initial hydration passes it. */
+  queryState?: unknown
 ): ReactElement | null {
   const bundled = resolvePageForState(state, pages, tree);
   const params =
@@ -269,6 +290,8 @@ export function renderPageState(
     params,
     boundary: true,
     errorComponent: bundled.page.errorComponent,
+    queryState,
+    ...(state.layoutData !== undefined ? { layoutData: state.layoutData } : {}),
   });
 }
 

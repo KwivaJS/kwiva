@@ -122,3 +122,30 @@ can start early. Route-level `errorComponent`, `pendingComponent`,
 scroll restoration, prefetch, optional view transitions, and an event timeline
 are now owned by `@kwiva/ui`. No router engine was adopted; the transport and
 package direction from D5 are unchanged.
+
+## Amendment (router enterprise hardening)
+
+The router was hardened instead of being replaced (TanStack Router, React
+Router v7, wouter and a Svelte renderer were evaluated; see the router
+integration plan). Decisions:
+
+- **No engine.** D5's "no router engine" stands: the owned matcher and
+  navigator remain, with no new package edge. TanStack Router stays a
+  reference; React Router v7 was rejected for its Vite/framework-mode server
+  model, and wouter for lacking loaders, SSR data and search validation.
+- **Svelte is a renderer question, not a router question.** A future
+  `@kwiva/ui-svelte` could implement the same envelope/seed protocol; no
+  migration is planned.
+- **Optional segments** (`/posts/:id?`) extend the matcher's segment kinds
+  (rank: static > dynamic > optional > splat). `matchPath` now delegates to
+  the one matcher instead of keeping a second implementation.
+- **Tree-driven layout chain.** The layout chain for a match follows the
+  winning page's `parentId` ancestors; prefix matching remains only for
+  parentless trees.
+- **Cache keys are canonical and dependency-aware.** `loaderDeps` replaces the
+  search portion of the key; `gcTime` retention is honored.
+- **Layout loaders.** Layouts may export `load(ctx)`; the chain runs in
+  parallel after middleware/search validation and its results travel through
+  `ctx.layoutData`, the layout `data` prop, envelope v2 and the hydration seed.
+- **Sync search validation** uses `tryParseWithSchemaSync` from
+  `@kwiva/core` during render; async schemas are unchanged.

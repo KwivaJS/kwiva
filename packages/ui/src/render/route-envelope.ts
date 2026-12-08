@@ -70,7 +70,8 @@ export function buildEnvelope(
   status: RouteEnvelopeV2["status"],
   props: unknown,
   head: PageHead,
-  session: HttpContext["session"]
+  session: HttpContext["session"],
+  layoutData?: Readonly<Record<string, Record<string, unknown>>>
 ): RouteEnvelopeV2 {
   return {
     version: 2,
@@ -88,6 +89,7 @@ export function buildEnvelope(
       },
     ],
     ...(session !== undefined ? { session } : {}),
+    ...(layoutData !== undefined ? { layoutData } : {}),
   };
 }
 
@@ -98,7 +100,9 @@ export function buildSeed(
   leafId: string,
   props: Record<string, unknown>,
   session: HttpContext["session"],
-  head: PageHead
+  head: PageHead,
+  queryState?: unknown,
+  layoutData?: Readonly<Record<string, Record<string, unknown>>>
 ): HydrationSeed {
   return {
     version: 2,
@@ -108,5 +112,7 @@ export function buildSeed(
     session,
     head: head as unknown as Record<string, unknown>,
     matches: { [leafId]: props },
+    ...(queryState !== undefined ? { query: queryState } : {}),
+    ...(layoutData !== undefined ? { layoutData } : {}),
   };
 }

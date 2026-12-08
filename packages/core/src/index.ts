@@ -7,16 +7,23 @@ export * from "./cache";
 export * from "./collection";
 export {
   defineCommand,
-  optionKind,
-  type CommandOption,
-  type CommandOptionKind,
-  type CommandOptions,
+  type CommandArgValue,
+  type CommandArgs,
+  type CommandContext,
+  type CommandDefinition,
+  type CommandIO,
+  type CommandInput,
+  type CommandParams,
+  type CommandProgress,
+  type ParsedOptionValue,
+  type ParsedOptions,
 } from "./command";
 export * from "./config";
 export * from "./context";
 export * from "./helpers";
 export * from "./kv";
 export * from "./logger";
+export * from "./rate-limit";
 export * from "./store";
 export * from "./errors";
 export * from "./model";
@@ -33,10 +40,12 @@ export {
   issuesToFields,
   parseWithSchema,
   SchemaError,
+  tryParseWithSchemaSync,
   validateStandard,
 } from "./standard-schema";
 export type {
   StandardIssue,
   StandardResult,
   StandardSchema,
+  SyncParseResult,
 } from "./standard-schema";

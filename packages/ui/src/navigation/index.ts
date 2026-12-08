@@ -34,9 +34,12 @@ export {
   invalidateRoute,
   readRouteCache,
   routeCacheKey,
+  scopeRouteCache,
   writeRouteCache,
+  DEFAULT_GC_TIME,
   DEFAULT_STALE_TIME,
 } from "./cache";
+export type { RouteCacheOptions } from "./cache";
 export { readSnapshot, writeSnapshot } from "./history";
 export type { RouteSnapshot } from "./history";
 export { resolveModules } from "./modules";

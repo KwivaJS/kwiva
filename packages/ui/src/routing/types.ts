@@ -4,8 +4,8 @@
 /** How a node consumes a pathname. */
 export type RouteMatchMode = "exact" | "prefix";
 
-/** Static/dynamic/splat segment kinds used by the matcher. */
-export type RouteSegmentKind = "static" | "dynamic" | "splat";
+/** Static/dynamic/optional/splat segment kinds used by the matcher. */
+export type RouteSegmentKind = "static" | "dynamic" | "optional" | "splat";
 
 /** One compiled path segment. */
 export interface CompiledSegment {

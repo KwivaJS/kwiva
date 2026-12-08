@@ -4,7 +4,9 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import {
   parseWithSchema,
+  tryParseWithSchemaSync,
   type StandardSchema,
+  type SyncParseResult,
 } from "@kwiva/core/standard-schema";
 
 import { matchPattern } from "../routing";
@@ -59,35 +61,58 @@ export function useParams<TParams = Record<string, string>>(): TParams {
   return (context().params ?? {}) as TParams;
 }
 
+/** Stable empty search object (a fresh `{}` per render would loop effects). */
+const EMPTY_SEARCH: Record<string, unknown> = Object.freeze({});
+
+interface ParsedSearch<TSearch> {
+  readonly raw: unknown;
+  readonly schema: unknown;
+  readonly value: TSearch;
+}
+
 /** Validated search object of the current route. */
 export function useSearch<TSearch = Record<string, unknown>>(): TSearch {
   const value = context();
-  const raw = value.search ?? {};
+  const raw = value.search ?? EMPTY_SEARCH;
   const schema = value.page?.validateSearch as
     StandardSchema<TSearch> | undefined;
-  const [parsed, setParsed] = useState<TSearch | undefined>(undefined);
+  const [parsed, setParsed] = useState<ParsedSearch<TSearch> | undefined>(
+    undefined
+  );
+
+  // Synchronous schemas (the common case) parse during render — no raw
+  // first paint. Async schemas (`async` refinements) fall through to the
+  // effect below and behave as before.
+  const sync: SyncParseResult<TSearch> | undefined = useMemo(
+    () =>
+      schema === undefined ? undefined : tryParseWithSchemaSync(schema, raw),
+    [schema, raw]
+  );
 
   useEffect(() => {
+    if (schema === undefined || sync?.state !== "async") return;
     let live = true;
-    if (schema === undefined) {
-      setParsed(raw as TSearch);
-      return () => {
-        live = false;
-      };
-    }
     void parseWithSchema(schema, raw)
       .then((result) => {
-        if (live) setParsed(result);
+        if (live) setParsed({ raw, schema, value: result });
       })
       .catch(() => {
-        if (live) setParsed(raw as TSearch);
+        if (live) setParsed({ raw, schema, value: raw as TSearch });
       });
     return () => {
       live = false;
     };
-  }, [schema, raw]);
+  }, [schema, raw, sync?.state]);
 
-  return (parsed ?? raw) as TSearch;
+  // No schema: parse is identity, so return directly instead of via state.
+  if (schema === undefined) return raw as TSearch;
+  if (sync?.state === "value") return sync.value;
+  if (sync?.state === "invalid") return raw as TSearch;
+  // Ignore a result produced for an older search object or schema.
+  if (parsed !== undefined && parsed.raw === raw && parsed.schema === schema) {
+    return parsed.value;
+  }
+  return raw as TSearch;
 }
 
 /** Route identity and status of the current page. */

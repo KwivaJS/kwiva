@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { buildTree, compileRoute, matchRoute } from "./index";
+import { buildTree, compileRoute, matchPattern, matchRoute } from "./index";
 import type { RouteDescriptor } from "./tree";
 
 const descriptors: RouteDescriptor[] = [
@@ -92,6 +92,114 @@ describe("routing matcher", () => {
     const splatRank = compileRoute("/a/*").rank;
     expect(staticRank[1]).toBeGreaterThan(dynamicRank[1]!);
     expect(dynamicRank[1]!).toBeGreaterThan(splatRank[1]!);
+  });
+
+  test("optional segments match zero or one segment, anywhere", () => {
+    expect(matchPattern("/posts/:id?", "/posts")).toEqual({});
+    expect(matchPattern("/posts/:id?", "/posts/7")).toEqual({ id: "7" });
+    expect(matchPattern("/:lang?/about", "/about")).toEqual({});
+    expect(matchPattern("/:lang?/about", "/en/about")).toEqual({ lang: "en" });
+    expect(matchPattern("/:lang?/about", "/en/team/about")).toBeNull();
+    expect(matchPattern("/posts/:id?", "/posts/7/comments")).toBeNull();
+  });
+
+  test("optional routes rank below dynamic and above splat", () => {
+    const tree = buildTree([
+      ...descriptors,
+      {
+        id: "posts/$id?",
+        kind: "page",
+        path: "/posts/:id?",
+        mode: "exact",
+        source: "posts/$id?.tsx",
+      },
+    ]);
+    const dynamicRank = compileRoute("/a/:id").rank;
+    const optionalRank = compileRoute("/a/:id?").rank;
+    const splatRank = compileRoute("/a/*").rank;
+    expect(optionalRank[1]!).toBeLessThan(dynamicRank[1]!);
+    expect(optionalRank[1]!).toBeGreaterThan(splatRank[1]!);
+    expect(matchRoute(tree, "/posts")?.pattern).toBe("/posts/:id?");
+    expect(matchRoute(tree, "/posts/7")?.pattern).toBe("/posts/:id");
+  });
+
+  test("nameless dynamic segments are rejected at compile time", () => {
+    expect(() => compileRoute("/posts/:")).toThrow(/no parameter name/);
+    expect(() => compileRoute("/posts/:?")).toThrow(/no parameter name/);
+  });
+
+  test("omitted parents auto-attach to the nearest covering layout", () => {
+    const nested = buildTree([
+      ...descriptors,
+      {
+        id: "layouts/admin",
+        kind: "layout",
+        path: "/admin",
+        mode: "prefix",
+        source: "layouts/admin.tsx",
+      },
+      {
+        id: "layouts/admin/users",
+        kind: "layout",
+        path: "/admin/users",
+        mode: "prefix",
+        source: "layouts/admin/users.tsx",
+      },
+      {
+        id: "admin/users/$id",
+        kind: "page",
+        path: "/admin/users/:id",
+        mode: "exact",
+        source: "admin/users/$id.tsx",
+      },
+      {
+        id: "admin/other",
+        kind: "page",
+        path: "/admin/other",
+        mode: "exact",
+        source: "admin/other.tsx",
+      },
+    ]);
+    const byId = new Map(nested.nodes.map((node) => [node.id, node]));
+    expect(byId.get("admin/users/$id")?.parentId).toBe("layouts/admin/users");
+    expect(byId.get("admin/other")?.parentId).toBe("layouts/admin");
+    expect(byId.get("layouts/admin/users")?.parentId).toBe("layouts/admin");
+    expect(
+      matchRoute(nested, "/admin/users/7")?.matches.map((m) => m.node.id)
+    ).toEqual([
+      "layouts/root",
+      "layouts/admin",
+      "layouts/admin/users",
+      "admin/users/$id",
+    ]);
+    expect(
+      matchRoute(nested, "/admin/other")?.matches.map((m) => m.node.id)
+    ).toEqual(["layouts/root", "layouts/admin", "admin/other"]);
+  });
+
+  test("explicit parentId null keeps the prefix layout fallback", () => {
+    const flat = buildTree([
+      {
+        id: "layouts/root",
+        kind: "layout",
+        path: "/",
+        mode: "prefix",
+        parentId: null,
+        source: "layouts/root.tsx",
+      },
+      {
+        id: "home",
+        kind: "page",
+        path: "/home",
+        mode: "exact",
+        parentId: null,
+        source: "home.tsx",
+      },
+    ]);
+    expect(matchRoute(flat, "/home")?.matches.map((m) => m.node.id)).toEqual([
+      "layouts/root",
+      "home",
+    ]);
   });
 
   test("duplicate descriptors are rejected", () => {

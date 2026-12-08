@@ -70,3 +70,34 @@ export async function parseWithSchema<T = unknown>(
   if ("value" in result) return result.value;
   throw new SchemaError(result.issues);
 }
+
+/** Outcome of a synchronous parse attempt (see `tryParseWithSchemaSync`). */
+export type SyncParseResult<T> =
+  | { readonly state: "value"; readonly value: T }
+  | { readonly state: "invalid"; readonly issues: ReadonlyArray<StandardIssue> }
+  | { readonly state: "async" };
+
+function isThenable(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    typeof (value as { then?: unknown }).then === "function"
+  );
+}
+
+/**
+ * Synchronous parse for schemas whose `validate` returns a result directly
+ * (valibot/zod without async refinements). Returns `{ state: "async" }`
+ * when the schema answers with a promise — callers fall back to the async
+ * path. Validators are pure by contract, so calling during render is safe.
+ */
+export function tryParseWithSchemaSync<T = unknown>(
+  schema: StandardSchema<T>,
+  value: unknown
+): SyncParseResult<T> {
+  const result: unknown = schema["~standard"].validate(value);
+  if (isThenable(result)) return { state: "async" };
+  const standard = result as StandardResult<T>;
+  if ("value" in standard) return { state: "value", value: standard.value };
+  return { state: "invalid", issues: standard.issues };
+}

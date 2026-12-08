@@ -14,6 +14,7 @@ export interface RouteSnapshot {
   readonly params?: Record<string, string>;
   readonly search?: Record<string, unknown>;
   readonly data?: unknown;
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
   readonly head?: Record<string, unknown>;
   readonly scrollY?: number;
 }
@@ -59,6 +60,14 @@ export function readSnapshot(state: unknown): RouteSnapshot | undefined {
       ? { search: record(candidate["search"]) }
       : {}),
     ...("data" in candidate ? { data: candidate["data"] } : {}),
+    ...(record(candidate["layoutData"]) !== undefined
+      ? {
+          layoutData: record(candidate["layoutData"]) as Record<
+            string,
+            Record<string, unknown>
+          >,
+        }
+      : {}),
     ...(record(candidate["head"]) !== undefined
       ? { head: record(candidate["head"]) as Record<string, unknown> }
       : {}),

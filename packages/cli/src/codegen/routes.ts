@@ -142,19 +142,37 @@ function emitModuleMap(
 }
 
 /** Params type for `RegisteredPages` (unquoted identifiers where legal). */
-function registeredParamsType(params: ReadonlyArray<string>): string {
+function registeredParamsType(
+  params: ReadonlyArray<string>,
+  optional: ReadonlySet<string> = new Set()
+): string {
   if (params.length === 0) return "{}";
-  const entries = params.map((param) =>
-    /^[A-Za-z_$][\w$]*$/.test(param)
-      ? `readonly ${param}: string`
-      : `readonly ${JSON.stringify(param)}: string`
-  );
+  const entries = params.map((param) => {
+    const marker = optional.has(param) ? "?" : "";
+    return /^[A-Za-z_$][\w$]*$/.test(param)
+      ? `readonly ${param}${marker}: string`
+      : `readonly ${JSON.stringify(param)}${marker}: string`;
+  });
   return `{ ${entries.join("; ")} }`;
+}
+
+/** Optional param names declared by `:name?` segments in a pattern. */
+function optionalParams(pattern: string): Set<string> {
+  const names = new Set<string>();
+  for (const segment of pattern.split("/")) {
+    if (segment.startsWith(":") && segment.endsWith("?")) {
+      names.add(segment.slice(1, -1));
+    }
+  }
+  return names;
 }
 
 /** One `RegisteredPages` entry (V3 typed `Link` register). */
 function emitRegisteredPage(page: RoutePage): string {
-  const params = registeredParamsType(templateParams(page.pattern));
+  const params = registeredParamsType(
+    templateParams(page.pattern),
+    optionalParams(page.pattern)
+  );
   return `    ${JSON.stringify(page.pattern)}: { params: ${params} };`;
 }
 

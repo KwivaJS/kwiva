@@ -9,6 +9,9 @@
 import type { ReactElement, ReactNode } from "react";
 
 import type { Session } from "@kwiva/core";
+import type { HttpContext } from "@kwiva/http";
+
+import { matchPattern } from "../routing/match";
 
 /** Props the renderer injects into every layout. */
 export interface LayoutProps {
@@ -19,10 +22,35 @@ export interface LayoutProps {
   url: string;
   /** Matched path params (`{ id: "7" }`). */
   params: Record<string, string>;
+  /**
+   * Per-render query client from `@kwiva/client` (SSR only, opaque here).
+   * The generated root layout forwards it to `ClientProvider`.
+   */
+  queryClient?: unknown;
+  /**
+   * Dehydrated query state for the initial hydration render (opaque here).
+   * Undefined on soft navigation, where the browser query cache persists.
+   */
+  queryState?: unknown;
+  /** This layout's own `load(ctx)` result (absent when it declares none). */
+  data?: Record<string, unknown>;
 }
 
 /** A layout component (plain function component). */
 export type LayoutComponent = (props: LayoutProps) => ReactElement | null;
+
+/** A layout loader: a layout module may export `load` beside its component. */
+export type LayoutLoad = (
+  ctx: HttpContext
+) => Promise<Record<string, unknown>> | Record<string, unknown>;
+
+/** Pick a layout module's `load` export, when it declares one. */
+export function layoutLoader(
+  module: Record<string, unknown>
+): LayoutLoad | undefined {
+  const load = module["load"];
+  return typeof load === "function" ? (load as LayoutLoad) : undefined;
+}
 
 /** One discovered layout module (relative POSIX path + imports). */
 export interface DiscoveredLayout {
@@ -33,6 +61,8 @@ export interface DiscoveredLayout {
 
 /** A resolved layout: its mirror path + component. */
 export interface ResolvedLayout {
+  /** Discovered layout path (key for per-layout loader data). */
+  readonly path: string;
   /** Mirror path segments, e.g. `["admin", "users"]` (`[]` = root). */
   readonly segments: ReadonlyArray<string>;
   readonly component: LayoutComponent;
@@ -91,6 +121,7 @@ export function resolveLayouts(
     if (!isPrefix(segments, pageSegments)) continue;
     // `root.tsx` is the `[]` mirror — always in scope.
     resolved.push({
+      path: layout.path,
       segments,
       component: layoutComponent(layout.module, layout.path),
     });
@@ -113,34 +144,12 @@ function isPrefix(prefix: string[], segments: string[]): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * Match a derived pattern (`/posts/:id`, `/files/*`) against a pathname.
- * Returns the params, or null when it does not match.
+ * Match a derived pattern (`/posts/:id`, `/posts/:id?`, `/files/*`) against
+ * a pathname via the shared ranked matcher. Returns params, or null.
  */
 export function matchPath(
   pattern: string,
   pathname: string
 ): Record<string, string> | null {
-  const patternSegments = pattern.split("/").filter(Boolean);
-  const pathSegments = pathname.split("/").filter(Boolean);
-  const params: Record<string, string> = {};
-  for (let index = 0; index < patternSegments.length; index += 1) {
-    const template = patternSegments[index] as string;
-    const actual = pathSegments[index];
-    if (template === "*") {
-      params["*"] = pathSegments.slice(index).join("/");
-      return params;
-    }
-    if (actual === undefined) return null;
-    if (template.startsWith(":")) {
-      try {
-        params[template.slice(1)] = decodeURIComponent(actual);
-      } catch {
-        // Malformed percent-encoding is not a match.
-        return null;
-      }
-    } else if (template !== actual) {
-      return null;
-    }
-  }
-  return pathSegments.length === patternSegments.length ? params : null;
+  return matchPattern(pattern, pathname);
 }

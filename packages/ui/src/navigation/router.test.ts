@@ -11,7 +11,9 @@ import {
   invalidateRoute,
   Link,
   readRouteCache,
+  routeCacheKey,
   RouterEvents,
+  scopeRouteCache,
   writeRouteCache,
   type BundledPage,
   type RoutePath,
@@ -130,6 +132,85 @@ describe("route cache", () => {
     writeRouteCache("/manual", { ok: true });
     invalidateRoute();
     expect(readRouteCache("/manual")).toBeUndefined();
+  });
+
+  test("entries are scoped by auth identity", () => {
+    try {
+      scopeRouteCache("user-a");
+      writeRouteCache("/private", { secret: "a" });
+      expect(readRouteCache("/private")?.data).toEqual({ secret: "a" });
+      scopeRouteCache("user-b");
+      expect(readRouteCache("/private")).toBeUndefined();
+      scopeRouteCache("user-a");
+      expect(readRouteCache("/private")).toBeUndefined();
+    } finally {
+      scopeRouteCache(null);
+    }
+  });
+
+  test("search order does not partition the cache", async () => {
+    writeRouteCache("/sorted?b=2&a=1", { ok: true });
+    expect(readRouteCache("/sorted?a=1&b=2")?.data).toEqual({ ok: true });
+    expect(routeCacheKey("/x?b=2&a=1")).toBe(routeCacheKey("/x?a=1&b=2"));
+    invalidateRoute("/sorted?a=1&b=2");
+    expect(readRouteCache("/sorted?b=2&a=1")).toBeUndefined();
+  });
+
+  test("gcTime collects entries even inside the stale window", () => {
+    writeRouteCache("/gc", { ok: true }, { gcTime: 1_000 });
+    const at = Date.now();
+    expect(readRouteCache("/gc", 60_000, at)?.data).toEqual({ ok: true });
+    expect(readRouteCache("/gc", 60_000, at + 1_000)).toBeUndefined();
+  });
+
+  test("loaderDeps partition entries independently of the URL", async () => {
+    const options = { deps: { q: "x" } };
+    writeRouteCache("/deps?q=x&page=1", { page: "deps" }, options);
+    expect(
+      readRouteCache("/deps?q=x&page=1", undefined, Date.now(), options.deps)
+        ?.data
+    ).toEqual({
+      page: "deps",
+    });
+    expect(readRouteCache("/deps?q=x&page=1")).toBeUndefined();
+    const first = await dedupeRouteFetch(
+      "/deps-fetch",
+      async () => "with-deps",
+      {
+        deps: [1, 2],
+      }
+    );
+    expect(first).toBe("with-deps");
+    expect(
+      readRouteCache("/deps-fetch", undefined, Date.now(), [1, 2])?.data
+    ).toBe("with-deps");
+    expect(
+      readRouteCache("/deps-fetch", undefined, Date.now(), [2, 1])
+    ).toBeUndefined();
+    invalidateRoute("/deps-fetch", [1, 2]);
+    expect(
+      readRouteCache("/deps-fetch", undefined, Date.now(), [1, 2])
+    ).toBeUndefined();
+  });
+
+  test("an in-flight load from the previous identity cannot leak", async () => {
+    try {
+      scopeRouteCache("user-a");
+      let release!: (value: string) => void;
+      const pending = dedupeRouteFetch(
+        "/secret",
+        () =>
+          new Promise<string>((done) => {
+            release = done;
+          })
+      );
+      scopeRouteCache("user-b");
+      release("a-data");
+      await pending;
+      expect(readRouteCache("/secret")).toBeUndefined();
+    } finally {
+      scopeRouteCache(null);
+    }
   });
 });
 

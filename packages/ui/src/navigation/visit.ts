@@ -13,6 +13,7 @@ import {
   dedupeRouteFetch,
   readRouteCache,
   writeRouteCache,
+  type RouteCacheOptions,
 } from "./cache";
 import { applyHead } from "./head";
 import { writeSnapshot } from "./history";
@@ -27,6 +28,7 @@ import {
   type RouterEvents,
   type VisitOptions,
 } from "./navigation";
+import { cacheInputsFor, pageForTarget, publishPending } from "./visit-support";
 
 const MAX_REDIRECTS = 5;
 
@@ -44,6 +46,8 @@ export interface VisitRuntime {
   readonly ensureModules?: (pathname: string) => Promise<boolean>;
   /** Freshness window (ms), or a per-URL resolver (page `staleTime`). */
   readonly staleTime?: number | ((url: string) => number | undefined);
+  /** Retention window (ms), or a per-URL resolver (page `gcTime`). */
+  readonly gcTime?: number | ((url: string) => number | undefined);
 }
 
 /** The visit function plus explicit cancellation. */
@@ -139,6 +143,9 @@ function commit(
     ...(Object.keys(params).length > 0 ? { params } : {}),
     ...(routeId !== undefined ? { routeId } : {}),
     ...(envelope.search !== undefined ? { search: envelope.search } : {}),
+    ...(envelope.layoutData !== undefined
+      ? { layoutData: envelope.layoutData }
+      : {}),
     ...(status !== 200 ? { status } : {}),
     ...(boundaryOf(status) !== undefined
       ? { boundary: boundaryOf(status) }
@@ -155,6 +162,7 @@ function commit(
     ...(pattern !== "" ? { pattern } : {}),
     ...(Object.keys(params).length > 0 ? { params } : {}),
     ...(envelope.search !== undefined ? { search: envelope.search } : {}),
+    ...(next.layoutData !== undefined ? { layoutData: next.layoutData } : {}),
     ...(next.head !== undefined ? { head: next.head } : {}),
     ...(typeof window.scrollY === "number" ? { scrollY: window.scrollY } : {}),
   };
@@ -183,18 +191,28 @@ async function runVisit(
   visitId: number,
   isCurrent: (id: number) => boolean
 ): Promise<void> {
-  const configured =
-    typeof runtime.staleTime === "function"
-      ? runtime.staleTime(target)
-      : runtime.staleTime;
-  const fresh = readRouteCache(target, configured ?? DEFAULT_STALE_TIME);
+  const {
+    staleTime,
+    deps,
+    options: cacheOptions,
+  } = cacheInputsFor(runtime, target);
+  const fresh = readRouteCache(
+    target,
+    staleTime ?? DEFAULT_STALE_TIME,
+    Date.now(),
+    deps
+  );
   let envelope: PageEnvelope;
   if (fresh !== undefined) {
     runtime.events.emit("cache-hit", { url: target, visitId });
-    envelope = fresh.data as PageEnvelope;
+    // Stamp the requested URL: a deps/canonical hit may carry an older
+    // envelope URL (different search order or irrelevant search fields).
+    envelope = { ...(fresh.data as PageEnvelope), url: target };
   } else {
-    envelope = await dedupeRouteFetch(target, () =>
-      fetchEnvelope(target, { signal })
+    envelope = await dedupeRouteFetch(
+      target,
+      () => fetchEnvelope(target, { signal }),
+      cacheOptions
     );
   }
   if (!isCurrent(visitId) || signal.aborted) {
@@ -260,6 +278,15 @@ export function createVisit(runtime: VisitRuntime): VisitFunction {
     controller?.abort();
     const active = new AbortController();
     controller = active;
+    // Slow visits to pages with a pending boundary publish it after
+    // `pendingMs` (default 1000ms) instead of freezing the old screen.
+    const pendingPage = pageForTarget(runtime, url);
+    let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+    if (pendingPage?.page.pendingComponent !== undefined) {
+      pendingTimer = setTimeout(() => {
+        if (visitId === sequence) publishPending(runtime, url, pendingPage);
+      }, pendingPage.page.pendingMs ?? 1000);
+    }
     try {
       await runVisit(
         url,
@@ -278,6 +305,8 @@ export function createVisit(runtime: VisitRuntime): VisitFunction {
       runtime.events.emit("error", { url, visitId, error });
       // Unresolvable visits degrade to a full reload (new document).
       window.location.assign(url);
+    } finally {
+      if (pendingTimer !== undefined) clearTimeout(pendingTimer);
     }
   };
 
@@ -293,19 +322,24 @@ export function createVisit(runtime: VisitRuntime): VisitFunction {
 export function prefetchRoute(
   url: string,
   events?: RouterEvents,
-  staleTime?: number
+  staleTime?: number,
+  options?: RouteCacheOptions
 ): Promise<void> {
-  if (readRouteCache(url, staleTime) !== undefined) {
+  if (readRouteCache(url, staleTime, Date.now(), options?.deps) !== undefined) {
     events?.emit("cache-hit", { url, reason: "prefetch" });
     return Promise.resolve();
   }
   events?.emit("prefetch", { url });
-  return dedupeRouteFetch(url, () => fetchEnvelope(url))
+  return dedupeRouteFetch(url, () => fetchEnvelope(url), options)
     .then(() => undefined)
     .catch(() => undefined);
 }
 
 /** Refresh the cache entry for a URL after an explicit invalidation. */
-export function refreshRoute(url: string, data: PageEnvelope): void {
-  writeRouteCache(url, data);
+export function refreshRoute(
+  url: string,
+  data: PageEnvelope,
+  options?: RouteCacheOptions
+): void {
+  writeRouteCache(url, data, options);
 }

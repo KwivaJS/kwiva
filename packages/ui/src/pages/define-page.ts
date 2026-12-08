@@ -17,8 +17,19 @@ import type { ReactElement } from "react";
 import type { StandardSchema } from "@kwiva/core";
 import type { HttpContext, Middleware } from "@kwiva/http";
 
-/** Load context: the full pipeline ctx (params, session/user when authed). */
-export type PageLoadContext = HttpContext;
+/**
+ * Load context: the full pipeline ctx (params, session/user when authed),
+ * plus per-layout loader results keyed by discovered layout path.
+ */
+export type PageLoadContext = HttpContext & {
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+};
+
+/** Input for `loaderDeps`: the matched params + raw search of the visit. */
+export interface PageLoaderDepsContext {
+  readonly params: Record<string, string>;
+  readonly search: Record<string, unknown>;
+}
 
 /** `<head>` contents for the page (`12-ui.md#document-head`). */
 export interface PageHead {
@@ -63,6 +74,13 @@ export interface DefinePageOptions<
   readonly pendingComponent?: () => ReactElement | null;
   /** Route-level not-found boundary. */
   readonly notFoundComponent?: () => ReactElement | null;
+  /**
+   * Cache partitioning: only the returned deps (plus the URL) form the
+   * soft-visit cache key, so irrelevant search changes can reuse the entry.
+   */
+  readonly loaderDeps?: (ctx: PageLoaderDepsContext) => unknown;
+  /** Milliseconds before a slow soft visit shows `pendingComponent`. */
+  readonly pendingMs?: number;
   /** Cache and prefetch hints. */
   readonly staleTime?: number;
   readonly gcTime?: number;
@@ -94,6 +112,8 @@ export interface Page<
     ((error: unknown, reset: () => void) => ReactElement | null) | undefined;
   readonly pendingComponent: (() => ReactElement | null) | undefined;
   readonly notFoundComponent: (() => ReactElement | null) | undefined;
+  readonly loaderDeps: ((ctx: PageLoaderDepsContext) => unknown) | undefined;
+  readonly pendingMs: number | undefined;
   readonly staleTime: number | undefined;
   readonly gcTime: number | undefined;
   readonly preload: "none" | "intent" | "render" | "viewport" | undefined;
@@ -149,6 +169,8 @@ export function definePage<
     errorComponent: options.errorComponent,
     pendingComponent: options.pendingComponent,
     notFoundComponent: options.notFoundComponent,
+    loaderDeps: options.loaderDeps,
+    pendingMs: options.pendingMs,
     staleTime: options.staleTime,
     gcTime: options.gcTime,
     preload: options.preload,

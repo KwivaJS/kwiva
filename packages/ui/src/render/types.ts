@@ -21,6 +21,28 @@ export interface PageSnapshot {
   /** Matched path params and validated search. */
   readonly params?: Record<string, string>;
   readonly search?: Record<string, unknown>;
+  /** Per-layout loader results keyed by discovered layout path. */
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+}
+
+/**
+ * Opaque query-rendering seam supplied by `@kwiva/client`.
+ *
+ * `@kwiva/ui` owns only the per-render lifecycle: create an isolated client,
+ * let a discovery render start supported query hooks, flush them, dehydrate
+ * the cache into the hydration seed, and hand the client/state to layouts.
+ * The query engine itself never enters this package.
+ */
+export interface QueryRendering {
+  /** Create one isolated query client for a single document render. */
+  createClient(): unknown;
+  /**
+   * Await in-flight queries without rejecting on individual query failures.
+   * Resolves `true` when any fetch was awaited.
+   */
+  flush(client: unknown): Promise<boolean>;
+  /** Produce serializable query-cache state for `HydrationSeed.query`. */
+  dehydrate(client: unknown): unknown;
 }
 
 /** Seed embedded for hydration (`window.__KWIVA__`). */
@@ -29,7 +51,7 @@ export interface HydrationSeed extends PageSnapshot {
   version?: 2;
   /** Per-route data keyed by route id (v2). */
   matches?: Readonly<Record<string, unknown>>;
-  /** Dehydrated TanStack Query state (v2). */
+  /** Dehydrated query state from `@kwiva/client` (v2), opaque to the UI. */
   query?: unknown;
   props: unknown;
   /** Auth session (layouts + `usePage` read it without a round-trip). */

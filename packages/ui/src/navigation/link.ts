@@ -54,10 +54,15 @@ export function compileHref(
     .map((segment) => {
       if (segment === "*") return params?.["*"] ?? segment;
       if (!segment.startsWith(":")) return segment;
-      const name = segment.slice(1);
+      const optional = segment.endsWith("?");
+      const name = optional ? segment.slice(1, -1) : segment.slice(1);
       const value = params?.[name];
-      return value === undefined ? segment : encodeURIComponent(value);
+      // Absent optional params drop the segment; absent required params
+      // stay literal (the previous escape-hatch behavior).
+      if (value === undefined) return optional ? null : segment;
+      return encodeURIComponent(value);
     })
+    .filter((segment): segment is string => segment !== null)
     .join("/");
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(search ?? {})) {

@@ -23,6 +23,7 @@ import { matchRoute } from "../routing";
 import type { RouteTree } from "../routing";
 import type { HydrationSeed } from "../render/renderer";
 import { focusAndAnnounce } from "./a11y";
+import { scopeRouteCache } from "./cache";
 import { applyHead } from "./head";
 import { readSnapshot, writeSnapshot } from "./history";
 import {
@@ -32,6 +33,7 @@ import {
   renderPageState,
   resolvePage,
   resolvePageForState,
+  resolvePageOrFallback,
   type BundledPage,
   type NavigationContextValue,
   type PageState,
@@ -92,6 +94,8 @@ interface TreeProps {
   layoutModules?: Readonly<Record<string, ModuleLoader>>;
   flags?: RouterFlags;
   initial: PageState;
+  /** Dehydrated query state from the initial seed (opaque to the UI). */
+  queryState?: unknown;
 }
 
 function initialMetadata(
@@ -101,13 +105,24 @@ function initialMetadata(
   tree?: RouteTree
 ): Pick<PageState, "component" | "pattern" | "params" | "routeId"> {
   const match = tree === undefined ? null : matchRoute(tree, pathname);
-  const bundled = resolvePage(pathname, pages, tree);
+  const bundled = resolvePageOrFallback(pathname, pages, tree);
   return {
     component: seed.component ?? match?.pattern ?? bundled.pattern,
     pattern: match?.pattern ?? bundled.pattern,
     params: match?.params ?? {},
     routeId: match?.matches.at(-1)?.node.id,
   };
+}
+
+/** Stable identity for scoping cached route data to the signed-in user. */
+function identityOf(session: unknown): string | null {
+  if (!isRecord(session)) return null;
+  const userId = session["userId"];
+  const sessionId = session["id"];
+  if (typeof userId !== "string") {
+    return typeof sessionId === "string" ? sessionId : null;
+  }
+  return typeof sessionId === "string" ? `${userId}:${sessionId}` : userId;
 }
 
 /** Restore a valid snapshot into page state (no fetch). */
@@ -126,6 +141,7 @@ function restoreSnapshot(
     params: snapshot.params ?? previous.params,
     routeId: snapshot.routeId ?? previous.routeId,
     search: snapshot.search ?? previous.search,
+    layoutData: snapshot.layoutData ?? previous.layoutData,
     status: undefined,
     boundary: undefined,
   };
@@ -209,6 +225,18 @@ function staleTimeFor(
   }
 }
 
+function gcTimeFor(
+  url: string,
+  pages: ReadonlyArray<BundledPage>,
+  tree: RouteTree | undefined
+): number | undefined {
+  try {
+    return resolvePage(pathnameOf(url), pages, tree).page.gcTime;
+  } catch {
+    return undefined;
+  }
+}
+
 function NavigatedTree({
   pages,
   layouts,
@@ -218,6 +246,7 @@ function NavigatedTree({
   layoutModules,
   flags,
   initial,
+  queryState,
 }: TreeProps): ReactElement | null {
   const [pageState, setPageState] = useState<PageState>(initial);
   const stateRef = useRef(pageState);
@@ -244,6 +273,7 @@ function NavigatedTree({
         viewTransitions: flags?.viewTransitions === true,
         ensureModules,
         staleTime: (url) => staleTimeFor(url, pages, tree),
+        gcTime: (url) => gcTimeFor(url, pages, tree),
       }),
     [pages, tree, events]
   );
@@ -283,7 +313,13 @@ function NavigatedTree({
   return createElement(
     NavigationContext.Provider,
     { value },
-    renderPageState(pageState, pagesRef.current, layoutsRef.current, tree)
+    renderPageState(
+      pageState,
+      pagesRef.current,
+      layoutsRef.current,
+      tree,
+      queryState
+    )
   );
 }
 
@@ -304,6 +340,8 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
     throw new Error("hydrateApp: window.__KWIVA__ seed is missing");
   }
   const seed = parseSeed(rawSeed);
+  // Drop cached pages whenever the auth identity changes (login/logout).
+  scopeRouteCache(identityOf(seed.session));
   const location = window.location.pathname + window.location.search;
   const metadata = initialMetadata(
     window.location.pathname,
@@ -317,6 +355,7 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
     props: (seed.props ?? {}) as Record<string, unknown>,
     session: seed.session ?? null,
     head: seed.head,
+    ...(seed.layoutData !== undefined ? { layoutData: seed.layoutData } : {}),
     ...(seed.matches !== undefined ? { search: {} } : {}),
   };
   writeSnapshot(window.history, {
@@ -326,6 +365,9 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
     ...(initial.routeId !== undefined ? { routeId: initial.routeId } : {}),
     ...(initial.pattern !== undefined ? { pattern: initial.pattern } : {}),
     ...(initial.params !== undefined ? { params: initial.params } : {}),
+    ...(initial.layoutData !== undefined
+      ? { layoutData: initial.layoutData }
+      : {}),
     ...(initial.head !== undefined ? { head: initial.head } : {}),
     ...(typeof window.scrollY === "number" ? { scrollY: window.scrollY } : {}),
   });
@@ -348,6 +390,7 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
         : {}),
       ...(options.flags !== undefined ? { flags: options.flags } : {}),
       initial,
+      ...(seed.query !== undefined ? { queryState: seed.query } : {}),
     })
   );
   return () => {

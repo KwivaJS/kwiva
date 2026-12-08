@@ -25,6 +25,12 @@ export interface ComposeTreeOptions {
   readonly session: LayoutProps["session"];
   /** Matched path params injected into every layout. */
   readonly params: Record<string, string>;
+  /** Opaque per-render query client injected into every layout. */
+  readonly queryClient?: unknown;
+  /** Opaque dehydrated query state injected into every layout. */
+  readonly queryState?: unknown;
+  /** Per-layout loader results keyed by discovered layout path. */
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
   /** Wrap content in a route ErrorBoundary (route renderer + client visits). */
   readonly boundary?: boolean;
   /** Route error component used by the boundary fallback. */
@@ -44,7 +50,17 @@ export function composeTree(
   content: ReactElement | null,
   options: ComposeTreeOptions
 ): ReactElement | null {
-  const { layouts, pathname, url, session, params, errorComponent } = options;
+  const {
+    layouts,
+    pathname,
+    url,
+    session,
+    params,
+    errorComponent,
+    queryClient,
+    queryState,
+    layoutData,
+  } = options;
   let tree: ReactElement | null = content;
   if (options.boundary === true) {
     tree = createElement(ErrorBoundary, {
@@ -59,6 +75,11 @@ export function composeTree(
       session,
       url,
       params,
+      ...(queryClient !== undefined ? { queryClient } : {}),
+      ...(queryState !== undefined ? { queryState } : {}),
+      ...(layoutData?.[layout.path] !== undefined
+        ? { data: layoutData[layout.path] }
+        : {}),
     };
     tree = createElement(layout.component, layoutProps);
   }

@@ -14,10 +14,12 @@ export type {
   DefinePageOptions,
   Page,
   PageHead,
+  PageLoaderDepsContext,
   PageLoadContext,
 } from "./define-page";
 export {
   layoutComponent,
+  layoutLoader,
   layoutSegments,
   matchPath,
   resolveLayouts,
@@ -25,6 +27,7 @@ export {
 export type {
   DiscoveredLayout,
   LayoutComponent,
+  LayoutLoad,
   LayoutProps,
   ResolvedLayout,
 } from "./layout-resolution";

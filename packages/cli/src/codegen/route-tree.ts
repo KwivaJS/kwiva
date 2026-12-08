@@ -45,12 +45,13 @@ export interface CollectedPage {
   readonly params: ReadonlyArray<string>;
 }
 
-/** Template params (`:id` → `id`, lone `*` → `*`). */
+/** Template params (`:id` → `id`, `:id?` → `id`, lone `*` → `*`). */
 export function templateParams(path: string): string[] {
   const params: string[] = [];
   for (const segment of path.split("/").filter(Boolean)) {
     if (segment === "*") params.push("*");
-    else if (segment.startsWith(":")) params.push(segment.slice(1));
+    else if (segment.startsWith(":"))
+      params.push(segment.slice(1).replace(/\?$/, ""));
   }
   return params;
 }

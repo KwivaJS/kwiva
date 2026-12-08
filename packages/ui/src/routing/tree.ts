@@ -1,7 +1,42 @@
 // Route tree construction — pure descriptor -> tree conversion.
 
 import { compareRank, compileRoute, isConflict } from "./match";
-import type { RouteNode, RouteTree } from "./types";
+import type { CompiledSegment, RouteNode, RouteTree } from "./types";
+
+/** True when a layout's segments cover the head of a node's segments. */
+function layoutCovers(layout: RouteNode, node: RouteNode): boolean {
+  if (layout.segments.length > node.segments.length) return false;
+  return layout.segments.every((segment, index) => {
+    const target = node.segments[index] as CompiledSegment;
+    if (segment.kind === "static") {
+      return target.kind === "static"
+        ? segment.value === target.value
+        : target.kind !== "splat";
+    }
+    return target.kind !== "splat";
+  });
+}
+
+/** Nearest layout covering `node` (deepest wins; id breaks ties). */
+function nearestLayout(
+  node: RouteNode,
+  nodes: readonly RouteNode[]
+): RouteNode | undefined {
+  let best: RouteNode | undefined;
+  for (const candidate of nodes) {
+    if (candidate.kind !== "layout" || candidate.id === node.id) continue;
+    if (!layoutCovers(candidate, node)) continue;
+    if (
+      best === undefined ||
+      candidate.segments.length > best.segments.length ||
+      (candidate.segments.length === best.segments.length &&
+        candidate.id.localeCompare(best.id) < 0)
+    ) {
+      best = candidate;
+    }
+  }
+  return best;
+}
 
 /** Descriptor accepted by `buildTree` (codegen emits this shape). */
 export interface RouteDescriptor {
@@ -29,6 +64,15 @@ export function buildTree(descriptors: readonly RouteDescriptor[]): RouteTree {
       children: [],
       source: descriptor.source,
     };
+  });
+
+  // Descriptors that omit `parentId` get the nearest covering layout as
+  // their tree parent; an explicit `parentId` (including null) is honored.
+  descriptors.forEach((descriptor, index) => {
+    if (descriptor.parentId !== undefined) return;
+    const node = nodes[index];
+    if (node === undefined) return;
+    Object.assign(node, { parentId: nearestLayout(node, nodes)?.id ?? null });
   });
 
   for (let index = 0; index < nodes.length; index += 1) {
