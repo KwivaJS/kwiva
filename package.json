@@ -22,7 +22,8 @@
     "verify:pack": "bun scripts/verify-cli-pack.ts",
     "verify:scaffold": "bun scripts/verify-scaffold.ts",
     "api:reference": "bun scripts/api-reference.ts",
-    "api:reference:check": "bun scripts/api-reference.ts --check"
+    "api:reference:check": "bun scripts/api-reference.ts --check",
+    "bench": "bun bench/run.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

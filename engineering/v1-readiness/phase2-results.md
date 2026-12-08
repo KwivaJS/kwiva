@@ -4,7 +4,7 @@
 
 - Kwiva-only, bombardier, fresh server process per case, 64 connections,
   **5 s per case**, **5 repetitions** per artifact, Bun 1.4.0 / win32-x64.
-- `BENCH_RUNS=5 BENCH_DURATION=5s BENCH_OUT=<name>.json bun engineering/v1-readiness/bench/run.ts`
+- `BENCH_RUNS=5 BENCH_DURATION=5s BENCH_OUT=<name>.json bun bench/run.ts`
   writes `summary.medianRps/minRps/maxRps` per case plus all per-run data.
 - Keep a change only if no case median falls below the baseline min and the
   targeted cases hold or improve. A single outlier set is repeated before

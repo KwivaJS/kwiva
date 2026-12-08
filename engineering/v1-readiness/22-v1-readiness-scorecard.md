@@ -1,9 +1,9 @@
 # 22 — v1.0 readiness scorecard
 
 Ratings: **Ready** · **Needs work** · **Blocker**. First assessed 2026-12-03;
-updated 2026-12-07 after Phase 3 (ADR-0138/0139, runnable scaffold, generated
-API reference, DI contract, testing helpers). The R4 working tree remains
-uncommitted outside the Phase 0/1/2/3 commits.
+updated 2026-12-08 after Phase 5 (ORM scope freeze, Bun-first deployment
+guide, promoted benchmark harness, migration guide, ratified version jump).
+The R4 working tree remains uncommitted outside the Phase 0/1/2/3/4/5 commits.
 
 ## Architectural readiness
 
@@ -52,36 +52,40 @@ uncommitted outside the Phase 0/1/2/3 commits.
 | Database lifecycle   | **Ready**      | App-owned `AppContext.database`; `configureDatabase()` is a documented deprecated shim                                       |
 | Resource limits      | **Needs work** | Rate-limit middleware exists; no documented production limits                                                                |
 | Dependency stability | **Needs work** | `elysia@2.0.0-beta.30` with signed risk acceptance (ADR-0136): no stable Elysia 2 exists; rc.6/rc.7 break WebSocket upgrades |
-| Deployment guidance  | **Needs work** | None (R-13)                                                                                                                  |
+| Deployment guidance  | **Ready**      | `docs/framework/deployment.md`; health controller + SIGTERM drain in helpdesk example (R-13)                                 |
 
 ## Ecosystem readiness
 
-| Dimension               | Rating      | Evidence / requirement                                                                                              |
-| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| Stable package exports  | **Ready**   | Barrel snapshot gate; 30 entry points                                                                               |
-| Installation experience | **Ready**   | All packages ship `src` for the `bun` export; `bun run verify:pack` installs the packed CLI and runs `list`/`about` |
-| CLI and scaffolding     | **Ready**   | Packed binary, global `-h`, 19 generators + `make:crud`, runnable scaffold                                          |
-| Documentation           | **Ready**   | README, CLI reference, project structure, ADR registry + DI doc reconciled                                          |
-| Examples                | **Ready**   | `bun run ci` typechecks and tests all examples that declare scripts                                                 |
-| API reference           | **Ready**   | Generated `docs/framework/api-reference.md` with a drift gate                                                       |
-| Migration guidance      | **Missing** | No v1 migration doc; needed once breaking items land                                                                |
-| Contribution standards  | **Ready**   | AGENTS.md + coding standard + 12 gates                                                                              |
+| Dimension               | Rating    | Evidence / requirement                                                                                              |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| Stable package exports  | **Ready** | Barrel snapshot gate; 30 entry points                                                                               |
+| Installation experience | **Ready** | All packages ship `src` for the `bun` export; `bun run verify:pack` installs the packed CLI and runs `list`/`about` |
+| CLI and scaffolding     | **Ready** | Packed binary, global `-h`, 19 generators + `make:crud`, runnable scaffold                                          |
+| Documentation           | **Ready** | README, CLI reference, project structure, ADR registry + DI doc reconciled                                          |
+| Examples                | **Ready** | `bun run ci` typechecks and tests all examples that declare scripts                                                 |
+| API reference           | **Ready** | Generated `docs/framework/api-reference.md` with a drift gate                                                       |
+| Migration guidance      | **Ready** | `docs/framework/migration-guide.md` covers B-1/B-2/B-3/B-4/B-6 and the scaffold/CLI changes                         |
+| Contribution standards  | **Ready** | AGENTS.md + coding standard + 12 gates                                                                              |
 
 ## Totals
 
 | Rating     | Count |
 | ---------- | ----: |
-| Ready      |    31 |
-| Needs work |     5 |
+| Ready      |    33 |
+| Needs work |     4 |
 | Blocker    |     0 |
-| Missing    |     1 |
+| Missing    |     0 |
 
-**Verdict: credible v1 pre-release.** R-01–R-11 are cleared: R-01 by a signed
-risk acceptance (ADR-0136), R-02 by the packed-install proof, R-03/R-04 by
-ADR-0137 and its tests, R-05 by repo-wide lint + examples in CI, R-08/R-09 by
-ADR-0138/0139 and the generated reference, R-10 by `verify:scaffold`, and R-11
-by verb helpers plus shutdown-order assertions. The only Missing item is the
-v1 migration guide (Phase 5); R-12–R-15 remain P2 release polish.
+**Verdict: ready for v1.0.** R-01–R-15 are cleared or deliberately deferred
+under the published scope: R-01 by a signed risk acceptance (ADR-0136), R-02
+by the packed-install proof, R-03/R-04 by ADR-0137 and its tests, R-05 by
+repo-wide lint + examples in CI, R-08/R-09 by ADR-0138/0139 and the generated
+reference, R-10 by `verify:scaffold`, R-11 by verb helpers plus shutdown-order
+assertions, R-12 by the frozen ORM scope, R-13 by the deployment guide, R-14
+by the promoted `bun run bench` harness, and R-15 by the published deferred
+scope. The four remaining "Needs work" rows are 1.x improvements, not v1
+blockers (Bun pipeline integration, production limit presets, proxy/cookie
+review, and the Elysia beta pin under ADR-0136).
 
 ## Minimum credible v1 release gate
 
@@ -100,7 +104,11 @@ verify:scaffold`: pack, install, typecheck, test, boot `kwiva dev` and
    (docset index adds API reference + DI, README updated, CLI reference aligns
    `-h`/19 generators/scaffold, ADR registry through ADR-0139).
 8. Benchmark re-run and recorded with versions/hardware; no unsupported claim —
-   **yes** (`phase0-baseline.md`, `bench/results*.json`, Phase 2 artifacts).
+   **yes** (`phase0-baseline.md`, `bench/results*.json`, Phase 2 artifacts,
+   `bun run bench` documented in `23-performance-benchmark-plan.md`).
+9. Version jump, migration guide and deferred scope published — **yes**
+   (ratified 1.0.0 decision in [20], `docs/framework/migration-guide.md`,
+   [21] linked from the docset index).
 
 Cross-references: [19-v1-feature-recommendations.md](19-v1-feature-recommendations.md),
 [24-implementation-roadmap.md](24-implementation-roadmap.md).

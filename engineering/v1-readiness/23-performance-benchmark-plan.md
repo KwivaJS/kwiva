@@ -6,7 +6,7 @@
 ## Harness location
 
 ```
-engineering/v1-readiness/bench/
+bench/
 ├── app.ts          Kwiva server: four reference routes + app-level cases + 20 background routes
 ├── run.ts          spawn server per case → bombardier → parse JSON → results.md/json
 ├── results.json    machine-readable latest run
@@ -72,7 +72,7 @@ win32/x64 · 3 s · 64 connections · startup 296.4 ms · bundle 561.6 KB.
 | service      | 27,584.7 |   2,316.5 |   2,017 |   4,046 |   6,164 | 2xx             |
 
 Full per-run status counts and bombardier's own RPS distribution are in
-[`results.json`](bench/results.json).
+[`results.json`](../../bench/results.json).
 
 ## Same-machine controlled contrast (measured, no repo changes)
 
@@ -137,10 +137,10 @@ band; that is a baseline, not a performance guarantee.
 ## Reproduce
 
 ```bash
-bun engineering/v1-readiness/bench/run.ts
+bun run bench
 # five repetitions, named artifact, 5 s per case:
 BENCH_RUNS=5 BENCH_DURATION=5s BENCH_OUT=phase2-before.json \
-  bun engineering/v1-readiness/bench/run.ts
+  bun run bench
 # optional: BENCH_CONNECTIONS=500 BENCH_PORT=34123 BENCH_MD_OUT=name.md
 ```
 
@@ -150,7 +150,27 @@ latest `results.json`. The `headers` application-level case stages a response
 header and reads a cookie.
 
 Requirements: Bun ≥1.4, Go-installed bombardier on `PATH` or `BOMBARDIER`
-pointing at the binary. The runner kills every server it spawns.
+pointing at the binary. The runner kills every server it spawns. Machine
+requirements for comparable numbers: same OS/architecture, same Bun and
+bombardier (Go) versions, same connection count and duration, and a quiet host.
+This host is win32/x64; CPU model is not captured, so absolute req/s here must
+never be compared with numbers from another machine. Every artifact records
+`generatedAt`, `bun`, `platform`, `arch`, `duration`, `connections`, `bundle`
+and per-run data; the empty bombardier version string means "unspecified"
+upstream (Go version recorded separately in the baseline doc).
+
+## Phase 2 controlled runs (five repetitions each)
+
+R-06 and R-07 were measured against the five-run Phase 2 baseline on this host
+with `BENCH_RUNS=5 BENCH_DURATION=5s`: ping 32,924 median req/s, query 27,612,
+body 33,326, headers 29,647, validation 31,595, service 33,541. The confirming
+sets stayed inside each case's baseline min/max band; no case median regressed.
+The structural wins are a boot-time route pre-pass and fewer per-request
+allocations, not a req/s gain above this host's noise floor. Artifacts:
+`bench/phase2-before.json`, `bench/phase2-r06-after*.json`,
+`bench/phase2-r07-after*.json`, `bench/phase2-r07-reverted.json`.
+Full tables and the A/B/A revert that separated host drift from regression are
+in [phase2-results.md](phase2-results.md).
 
 ## Acceptance for performance claims
 

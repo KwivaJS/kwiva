@@ -27,17 +27,25 @@ controller, a first passing test, and a README.
 
 1. `docs/framework/README.md` — the docset directory guide
 2. `docs/framework/api-reference.md` — generated public API index
-3. `docs/framework/dependency-injection.md` — boot singletons and resolvers
-4. `docs/framework/01-executive-summary.md` · `03-architecture-overview.md` · `04-stack-decision.md`
-5. `docs/framework/07-feature-catalog.md` · `08-use-cases.md` · `project-structure.md`
+3. `docs/framework/migration-guide.md` — 0.x → 1.0 upgrade checklist
+4. `docs/framework/dependency-injection.md` — boot singletons and resolvers
+5. `docs/framework/deployment.md` — Bun-first deployment, health and shutdown
+6. `docs/framework/01-executive-summary.md` · `03-architecture-overview.md` · `04-stack-decision.md`
+7. `docs/framework/07-feature-catalog.md` · `08-use-cases.md` · `project-structure.md`
 
 ## Status
 
-Implementation has passed the pre-v1 integrity gates: packed packages install
-and run, the app-owned database and coordinated shutdown are tested, and the
-CLI scaffold is verified from tarballs (`bun run verify:scaffold`). Milestones
-run M0–M11 with M12 (Studio/ui-kit) next; ADRs are allocated through ADR-0139
-by the registry in `docs/framework/adr/ADR-0025-adr-numbering-registry.md`.
+The v1 contract is complete: the readiness scorecard has zero blockers, the
+packed CLI and a fresh scaffold are verified end to end, the ORM scope and
+deployment path are documented, and the migration guide covers 0.x → 1.0.
+Framework packages release together at `1.0.0`; optional adapters remain 0.x
+until a maturity review. Milestones run M0–M11 with M12 (Studio/ui-kit)
+deferred; ADRs are allocated through ADR-0139 by the registry in
+`docs/framework/adr/ADR-0025-adr-numbering-registry.md`.
+
+No public performance-parity claim is made. The Kwiva-only benchmark harness
+lives in `bench/` (`bun run bench`) and records versions, platform and ranges;
+see `engineering/v1-readiness/23-performance-benchmark-plan.md`.
 
 ## Development
 

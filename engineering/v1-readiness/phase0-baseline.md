@@ -27,7 +27,7 @@ matches those manifest edits.
 
 ## Benchmark baseline — Kwiva-only, bombardier `-c64 -d3s`, fresh server/case
 
-Five consecutive runs of `bun engineering/v1-readiness/bench/run.ts`
+Five consecutive runs of `bun bench/run.ts`
 (2026-12-04T08:52Z–08:54Z). Bun 1.4.0, win32/x64, startup 259.4–450.5 ms,
 bundle 562.0 KB, zero unexpected statuses in every run.
 

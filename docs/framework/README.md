@@ -24,7 +24,9 @@ change is documented before it is built.
 | `12-ui.md`                    | Pages, layouts, rendering                                |
 | `13-workflows.md`             | Durable, resumable workflows                             |
 | `api-reference.md`            | Generated factory table and export index                 |
+| `migration-guide.md`          | 0.x → 1.0 upgrade checklist and breaking changes         |
 | `dependency-injection.md`     | Boot singletons, overrides, and per-request resolvers    |
+| `deployment.md`               | Bun-first topology, env, health endpoint and shutdown    |
 | `cli-reference.md`            | `kwiva` CLI, `defineCommand`, signatures, I/O, catalog   |
 | `project-structure.md`        | The Laravel-shaped application layout                    |
 | `adr/`                        | Accepted through ADR-0139; see ADR-0025 for allocations  |
@@ -59,6 +61,18 @@ evlog provides the logger. The data-platform wave adds files-sdk behind
 `@kwiva/storage`'s disk API, Keyv behind `@kwiva/core`'s cache/KV facades,
 Postgres full-text search declared on models, and MCP v2 tools behind
 `@kwiva/mcp`.
+
+## Release planning
+
+The v1 contract is described by the readiness artifacts under
+`../engineering/v1-readiness/`: the version decision and breaking-change list
+([20](../../engineering/v1-readiness/20-breaking-api-recommendations.md)), the
+published deferred/rejected scope
+([21](../../engineering/v1-readiness/21-deferred-features.md)), the readiness
+scorecard ([22](../../engineering/v1-readiness/22-v1-readiness-scorecard.md)),
+and the benchmark plan and recorded results
+([23](../../engineering/v1-readiness/23-performance-benchmark-plan.md), root
+`bench/` harness via `bun run bench`).
 
 ## Related docs
 
