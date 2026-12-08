@@ -146,7 +146,9 @@ export async function startHelpdeskServer(
 if (import.meta.main) {
   const booted = await startHelpdeskServer(3000);
   console.debug("helpdesk-app listening on port", booted.server.port);
-  process.on("SIGINT", () => {
+  const stop = () => {
     void booted.dispose().then(() => process.exit(0));
-  });
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }

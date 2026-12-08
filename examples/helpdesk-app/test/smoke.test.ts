@@ -3,6 +3,18 @@ import { describe, expect, test } from "bun:test";
 import { boot, request, sessionCookieOf, teardown } from "./harness";
 
 describe("helpdesk-app smoke", () => {
+  test("serves an unauthenticated health endpoint", async () => {
+    const { app } = await boot();
+    try {
+      const response = await request(app, "/health");
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { status: string };
+      expect(body.status).toBe("ok");
+    } finally {
+      await teardown(app);
+    }
+  });
+
   test("boots with auto REST, OpenAPI and custom desk routes", async () => {
     const { app } = await boot();
     try {
