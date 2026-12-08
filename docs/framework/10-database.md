@@ -1075,3 +1075,43 @@ withApp(async (app) => {
   // requests are scoped; cross-tenant asserts 404
 });
 ```
+
+## v1 ORM scope (frozen)
+
+The v1 data contract is the feature set **already implemented and tested**. It
+is frozen for the 1.0 release: no new ORM feature enters v1 without an ADR that
+amends this section (see `engineering/v1-readiness/19-v1-feature-recommendations.md`,
+R-12). Runtime-only refinements that do not change the model IR or public types
+remain ordinary minor changes.
+
+### In scope for v1
+
+- `defineModel` with typed field helpers, casts, accessors/mutators, hooks,
+  local scopes and global scopes.
+- Fluent typed queries: select/where/order/join/group, pagination, chunking and
+  streaming, aggregates, eager loads (`with`) and relation existence/counts
+  (`has`, `whereHas`, `withCount`, `withAggregate`).
+- Relations: `belongsTo`, `hasOne`, `hasMany`, `manyToMany`, through relations,
+  and polymorphic `morphTo`/`morphMany`/`morphToMany` declarations.
+- Migrations, seeding, factories, Postgres FTS declaration/query/reindex,
+  cache/KV facades, tenancy scoping, and auto-exposed REST routes.
+
+### Intentional limitations (not v1 bugs)
+
+| Limitation                                                              | Decision                                                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Casts are runtime-only; the IR stores field kinds, not cast functions   | Frozen IR — keep cast behavior in `@kwiva/data`                                    |
+| Global scopes are not injected into `whereHas` sub-selects              | Explicit cross-model filters stay explicit (decision log 12.17)                    |
+| `morphTo` existence filters and aggregates over through relations throw | Rejected shapes never emit incorrect SQL (12.16)                                   |
+| Nested `morphTo` paths are not expanded                                 | Deferred to 1.x (see [21](../../engineering/v1-readiness/21-deferred-features.md)) |
+| Multi-value response headers (`Set-Cookie`) are not merged by name      | Known limitation, 1.x minor                                                        |
+| No second SQL construction system; Kysely is the only compiler          | Hard rule, never in core                                                           |
+
+### Freeze markers
+
+The cross-package shapes in `packages/core/src/model/` (`ModelDefinition`,
+`FieldDefinition`, `RelationDefinition`, `IndexDefinition`, `HookDefinition`,
+`ScopeDefinition`, `ModelOptions` and search options) carry rule-7 freeze
+markers: **additive changes only**. Consumers in `@kwiva/data`, `@kwiva/http`,
+`@kwiva/ui` and the CLI build against that contract; a rename or shape change
+requires an ADR amendment, not a release patch.

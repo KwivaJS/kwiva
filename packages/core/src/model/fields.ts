@@ -1,4 +1,6 @@
 // Model IR — fields, relations, indexes (the frozen storage contract).
+// FROZEN — additive-only cross-package contract (engineering standard rule 7;
+// v1 ORM scope freeze in `docs/framework/10-database.md`).
 
 /** Storage-level field kinds (10-database.md field table, Postgres-only). */
 export type FieldKind =

@@ -1,4 +1,6 @@
 // Model IR — lifecycle hooks and local query scopes.
+// FROZEN — additive-only cross-package contract (engineering standard rule 7;
+// v1 ORM scope freeze in `docs/framework/10-database.md`).
 
 /**
  * Lifecycle hooks — the full Eloquent event set, Kwiva-named. Eloquent

@@ -1,4 +1,6 @@
 // Model IR — normalized model-level options.
+// FROZEN — additive-only cross-package contract (engineering standard rule 7;
+// v1 ORM scope freeze in `docs/framework/10-database.md`).
 
 /**
  * tsvector `setweight()` class for a search field (ADR-0020, ADR-0022).
