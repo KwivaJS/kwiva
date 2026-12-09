@@ -119,10 +119,14 @@ function build(
   const folders = target.dated
     ? folder.split("/")
     : [...folder.split("/"), ...parts.slice(0, -1)];
+  const relativePath =
+    module !== undefined && kind === "config"
+      ? `${MODULE_ROOT}/${module}/config.ts`
+      : `${folders.join("/")}/${stem}.${target.extension}`;
   return {
     context,
     file: {
-      relativePath: `${folders.join("/")}/${stem}.${target.extension}`,
+      relativePath,
       content: renderTemplate(kind, context),
     },
   };

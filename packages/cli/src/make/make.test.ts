@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -101,6 +108,26 @@ describe("planConstruct", () => {
     expect(file.relativePath).toBe("src/app/models/admin/user.ts");
     expect(file.content).toContain("export const User = defineModel");
   });
+
+  test("module scope mirrors the global folder", () => {
+    expect(planConstruct("model", "Post", AT, "blog").relativePath).toBe(
+      "src/modules/blog/models/post.ts"
+    );
+    expect(planConstruct("controller", "Posts", AT, "blog").relativePath).toBe(
+      "src/modules/blog/http/controllers/posts-controller.ts"
+    );
+    expect(
+      planConstruct("migration", "CreatePosts", AT, "blog").relativePath
+    ).toBe(
+      "src/modules/blog/database/migrations/20260102030405_create_posts.ts"
+    );
+    expect(planConstruct("mcp-tool", "Draft", AT, "blog").relativePath).toBe(
+      "src/modules/blog/mcp/tools/draft-tool.ts"
+    );
+    expect(planConstruct("config", "anything", AT, "blog").relativePath).toBe(
+      "src/modules/blog/config.ts"
+    );
+  });
 });
 
 describe("writeConstruct", () => {
@@ -144,6 +171,30 @@ describe("writeConstruct", () => {
       expect(dry.created).toBe(false);
       expect(() => readFileSync(join(root, dry.relativePath))).toThrow();
       expect(first.relativePath).toBe(forced.relativePath);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("module scope requires an existing module and writes into it", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-make-"));
+    try {
+      await expect(
+        writeConstruct(root, "controller", "Posts", { module: "blog" }, AT)
+      ).rejects.toThrow(/module "blog" does not exist/);
+      mkdirSync(join(root, "src/modules/blog"), { recursive: true });
+      writeFileSync(join(root, "src/modules/blog/module.ts"), "export {};\n");
+      const result = await writeConstruct(
+        root,
+        "controller",
+        "Posts",
+        { module: "blog" },
+        AT
+      );
+      expect(result.relativePath).toBe(
+        "src/modules/blog/http/controllers/posts-controller.ts"
+      );
+      expect(existsSync(join(root, result.relativePath))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -250,6 +301,53 @@ describe("applyMake", () => {
       expect(code).toBe(0);
       expect(existsSync(join(root, "src/app/models/post.ts"))).toBe(false);
       expect(io.text()).toContain("would create");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("make:module scaffolds a bootable tree and refuses overwrite", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-make-"));
+    try {
+      const io = createOutput({ buffer: true, color: false });
+      const code = await applyMake(root, "make:module", "blog", {}, io);
+      expect(code).toBe(0);
+      expect(existsSync(join(root, "src/modules/blog/module.ts"))).toBe(true);
+      expect(
+        existsSync(join(root, "src/modules/blog/http/controllers/index.ts"))
+      ).toBe(true);
+      const definition = readFileSync(
+        join(root, "src/modules/blog/module.ts"),
+        "utf8"
+      );
+      expect(definition).toContain("export const BlogModule = defineModule");
+      expect(definition).toContain('prefix: "/blog"');
+
+      const again = await applyMake(root, "make:module", "blog", {}, io);
+      expect(again).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("make:controller --module writes into the module", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-make-"));
+    try {
+      const io = createOutput({ buffer: true, color: false });
+      await applyMake(root, "make:module", "blog", {}, io);
+      const code = await applyMake(
+        root,
+        "make:controller",
+        "Posts",
+        { module: "blog" },
+        io
+      );
+      expect(code).toBe(0);
+      expect(
+        existsSync(
+          join(root, "src/modules/blog/http/controllers/posts-controller.ts")
+        )
+      ).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
