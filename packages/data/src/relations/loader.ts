@@ -5,6 +5,7 @@
 // resolves through one `whereIn` on the target PK; hasMany/hasOne through one
 // `whereIn` on the FK; manyToMany through the pivot table + one target query.
 
+import { tenantFieldOf } from "../model/concerns/partition";
 import type { BoundModel } from "../model/define-model";
 import { resolveBinding } from "../query/compiler";
 import { loadBelongsTo } from "./belongs-to";
@@ -27,11 +28,11 @@ export async function loadRelationData(
   parents: Array<Record<string, unknown>>,
   tenantId?: string
 ): Promise<LoadedRelation> {
-  const direct = bound.ir.relations[relName];
-  if (direct?.type === "morphTo") {
-    if (parents.length === 0) return { rows: new Map<number, unknown>() };
-    return loadMorphTo(relName, parents, tenantId);
-  }
+  // Lazy loads have no query state to carry the tenant: inherit it from the
+  // parent row so a `.load()` cannot silently cross tenants.
+  tenantId ??= parentTenant(bound, parents);
+  const morph = await loadMorphToRelation(bound, relName, parents, tenantId);
+  if (morph !== undefined) return morph;
   const { rel, target } = targetBinding(bound, relName);
   const binding = resolveBinding(target);
   if (parents.length === 0) return { target, rows: new Map<number, unknown>() };
@@ -99,6 +100,34 @@ export async function loadRelationData(
     tenantId
   );
   return { target, rows };
+}
+
+/** Dispatch a polymorphic owner relation, or undefined for other kinds. */
+async function loadMorphToRelation(
+  bound: BoundModel,
+  relName: string,
+  parents: Array<Record<string, unknown>>,
+  tenantId: string | undefined
+): Promise<LoadedRelation | undefined> {
+  const direct = bound.ir.relations[relName];
+  if (direct?.type !== "morphTo") return undefined;
+  if (parents.length === 0) return { rows: new Map<number, unknown>() };
+  return loadMorphTo(relName, parents, tenantId);
+}
+
+/** Tenant id carried by the first parent row (field or column spelling). */
+function parentTenant(
+  bound: BoundModel,
+  parents: Array<Record<string, unknown>>
+): string | undefined {
+  const field = tenantFieldOf(bound.ir);
+  if (field === undefined) return undefined;
+  const column = bound.ir.fields[field]?.column ?? field;
+  for (const parent of parents) {
+    const value = parent[field] ?? parent[column];
+    if (typeof value === "string") return value;
+  }
+  return undefined;
 }
 
 /** Attach eager-loaded relations to instances (wraps into target instances). */

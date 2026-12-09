@@ -126,6 +126,7 @@ export const app = defineApp({ name: "kwiva-app" });
 | `src/app/policies`         | policies    |
 | `src/app/jobs`             | jobs        |
 | `src/app/events`           | events      |
+| `src/app/listeners`        | listeners   |
 | `src/app/tasks`            | tasks       |
 | `src/app/commands`         | commands    |
 | `src/ui/pages`             | pages       |
@@ -135,7 +136,10 @@ they register units that live outside the app tree (for example a controller
 shipped by a package). A unit referenced twice registers once; identity is the
 const name.
 
-`providers` is removed from `AppDefinition`. Providers derive from config
+Listeners are discovered like other units but are not self-subscribing:
+`defineListener` exposes an internal `attach` seam that the host calls after
+the app context is ready (ADR-0132). `providers` is removed from
+`AppDefinition`. Providers derive from config
 sections: a `database` section present registers the data provider; an `auth`
 section present registers the sessions provider; other providers follow the
 same section-present rule. Commands are no longer a `commands: [...]` array —

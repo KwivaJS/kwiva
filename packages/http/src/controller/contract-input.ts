@@ -24,10 +24,10 @@ export function issuePath(path: unknown): PropertyKey[] {
 }
 
 /** Validate a sectioned `{ body, query, … }` value part by part. */
-export function validateSections(
+export async function validateSections(
   entries: Record<string, unknown>,
   value: unknown
-): { value: unknown } | { issues: SectionIssue[] } {
+): Promise<{ value: unknown } | { issues: SectionIssue[] }> {
   if (typeof value !== "object" || value === null) {
     return { issues: [{ message: "Invalid input", path: [] }] };
   }
@@ -42,7 +42,7 @@ export function validateSections(
         `contract request "${part}" is not a Standard Schema (valibot/zod)`
       );
     }
-    const result = standard.validate(source[part]) as
+    const result = (await standard.validate(source[part])) as
       { value: unknown } | { issues: SectionIssue[] };
     if ("issues" in result) {
       return {

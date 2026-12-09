@@ -26,6 +26,10 @@ export type JobDefinition = object;
 export type EventDefinition = object;
 export type ListenerDefinition = object;
 export type TaskDefinition = object;
+export type WorkflowDefinition = object;
+/** Opaque seam for app feature modules (ADR-0108); `defineModule` lives in
+ *  this package's `app/modules` domain and produces the typed definition. */
+export type ModuleUnit = object;
 export type { CommandDefinition } from "../command/define-command";
 import type { CommandDefinition } from "../command/define-command";
 
@@ -53,7 +57,10 @@ export interface AppDefinition {
   jobs?: JobDefinition[];
   events?: EventDefinition[];
   listeners?: ListenerDefinition[];
+  workflows?: WorkflowDefinition[];
   commands?: CommandDefinition[];
+  /** Additive modules shipped outside the app tree (ADR-0108). */
+  modules?: ModuleUnit[];
   macros?: Record<string, MacroDefinition>;
   state?: Record<string, unknown>;
   decorate?: Record<string, unknown>;

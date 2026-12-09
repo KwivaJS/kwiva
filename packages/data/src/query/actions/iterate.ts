@@ -3,6 +3,7 @@
 import type { RowOf } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";
 import type { InstanceRow } from "../../model/instance";
+import { primaryKeyField } from "../../model/concerns/partition";
 import { QueryBuilder } from "../builder";
 import { cloneState, modelOf, setState, stateOf } from "../state";
 
@@ -41,7 +42,7 @@ export const iterateMethods: IterateMethods<any> = {
     size: number,
     fn: (rows: Array<InstanceRow<any>>) => void | Promise<void>
   ): Promise<void> {
-    const pk = modelOf(this).ir.options.primaryKey ?? "id";
+    const pk = primaryKeyField(modelOf(this).ir);
     let last: unknown = undefined;
     for (;;) {
       const page = cloneBuilder(this);
@@ -74,7 +75,7 @@ export const iterateMethods: IterateMethods<any> = {
   },
 
   async *cursor(this: QueryBuilder<any>): AsyncGenerator<InstanceRow<any>> {
-    const pk = modelOf(this).ir.options.primaryKey ?? "id";
+    const pk = primaryKeyField(modelOf(this).ir);
     let last: unknown = undefined;
     for (;;) {
       const page = cloneBuilder(this);

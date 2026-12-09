@@ -1,3 +1,5 @@
+import { TicketService } from "../../services/ticket-service";
+import { loadService } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 
 import {
@@ -7,7 +9,7 @@ import {
   ResolveWorkspaceMiddleware,
 } from "../../auth";
 import { CreateDeskComment, ListDeskComments } from "../contracts/comments";
-import { requireUser, servicesOf, validationError } from "../helpers";
+import { requireUser, validationError } from "../helpers";
 
 const middleware = [
   LoadSessionMiddleware,
@@ -25,7 +27,8 @@ export const DeskCommentController = defineController({
         contract: ListDeskComments,
         permission: "tickets.read",
         summary: "List ticket comments",
-        handler: (ctx) => servicesOf(ctx).TicketService.comments(ctx.params.id),
+        handler: (ctx) =>
+          loadService(TicketService, ctx).comments(ctx.params.id),
       });
 
       comments.post("/tickets/:id/comments", {
@@ -37,7 +40,7 @@ export const DeskCommentController = defineController({
           if (body.trim() === "") {
             validationError({ body: ["required"] });
           }
-          return servicesOf(ctx).TicketService.addComment(
+          return loadService(TicketService, ctx).addComment(
             ctx.params.id,
             requireUser(ctx).id,
             body

@@ -1,10 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
-import { runWithAfterResponse } from "@kwiva/core";
+import {
+  createAppContext,
+  createLogger,
+  runWithAfterResponse,
+} from "@kwiva/core";
 
+import { createEventBus, type MountableListener } from "./bus";
 import { defineEvent } from "./event/define-event";
 import { defineListener } from "./listener/define-listener";
 import { defineSubscriber, onEvent } from "./subscriber/define-subscriber";
+
+function mount(unit: MountableListener, name: string): void {
+  const ctx = createAppContext({}, {}, {}, {}, {}, createLogger());
+  unit.attach(createEventBus(), { ctx, name });
+}
 
 describe("queued events", () => {
   test("defer subscribers until the response scope drains", async () => {
@@ -37,7 +47,7 @@ describe("queued listeners", () => {
   test("listener-level queue defers and retries", async () => {
     const DeliveredEvent = defineEvent<{ id: string }>();
     let attempts = 0;
-    defineListener({
+    const listener = defineListener({
       on: DeliveredEvent,
       queue: { tries: 2, backoff: "fixed" },
       handle: () => {
@@ -45,6 +55,7 @@ describe("queued listeners", () => {
         if (attempts === 1) throw new Error("transient");
       },
     });
+    mount(listener, "QueuedListener");
     await runWithAfterResponse(async () => {
       await DeliveredEvent.emit({ id: "c" });
       expect(attempts).toBe(0);
@@ -69,6 +80,7 @@ describe("subscribers", () => {
         }),
       ],
     });
+    mount(subscriber, "AuditSubscriber");
     await CreatedEvent.emit({ id: "1" });
     await UpdatedEvent.emit({ id: "2" });
     expect(calls).toEqual(["created:1", "updated:2"]);

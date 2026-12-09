@@ -1,9 +1,14 @@
 // @kwiva/core — command domain: the app-facing defineCommand factory.
 export {
   defineCommand,
-  optionKind,
+  type CommandArgValue,
+  type CommandArgs,
+  type CommandContext,
   type CommandDefinition,
-  type CommandOption,
-  type CommandOptionKind,
-  type CommandOptions,
+  type CommandIO,
+  type CommandInput,
+  type CommandParams,
+  type CommandProgress,
+  type ParsedOptionValue,
+  type ParsedOptions,
 } from "./define-command";

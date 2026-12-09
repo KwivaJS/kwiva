@@ -52,5 +52,42 @@ export function validateEventsConfig(section: unknown): EventsConfig {
     }
     config.prefix = prefix;
   }
+  const discover = input["discover"];
+  if (discover !== undefined) {
+    if (typeof discover === "string") {
+      config.discover = discover;
+    } else if (
+      Array.isArray(discover) &&
+      discover.every((path) => typeof path === "string")
+    ) {
+      config.discover = discover as string[];
+    } else {
+      throw new TypeError(
+        "events.discover must be a string or an array of strings"
+      );
+    }
+  }
+  const bus = input["bus"];
+  if (bus !== undefined) {
+    if (typeof bus !== "object" || bus === null || Array.isArray(bus)) {
+      throw new TypeError("events.bus must be an object");
+    }
+    const middleware = (bus as Record<string, unknown>)["middleware"];
+    if (middleware !== undefined) {
+      if (
+        !Array.isArray(middleware) ||
+        !middleware.every((entry) => typeof entry === "function")
+      ) {
+        throw new TypeError(
+          "events.bus.middleware must be an array of functions"
+        );
+      }
+      config.bus = {
+        middleware: middleware as NonNullable<
+          EventsConfig["bus"]
+        >["middleware"],
+      };
+    }
+  }
   return config;
 }

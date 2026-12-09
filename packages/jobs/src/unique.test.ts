@@ -103,6 +103,23 @@ describe("dispatch unique", () => {
     expect(engine.size()).toBe(2);
   });
 
+  test("keys are namespaced by job identity", async () => {
+    const engine = createMemoryQueue();
+    setDefaultEngine(engine);
+    const JobA = defineJob({
+      unique: { key: () => "shared" },
+      handler: async () => "a",
+    });
+    const JobB = defineJob({
+      unique: { key: () => "shared" },
+      handler: async () => "b",
+    });
+    const a = await dispatch(JobA, undefined, { engine });
+    const b = await dispatch(JobB, undefined, { engine });
+    expect(b).not.toBe(a);
+    expect(engine.size()).toBe(2);
+  });
+
   test("the key releases when the worker settles the record", async () => {
     const engine = createMemoryQueue();
     setDefaultEngine(engine);

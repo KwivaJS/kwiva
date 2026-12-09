@@ -6,5 +6,6 @@ export type {
   RestResponse,
   RestMethod,
   RestAction,
+  RestAccess,
 } from "./routes";
 export { parsePagination } from "./pagination";

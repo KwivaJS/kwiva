@@ -54,11 +54,29 @@ export const Attachment = {
 /** A mail address: plain, or named (`{ address, name }`). */
 export type Address = string | { address: string; name?: string };
 
-/** Format one address (`Name <addr>` or bare). */
+/** Strip CR/LF (header injection) and trim to a single header line. */
+export function sanitizeHeader(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+// RFC 5322 phrase atoms plus spaces: safe to emit unquoted. Anything else
+// (commas, quotes, angle brackets, colons, semicolons, …) needs quoting.
+const SAFE_PHRASE = /^[A-Za-z0-9 !#$%&'*+\-/=?^_`{|}~]+$/;
+
+function formatDisplayName(name: string): string {
+  const clean = sanitizeHeader(name);
+  if (clean === "") return "";
+  if (SAFE_PHRASE.test(clean)) return clean;
+  return `"${clean.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/** Format one address (`"Name" <addr>` or bare), RFC-safe and CR/LF-free. */
 export function formatAddress(address: Address): string {
-  if (typeof address === "string") return address;
-  const name = address.name ?? "";
-  return name === "" ? address.address : `${name} <${address.address}>`;
+  if (typeof address === "string") return sanitizeHeader(address);
+  const email = sanitizeHeader(address.address);
+  if (email === "") return "";
+  const name = formatDisplayName(address.name ?? "");
+  return name === "" ? email : `${name} <${email}>`;
 }
 
 /** Format one or many addresses, dropping empties. */

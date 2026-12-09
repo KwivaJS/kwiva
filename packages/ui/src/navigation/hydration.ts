@@ -40,6 +40,7 @@ import {
   type RouteBlocker,
   type Router,
 } from "./navigation";
+import { createRouter } from "./create-router";
 import { installScrollRestoration } from "./scroll";
 import { resolveModules, type ModuleLoader } from "./modules";
 import { createVisit, type VisitFunction } from "./visit";
@@ -279,22 +280,7 @@ function NavigatedTree({
   );
 
   const router = useMemo<Router>(
-    () => ({
-      visit,
-      reload: () =>
-        visit(window.location.pathname + window.location.search, {
-          replace: true,
-        }),
-      back: () => window.history.back(),
-      on: (event, listener) => events.on(event, listener),
-      abort: () => visit.abort(),
-      block: (blocker) => {
-        blockers.current.add(blocker);
-        return () => {
-          blockers.current.delete(blocker);
-        };
-      },
-    }),
+    () => createRouter(visit, events, blockers.current),
     [visit, events]
   );
 

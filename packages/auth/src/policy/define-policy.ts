@@ -40,6 +40,17 @@ export interface Policy<TResource = unknown> {
 /** Options accepted by `definePolicy` (additive second argument). */
 export interface DefinePolicyOptions<TResource = unknown> {
   before?: PolicyBeforeHook<TResource>;
+  /** Optional BA resource/action mapping for the authorization bridge. */
+  ba?: { resource: string; actions: string[]; scope?: "user" | "organization" };
+}
+
+const baMappings = new WeakMap<object, DefinePolicyOptions["ba"]>();
+
+/** Read the BA mapping attached by `definePolicy`, if any. */
+export function policyBa(
+  policy: Policy<unknown>
+): DefinePolicyOptions["ba"] | undefined {
+  return baMappings.get(policy as object);
 }
 
 /**
@@ -53,8 +64,10 @@ export function definePolicy<TResource = unknown>(
   if (options.before !== undefined && typeof options.before !== "function") {
     throw new TypeError("definePolicy `before` must be a function");
   }
-  return Object.freeze({
+  const policy = Object.freeze({
     ...rules,
     ...(options.before !== undefined ? { before: options.before } : {}),
   });
+  if (options.ba !== undefined) baMappings.set(policy, options.ba);
+  return policy;
 }

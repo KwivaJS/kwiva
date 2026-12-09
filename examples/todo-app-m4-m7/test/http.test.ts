@@ -3,14 +3,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import {
-  authed,
-  bootWithUser,
-  httpFor,
-  login,
-  sessionCookieOf,
-  teardown,
-} from "./harness";
+import { authed, bootWithUser, httpFor, login, teardown } from "./harness";
 
 interface TodoRow {
   id: string;
@@ -208,31 +201,19 @@ describe("todos HTTP API", () => {
     expect(await exportRes.json()).toEqual({ dispatched: 1 });
   });
 
-  test("session cookie is issued on login and cleared on logout", async () => {
+  test("a seeded session resolves and an anonymous request is rejected", async () => {
     const { booted, session } = await bootWithUser("cookie@example.com");
 
     const meRes = await booted.server.handle(
-      new Request("http://localhost/session", authed({}, session))
-    );
-    expect(meRes.status).toBe(200);
-    const me = (await meRes.json()) as { user: { id: string } | null };
-    expect(me.user?.id).toBe(session.user.id);
-
-    const logoutRes = await booted.server.handle(
-      new Request(
-        "http://localhost/auth/logout",
-        authed({ method: "POST" }, session)
-      )
-    );
-    expect(logoutRes.status).toBe(200);
-    const cleared = sessionCookieOf(logoutRes);
-    expect(cleared).not.toBe("");
-    await logoutRes.arrayBuffer().catch(() => undefined);
-
-    const afterRes = await booted.server.handle(
       new Request("http://localhost/todos", authed({}, session))
     );
-    expect(afterRes.status).toBe(401);
-    await afterRes.arrayBuffer().catch(() => undefined);
+    expect(meRes.status).toBe(200);
+    await meRes.arrayBuffer().catch(() => undefined);
+
+    const anonymous = await booted.server.handle(
+      new Request("http://localhost/todos")
+    );
+    expect(anonymous.status).toBe(401);
+    await anonymous.arrayBuffer().catch(() => undefined);
   });
 });

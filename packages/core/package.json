@@ -26,6 +26,11 @@
       "types": "./dist/guards.d.ts",
       "import": "./dist/guards.js"
     },
+    "./bun-native": {
+      "bun": "./src/bun-native.ts",
+      "types": "./dist/bun-native.d.ts",
+      "import": "./dist/bun-native.js"
+    },
     "./errors": {
       "bun": "./src/errors/index.ts",
       "types": "./dist/errors/index.d.ts",
@@ -59,10 +64,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@keyv/sqlite": "^6",
+    "@keyv/sqlite": "^6.2.0",
     "@standard-schema/utils": "^0.3.0",
-    "evlog": "^2.30.0",
-    "keyv": "^6"
+    "evlog": "^2.39.0",
+    "keyv": "^6.2.0"
   },
   "peerDependencies": {
     "@keyv/postgres": "^6.1.0",
@@ -77,9 +82,9 @@
     }
   },
   "devDependencies": {
-    "@keyv/postgres": "^6.1.0",
-    "@keyv/redis": "^6.1.0",
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "@keyv/postgres": "^6.2.0",
+    "@keyv/redis": "^6.2.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

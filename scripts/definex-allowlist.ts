@@ -19,6 +19,7 @@ export const PUBLIC_DEFINE_FACTORIES = [
   "defineMiddleware",
   "defineMigration",
   "defineModel",
+  "defineModule",
   "definePage",
   "definePolicy",
   "defineRoute",
@@ -26,6 +27,7 @@ export const PUBLIC_DEFINE_FACTORIES = [
   "defineService",
   "defineSubscriber",
   "defineTask",
+  "defineWorkflow",
 ] as const;
 
 export const PROVIDER_ADAPTER_FACTORIES = [

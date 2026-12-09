@@ -2,7 +2,6 @@
 // logger, errors, model IR (ADR-0009, ADR-0013, ADR-0014).
 export * from "./app";
 export * from "./async";
-export * from "./bun-native";
 export * from "./cache";
 export * from "./collection";
 export {

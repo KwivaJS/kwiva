@@ -8,7 +8,7 @@
 
 import { mkdir, rm } from "node:fs/promises";
 
-const ROOT = `${import.meta.dir}/../..`;
+const ROOT = `${import.meta.dir}/..`;
 const APP = `${import.meta.dir}/app.ts`;
 const PORT = Number(process.env["BENCH_PORT"] ?? 34123);
 const BASE = `http://127.0.0.1:${PORT}`;

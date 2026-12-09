@@ -7,6 +7,7 @@ import { KwivaError } from "@kwiva/core";
 import {
   ConsoleTransport,
   MemoryTransport,
+  formatAddress,
   getTransport,
   resetTransport,
   setTransport,
@@ -53,5 +54,20 @@ describe("transports", () => {
     setTransport(memory);
     expect(getTransport()).toBe(memory);
     resetTransport();
+  });
+
+  test("formatAddress quotes display names and strips CR/LF", () => {
+    expect(
+      formatAddress({ address: "john@example.com", name: "Doe, John" })
+    ).toBe('"Doe, John" <john@example.com>');
+    expect(
+      formatAddress({ address: "john@example.com", name: 'He said "hi"' })
+    ).toBe('"He said \\"hi\\"" <john@example.com>');
+    expect(formatAddress("a@example.com\r\nBcc: evil@example.com")).toBe(
+      "a@example.com Bcc: evil@example.com"
+    );
+    expect(
+      formatAddress({ address: "a@example.com\n", name: "Ada\r\nLovelace" })
+    ).toBe("Ada Lovelace <a@example.com>");
   });
 });

@@ -54,7 +54,13 @@ export function createTokenRefreshFetch(
     const request = new Request(input, init);
     const response = await inner(request.clone());
     if (!statuses.has(response.status) || retried.has(request)) return response;
-    const token = await refreshOnce();
+    let token: string | null | undefined;
+    try {
+      token = await refreshOnce();
+    } catch {
+      // A failed refresh must not replace the 401 it was reacting to.
+      return response;
+    }
     if (token === null || token === undefined || token === "") return response;
     const headers = new Headers(request.headers);
     headers.set(header, format(token));

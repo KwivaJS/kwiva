@@ -1,12 +1,15 @@
 // Engine domain — the only module allowed to import OpenWorkflow engines.
 export { createMemoryBackend } from "./memory-backend";
 export {
+  adaptWorkflowHandle,
   createBackend,
   createClient,
   createWorker,
+  createWorkflowSpec,
   toOpenWorkflowLogger,
 } from "./adapter";
 export type {
+  AdaptedWorkflowHandle,
   OwBackend,
   OwClient,
   OwFn,
@@ -24,4 +27,5 @@ export type {
   OwWorker,
   OwWorkflow,
   WorkerOptions,
+  WorkflowSpecOptions,
 } from "./adapter";

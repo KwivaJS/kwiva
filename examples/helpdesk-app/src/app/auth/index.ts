@@ -1,14 +1,4 @@
 export {
-  HelpdeskUserStore,
-  helpdeskCreateUser,
-  createUser,
-  seedHelpdeskUser,
-} from "./helpdesk-user-store";
-export {
-  HelpdeskSessionStore,
-  resetHelpdeskSessions,
-} from "./helpdesk-session-store";
-export {
   LoadSessionMiddleware,
   EnsureAuthenticatedMiddleware,
   GuestOnlyMiddleware,

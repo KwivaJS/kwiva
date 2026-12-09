@@ -29,7 +29,10 @@ change is documented before it is built.
 | `deployment.md`               | Bun-first topology, env, health endpoint and shutdown    |
 | `cli-reference.md`            | `kwiva` CLI, `defineCommand`, signatures, I/O, catalog   |
 | `project-structure.md`        | The Laravel-shaped application layout                    |
-| `adr/`                        | Accepted through ADR-0139; see ADR-0025 for allocations  |
+| `adr/`                        | Accepted through ADR-0141; see ADR-0025 for allocations  |
+
+Canonical auth reference: [`../auth.md`](../auth.md) (Better Auth engine,
+config, plugins, authorization bridge and migration notes).
 
 The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
 `@kwiva/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwiva/core`),
@@ -39,7 +42,7 @@ numbering registry: Cloudflare owns ADR-0026–0038, Vercel 0039–0049, Cloud
 0050–0065, Panel 0066–0079 (the former Studio and Admin blocks, merged by
 amendment), CMS 0080–0097, AI builder 0098–0107, modules 0108–0109, Bun host
 0110–0119, UI kit 0120–0131, the v1 decisions ADR-0132–ADR-0139, and durable
-workflows ADR-0140. A number
+workflows ADR-0140 and Better Auth as the sole auth engine ADR-0141. A number
 is accepted only when its ADR file exists.
 
 ## The docset in one paragraph

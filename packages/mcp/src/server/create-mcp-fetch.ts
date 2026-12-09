@@ -1,6 +1,8 @@
 // HTTP (Streamable) mount (ADR-0021 D2) — wraps the sealed adapter with
 // method guards and the "never serve unauthenticated HTTP" rule.
 
+import { KwivaError } from "@kwiva/core";
+
 import { createMcpFetch as createEngineFetch } from "../mcp/mcp-adapter";
 import type { McpHandler } from "../contract/types";
 import type { McpServerOptions } from "./factory";
@@ -30,6 +32,12 @@ function problemResponse(status: number, code: string, text: string): Response {
  * that hands the already-resolved identity/tenancy to the tool envelope.
  */
 export function createMcpServerHandler(options: McpServerOptions): McpHandler {
+  if (options.config.auth !== "none" && options.resolveScope === undefined) {
+    throw new KwivaError(
+      "BAD_REQUEST",
+      'mcp.resolveScope is required when mcp.auth is "session" or "bearer" — an anonymous scope is not a safe default'
+    );
+  }
   const engine = createEngineFetch(makeRegistrarFactory(options));
   return {
     fetch(request: Request): Promise<Response> {

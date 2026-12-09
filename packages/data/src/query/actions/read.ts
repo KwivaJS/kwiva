@@ -12,6 +12,7 @@ import {
   stampDefaults,
   type InstanceRow,
 } from "../../model/instance";
+import { primaryKeyField, tenantFieldOf } from "../../model/concerns/partition";
 import { loadWith } from "../../relations/planner";
 import { QueryBuilder } from "../builder";
 import { executeMapped, resolveBinding, runSelect } from "../compiler";
@@ -104,7 +105,7 @@ export const readMethods: ReadMethods<any> = {
     this: QueryBuilder<any>,
     id: string
   ): Promise<InstanceRow<any> | null> {
-    const pk = modelOf(this).ir.options.primaryKey ?? "id";
+    const pk = primaryKeyField(modelOf(this).ir);
     try {
       return await this.where(pk as never, id as never).first();
     } catch (error) {
@@ -128,7 +129,7 @@ export const readMethods: ReadMethods<any> = {
     this: QueryBuilder<any>,
     ids: string[]
   ): Promise<Array<InstanceRow<any>>> {
-    const pk = modelOf(this).ir.options.primaryKey ?? "id";
+    const pk = primaryKeyField(modelOf(this).ir);
     return this.whereIn(pk as never, ids as never).get();
   },
 
@@ -154,10 +155,11 @@ export const readMethods: ReadMethods<any> = {
     ).first();
     if (found !== null) return found;
     const bound = modelOf(this);
-    const data = prepareWrite(
-      bound,
-      filterInput(bound, { ...match, ...extra } as Record<string, unknown>)
-    );
+    // No prepareWrite here: `save()` runs the write pipeline exactly once.
+    const data = filterInput(bound, {
+      ...match,
+      ...extra,
+    } as Record<string, unknown>);
     return createInstance(bound, data, false) as unknown as InstanceRow<any>;
   },
 
@@ -169,7 +171,9 @@ export const readMethods: ReadMethods<any> = {
     const found = await this.whereRecord(
       match as Record<string, unknown>
     ).first();
-    if (found !== null) return found.update({ ...values, ...match } as never);
+    // Values win over the match: the match identifies the row, it is not a
+    // requested update.
+    if (found !== null) return found.update(values as never);
     return this.create({ ...match, ...values } as Partial<InputOf<any>>);
   },
 
@@ -184,8 +188,9 @@ export const readMethods: ReadMethods<any> = {
       filterInput(bound, input as Record<string, unknown>),
       false
     );
-    if (state.tenantId !== undefined && bound.tenantField !== undefined) {
-      (instance as Record<string, unknown>)[bound.tenantField] = state.tenantId;
+    const tenantField = tenantFieldOf(bound.ir);
+    if (state.tenantId !== undefined && tenantField !== undefined) {
+      (instance as Record<string, unknown>)[tenantField] = state.tenantId;
     }
     await (instance as unknown as { save(): Promise<unknown> }).save();
     return instance as unknown as InstanceRow<any>;
@@ -211,8 +216,9 @@ export const readMethods: ReadMethods<any> = {
           if (filtered["createdAt"] === undefined) filtered["createdAt"] = now;
           filtered["updatedAt"] = now;
         }
-        if (state.tenantId !== undefined && bound.tenantField !== undefined) {
-          filtered[bound.tenantField] = state.tenantId;
+        const tenantField = tenantFieldOf(bound.ir);
+        if (state.tenantId !== undefined && tenantField !== undefined) {
+          filtered[tenantField] = state.tenantId;
         }
         const out: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(filtered)) {

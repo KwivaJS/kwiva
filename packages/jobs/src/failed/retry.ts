@@ -4,6 +4,7 @@ import type { Logger } from "@kwiva/core";
 
 import { dispatch } from "../job/dispatch";
 import type { Job } from "../job/definition";
+import { decryptJobInput } from "../queue/crypto";
 import type { QueueEngine } from "../queue/engine";
 import { failedJobs, removeFailed } from "./registry";
 
@@ -17,7 +18,10 @@ export interface RetryFailedOptions {
 /**
  * Re-enqueue one failed record with a fresh attempt budget (queue
  * preserved). Records without a job reference (hand-recorded) cannot retry.
- * Returns the new record id, or null for unknown/unretryable ids.
+ * The input is decrypted first (dispatch re-encrypts per policy) and the
+ * failed record is removed only after the new dispatch succeeds, so a failed
+ * retry never loses the job. Returns the new record id, or null for
+ * unknown/unretryable ids.
  */
 export async function retryFailed(
   id: string,
@@ -25,15 +29,17 @@ export async function retryFailed(
 ): Promise<string | null> {
   const failed = failedJobs().find((entry) => entry.id === id);
   if (failed === undefined || failed.job === undefined) return null;
-  removeFailed(id);
   // `AnyJob` erases the input to `never` (execution re-validates at
   // runtime); the cast restores dispatchability of the recorded pair.
   const job = failed.job as Job<unknown>;
-  return dispatch(job, failed.input, {
+  const input = decryptJobInput(failed.input);
+  const newId = await dispatch(job, input, {
     queue: failed.queue,
     ...(opts.engine !== undefined ? { engine: opts.engine } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
+  removeFailed(id);
+  return newId;
 }
 
 /**

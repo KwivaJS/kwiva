@@ -5,10 +5,9 @@ import { defaultWorkflowsConfig, type WorkflowsConfig } from "../config";
 import type { AnyWorkflowDefinition } from "../definition";
 import { createMemoryBackend } from "../engine";
 import {
-  initWorkflows,
   registerWorkflows,
-  resetWorkflows,
   startWorker,
+  withWorkflowRuntimeScope,
   type WorkerHandle,
   type WorkflowRuntime,
 } from "../runtime";
@@ -32,18 +31,26 @@ export async function withWorkflows<T>(
   const config: WorkflowsConfig = {
     ...defaultWorkflowsConfig,
     ...options.config,
+    postgres: {
+      ...defaultWorkflowsConfig.postgres,
+      url: "postgres://memory",
+      ...options.config?.postgres,
+    },
+    worker: {
+      ...defaultWorkflowsConfig.worker,
+      ...options.config?.worker,
+    },
   };
-  const runtime = await initWorkflows(config, {
-    backend: createMemoryBackend(),
-  });
-  registerWorkflows(definitions);
-  let worker: WorkerHandle | undefined;
-  if (options.autostart !== false) worker = await startWorker();
-  try {
-    return await fn({ runtime, ...(worker === undefined ? {} : { worker }) });
-  } finally {
-    await resetWorkflows();
-  }
+  return withWorkflowRuntimeScope(
+    config,
+    { backend: createMemoryBackend() },
+    async (runtime) => {
+      registerWorkflows(definitions);
+      const worker =
+        options.autostart === false ? undefined : await startWorker();
+      return fn({ runtime, ...(worker === undefined ? {} : { worker }) });
+    }
+  );
 }
 
 /** Drive an explicit worker tick — useful with `autostart: false`. */

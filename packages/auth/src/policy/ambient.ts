@@ -6,6 +6,10 @@
 
 import { currentAuth, type User } from "@kwiva/core";
 
+import {
+  permissionViewOf,
+  type BaPermissionView,
+} from "../authorization/bridge";
 import type { Policy } from "./define-policy";
 import { policyFor, type PolicyRegistryLike } from "./registry";
 
@@ -25,4 +29,9 @@ export function ambientScope(): {
 export function ambientPolicy(segment: string): Policy<unknown> | undefined {
   const { registry } = ambientScope();
   return policyFor(segment, registry) as Policy<unknown> | undefined;
+}
+
+/** The BA-derived permission view carried on the current scope, if any. */
+export function ambientPermissions(): BaPermissionView | undefined {
+  return permissionViewOf(currentAuth());
 }

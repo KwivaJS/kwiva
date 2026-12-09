@@ -12,6 +12,10 @@ import {
   resetTransport,
   setTransport,
 } from "../transports/transports";
+import {
+  registerMailTransport,
+  resetMailTransports,
+} from "../transports/registry";
 import { renderString } from "../templates/templates";
 
 type User = {
@@ -275,5 +279,54 @@ describe("defineMail", () => {
     } finally {
       resetMailConfig();
     }
+  });
+
+  test("selects the configured transport when none is passed", async () => {
+    resetTransport();
+    resetMailConfig();
+    resetMailTransports();
+    const sent: string[] = [];
+    registerMailTransport({
+      name: "configured",
+      create: () => ({
+        name: "configured",
+        send: (message) => {
+          sent.push(message.subject);
+        },
+      }),
+    });
+    setMailConfig({ transport: "configured" });
+    try {
+      const ConfiguredMail = defineMail<User, WelcomeData>({
+        to: (user) => user.email,
+        subject: "Hi",
+        render: () => "body",
+      });
+      const message = await ConfiguredMail.to({
+        email: "a@example.com",
+      }).send({ name: "Ada" });
+      expect(message.subject).toBe("Hi");
+      expect(sent).toEqual(["Hi"]);
+    } finally {
+      resetMailConfig();
+      resetTransport();
+      resetMailTransports();
+    }
+  });
+
+  test("subjects are stripped of CR/LF", async () => {
+    const memory = new MemoryTransport();
+    const HeaderMail = defineMail<User, WelcomeData>({
+      to: (user) => user.email,
+      subject: "Hi\r\nBcc: evil@example.com",
+      render: () => "body",
+    });
+    const sent = await HeaderMail.to({ email: "a@example.com" }).send(
+      { name: "Ada" },
+      memory
+    );
+    expect(sent.subject).toBe("Hi Bcc: evil@example.com");
+    expect(sent.subject).not.toContain("\n");
+    expect(sent.subject).not.toContain("\r");
   });
 });

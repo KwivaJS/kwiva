@@ -7,7 +7,8 @@
 // prefix keys automatically (10-database.md#state-isolation).
 //
 // Cross-tenant keys are structurally unreachable: every key flows through
-// `tenantKey()` which prepends `{tenantId}` and `.` for unsafe values.
+// `tenantKeyToken()` which percent-encodes the id into one injective,
+// path-safe segment (no lossy separator replacement).
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -28,9 +29,9 @@ export function currentTenant(): TenantScope | undefined {
   return storage.getStore();
 }
 
-/** Escape a tenant id into one key/path-safe token. */
+/** Escape a tenant id into one injective key/path-safe token. */
 export function tenantKeyToken(tenantId: string): string {
-  return tenantId.replace(/[:\s]/g, ".").replace(/[/\\]/g, ".");
+  return encodeURIComponent(tenantId);
 }
 
 /** Prefix to apply to a composite key, or "" when no tenant scope is active. */

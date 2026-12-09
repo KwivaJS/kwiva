@@ -15,6 +15,8 @@ export interface StartAppOptions {
   readonly port?: number;
   /** App name carried into assembly (default `"app"`). */
   readonly name?: string;
+  /** Bun.serve limits overriding `src/config/server.ts`. */
+  readonly serverLimits?: import("@kwiva/http").ServerLimits;
 }
 
 /** A listening app with a coordinated shutdown handle. */
@@ -36,6 +38,9 @@ export async function startApp(
     root,
     port,
     name: options.name ?? "app",
+    ...(options.serverLimits === undefined
+      ? {}
+      : { serverLimits: options.serverLimits }),
   });
   await booted.server.start(port);
   const shutdown = () => booted.shutdown();

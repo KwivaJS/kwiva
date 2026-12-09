@@ -92,7 +92,7 @@ describe("migrations", () => {
       )
     ).toBe(true);
     expect(first.source).toContain("defineMigration");
-    expect(first.source).toContain("createTable('widgets'");
+    expect(first.source).toContain("createTableForModel(Widget)");
     // Apply the generated shape manually, then re-diff: only CHECK/enum drift may remain.
     const { syncSchema } = await import("../helpers");
     await syncSchema();

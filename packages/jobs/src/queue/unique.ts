@@ -16,6 +16,23 @@ interface UniqueEntry {
 
 const entries = new Map<string, UniqueEntry>();
 
+const identities = new WeakMap<object, string>();
+let nextIdentity = 0;
+
+/**
+ * Stable in-process identity for a job definition. Unique keys are
+ * namespaced by it so two jobs that resolve the same key string never
+ * dedupe each other.
+ */
+export function jobIdentity(job: object): string {
+  const existing = identities.get(job);
+  if (existing !== undefined) return existing;
+  nextIdentity += 1;
+  const identity = `job-${String(nextIdentity)}`;
+  identities.set(job, identity);
+  return identity;
+}
+
 /**
  * The live owner of `key`, if any: the pending record id, or the completed
  * id while its ttl hold lasts. Lapsed holds are dropped.

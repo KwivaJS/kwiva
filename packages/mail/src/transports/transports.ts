@@ -21,6 +21,11 @@ export function setTransport(transport: Transport): void {
   active = transport;
 }
 
+/** The process-wide default transport, or undefined when none is configured. */
+export function peekTransport(): Transport | undefined {
+  return active;
+}
+
 /** The process-wide default transport. Throws when none is configured. */
 export function getTransport(): Transport {
   if (active === undefined) {
@@ -35,4 +40,9 @@ export function getTransport(): Transport {
 /** Clear the process-wide default transport (test isolation). */
 export function resetTransport(): void {
   active = undefined;
+}
+
+/** Clear the active transport only when it is the one being uninstalled. */
+export function clearTransport(transport: Transport): void {
+  if (active === transport) active = undefined;
 }

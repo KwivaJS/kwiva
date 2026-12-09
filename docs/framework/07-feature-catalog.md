@@ -21,19 +21,21 @@ from config sections — no wiring imports:
 export const app = defineApp({ name: "kwiva-app" });
 ```
 
-| Folder                     | Discovered                            |
-| -------------------------- | ------------------------------------- |
-| `src/app/models`           | models                                |
-| `src/app/services`         | services                              |
-| `src/app/http/controllers` | controllers                           |
-| `src/app/http/middleware`  | middleware                            |
-| `src/app/policies`         | policies                              |
-| `src/app/jobs`             | jobs                                  |
-| `src/app/events`           | events                                |
-| `src/app/tasks`            | tasks                                 |
-| `src/app/commands`         | commands                              |
-| `src/app/mcp/tools`        | MCP tools (`defineMcpTool`, ADR-0021) |
-| `src/ui/pages`             | pages                                 |
+| Folder                     | Discovered                             |
+| -------------------------- | -------------------------------------- |
+| `src/app/models`           | models                                 |
+| `src/app/services`         | services                               |
+| `src/app/http/controllers` | controllers                            |
+| `src/app/http/middleware`  | middleware                             |
+| `src/app/policies`         | policies                               |
+| `src/app/jobs`             | jobs                                   |
+| `src/app/events`           | events                                 |
+| `src/app/listeners`        | listeners (ADR-0132)                   |
+| `src/app/tasks`            | tasks                                  |
+| `src/app/workflows`        | workflows (`defineWorkflow`, ADR-0140) |
+| `src/app/commands`         | commands                               |
+| `src/app/mcp/tools`        | MCP tools (`defineMcpTool`, ADR-0021)  |
+| `src/ui/pages`             | pages                                  |
 
 Explicit arrays (`models: [...]`, `controllers: [...]`, …) are **additive** —
 they register units that live outside the app tree (e.g. a controller shipped
@@ -319,7 +321,7 @@ exactly as in normal queries, and `.get()`/`.first()`/`.count()`/`.paginate()`
 work unchanged. Searching a model without a `search` declaration throws a
 developer-facing `KwivaError` with code `SEARCH_NOT_CONFIGURED` (HTTP 500).
 
-`@kwiva/search` adds `validateSearchConfig` (validates `SearchConfig` —
+`@kwiva/data` adds `validateSearchConfig` (validates `SearchConfig` —
 `{ engine: "postgres", language?: string }`), `searchAcross(models, term,
 limit?)`, and the `SearchConfig`/`SearchHit` types. `searchAcross` merges hits
 by normalized rank and never imports Kysely; `@kwiva/data` exports
@@ -397,25 +399,31 @@ assuming checks fail closed.
 
 Docs: `11-server.md#gates`, `11-server.md#middleware-and-auth`.
 
-## Identity flows (login, logout, register)
+## Identity flows (Better Auth)
 
-Fortify-style session establishment over the auth config section
-(`11-server.md#login-logout-and-register-endpoints`):
+`@kwiva/auth` wraps Better Auth as its sole engine. The BA handler is mounted
+at `basePath` (default `/api/auth`) by `createAuthRuntime(...).install(app,
+server)`; sign-up, sign-in, sign-out, password reset, magic links, email
+verification, 2FA, OAuth, API tokens and admin/organization management are
+served there. Kwiva resolves the resulting session into `ctx.session` /
+`ctx.user`:
 
 ```ts
-await attempt({ email, password, remember }); // → { ok, user, session, setCookie, rememberCookie? }
-await login(user, { remember }); // post-register / OAuth (no verification)
-await logout(sessionId); // → both clear-cookie headers
-await rotateSession(sessionId); // fixation protection
+const runtime = createAuthRuntime({ config: authSection, policies });
+runtime.install(appCtx, server);
+// middleware
+const RequireAuth = requireAuth();
+const GuestOnly = guestOnly({ redirectTo: "/login" });
 ```
 
-`createAuthController()` mounts `POST /auth/login` (uniform 401, 429
-lockout, 5/60s default per IP+email), `POST /auth/logout`, and
-`POST /auth/register` (requires `auth.register.createUser`; auto-login).
-`guestOnly()` guards login/register surfaces (anonymous proceeds,
-authenticated redirects or 409s).
+`requireAuth()` attaches the session, user, `ctx.can` and the ambient
+`AuthScope`; `guestOnly()` is its inverse (anonymous proceeds, authenticated
+requests redirect or 409). Authorization keeps the Kwiva API
+(`definePolicy`, `defineGate`, `can`, `authorize`, `whereCan`) and composes
+over BA admin/organization ACL: an explicit row-aware policy answers first,
+then the BA permission view, then deny.
 
-Docs: `11-server.md#sessions`, `11-server.md#requireauth-guestonly-and-usesession`.
+Docs: `docs/auth.md`, `11-server.md#requireauth-guestonly-and-usesession`.
 
 ## definePage and layouts
 
@@ -460,6 +468,11 @@ const form = useForm({ title: "" });
 await form.post("PostsController.create"); // 422 → form.errors
 ```
 
+`kwiva new` generates `src/ui/layouts/root.tsx` with `ClientProvider`, and
+buffered SSR renders embed the dehydrated query cache automatically (one
+isolated query client per document, restored on hydration;
+`09-client.md#server-rendering`).
+
 Docs: `09-client.md#rpc-client`, `09-client.md#data-hooks`.
 
 ## defineJob, defineEvent, defineTask, defineMail
@@ -488,41 +501,52 @@ MessagePostedEvent.channelFor({ roomId: "room-1", messageId: "msg-1" });
 // → "chat.room-1"
 ```
 
-The const reference is the identity — no string name argument. Payloads are
-generic records (`defineEvent<T extends Record<string, unknown>>`); an
-optional Standard Schema `schema` validates payloads before fan-out
-(`ValidationError` with `fields`). `emit` delivers in-process to every
-subscriber; `emitUntil` resolves the first non-`undefined` response in
-registration order (aborting on error); `emitIf`/`emitUnless` gate on a
-boolean. `queued: true` and the transactional outbox are accepted with
-pass-through behavior until the broker lands. `EventsConfig`
-(`@kwiva/events`) is the future `src/config/events.ts` section type.
+The const reference is the identity. Payloads are generic records
+(`defineEvent<T extends Record<string, unknown>>`); an optional Standard Schema
+`schema` validates payloads before fan-out (`ValidationError` with `fields`).
+`emit` delivers in-process to every subscriber; `emitUntil` resolves the first
+non-`undefined` response in registration order (aborting on error);
+`emitIf`/`emitUnless` gate on a boolean; `emitMany` emits an array in order.
+`on(listener, handler, { priority, once })` orders delivery (highest priority
+first) and supports one-shot handlers; `hasListeners()`, `listenersOf()` and
+`forget()` introspect and clear subscriptions. Optional `name` supplies the bus
+catalog name, `middleware` adds per-event interception, and `afterCommit` holds
+delivery until the injected transaction hook fires.
+
+`EventsConfig` (`@kwiva/events`) is the `src/config/events.ts` section type
+(`driver`, `prefix`, `discover`, `bus.middleware`). The framework installs one
+internal bus from it at boot; see ADR-0132.
 
 Docs: `06-package-map.md#kwivaevents`.
 
 ### defineListener
 
-Named listener units with auto-subscription.
+Named listener units discovered from `src/app/listeners/` and mounted at boot.
 **Const names must end with `Listener` suffix.**
 
 ```ts
 const SendWebhookListener = defineListener({
-  on: MessagePostedEvent,
+  on: MessagePostedEvent, // event, catalog name, or `*` pattern
   shouldHandle: (e) => e.roomId !== "muted",
-  handle: async (e) => {
-    /* ... */
+  handle: async (e, ctx) => {
+    ctx.logger.info("sending", { name: ctx.name, service: ctx.ctx.services });
   },
   failed: (e, error) => {
     /* ... */
   },
+  priority: 10,
+  once: false,
   queue: { tries: 3, backoff: "exponential" },
 });
 ```
 
-Defining a listener subscribes it to its event; `unsubscribe()` detaches it.
-`failed` observes handle failures (which still surface from `emit`); `queue`
-records deferred-delivery metadata honored by the M6 dispatcher (in-process
-until then).
+Defining a listener is inert; `defineApp` discovery calls `attach(bus, { ctx,
+name })` after the app context is ready. `handle` receives the payload first
+(existing one-argument handlers keep working) plus a `ListenerContext` carrying
+the const name, `AppContext`, logger, bus, and attempt. `on` accepts several
+events/patterns; `failed` observes handle failures (which still surface from
+`emit`); `queue` dispatches through the injected queue driver, falling back to
+in-process `afterResponse` retries. `unsubscribe()` detaches.
 
 ### Event broadcasting
 
@@ -558,8 +582,39 @@ assertEmitted(MessagePostedEvent, (e) => e.roomId === "r");
 restoreEvents();
 ```
 
-Emissions are recorded instead of delivered while faked; `assertNotEmitted`
-and `assertNothingEmitted` complete the set.
+Emissions are recorded instead of delivered while faked; `assertNotEmitted`,
+`assertEmittedTimes`, `assertListening`, `assertNothingEmitted`, `resetEvents`
+and scoped `fakeFor(callback, ...events)` complete the set. `fakeEvents()` with
+no events records every bus emission, including those made through helpers.
+
+### Event helpers
+
+Explicit imports from `@kwiva/events` (ADR-0023, ADR-0132):
+
+```ts
+import {
+  emit,
+  emitIf,
+  emitUnless,
+  emitUntil,
+  listen,
+  defer,
+  eventBus,
+} from "@kwiva/events";
+
+await emit(MessagePostedEvent, { roomId: "r", messageId: "m" });
+await emitIf(condition, MessagePostedEvent, data);
+const off = listen(MessagePostedEvent, (data) => {
+  /* ... */
+});
+await defer(async () => {
+  await emit(MessagePostedEvent, data);
+});
+```
+
+`listenPattern(pattern, handler)` subscribes to wildcard catalog names;
+`eventList()` snapshots the catalog. HTTP broadcasting stays explicit in
+`@kwiva/http` (`broadcastEvent`, `emitAndBroadcast`).
 
 ### defineJob
 
@@ -716,12 +771,12 @@ Provider packages implement internal builders, not app-facing `defineX`
 factories. App code selects them in `src/config/*.ts`; credentials stay in
 env vars or the Cloud secret store, and config names only the env keys:
 
-| Section                                   | Driver field | Adapter package                          |
-| ----------------------------------------- | ------------ | ---------------------------------------- |
-| `src/config/auth.ts`                      | `driver`     | `@kwiva/auth-better-auth`                |
-| `src/config/mail.ts`                      | `transport`  | `@kwiva/mail-smtp`, `@kwiva/mail-resend` |
-| `src/config/cache.ts`, `src/config/kv.ts` | `driver`     | `@kwiva/store-redis`                     |
-| `src/config/jobs.ts`                      | `driver`     | `@kwiva/jobs-pg-boss`                    |
+| Section                                   | Driver field | Adapter package                            |
+| ----------------------------------------- | ------------ | ------------------------------------------ |
+| `src/config/auth.ts`                      | `driver`     | `@kwiva/auth` (Better Auth)                |
+| `src/config/mail.ts`                      | `transport`  | `@kwiva/mail` (SMTP), `@kwiva/mail-resend` |
+| `src/config/cache.ts`, `src/config/kv.ts` | `driver`     | `@kwiva/store-redis`                       |
+| `src/config/jobs.ts`                      | `driver`     | `@kwiva/jobs-pg-boss`                      |
 
 `checkEnvRefs` rejects literal secrets and accepts only `UPPER_SNAKE` env var
 names. A public `defineX` allowlist and adapter deny-list are enforced by
@@ -799,25 +854,56 @@ tenant id, and cache tag indexes are tenant-scoped too. `initCache` /
 Docs: `10-database.md#cache-and-kv`, `11-server.md#caching`,
 `06-package-map.md#kwivastorage`.
 
+## defineWorkflow
+
+Declares a durable, resumable workflow (ADR-0140). `const X = defineWorkflow(options, handler)` — **const names end with `Workflow`**. The const is the
+Kwiva identity; `options.name` is the stable durable identity in the backend;
+changing either while runs are in flight orphans those runs.
+
+```ts
+import { defineWorkflow } from "@kwiva/workflows";
+
+export const SendWelcomeEmailWorkflow = defineWorkflow(
+  { name: "send-welcome-email" },
+  async ({ input, step }) => {
+    const user = await step.run({ name: "fetch-user" }, () =>
+      User.findOrFail(input.userId)
+    );
+    await step.sleep("wait-1h", "1h");
+    await step.run({ name: "send-email" }, () => sendWelcomeEmail(user));
+    return { userId: user.id };
+  }
+);
+```
+
+The handler receives `input`, `step`, `version`, and `run`. `step` is
+OpenWorkflow's API unchanged: `run`, `sleep`, `runWorkflow`, `sendSignal`,
+`waitForSignal`. Side effects and non-deterministic reads must be inside
+`step.run`; step outputs must be JSON-serializable. The returned definition
+has `.start()`, `.schedule()`, `.spec`, and `.fn`.
+
+Discovered from `src/app/workflows/`; `kwiva make:workflow <Name>` generates
+there. Explicit `app.workflows: [...]` is additive. Runtime is explicit via
+`initWorkflows` / `startWorker`; `kwiva workflows:work` wires both from app
+config. `src/config/workflows.ts` selects the Postgres backend only.
+
+Registers into: the workflow runtime (client registry + worker). Docs:
+`13-workflows.md`, ADR-0140.
+
 ## defineCommand
 
 CLI command definitions. **Const names must end with `Command` suffix.**
 
 ```ts
 const ServeCommand = defineCommand({
-  name: "serve",
+  signature: "serve {--port=3000} {--host=localhost}",
   description: "Start the development server",
-  options: {
-    port: { type: "option", description: "Port to listen on", default: "3000" },
-    host: {
-      type: "option",
-      description: "Host to bind to",
-      default: "localhost",
-    },
-  },
-  handler: async (options) => {
-    // options.port, options.host — typed
-    await startDevServer({ port: Number(options.port), host: options.host });
+  handle: async (ctx) => {
+    // ctx.args / ctx.options; generated help comes from the signature
+    await startDevServer({
+      port: Number(ctx.options.port),
+      host: String(ctx.options.host),
+    });
   },
 });
 ```
@@ -831,8 +917,8 @@ src/app/commands/
 └── serve-command.ts    # exports serveCommand
 ```
 
-The `kwiva` binary discovers and runs them. Commands with options are
-typed by their option definitions; help text is generated automatically.
+The `kwiva` binary discovers and runs them. Help text is generated from the
+signature. See `cli-reference.md`.
 
 Docs: `06-package-map.md#kwivacli`.
 
@@ -927,7 +1013,7 @@ const). Migrations are prefixed with a UTC-orderable timestamp.
 | `make:job`        | `src/app/jobs/`             | `XJob`            |
 | `make:task`       | `src/app/tasks/`            | `XTask`           |
 | `make:event`      | `src/app/events/`           | `XEvent`          |
-| `make:listener`   | `src/app/events/`           | `XListener`       |
+| `make:listener`   | `src/app/listeners/`        | `XListener`       |
 | `make:mail`       | `src/app/mail/`             | `XMail`           |
 | `make:factory`    | `src/database/factories/`   | `XFactory`        |
 | `make:migration`  | `src/database/migrations/`  | `XMigration`      |

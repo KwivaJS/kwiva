@@ -29,6 +29,9 @@ export function registerPipeline(app: Elysia): void {
       error: unknown;
       request: Request;
     };
+    // A thrown Response is an intentional result (e.g. a custom 404 from a
+    // handler) — pass it through instead of rewriting it.
+    if (error instanceof Response) return error;
     const requestId =
       request.headers.get("x-request-id") ??
       (error as { requestId?: string }).requestId;

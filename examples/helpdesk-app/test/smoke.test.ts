@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { boot, request, sessionCookieOf, teardown } from "./harness";
+import { boot, login, request, teardown } from "./harness";
 
 describe("helpdesk-app smoke", () => {
   test("serves an unauthenticated health endpoint", async () => {
@@ -39,31 +39,17 @@ describe("helpdesk-app smoke", () => {
     }
   });
 
-  test("registers and logs in a user", async () => {
-    const { app } = await boot();
+  test("seeded demo users resolve a member session", async () => {
+    const { app: booted, seed } = await boot();
     try {
-      const email = "owner@example.com";
-      const registered = await request(app, "/auth/register", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password: "secret-password",
-          name: "Owner",
-        }),
-      });
-      expect([200, 201, 409]).toContain(registered.status);
-      await registered.arrayBuffer().catch(() => undefined);
+      await seed();
+      const agent = await login("agent@acme.test");
+      expect(agent).toContain("kwiva_session=");
 
-      const login = await request(app, "/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password: "secret-password" }),
-      });
-      expect(login.status).toBe(200);
-      expect(sessionCookieOf(login)).not.toBe("");
+      const owner = await login("owner@acme.test");
+      expect(owner).toContain("kwiva_session=");
     } finally {
-      await teardown(app);
+      await teardown(booted);
     }
   });
 });

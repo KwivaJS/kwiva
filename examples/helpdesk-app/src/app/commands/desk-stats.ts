@@ -40,23 +40,13 @@ async function countFromDb(): Promise<DeskSummary> {
 // DeskStatsCommand — `kwiva desk:stats --workspace=<slug> [--email=<to>]`.
 // With an email it also queues the digest job through the normal dispatcher.
 export const DeskStatsCommand = defineCommand({
-  name: "desk:stats",
+  signature:
+    "desk:stats {--workspace=acme-support : Workspace slug or id} {--email= : Also queue a digest to this address}",
   description: "Print help-desk ticket counts for a workspace",
-  options: {
-    workspace: {
-      type: "option",
-      description: "Workspace slug or id",
-      default: "acme-support",
-    },
-    email: {
-      type: "option",
-      description: "Also queue a digest mail to this address",
-    },
-  },
-  handler: async (options) => {
+  handle: async (ctx) => {
     const slug =
-      typeof options["workspace"] === "string"
-        ? options["workspace"]
+      typeof ctx.options["workspace"] === "string"
+        ? ctx.options["workspace"]
         : "acme-support";
     const services = ticketServices();
     const workspace =
@@ -69,12 +59,12 @@ export const DeskStatsCommand = defineCommand({
         ? await countFromDb()
         : await services.TicketService.summary(workspaceId);
     const email =
-      typeof options["email"] === "string" ? options["email"] : undefined;
+      typeof ctx.options["email"] === "string"
+        ? ctx.options["email"]
+        : undefined;
     if (email !== undefined) {
       await dispatch(SendDigestJob, { email, workspaceId, ...summary });
     }
-    process.stdout.write(
-      `${JSON.stringify({ workspace: slug, summary, digest: email ?? null })}\n`
-    );
+    ctx.io.json({ workspace: slug, summary, digest: email ?? null });
   },
 });

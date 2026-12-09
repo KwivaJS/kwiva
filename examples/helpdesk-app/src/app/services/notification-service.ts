@@ -1,4 +1,4 @@
-import { defineService, type AppContext } from "@kwiva/core";
+import { defineService, loadService, type AppContext } from "@kwiva/core";
 import {
   getTransport,
   MemoryTransport,
@@ -6,7 +6,8 @@ import {
   type Transport,
 } from "@kwiva/mail";
 
-import type { TicketServiceApi, TicketView } from "../contracts";
+import type { TicketView } from "../contracts";
+import { TicketService } from "./ticket-service";
 import {
   DeskTicketAssignedMail,
   DeskTicketCreatedMail,
@@ -27,8 +28,8 @@ function mailer(): Transport {
   }
 }
 
-function ticketsOf(context: AppContext): TicketServiceApi {
-  return context.services["TicketService"] as unknown as TicketServiceApi;
+function ticketsOf(context: AppContext) {
+  return loadService(TicketService, context);
 }
 
 /** Mail notifications for ticket creation, assignment and workspace digests. */

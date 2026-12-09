@@ -15,13 +15,19 @@ import { createLogger } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
 import { assertIntegerAtLeast } from "../config/assert";
-import { describeFailure, recordFailed } from "../failed/registry";
+import { BatchCancelledError } from "../middleware/errors";
 import { getDefaultEngine } from "../queue/default";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
 import { registerWorkerStats, unregisterWorkerStats } from "../queue/metrics";
-import { settleUnique } from "../queue/unique";
 import { defaultSleeper, executeWithRetry } from "./run-attempt";
 import type { Sleeper } from "./run-attempt";
+import {
+  claimRecord,
+  isClaimed,
+  releaseRecord,
+  settleFailure,
+  settleSuccess,
+} from "./settlement";
 
 export interface WorkerOptions {
   /** Queues to drain (default: all). */
@@ -77,7 +83,7 @@ interface NormalizedWorkerOptions {
 }
 
 /** Mutable worker runtime shared by the poll/process/schedule steps. */
-interface WorkerState {
+export interface WorkerState {
   readonly options: NormalizedWorkerOptions;
   readonly engine: QueueEngine;
   readonly logger: Logger;
@@ -165,88 +171,47 @@ export function createWorkerState(
   return state;
 }
 
-/** Run one record through its retry policy, ack/fail, and fire hooks. */
+/**
+ * Run one record through its retry policy, settle it (ack or fail), and fire
+ * hooks. A thrown control-flow/completion error still settles the record, so
+ * no poison record is re-selected forever.
+ */
 export async function processRecord(
   state: WorkerState,
   record: QueuedJobRecord
 ): Promise<void> {
-  const { engine, options, logger, counts } = state;
+  const { engine, options, logger } = state;
   state.inFlight.add(record.id);
+  let attempts = record.attempts + 1;
   try {
-    const outcome = await executeWithRetry(record.job, record.input, {
-      startAttempt: record.attempts + 1,
-      sleeper: options.sleeper,
-      random: Math.random,
-      logger,
-      id: record.id,
-      queue: record.queue,
-    });
-    const attempts = record.attempts + outcome.attempts;
-    if (outcome.ok) {
-      engine.ack(record.id);
-      if (record.uniqueKey !== undefined) {
-        settleUnique(record.uniqueKey, record.id, record.job.unique?.ttlMs);
-      }
-      counts.processed += 1;
-      counts.succeeded += 1;
-      logger.info("job succeeded", { queue: record.queue });
-      try {
-        await record.job.onSuccess?.({
-          id: record.id,
-          queue: record.queue,
-          attempt: attempts,
-          input: record.input as never,
-          logger,
-          result: outcome.value,
-        });
-      } catch (hookErr: unknown) {
-        logger.error("job onSuccess hook failed", {
-          error: hookErr instanceof Error ? hookErr.message : String(hookErr),
-        });
-      }
-    } else {
-      engine.fail(record.id, outcome.error);
-      if (record.uniqueKey !== undefined) {
-        settleUnique(record.uniqueKey, record.id, record.job.unique?.ttlMs);
-      }
-      const failure = describeFailure(outcome.error);
-      recordFailed({
+    try {
+      const outcome = await executeWithRetry(record.job, record.input, {
+        startAttempt: record.attempts + 1,
+        sleeper: options.sleeper,
+        random: Math.random,
+        logger,
         id: record.id,
         queue: record.queue,
-        attempts,
-        input: record.input,
-        job: record.job,
-        error: failure.error,
-        ...(failure.errorCode !== undefined
-          ? { errorCode: failure.errorCode }
-          : {}),
-        failedAt: options.now(),
       });
-      counts.processed += 1;
-      counts.failed += 1;
-      logger.error("job failed", {
-        queue: record.queue,
-        attempts,
-        error: failure.error,
-      });
-      try {
-        await record.job.onFailure?.({
-          id: record.id,
-          queue: record.queue,
-          attempt: attempts,
-          input: record.input as never,
-          logger,
-          error: outcome.error,
-          attempts,
-        });
-      } catch (hookErr: unknown) {
-        logger.error("job onFailure hook failed", {
-          error: hookErr instanceof Error ? hookErr.message : String(hookErr),
-        });
+      // `outcome.attempts` is already absolute (it starts at `record.attempts + 1`).
+      attempts = outcome.attempts;
+      if (outcome.ok) {
+        await settleSuccess(state, record, outcome.value, attempts);
+      } else {
+        await settleFailure(state, record, outcome.error, attempts, false);
       }
+    } catch (error: unknown) {
+      await settleFailure(
+        state,
+        record,
+        error,
+        attempts,
+        error instanceof BatchCancelledError
+      );
     }
   } finally {
     state.inFlight.delete(record.id);
+    releaseRecord(engine, record.id);
   }
 }
 
@@ -265,11 +230,13 @@ export async function pollOnce(state: WorkerState): Promise<boolean> {
     .filter(
       (record) =>
         !state.inFlight.has(record.id) &&
+        !isClaimed(engine, record.id) &&
         (options.queues === undefined || options.queues.includes(record.queue))
     )
     .slice(0, slots);
   for (const record of candidates) {
     if (state.stopped) return false;
+    if (!claimRecord(engine, record.id)) continue;
     state.inFlight.add(record.id);
     state.track(processRecord(state, record));
   }

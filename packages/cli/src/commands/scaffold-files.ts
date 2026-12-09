@@ -59,6 +59,26 @@ export const WelcomeController = defineController({
 });
 `;
 
+const ROOT_LAYOUT = `import { ClientProvider } from "@kwiva/client";
+import type { ClientProviderProps } from "@kwiva/client";
+import type { LayoutProps } from "@kwiva/ui";
+
+export default function RootLayout({
+  children,
+  queryClient,
+  queryState,
+}: LayoutProps) {
+  return (
+    <ClientProvider
+      client={queryClient as ClientProviderProps["client"]}
+      dehydratedState={queryState as ClientProviderProps["dehydratedState"]}
+    >
+      {children}
+    </ClientProvider>
+  );
+}
+`;
+
 const TEST = `import { expect, test } from "bun:test";
 import { withApp } from "@kwiva/testing";
 
@@ -158,13 +178,26 @@ export function scaffoldFiles(name: string): Record<string, string> {
       'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ tenant: { scoped: true, prefix: "tenants" } });\n',
     "src/config/mcp.ts":
       'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ enabled: false });\n',
+    "src/config/auth.ts": `import { emailPassword } from "@kwiva/auth";
+import { defineConfig } from "@kwiva/core";
+
+export default defineConfig({
+  appName: ${JSON.stringify(name)},
+  driver: "better-auth",
+  basePath: "/api/auth",
+  env: { secret: "BETTER_AUTH_SECRET" },
+  providers: [emailPassword()],
+  emailAndPassword: { enabled: true },
+});
+`,
     "src/app/http/controllers/welcome.ts": WELCOME,
+    "src/ui/layouts/root.tsx": ROOT_LAYOUT,
     "src/database/migrations/index.ts":
       "/** Ordered migrations. */\nexport const migrations = [];\n",
     "test/welcome.test.ts": TEST,
     "README.md": readme(name),
     ".gitignore": "node_modules/\ndist/\nsrc/.kwiva/\n.env\n*.log\n",
     ".env.example":
-      "PORT=3000\n# Generate with: kwiva key:generate\nAPP_KEY=\n",
+      "PORT=3000\n# Generate with: kwiva key:generate\nAPP_KEY=\n# Better Auth signing secret (required in production).\nBETTER_AUTH_SECRET=\n",
   };
 }

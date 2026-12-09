@@ -6,7 +6,7 @@
 
 import { currentTenant, tenantKeyToken } from "../context/tenant-als";
 import { deserializeValue, serializeValue } from "../store/encoding";
-import { createStore } from "../store/driver";
+import { createStore, disconnectStore } from "../store/driver";
 import type { StoreDriver, KvConfig } from "../store/types";
 import { DEFAULT_KV_CONFIG } from "../store/types";
 
@@ -75,7 +75,7 @@ export class Kv {
 
   /** Namespaced view — returns a facade sharing this driver and config. */
   namespace(name: string): KvView {
-    return new KvView(this, name.replace(/[:.]/g, "_"));
+    return new KvView(this, name.replace(/[:.]/g, "_"), this.config.defaultTtl);
   }
 
   private qualify(key: string): string {
@@ -100,7 +100,8 @@ export class Kv {
 export class KvView {
   constructor(
     private readonly parent: Kv,
-    private readonly namespace: string
+    private readonly namespace: string,
+    private readonly defaultTtl: number
   ) {}
 
   private qualify(key: string): string {
@@ -113,10 +114,7 @@ export class KvView {
   }
 
   async set(key: string, value: unknown, opts?: KvSetOptions): Promise<void> {
-    const parent = this.parent as unknown as {
-      config: { defaultTtl: number };
-    };
-    const expiresAt = resolveExpiresAt(opts?.ttl, parent.config.defaultTtl);
+    const expiresAt = resolveExpiresAt(opts?.ttl, this.defaultTtl);
     await this.parent.driver.set(
       this.qualify(key),
       serializeValue(value),
@@ -134,10 +132,13 @@ export class KvView {
 }
 
 let defaultKv: Kv | undefined;
+let kvStore: StoreDriver | undefined;
 
 /** Build a Kv from `src/config/kv.ts` (called by the app kernel). */
 export function initKv(config: KvConfig = {}): Kv {
+  disconnectStore(kvStore);
   const driver = createStore(config, "kv");
+  kvStore = driver;
   defaultKv = new Kv(driver, config);
   return defaultKv;
 }
@@ -150,5 +151,7 @@ export function getKv(): Kv {
 
 /** Reset the singleton (tests only). */
 export function resetKv(): void {
+  disconnectStore(kvStore);
+  kvStore = undefined;
   defaultKv = undefined;
 }

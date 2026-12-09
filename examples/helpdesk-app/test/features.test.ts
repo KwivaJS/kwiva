@@ -4,21 +4,10 @@
 import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import { getTransport, type MemoryTransport } from "@kwiva/mail";
 
-import { boot, request, sessionCookieOf, teardown } from "./harness";
+import { boot, login, request, teardown } from "./harness";
 import type { HelpdeskServer } from "../bootstrap/server";
 
-const PASSWORD = "password123";
 let app: HelpdeskServer;
-
-async function login(email: string): Promise<string> {
-  const response = await request(app, "/auth/login", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: PASSWORD }),
-  });
-  expect(response.status).toBe(200);
-  return sessionCookieOf(response);
-}
 
 function authed(cookie: string, init: RequestInit = {}): RequestInit {
   const headers = new Headers(init.headers);

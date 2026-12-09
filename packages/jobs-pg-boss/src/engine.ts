@@ -7,7 +7,7 @@ import type { AnyJob, DurableQueueEngine, QueuedJobRecord } from "@kwiva/jobs";
 import { PgBoss } from "pg-boss";
 import { fromPglite, type PGliteLike } from "pg-boss/dist/adapters/index.js";
 
-import { createMirror, type Envelope } from "./mirror";
+import { createMirror } from "./mirror";
 
 /** Embedded PostgreSQL surface needed by pg-boss's PGLite adapter. */
 export type { PGliteLike };
@@ -102,16 +102,16 @@ export function createPgBossQueue(
       running = true;
     },
     async hydrate(): Promise<void> {
+      const batches: Array<{
+        queue: string;
+        fetched: ReadonlyArray<{ id: string; data: unknown }>;
+      }> = [];
       for (const queue of queues) {
         const fetched = await boss.fetch(queue, { batchSize });
-        for (const job of fetched) {
-          const envelope = job.data as Envelope;
-          const definition = jobsByKey[envelope.jobKey ?? ""];
-          if (definition !== undefined) {
-            mirror.restore(envelope, job.id, queue, definition);
-          }
-        }
+        batches.push({ queue, fetched });
       }
+      // Validation of every envelope happens before the mirror mutates.
+      mirror.restoreBatch(batches);
     },
     async stop(): Promise<void> {
       if (ownsBoss) await boss.stop();

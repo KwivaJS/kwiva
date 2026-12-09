@@ -111,7 +111,7 @@ same shape of value unchanged or lightly merged, it is configuration, not a
 construct. Name it `configureX`, not `defineX`.
 
 Provider adapters are the same case: engine wrappers such as
-`auth-better-auth`, `mail-resend`, `mail-smtp`, `store-redis`, and
+`auth`, `mail-resend`, `mail-smtp`, `store-redis`, and
 `jobs-pg-boss` are selected by `src/config/*.ts` sections. Their builders are
 internal `createX` functions or installers, never public `defineX` factories,
 and config stores env var names rather than credentials.

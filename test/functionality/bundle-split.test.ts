@@ -16,7 +16,7 @@ import {
   bunJoinPath,
   bunWalkFiles,
   bunResolvePath,
-} from "../../packages/core/src/index";
+} from "../../packages/core/src/bun-native";
 
 const ROOT = bunResolvePath(import.meta.dir, "../..");
 const FIXTURE = bunJoinPath(ROOT, "packages/cli/test-fixtures/demo-app");

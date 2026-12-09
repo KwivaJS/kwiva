@@ -2,6 +2,8 @@
 // guard scope (middleware/hooks/schemas) inward. Pure (no engine); the
 // `defineController` factory wraps this in `define-controller.ts`.
 
+import { joinRoutePath } from "@kwiva/core";
+
 import type { Contract, ContractRouteOptions } from "./define-contract";
 import type {
   ControllerBuilder,
@@ -62,13 +64,6 @@ type BuilderHandlerOrOptions =
   | ContractRouteOptions<Contract, string>
   | WsOptions;
 
-function fullPathOf(prefix: string, path: string): string {
-  const cleanPrefix =
-    prefix.endsWith("/") && prefix !== "/" ? prefix.slice(0, -1) : prefix;
-  if (path === "/") return cleanPrefix === "" ? "/" : cleanPrefix;
-  return `${cleanPrefix}${path.startsWith("/") ? path : `/${path}`}`;
-}
-
 /** Build one `RouteDefinition`, merging scoped middleware/hooks/schemas. */
 function registerRoute(
   scope: GuardScope,
@@ -87,7 +82,7 @@ function registerRoute(
   return {
     method,
     path,
-    fullPath: fullPathOf(prefix, path),
+    fullPath: joinRoutePath(prefix, path),
     input: opts.contract?.input ?? opts.input ?? scope.input,
     output: opts.contract?.output ?? opts.output ?? scope.output,
     contract: isWs ? undefined : opts.contract,
@@ -169,7 +164,7 @@ export function makeBuilder(
     },
     group: (options, setup) => {
       const merged = mergeScope(scope, options);
-      const innerPrefix = fullPathOf(prefix, options.prefix ?? "");
+      const innerPrefix = joinRoutePath(prefix, options.prefix ?? "");
       setup(makeBuilder(innerPrefix, merged, collect));
     },
   };

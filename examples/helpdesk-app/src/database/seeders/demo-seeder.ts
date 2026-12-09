@@ -1,4 +1,3 @@
-import { hashPassword } from "@kwiva/auth";
 import { defineSeeder } from "@kwiva/data";
 
 import { Activity } from "../../app/models/activity";
@@ -211,10 +210,11 @@ async function ensureTicket(
 
 /**
  * Idempotent demo dataset: stable keys, check-then-insert via model queries.
- * All three demo users share the password `password123` (scrypt hashed).
+ * Credentials are owned by Better Auth; these app rows carry membership and
+ * profile data only, so the password columns hold a managed marker.
  */
 export async function seedDemo(): Promise<void> {
-  const demoHash = await hashPassword("password123");
+  const demoHash = "managed-by-better-auth";
   const workspace =
     (await Workspace.where((f) => f.slug, "acme-support").first()) ??
     (await Workspace.create({

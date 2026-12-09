@@ -196,6 +196,33 @@ describe("hydrateApp", () => {
     }
   });
 
+  test("hydrates an unmatched URL through the bundled /404 page", async () => {
+    setupDom("http://localhost/nope");
+    document.body.innerHTML = '<div id="root"><p>missing</p></div>';
+    (globalThis as Record<string, unknown>).__KWIVA__ = {
+      props: {},
+      session: null,
+      url: "/nope",
+    };
+    const pages: BundledPage[] = [
+      ...PAGES,
+      {
+        pattern: "/404",
+        page: definePage({
+          render: () => createElement("p", null, "missing"),
+        }) as never,
+      },
+    ];
+    let unmount: (() => void) | undefined;
+    await act(async () => {
+      unmount = hydrateApp({ pages });
+    });
+    expect(document.getElementById("root")?.textContent).toContain("missing");
+    await act(async () => {
+      unmount?.();
+    });
+  });
+
   test("usePage/useRouter throw outside a navigated tree", async () => {
     setupDom("http://localhost/posts");
     const { createRoot } = await import("react-dom/client");

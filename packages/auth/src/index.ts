@@ -1,87 +1,59 @@
-// @kwiva/auth — identity, sessions, policies (M5).
+// @kwiva/auth — identity, sessions, policies.
 //
-// Runtime crypto uses Web Crypto / Bun.CryptoHasher; legacy scrypt password
-// verification keeps node:crypto in `session/password.ts` (documented
-// exception). `react` is a peer-only dependency for `useSession`.
+// Better Auth is the sole auth engine and is sealed inside this package: app
+// code imports only `@kwiva/*`. Kwiva keeps the stable surfaces around it:
+// config validation, Elysia mounting, session -> AuthScope mapping,
+// `requireAuth`/`guestOnly`, the policy/gate authorization APIs and the client
+// hooks. `react` is a peer-only dependency for the client hooks.
 
-export { emailPassword, magicLink, oauth, validateAuthConfig } from "./config";
+export {
+  emailPassword,
+  magicLink,
+  normalizeAuthConfig,
+  oauth,
+  validateAuthConfig,
+} from "./config";
 export type {
+  AuthAbilityMapping,
+  AuthAdvancedConfig,
+  AuthAuthorizationConfig,
+  AuthClientConfig,
   AuthConfig,
   AuthCookieOptions,
+  AuthPluginConfig,
+  AuthPluginKind,
   AuthProviderConfig,
-  AuthProviderHooks,
+  AuthRateLimitConfig,
   AuthSessionConfig,
+  AuthTestConfig,
+  EmailPasswordConfig,
   EmailPasswordProviderConfig,
+  EmailVerificationConfig,
   MagicLinkProviderConfig,
+  NormalizedAuthConfig,
   OAuthProviderConfig,
-  RateLimitConfig,
-  RegisterConfig,
-  RegisterInput,
-  RememberConfig,
-  ResolveUser,
-  VerifyCredential,
+  SecondaryStorageConfig,
+  SocialProviderConfig,
 } from "./config";
+
 export {
-  commitRememberCookie,
-  commitSession,
-  createMemorySessionStore,
-  createMemoryUserStore,
-  createSession,
-  createSessionManager,
-  DEFAULT_REMEMBER_COOKIE,
-  DEFAULT_REMEMBER_MAX_AGE,
-  DEFAULT_SESSION_COOKIE,
-  DEFAULT_SESSION_MAX_AGE,
-  defaultSessionStore,
-  destroyRememberCookie,
-  destroySession,
-  destroySessionCookie,
-  getSession,
-  hashPassword,
-  refreshSession,
-  resolveRememberCookie,
-  resolveSessionCookie,
-  rotateSession,
-  verifyPassword,
-} from "./session";
+  authScopeFor,
+  guestOnly,
+  requireAuth,
+  resolveAuthInstance,
+} from "./middleware";
 export type {
-  RememberOptions,
-  ResolvedSessionCookie,
-  SessionManager,
-  SessionOptions,
-  SessionStore,
-  UserStore,
-} from "./session";
-export * from "./identity";
-export { requireAuth, resolveSessionParams } from "./middleware";
-export type { RequireAuthOptions, ResolvedSessionParams } from "./middleware";
-export { guestOnly } from "./middleware";
-export type { GuestOnlyOptions } from "./middleware";
-export {
-  attempt,
-  clientIp,
-  DEFAULT_LOGIN_RATE_LIMIT,
-  login,
-  logout,
-} from "./login";
-export type {
-  AttemptCredentials,
-  AttemptFailure,
-  AttemptResult,
-  AttemptSuccess,
-  IdentityOptions,
-  LogoutCookies,
-  TrustProxy,
-} from "./login";
-export { createRateLimiter, defaultRateLimiter } from "./login";
-export type { RateLimiter, RateLimitResult, RateLimitWindow } from "./login";
-export { createAuthController } from "./controller";
-export type { AuthControllerOptions } from "./controller";
+  AuthMiddlewareOptions,
+  GuestOnlyOptions,
+  RequireAuthOptions,
+} from "./middleware";
+
 export {
   can,
   cannot,
   definePolicy,
   installPermissionChecker,
+  policyBa,
   splitAbility,
 } from "./policy";
 export type {
@@ -103,17 +75,62 @@ export {
   segmentCandidates,
 } from "./policy";
 export type { DiscoveredAbilities, PolicyRegistryLike } from "./policy";
+
+export {
+  checkServerPermission,
+  permissionView,
+  permissionViewOf,
+  statementsAllow,
+  statementsFor,
+} from "./authorization";
+export type { BaPermissionView } from "./authorization";
+
 export {
   AbilitiesProvider,
+  createKwivaAuthClient,
   getAmbientAbilities,
   setAmbientAbilities,
   useCan,
+  useClientSession,
+  useSession,
 } from "./client";
-export type { AbilityMap } from "./client";
-export { useSession } from "./client";
-export type { SessionResponse, UseSessionResult } from "./client";
-export { createSessionController, sessionController } from "./controller";
-export type { SessionControllerOptions } from "./controller";
+export type {
+  AbilityMap,
+  KwivaAuthClient,
+  KwivaAuthClientOptions,
+  SessionClient,
+  SessionResponse,
+  UseSessionResult,
+} from "./client";
+
+export {
+  buildBetterAuthOptions,
+  createBetterAuthInstance,
+  createKvSecondaryStorage,
+  createSecondaryStorage,
+  instanceFor,
+  mountBetterAuth,
+  resolveAuthSecret,
+  resolveAuthScope,
+  resolveSession,
+  toAuthScope,
+  withAuthScope,
+} from "./server";
+export type {
+  AuthSessionResult,
+  BetterAuthInstance,
+  SecondaryStorage,
+} from "./server";
+
+export { buildPlugins, clientPluginFor, serverPluginFor } from "./plugins";
+export type { BuiltPlugins } from "./plugins";
+
+export { createBetterAuthProvider } from "./provider";
+export type {
+  BetterAuthDefinition,
+  BetterAuthProviderOptions,
+} from "./provider";
+
 export type { Session, User } from "@kwiva/core";
 export { createAuthRuntime } from "./runtime";
 export type { AuthRuntime, AuthRuntimeConfig } from "./runtime";

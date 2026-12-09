@@ -8,13 +8,19 @@
 
 import {
   useInfiniteQuery,
+  useQueryClient,
   type InfiniteData,
   type UseInfiniteQueryOptions,
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 
 import { callRoute } from "../client";
-import { routeKey, type RouteArgs } from "./use-reads";
+import {
+  callOptionsFor,
+  routeKey,
+  shouldStartServerPrefetch,
+  type RouteArgs,
+} from "./use-reads";
 
 /** Options passthrough (key/fn owned by Kwiva; pageParam starts at 1). */
 export type InfiniteListOptions<TData> = Omit<
@@ -79,6 +85,31 @@ export function useInfiniteList<TData = unknown>(
   options: InfiniteListOptions<TData> = {}
 ): InfiniteListResult<TData> {
   const { initialPageParam = 1, ...rest } = options;
+  const queryClient = useQueryClient();
+  const queryKey = routeKey(routeId, args);
+  const callOptions = callOptionsFor(queryClient);
+  const queryFn = async ({ pageParam }: { pageParam: number }) => {
+    const merged = {
+      ...args,
+      query: {
+        ...(args["query"] as Record<string, unknown> | undefined),
+        page: pageParam,
+      },
+    };
+    return (await callRoute(routeId, merged, callOptions)) as TData;
+  };
+  // Non-Suspense queries do not fetch during renderToString; SSR discovery
+  // starts the first page explicitly (see `shouldStartServerPrefetch`).
+  if (shouldStartServerPrefetch(queryClient, queryKey, rest.enabled)) {
+    void queryClient
+      .prefetchInfiniteQuery({
+        queryKey,
+        queryFn,
+        initialPageParam,
+        getNextPageParam: rest.getNextPageParam ?? (() => undefined),
+      })
+      .catch(() => undefined);
+  }
   const query = useInfiniteQuery<
     TData,
     unknown,
@@ -87,18 +118,9 @@ export function useInfiniteList<TData = unknown>(
     number
   >({
     ...rest,
-    queryKey: routeKey(routeId, args),
+    queryKey,
     initialPageParam,
-    queryFn: async ({ pageParam }) => {
-      const merged = {
-        ...args,
-        query: {
-          ...(args["query"] as Record<string, unknown> | undefined),
-          page: pageParam,
-        },
-      };
-      return (await callRoute(routeId, merged)) as TData;
-    },
+    queryFn,
     getNextPageParam: rest.getNextPageParam ?? (() => undefined),
   });
   const pages = query.data?.pages ?? [];

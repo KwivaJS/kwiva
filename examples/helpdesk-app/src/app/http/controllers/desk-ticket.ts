@@ -1,3 +1,5 @@
+import { TicketService } from "../../services/ticket-service";
+import { loadService } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 
 import {
@@ -12,7 +14,6 @@ import {
   numeric,
   requireUser,
   requireWorkspaceId,
-  servicesOf,
   validationError,
 } from "../helpers";
 import {
@@ -40,7 +41,7 @@ export const DeskTicketController = defineController({
         permission: "tickets.list",
         summary: "Workspace ticket summary",
         handler: (ctx) =>
-          servicesOf(ctx).TicketService.summary(requireWorkspaceId(ctx)),
+          loadService(TicketService, ctx).summary(requireWorkspaceId(ctx)),
       });
 
       tickets.get("/tickets", {
@@ -57,7 +58,7 @@ export const DeskTicketController = defineController({
             limit: numeric(query.limit),
             cursor: numeric(query.cursor),
           };
-          return servicesOf(ctx).TicketService.list(
+          return loadService(TicketService, ctx).list(
             requireWorkspaceId(ctx),
             filters
           );
@@ -73,7 +74,7 @@ export const DeskTicketController = defineController({
           if (body.subject.trim() === "" || body.body.trim() === "") {
             validationError({ subject: ["required"], body: ["required"] });
           }
-          return servicesOf(ctx).TicketService.create({
+          return loadService(TicketService, ctx).create({
             workspaceId: requireWorkspaceId(ctx),
             requesterId: requireUser(ctx).id,
             subject: body.subject,
@@ -92,7 +93,7 @@ export const DeskTicketController = defineController({
         middleware: [BindTicketMiddleware],
         summary: "Assign a ticket",
         handler: (ctx) =>
-          servicesOf(ctx).TicketService.assign(
+          loadService(TicketService, ctx).assign(
             ctx.params.id,
             ctx.input.body.assigneeId
           ),
@@ -104,7 +105,7 @@ export const DeskTicketController = defineController({
         middleware: [BindTicketMiddleware],
         summary: "Move a ticket to another status",
         handler: (ctx) =>
-          servicesOf(ctx).TicketService.setStatus(
+          loadService(TicketService, ctx).setStatus(
             ctx.params.id,
             ctx.input.body.status
           ),

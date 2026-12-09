@@ -21,11 +21,11 @@ export interface WorkflowsConfig {
   readonly worker: WorkflowWorkerConfig;
 }
 
-export const defaultWorkflowsConfig: WorkflowsConfig = {
+export const defaultWorkflowsConfig: WorkflowsConfig = Object.freeze({
   backend: "postgres",
-  postgres: { url: "" },
-  worker: { concurrency: 10, leaseDurationMs: 30_000 },
-};
+  postgres: Object.freeze({ url: "" }),
+  worker: Object.freeze({ concurrency: 10, leaseDurationMs: 30_000 }),
+});
 
 function record(value: unknown, field: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -42,10 +42,37 @@ function positive(value: unknown, field: string, fallback: number): number {
   return value;
 }
 
+function positiveInteger(
+  value: unknown,
+  field: string,
+  fallback: number
+): number {
+  const resolved = positive(value, field, fallback);
+  if (!Number.isInteger(resolved)) {
+    throw new ValidationError(`workflows.${field} must be an integer`);
+  }
+  return resolved;
+}
+
+function requiredText(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ValidationError(`workflows.${field} is required`);
+  }
+  return value;
+}
+
 function optionalText(value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string") {
     throw new ValidationError(`workflows.${field} must be a string`);
+  }
+  return value;
+}
+
+function optionalBoolean(value: unknown, field: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "boolean") {
+    throw new ValidationError(`workflows.${field} must be a boolean`);
   }
   return value;
 }
@@ -59,24 +86,26 @@ export function validateWorkflowsConfig(raw: unknown): WorkflowsConfig {
   }
   const postgres = record(input["postgres"] ?? {}, "postgres");
   const worker = record(input["worker"] ?? {}, "worker");
-  const url = optionalText(postgres["url"], "postgres.url") ?? "";
+  const url = requiredText(postgres["url"], "postgres.url");
   const namespaceId = optionalText(
     postgres["namespaceId"],
     "postgres.namespaceId"
   );
   const schema = optionalText(postgres["schema"], "postgres.schema");
+  const runMigrations = optionalBoolean(
+    postgres["runMigrations"],
+    "postgres.runMigrations"
+  );
   return {
     backend: "postgres",
     postgres: {
       url,
       ...(namespaceId === undefined ? {} : { namespaceId }),
       ...(schema === undefined ? {} : { schema }),
-      ...(typeof postgres["runMigrations"] === "boolean"
-        ? { runMigrations: postgres["runMigrations"] }
-        : {}),
+      ...(runMigrations === undefined ? {} : { runMigrations }),
     },
     worker: {
-      concurrency: positive(
+      concurrency: positiveInteger(
         worker["concurrency"],
         "worker.concurrency",
         defaultWorkflowsConfig.worker.concurrency

@@ -57,6 +57,13 @@ export interface InitClientOptions extends ClientConfig {
 
 type AnyTreaty = Record<string, any>;
 
+/** Shape Eden resolves a treaty call to (data or a normalized error). */
+interface TreatyResponse {
+  data: unknown;
+  error: { status: number; value: unknown } | null;
+  status: number;
+}
+
 interface BuiltClient {
   treaty: AnyTreaty;
   routes: RouteMap;
@@ -184,6 +191,37 @@ function mergeQuery(
 // DELETE's first argument as a body, so it must use the (body, options) form.
 const QUERY_METHODS = new Set(["GET", "HEAD"]);
 
+function treatyDrift(routeId: string, segment: string): ClientRequestError {
+  return new ClientRequestError(
+    "NOT_FOUND",
+    `route "${routeId}" does not match the treaty tree at "${segment}" (regenerate the route tree?)`,
+    0
+  );
+}
+
+/**
+ * Walk a treaty node along already-encoded path segments. Treaty proxies are
+ * functions, so both functions and plain objects are valid nodes; anything
+ * else means the route map and the treaty tree have drifted.
+ */
+export function walkTreaty(
+  root: AnyTreaty,
+  segments: readonly string[],
+  routeId: string
+): AnyTreaty {
+  let node: unknown = root;
+  for (const segment of segments) {
+    if (typeof node !== "function" && !isRecord(node)) {
+      throw treatyDrift(routeId, segment);
+    }
+    node = (node as AnyTreaty)[segment];
+  }
+  if (typeof node !== "function" && !isRecord(node)) {
+    throw treatyDrift(routeId, segments.at(-1) ?? "");
+  }
+  return node as AnyTreaty;
+}
+
 /** Execute one route call through the treaty transport. */
 export async function callRoute(
   routeId: string,
@@ -203,33 +241,36 @@ export async function callRoute(
     ? (args?.["params"] as Record<string, string>)
     : undefined;
   const segments = substitutePath(entry.path, params, routeId);
-  let node: AnyTreaty = root;
-  for (const segment of segments) node = node[segment] as AnyTreaty;
+  const node = walkTreaty(root, segments, routeId);
   const method = entry.method.toUpperCase();
+  const call = node[method.toLowerCase()] as unknown;
+  if (typeof call !== "function") {
+    throw new ClientRequestError(
+      "NOT_FOUND",
+      `route "${routeId}" has no "${method}" method in the treaty tree (regenerate the route tree?)`,
+      0
+    );
+  }
   const query = mergeQuery(args?.["query"], opts.query);
   const headers = opts.headers;
   const fetchInit = opts.fetch;
-  let response: {
-    data: unknown;
-    error: { status: number; value: unknown } | null;
-    status: number;
-  };
+  const callMethod = call as (
+    ...callArgs: unknown[]
+  ) => Promise<TreatyResponse>;
+  let response: TreatyResponse;
   if (QUERY_METHODS.has(method)) {
     const first: Record<string, unknown> = {};
     if (query !== undefined) first["query"] = query;
     if (headers !== undefined) first["headers"] = headers;
     if (fetchInit !== undefined) first["fetch"] = fetchInit;
-    response = (await node[method.toLowerCase()](first)) as typeof response;
+    response = await callMethod(first);
   } else {
     const body = args?.["body"];
     const second: Record<string, unknown> = {};
     if (query !== undefined) second["query"] = query;
     if (headers !== undefined) second["headers"] = headers;
     if (fetchInit !== undefined) second["fetch"] = fetchInit;
-    response = (await node[method.toLowerCase()](
-      body,
-      second
-    )) as typeof response;
+    response = await callMethod(body, second);
   }
   if (response.error !== null && response.error !== undefined) {
     const normalized = toClientError(

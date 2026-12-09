@@ -21,6 +21,12 @@ import {
 
 import { stream, type StreamOptions, type StreamSetup } from "../stream";
 import type { ContractRawInput } from "../controller/define-contract";
+import { getServerConfig } from "../server/options";
+
+/** Minimal Bun server surface for deriving the client address. */
+export interface RequestIpSource {
+  requestIP(request: Request): { address: string } | null;
+}
 
 export interface HttpInput {
   params: Record<string, string>;
@@ -64,43 +70,8 @@ export type HttpContext = RequestContextWith<{
 
 const KWIVA = Symbol.for("kwiva.ctx");
 
-/** Response headers staged on a ctx (applied by `applyHeaders`). */
-const headerBag = new WeakMap<object, Map<string, string>>();
-
-function headersOfCtx(ctx: object): Map<string, string> {
-  let bag = headerBag.get(ctx);
-  if (bag === undefined) {
-    bag = new Map();
-    headerBag.set(ctx, bag);
-  }
-  return bag;
-}
-
-/** Merge staged headers onto a Response (identity when none were staged). */
-export function applyHeaders<T extends Response>(ctx: object, response: T): T {
-  const bag = headerBag.get(ctx);
-  if (bag === undefined || bag.size === 0) return response;
-  // Responses we create are mutable; avoid cloning the whole response just to
-  // set a header. Immutable responses (e.g. from fetch) need the clone path.
-  try {
-    for (const [name, value] of bag) response.headers.set(name, value);
-    return response;
-  } catch {
-    const headers = new Headers(response.headers);
-    for (const [name, value] of bag) headers.set(name, value);
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    }) as T;
-  }
-}
-
-/** True when the ctx has staged response headers. */
-export function hasHeaders(ctx: object): boolean {
-  const bag = headerBag.get(ctx);
-  return bag !== undefined && bag.size > 0;
-}
+export { applyHeaders, hasHeaders } from "./headers";
+import { headersOfCtx, stageHeader } from "./headers";
 
 /** Read the per-request Kwiva ctx stashed on the Elysia context. */
 export function tryGetKwiva(elysiaCtx: object): HttpContext | undefined {
@@ -140,7 +111,12 @@ export function parseCookies(header: string | null): Record<string, string> {
     if (index === -1) continue;
     const key = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (key !== "") out[key] = decodeURIComponent(value);
+    if (key === "") continue;
+    try {
+      out[key] = decodeURIComponent(value);
+    } catch {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -161,6 +137,7 @@ export interface ElysiaContextLike {
   query?: QueryValues;
   body?: unknown;
   store?: Record<string, unknown>;
+  server?: RequestIpSource | null;
 }
 
 export interface ElysiaContextSource {
@@ -169,6 +146,7 @@ export interface ElysiaContextSource {
   query?: QueryValues;
   body?: unknown;
   store?: Record<string, unknown>;
+  server?: RequestIpSource | null;
 }
 
 /** Keep defined params only (drop `undefined` from the Elysia record). */
@@ -280,7 +258,10 @@ export function definedOverrides(
 export function sourceOf(
   elysiaCtx: object
 ): Required<
-  Pick<ElysiaContextSource, "request" | "params" | "query" | "body" | "store">
+  Pick<
+    ElysiaContextSource,
+    "request" | "params" | "query" | "body" | "store" | "server"
+  >
 > {
   const raw = elysiaCtx as unknown as Partial<ElysiaContextSource>;
   return {
@@ -289,6 +270,7 @@ export function sourceOf(
     query: raw.query ?? {},
     body: raw.body,
     store: raw.store ?? {},
+    server: raw.server ?? null,
   };
 }
 
@@ -316,14 +298,15 @@ export function buildCtx(
     session: null,
     user: null,
     bound: {},
-    ip: clientIpOf(request),
+    ip: clientIpOf(request, elysia.server),
     store: (elysia.store ?? {}) as Record<string, unknown>,
     header: (name: string, value: string) => {
-      headersOfCtx(ctx).set(name, value);
+      stageHeader(headersOfCtx(ctx), name, value);
     },
     setHeaders: (headers: Record<string, string>) => {
       const bag = headersOfCtx(ctx);
-      for (const [name, value] of Object.entries(headers)) bag.set(name, value);
+      for (const [name, value] of Object.entries(headers))
+        stageHeader(bag, name, value);
     },
     json: (data: unknown, init?: ResponseInit) => Response.json(data, init),
     text: (body: string, init?: ResponseInit) =>
@@ -372,12 +355,27 @@ export function buildCtx(
   return ctx;
 }
 
-/** Client address from proxy headers (`x-forwarded-for` first hop). */
-export function clientIpOf(request: Request): string {
+/**
+ * Client address. Proxy headers are honoured only when `server.trustProxy`
+ * is enabled; otherwise the socket address from the Bun server is used.
+ */
+export function clientIpOf(
+  request: Request,
+  server?: RequestIpSource | null
+): string {
   const forwarded = request.headers.get("x-forwarded-for");
+  const real = request.headers.get("x-real-ip");
+  if (getServerConfig().trustProxy === true) {
+    if (forwarded !== null && forwarded !== "")
+      return forwarded.split(",")[0]!.trim();
+    if (real !== null && real !== "") return real;
+  }
+  const address = server?.requestIP(request)?.address;
+  if (address !== undefined) return address;
+  // No socket address (in-process handle / edge): headers are the only source.
   if (forwarded !== null && forwarded !== "")
     return forwarded.split(",")[0]!.trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
+  return real !== null && real !== "" ? real : "unknown";
 }
 
 const pendingByCtx = new WeakMap<object, Set<Promise<unknown>>>();

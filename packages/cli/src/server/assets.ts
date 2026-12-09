@@ -5,7 +5,11 @@
 // `/__kwiva/assets/chunks/`. Every request is resolved inside the build
 // output directory with explicit traversal checks before any file access.
 
-import { bunIsAbsolute, bunJoinPath, bunResolvePath } from "@kwiva/core";
+import {
+  bunIsAbsolute,
+  bunJoinPath,
+  bunResolvePath,
+} from "@kwiva/core/bun-native";
 import type { AssetManifest } from "@kwiva/ui";
 
 /** Public prefix for every emitted client asset: entry, chunks, CSS, manifest. */

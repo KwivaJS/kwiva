@@ -1,68 +1,18 @@
-// Assembly — run discovery, merge additive arrays (units outside the app
-// tree), dedupe by const identity, and derive page routes (ADR-0013,
-// ADR-0014). An explicit page `path` wins over the derived route.
+// Assembly entry point (ADR-0013, ADR-0014, ADR-0108).
+//
+// `assembleApp` keeps its public shape (`UnitRegistry`) and is now
+// module-aware; `assembleModules` exposes the module index alongside it.
 
 import type { AppDefinition } from "./define-app";
-import {
-  discoverUnits,
-  type RegisteredUnit,
-  type UnitKind,
-  type UnitRegistry,
-} from "./discover";
+import type { UnitRegistry } from "./discover";
+import { assembleModules } from "./assemble-modules";
 
-/** Which `AppDefinition` array holds the additive units for each kind. */
-const ADDITIVE_KEY: Record<UnitKind, keyof AppDefinition | undefined> = {
-  models: "models",
-  services: "services",
-  policies: "policies",
-  jobs: "jobs",
-  events: "events",
-  tasks: undefined,
-  commands: "commands",
-  controllers: "controllers",
-  middleware: "middleware",
-  pages: "pages",
-};
+export { assembleModules } from "./assemble-modules";
 
-/** Merge the additive units for one kind into its discovered units. */
-function mergeAdditive(
-  kind: UnitKind,
-  units: RegisteredUnit[],
-  additive: Array<{ path?: string }> | undefined
-): RegisteredUnit[] {
-  const seen = new Set<string>();
-  const merged: RegisteredUnit[] = [];
-  for (const unit of units) {
-    seen.add(unit.name);
-    merged.push(unit);
-  }
-  for (const [index, unit] of (additive ?? []).entries()) {
-    const name = `additive:${index}`;
-    if (seen.has(name)) continue;
-    seen.add(name);
-    merged.push({
-      name,
-      source: "<additive>",
-      unit,
-      route: kind === "pages" ? unit.path : undefined,
-    });
-  }
-  return merged;
-}
-
-/** Assemble the app: discover, merge additive arrays, derive page routes. */
+/** Assemble the app: discovery, additive arrays, modules, prefixes. */
 export async function assembleApp(
   app: AppDefinition,
   root: string = process.cwd()
 ): Promise<UnitRegistry> {
-  const discovered = await discoverUnits(root);
-  for (const kind of Object.keys(discovered) as UnitKind[]) {
-    const key = ADDITIVE_KEY[kind];
-    const additive =
-      key === undefined
-        ? undefined
-        : (app[key] as Array<{ path?: string }> | undefined);
-    discovered[kind] = mergeAdditive(kind, discovered[kind], additive);
-  }
-  return discovered;
+  return (await assembleModules(app, root)).registry;
 }

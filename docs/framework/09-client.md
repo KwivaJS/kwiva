@@ -369,13 +369,46 @@ The hooks are an optimistic, stale-while-revalidate cache:
 
 ### Server rendering
 
-Hooks hydrate correctly under pages (`12-ui.md#pages-and-server-rendering`): the
-server prefetch binds each hook's initial data to the rendered page, and the
-client resumes from it without a repeat fetch. `ClientProvider` binds the
-query client (browser singleton; per-render server clients, never shared
-across requests) plus the hydration boundary; query keys segment
-controller/method (`["kwiva", controller, method, args]`) so family
-invalidation prefix-matches every method — TanStack matches per segment.
+Hooks hydrate under pages (`12-ui.md#pages-and-server-rendering`)
+automatically: each buffered document render gets one isolated server query
+client (never shared across requests), the renderer discovers the
+`useResource` / `useList` / `useInfiniteList` calls the page and its layouts
+render, waits for their in-flight fetches, and dehydrates the cache into the
+hydration seed (`window.__KWIVA__.query`). The client restores that seed
+through `ClientProvider` on the first render, so the first browser paint
+reuses the server data instead of fetching it again.
+
+- `ClientProvider` binds the query client (browser singleton; per-render
+  server clients) plus the hydration boundary. `kwiva new` generates
+  `src/ui/layouts/root.tsx` with the provider; the renderer injects
+  `queryClient` / `queryState` layout props so the initial seed is forwarded.
+- Server query calls reuse the incoming request's headers (cookies,
+  authorization, tenant, locale) through that per-render client, so page
+  queries see the same identity as `load` without global mutable auth state.
+- Query keys segment controller/method
+  (`["kwiva", controller, method, args]`) so family invalidation
+  prefix-matches every method — TanStack matches per segment.
+- Discovery runs bounded render passes: a query rendered only after another
+  query resolves may need an explicit `prefetchRoute`.
+- Restored data still follows `staleTime`/`refetchOnMount`: with the shipped
+  `staleTime: 0`, the browser may refetch after painting the cached data.
+- Streaming SSR and JSON envelopes skip discovery: the early seed cannot
+  carry a cache snapshot that has not settled.
+
+### Query cache lifecycle
+
+Beyond the hooks, `@kwiva/client` exposes the cache lifecycle for SSR and
+identity switches:
+
+- `flushQueryClient(client)` awaits in-flight queries without rejecting on
+  individual failures.
+- `clearQueryCache(client?)` empties the in-memory cache (logout, tenant
+  switch); pair it with `clearPersistedCache()` when persistence is enabled.
+- `createQueryRendering()` returns the opaque adapter `@kwiva/ui` consumes
+  (`createClient` / `flush` / `dehydrate`) so the query engine stays sealed
+  here.
+- `createQueryClient` / `getQueryClient` / `dehydrateClient` /
+  `resetQueryClient` remain the manual primitives behind the automatic path.
 
 ### Type guarantees
 

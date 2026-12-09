@@ -13,7 +13,8 @@ import { renderToString } from "react-dom/server";
 
 import type { HttpContext } from "@kwiva/http";
 import { escapeHtml } from "@kwiva/core/html";
-import type { HydrationSeed } from "./types";
+import type { HydrationSeed, QueryRendering } from "./types";
+import { prepareQueryTree } from "./query-render";
 
 import { composeTree } from "../pages/compose";
 import {
@@ -37,7 +38,12 @@ export {
   escapeHtml,
 } from "./document";
 
-export type { HydrationSeed, RouteDataEntry, RouteEnvelopeV2 } from "./types";
+export type {
+  HydrationSeed,
+  QueryRendering,
+  RouteDataEntry,
+  RouteEnvelopeV2,
+} from "./types";
 
 /** Options for `renderPage` / the pages controller. */
 export interface RenderOptions {
@@ -59,6 +65,13 @@ export interface RenderOptions {
   entry?: string;
   /** Observe streaming render errors (forwarded to React's `onError`). */
   onError?: (error: unknown) => void;
+  /**
+   * Automatic SSR query-cache hydration seam (supplied by `@kwiva/client`).
+   * Buffered document renders create one isolated query client, flush the
+   * queries the tree starts, and embed the dehydrated cache in the seed.
+   * Streaming renders and JSON envelopes skip it.
+   */
+  queryRendering?: QueryRendering;
 }
 
 /** Render the `<head>` from a resolved page head. */
@@ -189,13 +202,21 @@ export async function renderPage<TProps>(
     });
   }
 
-  const tree = composeTree(page.render(props), {
-    layouts: options.layouts ?? [],
-    pathname,
-    url: pathname,
-    session: ctx.session,
-    params: { ...ctx.params, ...options.params },
-  });
+  const { tree, queryState } = await prepareQueryTree(
+    (queryClient, state) =>
+      composeTree(page.render(props), {
+        layouts: options.layouts ?? [],
+        pathname,
+        url: pathname,
+        session: ctx.session,
+        params: { ...ctx.params, ...options.params },
+        queryClient,
+        queryState: state,
+      }),
+    options.queryRendering,
+    options.stream === true,
+    { headers: Object.fromEntries(ctx.request.headers) }
+  );
   const tags =
     options.assets === undefined
       ? { head: "", script: undefined }
@@ -207,12 +228,13 @@ export async function renderPage<TProps>(
   const clientScript =
     tags.script ?? options.clientScript ?? "/__kwiva/client.js";
   const component = options.pattern ?? page.path ?? pathname;
-  const seed = {
+  const seed: HydrationSeed = {
     props,
     session: ctx.session,
     url: pathname,
     component,
     head: resolvedHead as unknown as Record<string, unknown>,
+    ...(queryState !== undefined ? { query: queryState } : {}),
   };
   return documentResponse(options, head, tree, seed, clientScript);
 }

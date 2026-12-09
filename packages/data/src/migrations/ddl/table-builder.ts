@@ -1,10 +1,45 @@
-// DDL table builder — the hand-written `t.addColumn(...)` DSL.
+// DDL table builder — the hand-written `t.addColumn(...)` DSL plus Laravel's
+// column conveniences.
 //
 // Column DSL defaults to NOT NULL (`.nullable()` opts out), matching the
 // documented migration files (10-database.md#migrations-and-seeding).
 
+import { KwivaError } from "@kwiva/core";
 import type { ColumnTypeBuilder, TableBuilder } from "../define-migration";
-import type { ColumnSpec, TableColumnBuilder, TableSpec } from "./types";
+import { fkForModel } from "./model-ops";
+import type {
+  ColumnSpec,
+  ForeignKeySpec,
+  TableColumnBuilder,
+  TableSpec,
+} from "./types";
+
+/** Methods that have no meaning on PostgreSQL — fail at DSL time. */
+function unsupported(): Pick<
+  TableColumnBuilder,
+  "after" | "first" | "unsigned"
+> {
+  return {
+    after: () => {
+      throw new KwivaError(
+        "MIGRATION",
+        "after() has no PostgreSQL equivalent: column order is not stored; reorder by recreating the table"
+      );
+    },
+    first: () => {
+      throw new KwivaError(
+        "MIGRATION",
+        "first() has no PostgreSQL equivalent: column order is not stored; reorder by recreating the table"
+      );
+    },
+    unsigned: () => {
+      throw new KwivaError(
+        "MIGRATION",
+        "unsigned() has no PostgreSQL equivalent: use a CHECK (column >= 0) constraint"
+      );
+    },
+  };
+}
 
 function makeColumn(spec: ColumnSpec): TableColumnBuilder {
   const api: TableColumnBuilder = {
@@ -28,10 +63,31 @@ function makeColumn(spec: ColumnSpec): TableColumnBuilder {
       spec.references = { table, column };
       return api;
     },
+    constrained: (table?: string, column = "id") => {
+      if (table !== undefined) spec.references = { table, column };
+      return api;
+    },
+    onDelete: (action) => {
+      spec.onDelete = action;
+      return api;
+    },
+    onUpdate: (action) => {
+      spec.onUpdate = action;
+      return api;
+    },
+    cascadeOnDelete: () => {
+      spec.onDelete = "cascade";
+      return api;
+    },
+    nullOnDelete: () => {
+      spec.onDelete = "setNull";
+      return api;
+    },
     comment: (text: string) => {
       spec.comment = text;
       return api;
     },
+    ...unsupported(),
   };
   return api;
 }
@@ -43,87 +99,20 @@ function makeColumn(spec: ColumnSpec): TableColumnBuilder {
  * add nullable Laravel-style columns (backfill-safe on populated tables).
  */
 export function makeTableBuilder(spec: TableSpec): TableBuilder {
-  const types: ColumnTypeBuilder = {
-    uuid: () => {
-      const column: ColumnSpec = { name: "", type: "uuid", nullable: false };
-      return selectType(column);
-    },
-    string: () => {
-      const column: ColumnSpec = { name: "", type: "text", nullable: false };
-      return selectType(column);
-    },
-    text: () => {
-      const column: ColumnSpec = { name: "", type: "text", nullable: false };
-      return selectType(column);
-    },
-    integer: () => {
-      const column: ColumnSpec = { name: "", type: "integer", nullable: false };
-      return selectType(column);
-    },
-    bigint: () => {
-      const column: ColumnSpec = { name: "", type: "bigint", nullable: false };
-      return selectType(column);
-    },
-    float: () => {
-      const column: ColumnSpec = {
-        name: "",
-        type: "double precision",
-        nullable: false,
-      };
-      return selectType(column);
-    },
-    boolean: () => {
-      const column: ColumnSpec = { name: "", type: "boolean", nullable: false };
-      return selectType(column);
-    },
-    date: () => {
-      const column: ColumnSpec = { name: "", type: "date", nullable: false };
-      return selectType(column);
-    },
-    time: () => {
-      const column: ColumnSpec = { name: "", type: "time", nullable: false };
-      return selectType(column);
-    },
-    timestamp: () => {
-      const column: ColumnSpec = {
-        name: "",
-        type: "timestamptz",
-        nullable: false,
-      };
-      return selectType(column);
-    },
-    json: () => {
-      const column: ColumnSpec = { name: "", type: "jsonb", nullable: false };
-      return selectType(column);
-    },
-    ulid: () => {
-      const column: ColumnSpec = { name: "", type: "text", nullable: false };
-      return selectType(column);
-    },
-    enum: (...values: string[]) => {
-      if (values.length === 0)
-        throw new Error("enum() requires at least one value");
-      const column: ColumnSpec = {
-        name: "",
-        type: "text",
-        nullable: false,
-        enumValues: [...values],
-      };
-      return selectType(column);
-    },
-  };
   // Pending column being built by the current addColumn() call.
   let pending: ColumnSpec | undefined;
-  function selectType(column: ColumnSpec): TableColumnBuilder {
+  function selectType(column: Partial<ColumnSpec>): TableColumnBuilder {
     if (pending === undefined) {
-      throw new Error("type methods are only valid inside addColumn()");
+      throw new KwivaError(
+        "MIGRATION",
+        "type methods are only valid inside addColumn()"
+      );
     }
-    pending.type = column.type;
-    if (column.enumValues !== undefined) {
-      pending.enumValues = column.enumValues;
-    }
+    Object.assign(pending, column);
     return makeColumn(pending);
   }
+  const types: ColumnTypeBuilder = makeColumnTypes(selectType);
+  const fks: ForeignKeySpec[] = (spec.foreignKeys ??= []);
   const api: TableBuilder = {
     id: () => {
       const column: ColumnSpec = {
@@ -135,29 +124,114 @@ export function makeTableBuilder(spec: TableSpec): TableBuilder {
       spec.columns.push(column);
       return makeColumn(column);
     },
+    foreignId: (name: string) => addColumn(name, { type: "uuid" }),
+    foreignIdFor: (model: object, relation: string) => {
+      const fk = fkForModel(model, relation);
+      return addColumn(fk.column, {
+        type: "uuid",
+        nullable: fk.nullable,
+        references: { table: fk.refTable, column: fk.refColumn },
+        ...(fk.onDelete !== undefined ? { onDelete: fk.onDelete } : {}),
+      });
+    },
     timestamps: () => {
       for (const name of ["created_at", "updated_at"]) {
         spec.columns.push({ name, type: "timestamptz", nullable: true });
       }
     },
     softDeletes: (column = "deleted_at") => {
-      if (column === "") throw new Error("column name must not be empty");
+      if (column === "")
+        throw new KwivaError("MIGRATION", "column name must not be empty");
       spec.columns.push({ name: column, type: "timestamptz", nullable: true });
     },
-    addColumn: (name: string, build: (c: ColumnTypeBuilder) => void) => {
-      if (name === "") throw new Error("column name must not be empty");
-      const column: ColumnSpec = { name, type: "", nullable: false };
-      spec.columns.push(column);
-      pending = column;
-      try {
-        build(types);
-      } finally {
-        pending = undefined;
+    morphs: (name: string, options = {}) => {
+      const type = options.type === "bigint" ? "bigint" : "uuid";
+      const nullable = options.nullable === true;
+      spec.columns.push({ name: `${name}_id`, type, nullable });
+      spec.columns.push({ name: `${name}_type`, type: "text", nullable });
+    },
+    addForeignKey: (columns, refTable, refColumns, options) => {
+      fks.push({
+        name: options?.name ?? `${columns.join("_")}_${refTable}_fk`,
+        columns: [...columns],
+        refTable,
+        refColumns: refColumns ?? ["id"],
+        ...(options?.onDelete !== undefined
+          ? { onDelete: options.onDelete }
+          : {}),
+        ...(options?.onUpdate !== undefined
+          ? { onUpdate: options.onUpdate }
+          : {}),
+        ...(options?.notValid === true ? { notValid: true } : {}),
+      });
+    },
+    addColumn: (name: string, build: (c: ColumnTypeBuilder) => void) =>
+      addColumn(name, {}, build),
+  };
+  function addColumn(
+    name: string,
+    base: Partial<ColumnSpec>,
+    build?: (c: ColumnTypeBuilder) => void
+  ): TableColumnBuilder {
+    if (name === "")
+      throw new KwivaError("MIGRATION", "column name must not be empty");
+    const column: ColumnSpec = { name, type: "", nullable: false, ...base };
+    spec.columns.push(column);
+    pending = column;
+    try {
+      build?.(types);
+    } finally {
+      pending = undefined;
+    }
+    if (column.type === "") {
+      throw new KwivaError("MIGRATION", `column "${name}": no type selected`);
+    }
+    return makeColumn(column);
+  }
+  return api;
+}
+
+/** Type-method surface (`c.*()`) backed by `selectType`. */
+function makeColumnTypes(
+  selectType: (column: Partial<ColumnSpec>) => TableColumnBuilder
+): ColumnTypeBuilder {
+  return {
+    uuid: () => selectType({ type: "uuid" }),
+    string: () => selectType({ type: "text" }),
+    text: () => selectType({ type: "text" }),
+    integer: () => selectType({ type: "integer" }),
+    bigint: () => selectType({ type: "bigint" }),
+    float: () => selectType({ type: "double precision" }),
+    boolean: () => selectType({ type: "boolean" }),
+    date: () => selectType({ type: "date" }),
+    time: () => selectType({ type: "time" }),
+    timestamp: () => selectType({ type: "timestamptz" }),
+    json: () => selectType({ type: "jsonb" }),
+    ulid: () => selectType({ type: "text" }),
+    uuidV7: () => selectType({ type: "uuid", defaultRaw: "uuidv7()" }),
+    citext: () =>
+      selectType({
+        type: "citext",
+        requires: { minMajor: 9, extensions: ["citext"] },
+      }),
+    vector: (dimensions: number) => {
+      if (!Number.isInteger(dimensions) || dimensions <= 0) {
+        throw new KwivaError(
+          "MIGRATION",
+          "vector(dimensions) requires a positive integer"
+        );
       }
-      if (column.type === "") {
-        throw new Error(`column "${name}": no type selected`);
-      }
+      return selectType({
+        type: `vector(${dimensions})`,
+        requires: { minMajor: 9, extensions: ["vector"] },
+      });
+    },
+    identity: () => selectType({ type: "integer", identity: "always" }),
+    bigIdentity: () => selectType({ type: "bigint", identity: "always" }),
+    enum: (...values: string[]) => {
+      if (values.length === 0)
+        throw new KwivaError("MIGRATION", "enum() requires at least one value");
+      return selectType({ type: "text", enumValues: [...values] });
     },
   };
-  return api;
 }

@@ -8,22 +8,16 @@ import { WarmSearchIndexJob } from "../jobs/warm-search-index-job";
 // declared by the Ticket model, then queues a warm job for service-backed
 // reads. The CLI works through @kwiva/data; no engine is imported here.
 export const DeskReindexCommand = defineCommand({
-  name: "desk:reindex",
+  signature: "desk:reindex {--workspace= : Workspace slug to warm}",
   description: "Rebuild help-desk search indexes",
-  options: {
-    workspace: {
-      type: "option",
-      description: "Optional workspace slug to warm after reindex",
-    },
-  },
-  handler: async (options) => {
+  handle: async (ctx) => {
     await reindexSearch(getDb(), "tickets");
     const workspace =
-      typeof options["workspace"] === "string" &&
-      options["workspace"].length > 0
-        ? options["workspace"]
+      typeof ctx.options["workspace"] === "string" &&
+      ctx.options["workspace"].length > 0
+        ? ctx.options["workspace"]
         : undefined;
     const jobId = await dispatch(WarmSearchIndexJob, { workspace });
-    process.stdout.write(`reindexed tickets; warm job ${jobId}\n`);
+    ctx.io.success(`reindexed tickets; warm job ${jobId}`);
   },
 });

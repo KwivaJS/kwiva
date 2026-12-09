@@ -18,6 +18,7 @@ export type TicketStatusChanged = {
 // TicketStatusChangedEvent — status flips invalidate the cached summary and
 // notify the requester; the broadcast listener keeps the live feed in sync.
 export const TicketStatusChangedEvent = defineEvent<TicketStatusChanged>({
+  name: "ticket.status-changed",
   broadcastOn: { private: "helpdesk.tickets" },
   broadcastAs: "ticket.status-changed",
   broadcastWith: (event) => ({

@@ -57,7 +57,9 @@ describe("defineEvent", () => {
     const MessagePostedEvent = defineEvent<MessagePosted>({});
     const DuplicateEvent = defineEvent<MessagePosted>({});
     expect(MessagePostedEvent).not.toBe(DuplicateEvent);
-    expect("name" in MessagePostedEvent).toBe(false);
+    // Const identity stays primary; `name` is optional bus metadata only.
+    expect(MessagePostedEvent.name).toBeUndefined();
+    expect(defineEvent<MessagePosted>({ name: "named" }).name).toBe("named");
 
     const received: MessagePosted[] = [];
     MessagePostedEvent.on("send-webhook", (data) => {
@@ -232,5 +234,39 @@ describe("defineEvent", () => {
       (err as KwivaError & { fields?: Record<string, unknown> }).fields
     ).toHaveProperty("roomId");
     expect(calls).toBe(1);
+  });
+});
+
+describe("defineEvent ordered subscriptions", () => {
+  test("priority orders handlers and once detaches after one call", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>();
+    const order: string[] = [];
+    MessagePostedEvent.on("low", () => order.push("low"));
+    MessagePostedEvent.on("high", () => order.push("high"), {
+      priority: 10,
+    });
+    MessagePostedEvent.on("one", () => order.push("once"), {
+      priority: 5,
+      once: true,
+    });
+    await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+    await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+    expect(order).toEqual(["high", "once", "low", "high", "low"]);
+    expect(MessagePostedEvent.listenersOf()).toEqual(["low", "high"]);
+  });
+
+  test("emitMany, hasListeners and forget", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>();
+    expect(MessagePostedEvent.hasListeners()).toBe(false);
+    const seen: string[] = [];
+    MessagePostedEvent.on("all", (data) => seen.push(data.messageId));
+    await MessagePostedEvent.emitMany([
+      { roomId: "r", messageId: "1" },
+      { roomId: "r", messageId: "2" },
+    ]);
+    expect(seen).toEqual(["1", "2"]);
+    expect(MessagePostedEvent.hasListeners()).toBe(true);
+    MessagePostedEvent.forget();
+    expect(MessagePostedEvent.hasListeners()).toBe(false);
   });
 });

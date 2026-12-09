@@ -63,15 +63,10 @@ async function sourceImports(pkgDir: string): Promise<Set<string>> {
 
 /**
  * Unused dependencies tolerated as a ratchet: the set must never grow. Each
- * remaining entry is reserved for imminent work (`@clack/*`, `leven` → CLI
- * generators; `@scalar/types` → OpenAPI).
+ * The remaining entry is reserved for imminent work (`@scalar/types` →
+ * OpenAPI).
  */
-const KNOWN_UNUSED = new Set([
-  "@kwiva/cli: @clack/core",
-  "@kwiva/cli: @clack/prompts",
-  "@kwiva/cli: leven",
-  "@kwiva/http: @scalar/types",
-]);
+const KNOWN_UNUSED = new Set(["@kwiva/http: @scalar/types"]);
 
 describe("package dependency graph", () => {
   test("every package is @kwiva/*", async () => {

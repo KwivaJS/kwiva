@@ -1,23 +1,19 @@
+import { loadService } from "@kwiva/core";
+import { TicketService } from "../services/ticket-service";
+import { WorkspaceService } from "../services/workspace-service";
 // Shared auth + tenancy middleware. Every consumer (pages, API routes and the
 // WS upgrade) passes the same stores, so a login cookie resolves everywhere.
 
 import {
-  getSession,
   guestOnly,
   requireAuth,
-  resolveSessionParams,
+  resolveAuthInstance,
+  resolveSession,
 } from "@kwiva/auth";
 import { KwivaError, runWithTenant } from "@kwiva/core";
 import { defineMiddleware, type HttpContext } from "@kwiva/http";
 
-import type {
-  HelpdeskServices,
-  Role,
-  TicketView,
-  WorkspaceView,
-} from "../contracts";
-import { HelpdeskSessionStore } from "./helpdesk-session-store";
-import { HelpdeskUserStore } from "./helpdesk-user-store";
+import type { Role, TicketView, WorkspaceView } from "../contracts";
 
 type Extended = HttpContext & {
   workspaceId?: string;
@@ -36,24 +32,17 @@ export const workspaceRoleOf = (ctx: HttpContext): Role | undefined =>
 const firstString = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined;
 
-const authOptions = {
-  users: HelpdeskUserStore,
-  store: HelpdeskSessionStore,
-};
-
-const RequireAuth = requireAuth(authOptions);
-const GuestOnly = guestOnly({ ...authOptions, redirectTo: "/login" });
+const RequireAuth = requireAuth();
+const GuestOnly = guestOnly({ redirectTo: "/login" });
 
 const wantsHtml = (accept: string | undefined): boolean =>
   accept !== undefined && accept.includes("text/html");
 
 /** Optional auth for public pages (no 401 gate, no ambient ability scope). */
 export const LoadSessionMiddleware = defineMiddleware(async (ctx, next) => {
-  const params = resolveSessionParams(ctx, { store: HelpdeskSessionStore });
-  const session = await getSession(ctx.request, params);
-  if (session === null) return next();
-  const user = await HelpdeskUserStore.findById(session.userId);
-  if (user === null) return next();
+  const instance = resolveAuthInstance(ctx, {});
+  const { session, user } = await resolveSession(instance, ctx.request);
+  if (session === null || user === null) return next();
   return next({ session, user });
 });
 
@@ -104,8 +93,7 @@ export const ResolveWorkspaceMiddleware = defineMiddleware(
     if (ctx.user === null) {
       throw new KwivaError("UNAUTHORIZED", "Authentication required");
     }
-    const workspaces = (ctx.context.services as unknown as HelpdeskServices)
-      .WorkspaceService;
+    const workspaces = loadService(WorkspaceService, ctx);
     const workspace: WorkspaceView | null = await workspaces.bySlug(slug);
     if (workspace === null) {
       throw new KwivaError("NOT_FOUND", `workspace "${slug}" not found`);
@@ -147,8 +135,7 @@ export const BindTicketMiddleware = defineMiddleware(async (ctx, next) => {
       fields: { id: ["required"] },
     });
   }
-  const tickets = (ctx.context.services as unknown as HelpdeskServices)
-    .TicketService;
+  const tickets = loadService(TicketService, ctx);
   const ticket: TicketView | null = await tickets.byId(id);
   const workspaceId = workspaceIdOf(ctx);
   if (

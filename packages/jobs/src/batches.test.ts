@@ -120,4 +120,29 @@ describe("dispatchBatch cancellation", () => {
     expect(runWithBatch({ batchId: "x" }, () => currentBatchId())).toBe("x");
     expect(currentBatchId()).toBeUndefined();
   });
+
+  test("a crashing member settles the batch and clears its record", async () => {
+    const BombshellJob = defineJob({
+      tries: 2,
+      handler: async () => {
+        throw new Error("member boom");
+      },
+    });
+    let finallyRan = false;
+    const result = await dispatchBatch({
+      jobs: [{ job: BombshellJob, input: undefined }],
+      sleeper: async () => {
+        throw new Error("sleeper exploded");
+      },
+      finally: () => {
+        finallyRan = true;
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.length).toBe(1);
+    expect((result.errors[0] as Error).message).toBe("sleeper exploded");
+    expect(result.handle.progress()).toMatchObject({ pending: 0, failed: 1 });
+    expect(getBatchRecord(result.handle.id)).toBeUndefined();
+    expect(finallyRan).toBe(true);
+  });
 });

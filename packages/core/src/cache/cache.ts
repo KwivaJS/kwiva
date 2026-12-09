@@ -8,7 +8,7 @@ import { afterResponse, hasAfterResponseScope } from "../async";
 import { currentTenant, tenantKeyToken } from "../context/tenant-als";
 import { createLogger } from "../logger/logger";
 import { deserializeValue, serializeValue } from "../store/encoding";
-import { createStore } from "../store/driver";
+import { createStore, disconnectStore } from "../store/driver";
 import type { StoreDriver, CacheConfig } from "../store/types";
 import { DEFAULT_CACHE_CONFIG } from "../store/types";
 
@@ -296,10 +296,13 @@ export class Cache {
 }
 
 let defaultCache: Cache | undefined;
+let cacheStore: StoreDriver | undefined;
 
 /** Build a Cache from `src/config/cache.ts` (called by the app kernel). */
 export function initCache(config: CacheConfig = {}): Cache {
+  disconnectStore(cacheStore);
   const driver = createStore(config, "cache");
+  cacheStore = driver;
   defaultCache = new Cache(driver, config);
   return defaultCache;
 }
@@ -312,5 +315,7 @@ export function getCache(): Cache {
 
 /** Reset the singleton (tests only). */
 export function resetCache(): void {
+  disconnectStore(cacheStore);
+  cacheStore = undefined;
   defaultCache = undefined;
 }

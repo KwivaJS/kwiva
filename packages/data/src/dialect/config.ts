@@ -11,6 +11,12 @@ export interface PoolConfig {
   maxLifetime?: number;
 }
 
+/** Bundled PGLite contrib extensions that can be registered at boot. */
+export type PgliteExtension = "citext" | "btree_gist" | "pg_trgm";
+
+/** How `enum()` columns are stored (default `"check"`). */
+export type EnumStorage = "check" | "native";
+
 export interface DatabaseConfig {
   driver: "pglite" | "postgres";
   /** PGLite file-persisted directory (omit for in-memory). */
@@ -23,6 +29,16 @@ export interface DatabaseConfig {
   username?: string;
   password?: string;
   pool?: PoolConfig;
+  /**
+   * `enum()` column storage. `"check"` (default) uses text + CHECK;
+   * `"native"` opts into PostgreSQL enum types (additive-only).
+   */
+  enums?: EnumStorage;
+  /**
+   * PGLite only: contrib extensions to register (opt-in, default none).
+   * A feature that needs an extension stays gated until it is registered.
+   */
+  extensions?: readonly PgliteExtension[];
 }
 
 export type TenancyMode =

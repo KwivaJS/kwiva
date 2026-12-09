@@ -4,20 +4,55 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import {
+  bindServiceName,
+  config,
+  createAppContext,
+  createLogger,
+  defineService,
+  loadService,
+  request as ambientRequest,
+} from "@kwiva/core";
 import * as v from "valibot";
 
 import { defineController, error, type Middleware } from "../index";
 import { bootApp } from "../server/boot";
 import { createServer, type AppServer } from "../server/server";
 import { broadcast, channel, resetChannels } from "./channel";
+import { openConnection } from "./connection";
 import { presence, resetPresence } from "./presence";
 import { resetHub } from "./hub";
 import type { WsContext } from "./websocket";
 
+const GreetService = bindServiceName(
+  defineService(() => ({ greet: (name: string) => `hello ${name}` })),
+  "GreetService"
+);
+
 function testApp() {
   const logger = createLogger({ level: "error" });
   return createAppContext({} as never, {}, { started: true }, {}, {}, logger);
+}
+
+/** App ctx with config + a service, for ambient-scope assertions. */
+function scopedApp() {
+  const logger = createLogger({ level: "error" });
+  const base = createAppContext(
+    { app: { name: "ws-scope" } } as never,
+    {},
+    {},
+    {},
+    {},
+    logger
+  );
+  return createAppContext(
+    { app: { name: "ws-scope" } } as never,
+    { GreetService: GreetService.create(base) },
+    {},
+    {},
+    {},
+    logger
+  );
 }
 
 interface Client {
@@ -248,5 +283,89 @@ describe("websocket routes", () => {
     client.ws.close();
     await waitFor(() => left.length === 1);
     await server.stop();
+  });
+
+  test("upgrade and handler run in the HTTP pipeline scopes", async () => {
+    const scopeMiddleware: Middleware = {
+      step: (ctx, next) => {
+        ctx.store.middleware = loadService(GreetService).greet("middleware");
+        ctx.store.configSeen = config("app.name");
+        ctx.store.requestSeen = ambientRequest() !== undefined;
+        return next();
+      },
+    };
+    const ChatController = defineController({
+      prefix: "/chat",
+      routes: (api) => {
+        api.guard(
+          {
+            beforeHandle: (ctx) => {
+              ctx.store.hook = loadService(GreetService).greet("hook");
+            },
+          },
+          (g) => {
+            g.ws("/scoped", {
+              middleware: [scopeMiddleware],
+              handler: async function* (ctx) {
+                yield {
+                  middleware: ctx.store.middleware,
+                  hook: ctx.store.hook,
+                  handler: loadService(GreetService).greet("handler"),
+                  config: config("app.name"),
+                  configInMiddleware: ctx.store.configSeen,
+                  requestInMiddleware: ctx.store.requestSeen,
+                  requestInHandler: ambientRequest() !== undefined,
+                };
+              },
+            });
+          }
+        );
+      },
+    });
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx: scopedApp(),
+      controllers: [{ name: "ChatController", controller: ChatController }],
+    });
+    await server.start(0);
+
+    const client = connect(server.port, "/chat/scoped");
+    await client.opened();
+    expect(await client.next()).toEqual({
+      middleware: "hello middleware",
+      hook: "hello hook",
+      handler: "hello handler",
+      config: "ws-scope",
+      configInMiddleware: "ws-scope",
+      requestInMiddleware: true,
+      requestInHandler: true,
+    });
+    client.ws.close();
+    await server.stop();
+  });
+
+  test("open refuses a connection with no validated upgrade ctx", () => {
+    let closed: number | undefined;
+    let ran = false;
+    const route = defineController({
+      routes: (api) => {
+        api.ws("/refuse", {
+          handler: async function* () {
+            ran = true;
+            yield { type: "unreachable" };
+          },
+        });
+      },
+    }).routes[0]!;
+    const ws = {
+      data: { elysia: { request: new Request("http://localhost/refuse") } },
+      close: (code?: number) => {
+        closed = code;
+      },
+      send: () => undefined,
+    };
+    openConnection(ws, testApp(), route);
+    expect(closed).toBe(1008);
+    expect(ran).toBe(false);
   });
 });

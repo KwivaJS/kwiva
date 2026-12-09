@@ -43,8 +43,8 @@ const toItem = (row: {
 // The factory runs once at boot with the app context; other services resolve
 // lazily via `context.services.<Name>`.
 //
-// Pages reach it through `ctx.context.services` (a type-only import of this
-// module keeps the data engine out of the browser bundle).
+// Pages reach it through an app-local page accessor (a type-only import
+// of this module keeps the data engine out of the browser bundle).
 export const TodoStatsService = defineService<TodoStatsApi>(() => ({
   async counts(): Promise<TodoCounts> {
     const [total, open, done] = await Promise.all([

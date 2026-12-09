@@ -4,9 +4,14 @@
 
 export {
   defineCommand,
-  optionKind,
+  type CommandArgValue,
+  type CommandArgs,
+  type CommandContext,
   type CommandDefinition,
-  type CommandOption,
-  type CommandOptionKind,
-  type CommandOptions,
+  type CommandIO,
+  type CommandInput,
+  type CommandParams,
+  type CommandProgress,
+  type ParsedOptionValue,
+  type ParsedOptions,
 } from "@kwiva/core";

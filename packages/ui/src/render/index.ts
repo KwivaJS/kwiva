@@ -26,6 +26,7 @@ export { streamPage } from "./stream";
 export type { StreamPageOptions } from "./stream";
 export type {
   HydrationSeed,
+  QueryRendering,
   RenderOptions,
   RouteDataEntry,
   RouteEnvelopeV2,

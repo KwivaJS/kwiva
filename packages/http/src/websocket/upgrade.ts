@@ -11,7 +11,15 @@
 //   upgrade); the Kwiva ctx is carried upgrade → `open` in a WeakMap keyed by
 //   the upgrade `Request` (identity is shared: `ws.data.elysia.request`).
 
-import type { AppContext, QueryValues } from "@kwiva/core";
+import {
+  authScopeOf,
+  provideConfig,
+  runWithAuth,
+  runWithContext,
+  runWithRequest,
+  type AppContext,
+  type QueryValues,
+} from "@kwiva/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
 import type { Middleware } from "../middleware/define-middleware";
@@ -41,39 +49,102 @@ export const upgraded = new WeakMap<Request, HttpContext>();
  * query/params/headers contract sections apply (body/cookie sections, if
  * declared, are skipped by design).
  */
-function validateUpgradeInput(
+async function validateUpgradeInput(
   route: RouteDefinition,
   source: {
     params: Record<string, string>;
     query: Record<string, unknown>;
     headers: Headers;
   }
-): {
+): Promise<{
   params: Record<string, string>;
   query: Record<string, unknown>;
   body: null;
-} {
+}> {
   let params = source.params;
   let query = source.query;
   if (route.input !== undefined) {
     const parts = splitInput(route.input);
     if (parts.query !== undefined) {
-      query = parsePart("query", parts.query, source.query) as Record<
+      query = (await parsePart("query", parts.query, source.query)) as Record<
         string,
         unknown
       >;
     }
     if (parts.params !== undefined) {
-      params = parsePart("params", parts.params, source.params) as Record<
-        string,
-        string
-      >;
+      params = (await parsePart(
+        "params",
+        parts.params,
+        source.params
+      )) as Record<string, string>;
     }
     if (parts.headers !== undefined) {
-      parsePart("headers", parts.headers, headersRecord(source.headers));
+      await parsePart("headers", parts.headers, headersRecord(source.headers));
     }
   }
   return { params, query, body: null };
+}
+
+/**
+ * Run hooks + resolvers, re-entering the auth scope middleware established
+ * (mirrors the HTTP pipeline's downstream pass).
+ */
+async function runDownstream(
+  route: RouteDefinition,
+  kwiva: HttpContext,
+  resolvers: Array<[string, unknown]> | undefined
+): Promise<Response | void> {
+  const downstream = async (): Promise<Response | void> => {
+    for (const fn of route.beforeHandle) {
+      const result = await fn(kwiva);
+      if (result instanceof Response) return result;
+    }
+    await applyResolvers(kwiva, resolvers);
+  };
+  const scope = authScopeOf(kwiva);
+  if (scope === undefined) return downstream();
+  return runWithAuth(scope, downstream);
+}
+
+/** Build the upgrade ctx, run the pre-pass, and stash it for `open`. */
+async function runUpgrade(
+  route: RouteDefinition,
+  app: AppContext,
+  resolvers: Array<[string, unknown]> | undefined,
+  source: UpgradeSource,
+  request: Request
+): Promise<Response | void> {
+  const rawQuery = source.query ?? {};
+  const validated = await validateUpgradeInput(route, {
+    params: paramsOf(source.params),
+    query: rawQuery,
+    headers: request.headers,
+  });
+  const kwiva = buildCtx(
+    {
+      request,
+      params: validated.params,
+      query: rawQuery,
+      body: undefined,
+      store: {},
+    },
+    app,
+    {
+      params: validated.params,
+      query: validated.query,
+      body: validated.body,
+    }
+  );
+  Object.assign(kwiva.store, app.state ?? {});
+  Object.assign(kwiva, app.decorate ?? {});
+  const shortCircuit = await runMiddleware(
+    route.middleware as Middleware[],
+    kwiva
+  );
+  if (shortCircuit !== null) return shortCircuit;
+  const done = await runDownstream(route, kwiva, resolvers);
+  if (done !== undefined) return done;
+  upgraded.set(request, kwiva);
 }
 
 /** Run the Kwiva pipeline for the upgrade handshake (auth gate lives here). */
@@ -87,45 +158,19 @@ export function compileWsBeforeHandle(
     // Per-message passes carry the message as `body`; only the upgrade
     // pass (no body) runs the pipeline.
     if (source.body !== undefined) return;
+    const request = source.request ?? new Request("http://localhost");
     try {
-      const request = source.request ?? new Request("http://localhost");
-      const rawQuery = source.query ?? {};
-      const validated = validateUpgradeInput(route, {
-        params: paramsOf(source.params),
-        query: rawQuery,
-        headers: request.headers,
-      });
-      const kwiva = buildCtx(
-        {
-          request,
-          params: validated.params,
-          query: rawQuery,
-          body: undefined,
-          store: {},
-        },
-        app,
-        {
-          params: validated.params,
-          query: validated.query,
-          body: validated.body,
-        }
+      // Same ambient scopes as the HTTP pipeline: config, request, app
+      // context (loadService), then the stashed auth scope downstream.
+      return await provideConfig(app.config, () =>
+        runWithRequest(request, () =>
+          runWithContext(app, () =>
+            runUpgrade(route, app, resolvers, source, request)
+          )
+        )
       );
-      Object.assign(kwiva.store, app.state ?? {});
-      Object.assign(kwiva, app.decorate ?? {});
-      const shortCircuit = await runMiddleware(
-        route.middleware as Middleware[],
-        kwiva
-      );
-      if (shortCircuit !== null) return shortCircuit;
-      for (const fn of route.beforeHandle) {
-        const result = await fn(kwiva);
-        if (result instanceof Response) return result;
-      }
-      await applyResolvers(kwiva, resolvers);
-      upgraded.set(request, kwiva);
     } catch (error) {
-      const requestId = (source.request?.headers.get("x-request-id") ??
-        undefined) as string | undefined;
+      const requestId = request.headers.get("x-request-id") ?? undefined;
       return toErrorResponse(error, requestId);
     }
   };

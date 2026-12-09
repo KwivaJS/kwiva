@@ -42,6 +42,24 @@ describe("markdown mail", () => {
     expect(html).toContain("<table");
   });
 
+  test("mailPanel escapes content unless raw is requested", () => {
+    expect(mailPanel("<b>x</b>")).not.toContain("<b>x</b>");
+    expect(mailPanel("<b>x</b>")).toContain("&lt;b&gt;x&lt;/b&gt;");
+    expect(mailPanel("<b>x</b>", { raw: true })).toContain("<b>x</b>");
+  });
+
+  test("markdown output strips scripts, handlers, and dangerous URLs", () => {
+    expect(markdownToHtml("<script>alert(1)</script>")).not.toContain(
+      "<script"
+    );
+    expect(markdownToHtml('<img src="x" onerror="alert(1)">')).not.toContain(
+      "onerror"
+    );
+    expect(markdownToHtml("[x](javascript:alert(1))")).not.toContain(
+      "javascript:"
+    );
+  });
+
   test("mailTable renders escaped headers and rows", () => {
     const html = mailTable(["Plan", "Price"], [["Pro", "$9 <mo>"]]);
     expect(html).toContain("<th>Plan</th>");

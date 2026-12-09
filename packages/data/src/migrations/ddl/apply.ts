@@ -2,13 +2,28 @@
 // schema sync, plus the Kysely column-emitter helpers.
 
 import { toSnakeCase } from "@kwiva/core";
-import type { FieldKind } from "@kwiva/core";
-import type { ModelDefinition } from "@kwiva/core";
+import type { FieldKind, ModelDefinition, OnDeleteAction } from "@kwiva/core";
 
 import { fkColumn } from "../../query/naming";
 import { sql } from "../../dialect/kysely";
 import type { SchemaModule } from "../../dialect/kysely";
-import type { ColumnSpec } from "./types";
+import { requireCapability } from "../capability";
+import type { EngineInfo } from "../capability";
+import type { ColumnSpec, TableSpec } from "./types";
+
+/** Data types Kysely can render natively; anything else goes through raw SQL. */
+const KNOWN_DATA_TYPES = new Set([
+  "uuid",
+  "text",
+  "integer",
+  "bigint",
+  "double precision",
+  "boolean",
+  "date",
+  "time",
+  "timestamptz",
+  "jsonb",
+]);
 
 /** Field kind → Postgres column type (kysely-pglite-bunsql.md D10). */
 export function columnType(kind: FieldKind): string {
@@ -53,27 +68,96 @@ export function enumCheck(
   return { name, definition: `(${column} IN (${list}))` };
 }
 
+/** Conventional native enum type name for a table column. */
+export function enumTypeName(table: string, column: string): string {
+  return `${table}_${column}_enum`;
+}
+
+/** Kwiva's camel-cased referential actions → Kysely's SQL spellings. */
+export function modifyAction(
+  action: OnDeleteAction
+): "cascade" | "restrict" | "set null" | "no action" {
+  switch (action) {
+    case "cascade":
+      return "cascade";
+    case "restrict":
+      return "restrict";
+    case "setNull":
+      return "set null";
+    case "noAction":
+      return "no action";
+  }
+}
+
+function dataTypeOf(spec: ColumnSpec): unknown {
+  if (spec.enumType !== undefined) return sql.raw(spec.type);
+  return KNOWN_DATA_TYPES.has(spec.type) ? spec.type : sql.raw(spec.type);
+}
+
 /** Apply one column spec to a Kysely create-table / add-column chain. */
 export function applyColumn(
   chain: {
-    addColumn(name: string, type: string, build?: (b: never) => never): unknown;
+    addColumn(
+      name: string,
+      type: unknown,
+      build?: (b: never) => never
+    ): unknown;
   },
   spec: ColumnSpec
 ): unknown {
-  return chain.addColumn(spec.name, spec.type, ((b: never) => {
+  return chain.addColumn(spec.name, dataTypeOf(spec), ((b: never) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let c = b as any;
     if (spec.primary === true) c = c.primaryKey();
     if (spec.nullable !== true) c = c.notNull();
     if (spec.unique === true) c = c.unique();
+    if (spec.identity === "always") c = c.generatedAlwaysAsIdentity();
+    else if (spec.identity === "byDefault")
+      c = c.generatedByDefaultAsIdentity();
     if (spec.default !== undefined) c = c.defaultTo(spec.default);
-    if (spec.references !== undefined)
+    if (spec.defaultRaw !== undefined)
+      c = c.defaultTo(sql.raw(spec.defaultRaw));
+    if (spec.references !== undefined) {
       c = c.references(
         `${spec.references.table}.${spec.references.column ?? "id"}`
       );
+      if (spec.onDelete !== undefined)
+        c = c.onDelete(modifyAction(spec.onDelete));
+      if (spec.onUpdate !== undefined)
+        c = c.onUpdate(modifyAction(spec.onUpdate));
+    }
     if (spec.check !== undefined) c = c.check(sql.raw(spec.check));
     return c;
   }) as never);
+}
+
+/** Gate a table spec's per-column engine features before emitting SQL. */
+export function assertSpecCapabilities(
+  engine: EngineInfo | undefined,
+  spec: TableSpec,
+  label: string
+): void {
+  if (engine === undefined) return;
+  for (const column of spec.columns) {
+    if (column.requires === undefined) continue;
+    requireCapability(
+      engine,
+      column.requires,
+      `${label} column "${column.name}"`
+    );
+  }
+}
+
+/** PG <18 has no `uuidv7()`; fall back to `gen_random_uuid()` (PG13+). */
+export function resolveUuidDefaults(
+  spec: TableSpec,
+  engine?: EngineInfo
+): void {
+  if (engine === undefined || engine.major >= 18) return;
+  for (const column of spec.columns) {
+    if (column.defaultRaw === "uuidv7()")
+      column.defaultRaw = "gen_random_uuid()";
+  }
 }
 
 /** IR fields (+ belongsTo FK columns) → column specs. */

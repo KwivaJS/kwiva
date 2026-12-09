@@ -1,8 +1,8 @@
 import { definePage, Link, notFound } from "@kwiva/ui";
 import type { PageLoadContext } from "@kwiva/ui";
 
-import type { TodoItem, TodoStatsApi } from "../../../app/services/todo-stats";
-import { serviceOf } from "../../lib/services";
+import type { TodoItem } from "../../../app/services/todo-stats";
+import { statsService } from "../../lib/services";
 
 type TodoDetailProps = {
   todo: TodoItem;
@@ -17,7 +17,7 @@ export const TodoDetailPage = definePage<TodoDetailProps>({
   load: async (ctx: PageLoadContext): Promise<TodoDetailProps> => {
     const id = ctx.params.id;
     if (id === undefined) notFound();
-    const stats = serviceOf<TodoStatsApi>(ctx, "TodoStatsService");
+    const stats = statsService(ctx);
     if (stats === undefined) notFound();
     const todo = await stats.byId(id);
     if (todo === null) notFound();

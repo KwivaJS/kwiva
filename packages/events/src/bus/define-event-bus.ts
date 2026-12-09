@@ -12,13 +12,30 @@
 // `afterResponse` API (the same seam `defineEvent({ queued: true })` uses).
 // `queued` in the config is accepted as a legacy alias for `afterResponse`.
 
-import { afterResponse, KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwiva/core";
 
 import { getEventsConfig } from "../config";
 import type { EventHandler, KwivaEvent } from "../event";
 
+import { shouldDefer, type DeferState } from "./defer";
+import {
+  defer,
+  deliver,
+  fake,
+  invokePatterns,
+  onPattern,
+  type DeferTask,
+} from "./ops";
+import { runAfterCommit } from "./transaction";
+
 /** Delivery strategy applied by a bus to each `emit`. */
 export type EventBusDriver = "sync" | "afterResponse";
+
+/** A pattern listener receives the catalog name plus the payload. */
+export type BusPatternHandler = (
+  name: string,
+  payload: Record<string, unknown>
+) => unknown;
 
 /** Heterogeneous event handle used by catalog entries (see `onEvent` casting). */
 export type BusEvent = KwivaEvent<Record<string, unknown>>;
@@ -93,6 +110,21 @@ export interface EventBus {
     event: KwivaEvent<T> | string,
     payload: T
   ): Promise<void>;
+  /** Subscribe to every event whose catalog name matches a `*` pattern. */
+  onPattern(pattern: string, handler: BusPatternHandler): () => void;
+  /** Buffer emissions until `callback` succeeds; discard them on failure. */
+  defer(
+    callback: () => unknown | Promise<unknown>,
+    names?: readonly string[]
+  ): Promise<unknown>;
+  /** Record emissions instead of delivering (test isolation). */
+  fake(events?: readonly BusEvent[]): void;
+  /** Stop faking; recorded emissions remain until `clearRecorded`. */
+  restore(): void;
+  /** Emissions captured while faked. */
+  recorded(): readonly BusEnvelope[];
+  /** Clear the recorded emission list. */
+  clearRecorded(): void;
   /** Append middleware; returns a handle that removes just that entry. */
   use(middleware: EventBusMiddleware): () => void;
   /** Snapshot of catalog entries in registration order. */
@@ -108,6 +140,10 @@ interface BusState {
   readonly entries: Map<string, BusEvent>;
   identities: WeakMap<BusEvent, string>;
   readonly subscriptions: Map<BusEvent, Set<() => void>>;
+  readonly patterns: Map<string, Set<BusPatternHandler>>;
+  readonly deferState: DeferState<DeferTask>;
+  faked: Set<BusEvent> | undefined;
+  readonly recorded: BusEnvelope[];
   disposed: boolean;
   autoName: number;
 }
@@ -145,7 +181,7 @@ function assertActive(state: BusState): void {
 function catalog(state: BusState, event: BusEvent, name?: string): string {
   const existing = state.identities.get(event);
   if (existing !== undefined) return existing;
-  const catalogName = name ?? `event:${(state.autoName += 1)}`;
+  const catalogName = name ?? event.name ?? `event:${(state.autoName += 1)}`;
   state.entries.set(catalogName, event);
   state.identities = state.identities.set(event, catalogName);
   return catalogName;
@@ -219,12 +255,31 @@ async function emit<T extends Record<string, unknown>>(
     payload,
     driver: state.driver,
   };
-  const run = chain(state.middleware, (next) => next.event.emit(next.payload));
-  if (state.driver === "sync") {
-    await run(envelope);
+  if (
+    state.faked !== undefined &&
+    (state.faked.size === 0 || state.faked.has(event))
+  ) {
+    state.recorded.push(envelope);
     return;
   }
-  afterResponse(() => run(envelope));
+  const run = chain(
+    [...state.middleware, ...(event.middleware ?? [])],
+    async (next) => {
+      await invokePatterns(state, next.name, next.payload);
+      await next.event.emit(next.payload);
+    }
+  );
+  if (shouldDefer(state.deferState, envelope.name)) {
+    state.deferState.deferred.push({ envelope, run });
+    return;
+  }
+  if (
+    event.afterCommit &&
+    runAfterCommit(() => deliver(state, { envelope, run }))
+  ) {
+    return;
+  }
+  await deliver(state, { envelope, run });
 }
 
 function use(state: BusState, next: EventBusMiddleware): () => void {
@@ -250,6 +305,12 @@ function dispose(state: BusState): void {
     for (const off of handles) off();
   }
   state.subscriptions.clear();
+  for (const handles of state.patterns.values()) handles.clear();
+  state.patterns.clear();
+  state.deferState.deferred.length = 0;
+  state.deferState.deferring = false;
+  state.recorded.length = 0;
+  state.faked = undefined;
   state.entries.clear();
   state.identities = new WeakMap();
   state.middleware.length = 0;
@@ -263,6 +324,10 @@ export function createEventBus(options: EventBusOptions = {}): EventBus {
     entries: new Map(),
     identities: new WeakMap(),
     subscriptions: new Map(),
+    patterns: new Map(),
+    deferState: { deferring: false, deferred: [], names: null },
+    faked: undefined,
+    recorded: [],
     disposed: false,
     autoName: 0,
   };
@@ -271,7 +336,26 @@ export function createEventBus(options: EventBusOptions = {}): EventBus {
     register: ((first: BusEvent | string, second?: BusEvent | string) =>
       register(state, first, second)) as EventBus["register"],
     on: (ref, handler) => on(state, ref, handler),
+    onPattern: (pattern, handler) => {
+      assertActive(state);
+      return onPattern(state, pattern, handler);
+    },
     emit: (ref, payload) => emit(state, ref, payload),
+    defer: (callback, names) => {
+      assertActive(state);
+      return defer(state, callback, names);
+    },
+    fake: (events) => {
+      assertActive(state);
+      fake(state, events);
+    },
+    restore: () => {
+      state.faked = undefined;
+    },
+    recorded: () => [...state.recorded],
+    clearRecorded: () => {
+      state.recorded.length = 0;
+    },
     use: (middleware) => use(state, middleware),
     list: () => list(state),
     dispose: () => dispose(state),

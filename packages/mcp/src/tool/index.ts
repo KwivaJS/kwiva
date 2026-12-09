@@ -8,12 +8,7 @@ export {
   toolName,
 } from "./define-mcp-tool";
 export { toolProviderFromTools } from "./provider";
-export type {
-  McpToolProvider,
-  ToolDescriptor,
-  ToolInvocationContext,
-  ToolProvider,
-} from "./provider";
+export type { McpToolProvider, ToolDescriptor, ToolProvider } from "./provider";
 export { inputToJsonSchema, mapToJson } from "./input-to-json-schema";
 export { validateToolInput } from "./validate";
 export type {

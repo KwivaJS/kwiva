@@ -16,12 +16,16 @@ export function mailButton(options: { text: string; url: string }): string {
   );
 }
 
-/** Email-safe highlighted panel. */
-export function mailPanel(content: string): string {
+/** Email-safe highlighted panel (content is escaped unless `raw` is set). */
+export function mailPanel(
+  content: string,
+  options: { readonly raw?: boolean } = {}
+): string {
+  const body = options.raw === true ? content : escapeHtml(content);
   return (
     `<table role="presentation" cellspacing="0" cellpadding="0" width="100%">` +
     `<tr><td style="padding:12px;background-color:#f4f4f4;` +
-    `border-left:4px solid #3869d4;">${content}</td></tr></table>`
+    `border-left:4px solid #3869d4;">${body}</td></tr></table>`
   );
 }
 

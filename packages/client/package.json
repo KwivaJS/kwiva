@@ -29,10 +29,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@elysia/eden": "^1.4.10",
+    "@elysia/eden": "^2.0.0-rc.2",
     "@kwiva/core": "workspace:*",
-    "@tanstack/query-persist-client-core": "5.108.0",
-    "@tanstack/react-query": "^5.108.0"
+    "@tanstack/query-persist-client-core": "5.108.7",
+    "@tanstack/react-query": "^5.108.7"
   },
   "peerDependencies": {
     "react": ">=19.0.0",
@@ -47,14 +47,15 @@
     }
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^21.0.1",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@kwiva/http": "workspace:*",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "happy-dom": "^21.0.1",
-    "oxlint": "^0.16.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "typescript": "^5.7.0"
+    "@kwiva/ui": "workspace:*",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "oxlint": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3"
   }
 }

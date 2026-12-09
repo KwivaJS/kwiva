@@ -21,6 +21,8 @@ import { splitInput } from "../pipeline/context";
 type PluginConfig = NonNullable<Parameters<typeof openapi>[0]>;
 
 export interface OpenAPIOptions {
+  /** Mount OpenAPI docs + spec. @default true */
+  enabled?: boolean;
   title?: string;
   version?: string;
   description?: string;
@@ -160,6 +162,7 @@ export function mountOpenAPI(
   manifest: ManifestEntry[],
   options: OpenAPIOptions = {}
 ): void {
+  if (options.enabled === false) return;
   const references = manifestReferences(manifest);
   const schemas = modelSchemas(options.models);
   const websockets = websocketEntries(manifest);

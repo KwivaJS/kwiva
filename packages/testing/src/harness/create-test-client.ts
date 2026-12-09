@@ -6,7 +6,7 @@
 // or from the generated `route-tree.gen.ts` under the app root.
 
 import { initClient, type RouteMap, type TypedClient } from "@kwiva/client";
-import { bunFileUrl, bunJoinPath } from "@kwiva/core";
+import { bunFileUrl, bunJoinPath } from "@kwiva/core/bun-native";
 
 /** In-process server handle shape (`@kwiva/http`'s `AppServer` fits). */
 export interface TestServerHandle {

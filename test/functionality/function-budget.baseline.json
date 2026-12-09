@@ -10,6 +10,8 @@
     "packages/data/src/model/compile-ir.ts::compileIR": 85,
     "packages/data/src/model/instance/persist.ts::persistSave": 91,
     "packages/jobs/src/schedule/scheduler.ts::startScheduler": 83,
-    "packages/jobs/src/worker/worker.ts::processRecord": 83
+    "packages/jobs/src/worker/worker.ts::processRecord": 83,
+    "packages/testing/src/boot/boot-app-root.ts::bootAppFromRoot": 83,
+    "packages/ui/src/render/route.ts::renderRoute": 83
   }
 }

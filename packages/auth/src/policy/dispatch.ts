@@ -9,7 +9,7 @@
 
 import type { User } from "@kwiva/core";
 
-import { ambientPolicy, ambientScope } from "./ambient";
+import { ambientPermissions, ambientPolicy, ambientScope } from "./ambient";
 import type { Policy } from "./define-policy";
 
 /** Split `"posts.update"` into `{ segment: "posts", action: "update" }`. */
@@ -60,7 +60,10 @@ export function checkAmbient(ability: string, resource?: unknown): boolean {
   const { segment, action } = splitAbility(ability);
   const { user } = ambientScope();
   const policy = ambientPolicy(segment);
-  if (policy === undefined) return false;
+  if (policy === undefined) {
+    // No Kwiva policy answers for the segment: delegate to BA role/ACL.
+    return ambientPermissions()?.allows(ability) === true;
+  }
   return checkExplicit(policy, user, action, resource);
 }
 

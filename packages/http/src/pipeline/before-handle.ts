@@ -47,7 +47,6 @@ export interface CompiledPass {
   readonly hooks: RouteDefinition["beforeHandle"];
   readonly authorize: ContractAuthorize | undefined;
   readonly permission: string | undefined;
-  readonly hasPermissions: boolean;
   readonly prepare: ContractPrepare | undefined;
   readonly resolvers: Array<[string, unknown]> | undefined;
   readonly state: Record<string, unknown> | undefined;
@@ -66,7 +65,6 @@ export function compilePass(
     hooks: route.beforeHandle,
     authorize: route.contract?.request?.authorize,
     permission: route.permission,
-    hasPermissions: app.permissions !== undefined,
     prepare: route.contract?.request?.prepare,
     resolvers,
     state: app.state,
@@ -90,8 +88,10 @@ export async function runMiddleware(
     });
     if (result instanceof Response) return applyHeaders(ctx, result);
     if (!continued) {
-      // Middleware never called `next()`: pipeline halts without a response.
-      return null;
+      throw new KwivaError(
+        "INTERNAL",
+        "middleware returned without calling next() or producing a Response"
+      );
     }
   }
   return null;
@@ -130,12 +130,13 @@ async function runPipelineSteps(
     const allowed = await authorize(kwiva);
     if (allowed !== true) throw new KwivaError("FORBIDDEN", "Forbidden");
   }
-  // Route permission namespace (`permission: "posts.update"`). Enforced
-  // through the auth-installed checker on AppContext when one is present.
+  // Route permission namespace (`permission: "posts.update"`). The checker
+  // lives on AppContext and is read at request time, so installing auth after
+  // mounting still enables enforcement (no mount-time snapshot).
   if (
     compiled.permission !== undefined &&
-    compiled.hasPermissions &&
-    (await app.permissions?.can(kwiva, compiled.permission)) !== true
+    app.permissions !== undefined &&
+    (await app.permissions.can(kwiva, compiled.permission)) !== true
   ) {
     throw new KwivaError("FORBIDDEN", "Forbidden");
   }
@@ -177,7 +178,12 @@ export function compileBeforeHandle(
         prepare === undefined
           ? undefined
           : definedOverrides(await prepare(rawInputOf(source)));
-      const input = validateInput(source, route, overrides, compiled.parts);
+      const input = await validateInput(
+        source,
+        route,
+        overrides,
+        compiled.parts
+      );
       const kwiva = buildCtx(
         {
           request: source.request,
@@ -216,9 +222,7 @@ export function wrapHandler(
   void app;
   void _resolvers;
   return async (elysiaCtx: object) => {
-    const source = sourceOf(elysiaCtx);
     const kwiva = getKwiva(elysiaCtx);
-    void source;
     // Re-enter the stashed auth scope around the handler (ambient checks).
     // After-response tasks (deferred dispatch, queued listeners) drain once
     // the handler produced its result.

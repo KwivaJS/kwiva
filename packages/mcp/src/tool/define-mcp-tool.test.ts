@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { defineMcpTool, registerMcpTool, toolName } from "./define-mcp-tool";
+import {
+  defineMcpTool,
+  freezeMcpTool,
+  registerMcpTool,
+  registerMcpTools,
+  toolName,
+} from "./define-mcp-tool";
 import { validateToolInput } from "./validate";
 import { inputToJsonSchema } from "./input-to-json-schema";
 
@@ -46,6 +52,33 @@ describe("defineMcpTool", () => {
       },
       required: ["invoiceId"],
     });
+  });
+
+  test("binding is idempotent for the same name and freezing twice is safe", () => {
+    const declared = registerMcpTool("DraftInvoiceEmail", tool());
+    expect(() => declared.bindName("DraftInvoiceEmailTool")).not.toThrow();
+    expect(() => freezeMcpTool(declared)).not.toThrow();
+    expect(() => freezeMcpTool(declared)).not.toThrow();
+    expect(toolName(declared)).toBe("DraftInvoiceEmailTool");
+    expect(() => declared.bindName("OtherTool")).toThrow(/already bound/);
+  });
+
+  test("duplicate registration is detected before any tool is frozen", () => {
+    const first = tool();
+    const second = tool();
+    registerMcpTool("First", first);
+    registerMcpTool("Second", second);
+    // Force a duplicate by giving the second tool the first tool's name.
+    const duplicate = defineMcpTool({
+      name: "FirstTool",
+      ability: "invoices.read",
+      handler: () => null,
+    });
+    expect(() => registerMcpTools([first, duplicate])).toThrow(
+      /duplicate MCP tool name/
+    );
+    expect(Object.isFrozen(first)).toBe(false);
+    expect(Object.isFrozen(duplicate)).toBe(false);
   });
 });
 

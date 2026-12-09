@@ -28,9 +28,13 @@ export { setupTestDb, teardownTestDb, truncateAll } from "@kwiva/data/testing";
 export { fakeQueue } from "@kwiva/jobs";
 export {
   fakeEvents,
+  fakeFor,
   assertEmitted,
+  assertEmittedTimes,
+  assertListening,
   assertNotEmitted,
   assertNothingEmitted,
   emittedEvents,
+  resetEvents,
   restoreEvents,
 } from "@kwiva/events";

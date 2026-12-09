@@ -53,25 +53,18 @@ function combine(
   buildSub: (sub: SubSelect) => AnyQb
 ): AnyQb {
   let acc: AnyQb | undefined = undefined;
-  let connector: "and" | "or" = "and";
   for (const node of nodes) {
-    let next: AnyQb;
-    let nextConnector: "and" | "or" = "and";
-    if (node.kind === "bool") {
-      nextConnector = node.connector;
-      next = toExpr(eb, binding, node.node, buildSub);
-    } else {
-      next = toExpr(eb, binding, node, buildSub);
-    }
-    if (acc === undefined) {
-      acc = next;
-      connector = nextConnector;
-    } else if (nextConnector === "or" || connector === "or") {
-      acc = eb.or([acc, next]);
-      connector = "or";
-    } else {
-      acc = eb.and([acc, next]);
-    }
+    const connector = node.kind === "bool" ? node.connector : "and";
+    const next =
+      node.kind === "bool"
+        ? toExpr(eb, binding, node.node, buildSub)
+        : toExpr(eb, binding, node, buildSub);
+    acc =
+      acc === undefined
+        ? next
+        : connector === "or"
+          ? eb.or([acc, next])
+          : eb.and([acc, next]);
   }
   return acc;
 }
@@ -96,6 +89,9 @@ function toExpr(
       return eb(eb.ref(column), node.op, node.value);
     }
     case "in":
+      if (node.values.length === 0) {
+        return eb.val(node.negate);
+      }
       return eb(
         eb.ref(columnOf(binding, node.field, node.raw)),
         node.negate ? "not in" : "in",
@@ -151,6 +147,7 @@ function subBinding(table: string): ResolvedBinding {
     kinds: new Map(),
     softDeleteColumn: undefined,
     tenantColumn: undefined,
+    pkField: "id",
     pkColumn: "id",
   };
 }
@@ -177,14 +174,11 @@ function foldGroup(
   items: Array<{ connector: "and" | "or"; expr: AnyQb }>
 ): AnyQb {
   let acc = items[0]?.expr;
-  let connector = items[0]?.connector ?? "and";
   for (const item of items.slice(1)) {
-    if (item.connector === "or" || connector === "or") {
-      acc = eb.or([acc, item.expr]);
-      connector = "or";
-    } else {
-      acc = eb.and([acc, item.expr]);
-    }
+    acc =
+      item.connector === "or"
+        ? eb.or([acc, item.expr])
+        : eb.and([acc, item.expr]);
   }
   return acc;
 }

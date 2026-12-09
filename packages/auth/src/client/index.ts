@@ -4,3 +4,4 @@
 
 export * from "./use-session";
 export * from "./use-can";
+export * from "./auth-client";

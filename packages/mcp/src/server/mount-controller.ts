@@ -6,7 +6,9 @@ import {
   defineController,
   type Controller,
   type HttpContext,
+  type Middleware,
 } from "@kwiva/http";
+import { KwivaError } from "@kwiva/core";
 
 import {
   validateMcpConfig,
@@ -29,6 +31,11 @@ export type MountMcpControllerOptions = Omit<
 > & {
   tools?: McpTool[];
   providers?: readonly McpToolProvider[];
+  /**
+   * Guard chain applied to the mount. Required whenever `auth` is
+   * "session"/"bearer" — it must establish the identity `resolveScope` reads.
+   */
+  middleware?: Array<Middleware | string>;
 };
 
 function toolsOf(options: MountMcpControllerOptions): McpTool[] {
@@ -69,21 +76,40 @@ function forwardedRequest(ctx: HttpContext): Request {
 /**
  * Mount `McpConfig.route` as a POST controller route backed by the sealed MCP
  * HTTP handler. Config validation runs here too, so `auth: "none"` with the
- * streamable transport is rejected before the server starts.
+ * streamable transport is rejected before the server starts. A disabled config
+ * mounts nothing.
  */
 export function mountMcpController(
   config: McpConfig | ValidatedMcpConfig,
   options: MountMcpControllerOptions
 ): Controller {
   const validated: ValidatedMcpConfig = validateMcpConfig(config);
+  if (!validated.enabled) {
+    return defineController({ routes: () => {} });
+  }
+  if (validated.auth !== "none") {
+    if (options.resolveScope === undefined) {
+      throw new KwivaError(
+        "BAD_REQUEST",
+        'mcp.resolveScope is required when mcp.auth is "session" or "bearer" — an anonymous scope is not a safe default'
+      );
+    }
+    if ((options.middleware ?? []).length === 0) {
+      throw new KwivaError(
+        "BAD_REQUEST",
+        "mcp auth requires the auth middleware on the mount (pass `middleware`) so identity is established before tools run"
+      );
+    }
+  }
   const tools = registerMcpTools(toolsOf(options));
-  const { providers: _providers, ...serverOptions } = options;
+  const { providers: _providers, middleware, ...serverOptions } = options;
   const handler = createMcpServerHandler({
     ...serverOptions,
     config: validated,
     tools,
   });
   return defineController({
+    ...(middleware !== undefined ? { middleware } : {}),
     routes: (api) => {
       api.post(validated.route, {
         handler: (ctx) => handler.fetch(forwardedRequest(ctx)),

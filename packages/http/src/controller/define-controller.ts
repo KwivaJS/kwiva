@@ -285,24 +285,7 @@ function seedMiddleware(
   return out;
 }
 
-/** Resolve middleware refs, expanding named groups (unknown names throw). */
-export function resolveMiddlewareRefs(
-  refs: Array<Middleware | string> | undefined,
-  groups: Record<string, Middleware[]> | undefined
-): Middleware[] {
-  const out: Middleware[] = [];
-  for (const ref of refs ?? []) {
-    if (typeof ref !== "string") {
-      out.push(ref);
-      continue;
-    }
-    const group = groups?.[ref];
-    if (group === undefined)
-      throw new Error(`unknown middleware group "${ref}"`);
-    out.push(...group);
-  }
-  return out;
-}
+export { resolveMiddlewareRefs } from "../shared/middleware-refs";
 
 /**
  * Bind route ids (`ControllerName.verb`). Pure (no engine); mounting onto

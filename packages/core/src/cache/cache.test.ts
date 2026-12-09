@@ -3,10 +3,39 @@
 import { describe, expect, test } from "bun:test";
 
 import { runWithTenant } from "../context/tenant-als";
-import { createStore } from "../store/driver";
-import { Cache } from "./cache";
+import {
+  createStore,
+  registerStoreDriver,
+  unregisterStoreDriver,
+} from "../store/driver";
+import { Cache, initCache, resetCache } from "./cache";
 
 describe("Cache", () => {
+  test("replacing or resetting the cache disconnects the previous store", () => {
+    let disconnects = 0;
+    registerStoreDriver("disconnect-probe", () => ({
+      get: async () => undefined,
+      set: async () => {},
+      delete: async () => {},
+      has: async () => false,
+      clear: async () => {},
+      keys: async () => [],
+      disconnect: () => {
+        disconnects += 1;
+      },
+    }));
+    try {
+      initCache({ driver: "disconnect-probe" });
+      initCache({ driver: "disconnect-probe" });
+      expect(disconnects).toBe(1);
+      resetCache();
+      expect(disconnects).toBe(2);
+    } finally {
+      unregisterStoreDriver("disconnect-probe");
+      resetCache();
+    }
+  });
+
   test("set/get/delete round-trip (Date + nested)", async () => {
     const cache = new Cache(createStore({}, "cache"));
     const when = new Date();

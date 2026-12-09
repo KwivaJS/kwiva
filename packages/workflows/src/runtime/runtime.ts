@@ -1,6 +1,12 @@
 // Workflow runtime — one process-wide client/backend pair, mirroring the
 // cache/kv/storage singleton pattern. Initialization is explicit: it opens
 // connections and must never be hidden behind a module import.
+//
+// Test harnesses and other concurrent callers run inside an AsyncLocalStorage
+// scope, so each one owns its runtime and workers instead of sharing the
+// process-wide slot.
+
+import { AsyncLocalStorage } from "node:async_hooks";
 
 import { ValidationError, type Logger } from "@kwiva/core";
 
@@ -49,36 +55,96 @@ export interface SendSignalOptions {
   readonly idempotencyKey?: string;
 }
 
+interface RuntimeScope {
+  readonly runtime: WorkflowRuntime;
+  readonly workers: Set<OwWorker>;
+  stopped: boolean;
+}
+
+const scopeStorage = new AsyncLocalStorage<RuntimeScope>();
 let current: WorkflowRuntime | undefined;
-let activeWorker: OwWorker | undefined;
+const processWorkers = new Set<OwWorker>();
+
+function activeScope(): RuntimeScope | undefined {
+  return scopeStorage.getStore();
+}
+
+function activeWorkers(): Set<OwWorker> {
+  return activeScope()?.workers ?? processWorkers;
+}
+
+async function stopWorkers(workers: Set<OwWorker>): Promise<void> {
+  const pending = [...workers];
+  workers.clear();
+  for (const worker of pending) await worker.stop();
+}
+
+async function createRuntime(
+  section: unknown,
+  options: InitWorkflowsOptions
+): Promise<WorkflowRuntime> {
+  const config = validateWorkflowsConfig(section);
+  const backend = options.backend ?? (await createBackend(config));
+  return {
+    config,
+    backend,
+    client: createClient(backend, options.logger),
+    definitions: new Map(),
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+  };
+}
+
+async function disposeScope(scope: RuntimeScope): Promise<void> {
+  if (scope.stopped) return;
+  scope.stopped = true;
+  await stopWorkers(scope.workers);
+  await scope.runtime.backend.stop();
+}
+
+async function disposeProcessRuntime(): Promise<void> {
+  await stopWorkers(processWorkers);
+  const previous = current;
+  current = undefined;
+  if (previous !== undefined) await previous.backend.stop();
+}
 
 /** Initialize the durable backend and workflow client. */
 export async function initWorkflows(
   section: unknown,
   options: InitWorkflowsOptions = {}
 ): Promise<WorkflowRuntime> {
-  const config = validateWorkflowsConfig(section);
-  const backend = options.backend ?? (await createBackend(config));
-  const client = createClient(backend, options.logger);
-  current = {
-    config,
-    backend,
-    client,
-    definitions: new Map(),
-    ...(options.logger === undefined ? {} : { logger: options.logger }),
-  };
-  activeWorker = undefined;
-  return current;
+  const runtime = await createRuntime(section, options);
+  // Replacing the runtime must not leave the previous backend or workers
+  // running.
+  await disposeProcessRuntime();
+  current = runtime;
+  return runtime;
+}
+
+/** Run `fn` against an isolated runtime scope (used by the test harness). */
+export async function withWorkflowRuntimeScope<T>(
+  section: unknown,
+  options: InitWorkflowsOptions,
+  fn: (runtime: WorkflowRuntime) => Promise<T>
+): Promise<T> {
+  const runtime = await createRuntime(section, options);
+  const scope: RuntimeScope = { runtime, workers: new Set(), stopped: false };
+  try {
+    return await scopeStorage.run(scope, () => fn(runtime));
+  } finally {
+    await disposeScope(scope);
+  }
 }
 
 /** The initialized runtime; throws instead of silently opening resources. */
 export function getWorkflowsRuntime(): WorkflowRuntime {
-  if (current === undefined) {
+  const runtime = activeScope()?.runtime ?? current;
+  if (runtime === undefined) {
     throw new ValidationError(
       "workflows: not initialized — call initWorkflows() or run `kwiva workflows:work`"
     );
   }
-  return current;
+  return runtime;
 }
 
 /** Client used to start, cancel, and signal workflow runs. */
@@ -111,6 +177,7 @@ export async function startWorker(
   options: StartWorkerOptions = {}
 ): Promise<WorkerHandle> {
   const runtime = getWorkflowsRuntime();
+  const workers = activeWorkers();
   const worker = createWorker({
     backend: runtime.backend,
     workflows: [...runtime.definitions.values()],
@@ -120,25 +187,28 @@ export async function startWorker(
     ...(runtime.logger === undefined ? {} : { logger: runtime.logger }),
   });
   await worker.start();
-  activeWorker = worker;
+  workers.add(worker);
+  let active = true;
   return {
     worker,
     tick: () => worker.tick(),
     stop: async () => {
+      if (!active) return;
+      active = false;
+      workers.delete(worker);
       await worker.stop();
-      if (activeWorker === worker) activeWorker = undefined;
     },
   };
 }
 
-/** Stop the worker and close the backend. Safe to call repeatedly. */
+/** Stop every worker and close the backend. Safe to call repeatedly. */
 export async function resetWorkflows(): Promise<void> {
-  const worker = activeWorker;
-  activeWorker = undefined;
-  if (worker !== undefined) await worker.stop();
-  const runtime = current;
-  current = undefined;
-  if (runtime !== undefined) await runtime.backend.stop();
+  const scope = activeScope();
+  if (scope !== undefined) {
+    await disposeScope(scope);
+    return;
+  }
+  await disposeProcessRuntime();
 }
 
 /** Send a named signal to workflows currently waiting on it. */

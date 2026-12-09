@@ -179,6 +179,13 @@ export const FACTORY_ROWS: readonly FactoryRow[] = [
     purpose: "Scheduled recurring task.",
     make: "task",
   },
+  {
+    factory: "defineWorkflow",
+    pkg: "@kwiva/workflows",
+    signature: "defineWorkflow(options, handler): WorkflowDefinition",
+    purpose: "Durable, resumable workflow with memoized steps.",
+    make: "workflow",
+  },
 ];
 
 /** Folder and suffix for a row's generator, or its declared location. */

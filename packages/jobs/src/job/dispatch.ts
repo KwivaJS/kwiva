@@ -14,7 +14,12 @@ import {
 import { getConnectionPriority, getDefaultEngine } from "../queue/default";
 import { encryptJobInput, getJobCipher } from "../queue/crypto";
 import type { QueueEngine } from "../queue/engine";
-import { claimUnique, releaseUnique, uniqueOwner } from "../queue/unique";
+import {
+  claimUnique,
+  jobIdentity,
+  releaseUnique,
+  uniqueOwner,
+} from "../queue/unique";
 import type { Job } from "./definition";
 import { validateJobInput } from "./validation";
 
@@ -82,7 +87,7 @@ async function realDispatch<TInput>(
   const uniqueKey =
     job.unique === undefined
       ? undefined
-      : `job:${queue}:${job.unique.key(validated)}`;
+      : `job:${jobIdentity(job)}:${queue}:${job.unique.key(validated)}`;
   if (uniqueKey !== undefined) {
     const owner = uniqueOwner(uniqueKey, at);
     if (owner !== undefined && engine.has(owner)) return owner;

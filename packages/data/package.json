@@ -34,14 +34,14 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite": "^0.6.3",
     "@kwiva/core": "workspace:*",
-    "kysely": "^0.29.6",
+    "kysely": "^0.29.9",
     "pluralize": "^8.0.0"
   },
   "devDependencies": {
     "@types/pluralize": "^0.0.33",
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

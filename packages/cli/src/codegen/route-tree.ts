@@ -9,12 +9,12 @@
 // (runtime maps + `RouteTree`/`PageTree` interfaces + the
 // `ClientRegister` augmentation that types the singleton).
 
+import { assembleApp, loadAppDefinition } from "@kwiva/core";
 import {
-  assembleApp,
   bunJoinPath,
   bunRelativePath,
   bunWriteText,
-} from "@kwiva/core";
+} from "@kwiva/core/bun-native";
 import {
   bindRouteIds,
   type Controller,
@@ -75,7 +75,10 @@ function isControllerLike(unit: unknown): unit is Controller {
 
 /** Collect every RPC + WS route (bound ids, introspected schemas). */
 export async function collectRoutes(root: string): Promise<CollectedRoute[]> {
-  const registry = await assembleApp({ name: "codegen" }, root);
+  const registry = await assembleApp(
+    await loadAppDefinition(root, "codegen"),
+    root
+  );
   const routes: CollectedRoute[] = [];
   for (const unit of registry.controllers) {
     if (!isControllerLike(unit.unit)) continue;
@@ -124,7 +127,10 @@ function collectRoute(route: RouteDefinition): CollectedRoute {
 
 /** Collect page patterns (explicit wins, duplicates throw). */
 export async function collectPages(root: string): Promise<CollectedPage[]> {
-  const registry = await assembleApp({ name: "codegen" }, root);
+  const registry = await assembleApp(
+    await loadAppDefinition(root, "codegen"),
+    root
+  );
   const pages = pagesFromRegistry(
     registry.pages.map((unit) => ({
       name: unit.name,

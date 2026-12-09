@@ -5,8 +5,10 @@
 // bundle — every rebuild bumps the generation the browser watches over SSE,
 // so the tab reloads in both cases (full reload, Laravel-parity).
 
-import { bunWriteText } from "@kwiva/core";
+import type { CommandIO } from "@kwiva/core";
+import { bunWriteText } from "@kwiva/core/bun-native";
 
+import { createOutput } from "../io/output";
 import { buildClientBundle } from "../server/build";
 import { bumpGeneration, emitServeFile } from "../server/dev";
 import { isClientOnlyChange, isIgnorableChange } from "./watch";
@@ -14,6 +16,26 @@ import { isClientOnlyChange, isIgnorableChange } from "./watch";
 /** Options for `kwiva dev`. */
 export interface DevCommandOptions {
   port?: number;
+  hostname?: string;
+  maxRequestBodySize?: number;
+  idleTimeout?: number;
+  reusePort?: boolean;
+  io?: CommandIO;
+}
+
+function limitsOf(options: DevCommandOptions): Record<string, unknown> {
+  return {
+    ...(options.hostname === undefined ? {} : { hostname: options.hostname }),
+    ...(options.maxRequestBodySize === undefined
+      ? {}
+      : { maxRequestBodySize: options.maxRequestBodySize }),
+    ...(options.idleTimeout === undefined
+      ? {}
+      : { idleTimeout: options.idleTimeout }),
+    ...(options.reusePort === undefined
+      ? {}
+      : { reusePort: options.reusePort }),
+  };
 }
 
 function serveFile(root: string): string {
@@ -34,7 +56,8 @@ class DevSupervisor {
 
   constructor(
     private readonly root: string,
-    private readonly port: number
+    private readonly port: number,
+    private readonly io: CommandIO = createOutput()
   ) {}
 
   start(): void {
@@ -141,7 +164,7 @@ class DevSupervisor {
         this.spawnChild();
       }
     } catch (error: unknown) {
-      console.error(
+      this.io.error(
         `[kwiva dev] rebuild failed: ${error instanceof Error ? error.message : String(error)}`
       );
     } finally {
@@ -159,11 +182,15 @@ export async function devCommand(
   root: string,
   options: DevCommandOptions = {}
 ): Promise<void> {
-  await bunWriteText(serveFile(root), emitServeFile());
+  await bunWriteText(serveFile(root), emitServeFile(limitsOf(options)));
   await buildClientBundle(root);
   bumpGeneration(distDir(root));
 
-  const supervisor = new DevSupervisor(root, options.port ?? 3000);
+  const supervisor = new DevSupervisor(
+    root,
+    options.port ?? 3000,
+    options.io ?? createOutput()
+  );
   process.on("SIGINT", () => void supervisor.stop());
   process.on("SIGTERM", () => void supervisor.stop());
   supervisor.start();

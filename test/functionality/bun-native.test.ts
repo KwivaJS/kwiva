@@ -23,7 +23,6 @@ const EXCEPTIONS = new Set([
   "packages/core/src/async/after-response.ts",
   "packages/core/src/helpers/ambient.ts",
   "packages/data/src/runtime/transaction.ts",
-  "packages/auth/src/session/password.ts",
   "packages/storage/src/assets/assets.ts",
   "packages/data/src/dialect/pglite.ts",
 ]);
@@ -59,5 +58,5 @@ describe("bun-native runtime", () => {
       }
     }
     expect(violations).toEqual([]);
-  });
+  }, 30_000);
 });

@@ -30,7 +30,8 @@ export interface BootOptions {
   appCtx: AppContext;
   /** Add `{plural}.{action}` abilities to generated model routes. */
   enforceAutoRestPermissions?: boolean;
-  openAPI?: OpenAPIOptions;
+  /** OpenAPI docs. `false` or `{ enabled: false }` disables mounting. */
+  openAPI?: boolean | OpenAPIOptions;
 }
 
 /** Boot an AppServer: pipeline hooks, controllers, auto-routes → manifest. */
@@ -59,17 +60,24 @@ export function bootApp(
     bound.push(routes);
   }
   if (options.models !== undefined) {
-    const specs = mountAutoRoutes(elysia, options.models, {
+    const autoRoutes = mountAutoRoutes(elysia, options.models, {
       appCtx: options.appCtx,
       resolvers: options.resolvers,
       enforcePermissions: options.enforceAutoRestPermissions,
     });
-    void specs;
+    bound.push(autoRoutes);
   }
   const manifest = assembleManifest(bound);
-  mountOpenAPI(elysia, manifest, {
-    ...options.openAPI,
-    models: options.models,
-  });
+  if (openApiEnabled(options.openAPI ?? true)) {
+    const seed = typeof options.openAPI === "object" ? options.openAPI : {};
+    mountOpenAPI(elysia, manifest, { ...seed, models: options.models });
+  }
   return manifest;
+}
+
+/** `false` or `{ enabled: false }` disables; everything else stays enabled. */
+function openApiEnabled(openAPI: boolean | OpenAPIOptions): boolean {
+  if (openAPI === false) return false;
+  if (openAPI === true) return true;
+  return openAPI.enabled !== false;
 }

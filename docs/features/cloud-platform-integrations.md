@@ -112,7 +112,7 @@ Verified in this repository:
   `redis-direct`.
 - `@kwiva/auth` now fails closed on forwarded client-IP headers unless
   `auth.trustProxy` is configured with `true` or a hop count.
-- `@kwiva/auth-better-auth`, `@kwiva/mail-resend`, and `@kwiva/mail-smtp`
+- `@kwiva/auth`, `@kwiva/mail-resend`, and `@kwiva/mail-smtp`
   are in-flight provider packages that must be released before depending on
   them.
 
@@ -483,7 +483,7 @@ Adapter rules:
 @kwiva/ai            -> @kwiva/core, @kwiva/deploy
 @kwiva/jobs-pg-boss  -> @kwiva/jobs
 @kwiva/store-redis   -> @kwiva/core
-@kwiva/auth-better-auth -> @kwiva/auth, @kwiva/data
+@kwiva/auth -> @kwiva/auth, @kwiva/data
 @kwiva/mail-resend   -> @kwiva/mail
 @kwiva/mail-smtp     -> @kwiva/mail
 @kwiva/cli           -> @kwiva/deploy, @kwiva/neon, @kwiva/cloudflare,
@@ -963,6 +963,8 @@ These labels are local planning identifiers, not ADR numbers.
 
 ## 15. Documentation and release updates
 
+- Add `docs/features/kwiva-cloud.md` as the engine-agnostic product surface;
+  provider names stay in engineering docs and never appear in that document.
 - Add this document to `docs/features/cloud.md` reading order and spec list.
 - Add Cloud integration notes to all three provider docs: secret references,
   branch mapping, deployment records, plan files, edge-owner rule.
@@ -972,7 +974,8 @@ These labels are local planning identifiers, not ADR numbers.
 - Update `docs/framework/07-feature-catalog.md` with Cloud-facing `defineX`
   constructs and `make:` generators.
 - Update project structure docs for generated manifests and plan files.
-- Keep `docs/features/studio.md` and `docs/features/ai-builder.md` boundaries distinct from Cloud.
+- Keep `docs/features/panel.md`, `docs/features/ui-kit.md`, and
+  `docs/features/ai-builder.md` boundaries distinct from Cloud.
 - Add the cloud milestone to `docs/phases/00-master-plan.md` and release
   checklist entries to `docs/r1-r2-r3.md` without rewriting history.
 - Add all ADRs with resolved numbers.
@@ -1020,3 +1023,62 @@ C0 and C1 are hard gates for all providers. C2 must precede C3 because the data
 path determines plan-time env contracts. C4 must precede C5 because the edge
 owner determines storage and cache ingress. No wave starts before the previous
 review stop is signed off.
+
+## 19. Unified product surface and locked hosting decisions
+
+`docs/features/kwiva-cloud.md` is the end-user product surface. It combines the
+capabilities of the compute, edge, and data integrations into one Kwiva Cloud
+story and deliberately never names the underlying services. End users see
+capabilities and topologies, not providers. This document and the provider
+plans remain the engineering source of truth.
+
+### 19.1 Locked decisions
+
+These decisions refine the three-provider plan without changing D1–D7 for the
+serverless presets:
+
+| Decision                                                                        | Consequence                                                                                                                                   |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The managed compute host runs both the Cloud control plane and deployed apps    | One substrate for the product; the control plane has its own managed data project, separate from customer apps                                |
+| Every app receives an automatic `*.k.app` hostname                              | A single wildcard-hostname router resolves `Host` to the app, environment, and active deployment through a registry in the control plane      |
+| Two topologies ship per environment: Standard and Edge-protected                | Standard uses host-level TLS and firewall; Edge-protected keeps D2, with the edge as the single policy owner and the app as a hardened origin |
+| The data plane is the managed Postgres and object-storage integration           | No host-provided database or cache service is the default; branches, pooled/direct URLs, restore, FTS, and object storage keep their owners   |
+| Single-replica state is the default; the multi-replica shared driver is per app | Preflight fails multi-replica deployments until an explicit shared driver is configured                                                       |
+| The Elysia/Vercel example is a reference only                                   | Its minimal build shape informs simplicity; no code, plugin, or config file is adopted                                                        |
+
+Mapping from the end-user surface to internal values:
+
+| End-user name      | Internal value                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| Standard           | `bun-host` runtime with the `railway-standalone` topology                              |
+| Edge-protected     | `bun-host` runtime with the `railway-cloudflare` topology                              |
+| Automatic hostname | wildcard router over the `*.k.app` custom domain                                       |
+| Managed data       | Neon project for the control plane; one project per Cloud project or app for customers |
+
+### 19.2 Effects on existing decisions
+
+- D1 and D3 still govern serverless compute; this topology uses the existing
+  Bun.SQL dialect and adds no fourth dialect.
+- D2 is scoped to the Edge-protected topology. Standard has no external edge
+  layer, so host-level TLS and firewall are the only public controls.
+- D4 remains: queue adapters stay config-selected behind `@kwiva/jobs`.
+- D5 and D6 are unchanged; object storage and the Vercel preset keep their
+  existing definitions.
+- D7 is satisfied: ADR-0025 allocates the Bun-host block ADR-0110–ADR-0119.
+  No ADR number is hard-coded in implementation code.
+
+### 19.3 Delivery alignment
+
+The waves in `docs/integrations/bun-host.md` carry this topology:
+
+- B0–B5 implement the runtime contract, artifact, data path, state policy, and
+  full app surface.
+- B6 adds the `bun-host` runtime and both topology values to the Cloud
+  capability registry and proves the end-to-end path.
+- The wildcard router and hostname registry are part of B4 and B6; the hostname
+  registry lives in the control-plane data project, not in process memory.
+- ADRs from the 0110–0119 block record the hosting substrate, wildcard router,
+  two topologies, and the single-replica state policy before implementation.
+
+No provider SDK enters app code or `@kwiva/cloud` directly. Host operations
+stay behind `@kwiva/deploy` and thin `kwiva deploy:*` commands.

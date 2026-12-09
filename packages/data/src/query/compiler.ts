@@ -11,6 +11,7 @@
 import type { Kysely } from "kysely";
 
 import type { BoundModel } from "../model/define-model";
+import { primaryKeyField, tenantFieldOf } from "../model/concerns/partition";
 import { tableColumns } from "./naming";
 
 export type Operator =
@@ -142,6 +143,9 @@ export interface ResolvedBinding {
   kinds: Map<string, import("@kwiva/core").FieldKind>;
   softDeleteColumn: string | undefined;
   tenantColumn: string | undefined;
+  /** Primary-key field name (the single resolver). */
+  pkField: string;
+  /** Primary-key column name. */
   pkColumn: string;
   /** The bound model behind this binding (global scopes; synthesized subs omit it). */
   bound?: BoundModel;
@@ -155,11 +159,11 @@ export function resolveBinding(bound: BoundModel): ResolvedBinding {
     );
   }
   const maps = tableColumns(bound.ir);
-  const pkField = Object.values(bound.ir.fields).find((f) => f.primaryKey);
-  const pkKey = pkField?.name ?? bound.ir.options.primaryKey ?? "id";
+  const pkField = primaryKeyField(bound.ir);
   const kinds = new Map<string, import("@kwiva/core").FieldKind>();
   for (const field of Object.values(bound.ir.fields))
     kinds.set(field.column, field.kind);
+  const tenantField = tenantFieldOf(bound.ir);
   return {
     bound,
     table: bound.table,
@@ -168,10 +172,9 @@ export function resolveBinding(bound: BoundModel): ResolvedBinding {
     kinds,
     softDeleteColumn: bound.ir.options.softDelete ? "deleted_at" : undefined,
     tenantColumn:
-      bound.ir.options.tenantField !== undefined
-        ? maps.byField.get(bound.ir.options.tenantField)
-        : undefined,
-    pkColumn: maps.byField.get(pkKey) ?? pkKey,
+      tenantField !== undefined ? maps.byField.get(tenantField) : undefined,
+    pkField,
+    pkColumn: maps.byField.get(pkField) ?? pkField,
   };
 }
 

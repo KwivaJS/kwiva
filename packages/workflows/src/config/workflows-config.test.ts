@@ -7,7 +7,6 @@ import {
 } from "./workflows-config";
 
 test("validateWorkflowsConfig fills defaults", () => {
-  expect(validateWorkflowsConfig({})).toEqual(defaultWorkflowsConfig);
   const config = validateWorkflowsConfig({
     backend: "postgres",
     postgres: { url: "postgres://localhost/db" },
@@ -17,6 +16,13 @@ test("validateWorkflowsConfig fills defaults", () => {
   expect(config.postgres.url).toBe("postgres://localhost/db");
   expect(config.worker.concurrency).toBe(4);
   expect(config.worker.leaseDurationMs).toBe(30_000);
+});
+
+test("validateWorkflowsConfig requires a Postgres URL", () => {
+  expect(() => validateWorkflowsConfig({})).toThrow(KwivaError);
+  expect(() => validateWorkflowsConfig({ postgres: { url: "" } })).toThrow(
+    KwivaError
+  );
 });
 
 test("validateWorkflowsConfig rejects invalid sections", () => {
@@ -29,4 +35,27 @@ test("validateWorkflowsConfig rejects invalid sections", () => {
   expect(() => validateWorkflowsConfig({ worker: { concurrency: 0 } })).toThrow(
     KwivaError
   );
+});
+
+test("validateWorkflowsConfig rejects non-integer concurrency", () => {
+  expect(() =>
+    validateWorkflowsConfig({
+      postgres: { url: "postgres://localhost/db" },
+      worker: { concurrency: 1.5 },
+    })
+  ).toThrow(KwivaError);
+});
+
+test("validateWorkflowsConfig rejects a non-boolean runMigrations", () => {
+  expect(() =>
+    validateWorkflowsConfig({
+      postgres: { url: "postgres://localhost/db", runMigrations: "yes" },
+    })
+  ).toThrow(KwivaError);
+});
+
+test("defaultWorkflowsConfig is frozen", () => {
+  expect(Object.isFrozen(defaultWorkflowsConfig)).toBe(true);
+  expect(Object.isFrozen(defaultWorkflowsConfig.postgres)).toBe(true);
+  expect(Object.isFrozen(defaultWorkflowsConfig.worker)).toBe(true);
 });

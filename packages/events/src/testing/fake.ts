@@ -1,9 +1,13 @@
 // Event testing fakes (Laravel's `Event::fake` + `assertDispatched`).
 //
-// `fakeEvents(...events)` shadows `emit`/`emitUntil` on the given events so
-// emissions are recorded instead of delivered (`emitIf`/`emitUnless` route
-// through the shadowed `emit`, so gating still applies). `restoreEvents`
-// resumes delivery and clears the record. Assertions throw plain errors.
+// `fakeEvents(...events)` shadows `emit`/`emitUntil` on the given events and
+// puts the internal bus into fake mode, so both direct emissions and helper
+// emissions are recorded instead of delivered. `fakeEvents()` with no events
+// fakes all bus emissions. `restoreEvents` resumes delivery and clears the
+// record; `fakeFor` scopes faking to one callback.
+
+import type { BusEvent } from "../bus/define-event-bus";
+import { getEventBus } from "../bus/install";
 
 /** An event shape sufficient for faking (method positions stay bivariant). */
 export interface FakeableEvent {
@@ -31,6 +35,7 @@ const shadows = new Map<FakeableEvent, Shadow>();
  * idempotent per event. Restore with `restoreEvents()`.
  */
 export function fakeEvents(...events: FakeableEvent[]): void {
+  getEventBus().fake(events as unknown as readonly BusEvent[]);
   for (const event of events) {
     if (shadows.has(event)) continue;
     shadows.set(event, { emit: event.emit, emitUntil: event.emitUntil });
@@ -48,6 +53,7 @@ export function fakeEvents(...events: FakeableEvent[]): void {
 
 /** Resume delivery on faked events and clear the record. */
 export function restoreEvents(): void {
+  getEventBus().restore();
   for (const [event, shadow] of shadows) {
     event.emit = shadow.emit;
     if (shadow.emitUntil === undefined) {
@@ -60,13 +66,24 @@ export function restoreEvents(): void {
   recorded.length = 0;
 }
 
+/** Direct emissions plus helper/bus emissions captured in fake mode. */
+function allRecorded(): RecordedEmission[] {
+  const fromBus = getEventBus()
+    .recorded()
+    .map((envelope) => ({
+      event: envelope.event as unknown as FakeableEvent,
+      data: envelope.payload,
+    }));
+  return [...recorded, ...fromBus];
+}
+
 /** Every recorded emission, oldest first. */
 export function emittedEvents(): RecordedEmission[] {
-  return [...recorded];
+  return allRecorded();
 }
 
 function forEvent(event: FakeableEvent): RecordedEmission[] {
-  return recorded.filter((emission) => emission.event === event);
+  return allRecorded().filter((emission) => emission.event === event);
 }
 
 /**
@@ -90,7 +107,50 @@ export function assertNotEmitted(event: FakeableEvent): void {
 
 /** Throw if any event was emitted. */
 export function assertNothingEmitted(): void {
-  if (recorded.length > 0) {
+  if (allRecorded().length > 0) {
     throw new Error("Expected no events to have been emitted");
+  }
+}
+
+/** Throw unless `event` was emitted exactly `times` times. */
+export function assertEmittedTimes(
+  event: FakeableEvent,
+  times: number,
+  predicate: (data: Record<string, unknown>) => boolean = () => true
+): void {
+  const matches = forEvent(event).filter((emission) =>
+    predicate(emission.data)
+  );
+  if (matches.length !== times) {
+    throw new Error(`Expected ${times} emissions, got ${matches.length}`);
+  }
+}
+
+/** Throw unless a listener named `name` is subscribed to `event`. */
+export function assertListening(event: FakeableEvent, name: string): void {
+  const registry = event as unknown as {
+    listenersOf?: () => readonly string[];
+  };
+  if (!registry.listenersOf?.().includes(name)) {
+    throw new Error(`Expected a "${name}" listener on the event`);
+  }
+}
+
+/** Clear the emission record without restoring delivery. */
+export function resetEvents(): void {
+  recorded.length = 0;
+  getEventBus().clearRecorded();
+}
+
+/** Fake events for one callback, then restore delivery in `finally`. */
+export async function fakeFor<T>(
+  callback: () => T | Promise<T>,
+  ...events: FakeableEvent[]
+): Promise<T> {
+  fakeEvents(...events);
+  try {
+    return await callback();
+  } finally {
+    restoreEvents();
   }
 }

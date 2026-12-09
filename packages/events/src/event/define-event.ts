@@ -21,8 +21,10 @@ import {
   validateStandard,
 } from "@kwiva/core";
 
+import type { EventBusMiddleware } from "../bus/define-event-bus";
+
 import { dispatchAll, dispatchUntil } from "./dispatch";
-import { createSubscriberRegistry } from "./subscribers";
+import { createSubscriberRegistry, type SubscribeOptions } from "./subscribers";
 
 /** Handler invoked with the emitted payload (sync or async). */
 export type EventHandler<T extends Record<string, unknown>> = (
@@ -60,6 +62,12 @@ export interface EventOptions<T extends Record<string, unknown>> {
   queued?: boolean;
   /** Validate payloads on dispatch (throws `ValidationError` before fan-out). */
   schema?: EventPayloadSchema;
+  /** Bus catalog name (fallback: the discovered const name). Const stays identity. */
+  name?: string;
+  /** Per-event middleware, run after bus middleware on `bus.emit`. */
+  middleware?: ReadonlyArray<EventBusMiddleware>;
+  /** Hold delivery until the injected transaction hook reports a commit. */
+  afterCommit?: boolean;
 }
 
 /** An event declared by `defineEvent` — the const reference is its identity. */
@@ -68,6 +76,12 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
   readonly listeners: readonly string[];
   /** The `queued` flag (delivery deferred to the after-response scope). */
   readonly queued: boolean;
+  /** Bus catalog name, when set explicitly. */
+  readonly name: string | undefined;
+  /** Per-event middleware (runs after bus middleware). */
+  readonly middleware: ReadonlyArray<EventBusMiddleware> | undefined;
+  /** Whether delivery waits for a transaction commit. */
+  readonly afterCommit: boolean;
   /** Publish: in-process fan-out to every handler registered via `on`. */
   emit(data: T): Promise<void>;
   /**
@@ -83,8 +97,21 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
   /**
    * Subscribe `handler` under `listener`. Returns an unsubscribe function.
    * The name is a routing label only — `emit` fans out to all subscribers.
+   * `priority` orders delivery (highest first); `once` removes after one call.
    */
-  on(listener: string, handler: EventHandler<T>): () => void;
+  on(
+    listener: string,
+    handler: EventHandler<T>,
+    options?: SubscribeOptions
+  ): () => void;
+  /** Emit each payload in array order. */
+  emitMany(data: readonly T[]): Promise<void>;
+  /** Whether any handler is subscribed. */
+  hasListeners(): boolean;
+  /** Routing names currently subscribed. */
+  listenersOf(): readonly string[];
+  /** Remove every subscription. */
+  forget(): void;
   /** Derive the broadcast channel for `data`, or `undefined` when no `broadcast` is set. */
   channelFor(data: T): string | undefined;
   /** Declarative broadcast channels (mirrors `options.broadcastOn`). */
@@ -97,18 +124,19 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
   readonly broadcastWhen?: (data: T) => boolean | Promise<boolean>;
 }
 
-/**
- * Future `src/config/events.ts` section type (ADR-0013). Not wired into
- * `loadConfig` in M7 — the events dispatcher that reads it ships later.
- */
+/** `src/config/events.ts` section type (ADR-0013). */
 export interface EventsConfig {
   /**
-   * Delivery driver (`sync` is the M7 behavior for every event). `afterResponse`
-   * is the bus-level alias of `queued`, honored by `createEventBus`.
+   * Delivery driver (`sync` awaits; `afterResponse` defers). `queued` is an
+   * accepted alias for `afterResponse`.
    */
   driver?: "sync" | "queued" | "afterResponse";
-  /** Prefix applied to derived broadcast channels by the future dispatcher. */
+  /** Prefix applied to derived broadcast channels. */
   prefix?: string;
+  /** Extra listener folders (relative to the app root; `*` is allowed). */
+  discover?: string | ReadonlyArray<string>;
+  /** Bus-wide middleware, applied in array order to every `bus.emit`. */
+  bus?: { readonly middleware?: ReadonlyArray<EventBusMiddleware> };
 }
 
 /** Declare a domain event. The const name (ending in `Event`) is its identity. */
@@ -133,6 +161,9 @@ export function defineEvent<T extends Record<string, unknown>>(
   const event: KwivaEvent<T> = {
     listeners: declared,
     queued,
+    name: options.name,
+    middleware: options.middleware,
+    afterCommit: options.afterCommit ?? false,
     broadcastOn: options.broadcastOn,
     broadcastAs: options.broadcastAs,
     broadcastWith: options.broadcastWith,
@@ -151,14 +182,34 @@ export function defineEvent<T extends Record<string, unknown>>(
     async emitUnless(condition: boolean, data: T): Promise<void> {
       if (!condition) await event.emit(data);
     },
-    on(listener: string, handler: EventHandler<T>): () => void {
-      if (!queued) return registry.add(listener, handler);
-      return registry.add(listener, (data) => {
-        afterResponse(async () => {
-          await handler(data);
-        });
-        return undefined;
-      });
+    async emitMany(data: readonly T[]): Promise<void> {
+      for (const item of data) await event.emit(item);
+    },
+    hasListeners(): boolean {
+      return registry.hasListeners();
+    },
+    listenersOf(): readonly string[] {
+      return registry.names();
+    },
+    forget(): void {
+      registry.clear();
+    },
+    on(
+      listener: string,
+      handler: EventHandler<T>,
+      subscribe?: SubscribeOptions
+    ): () => void {
+      if (!queued) return registry.add(listener, handler, subscribe);
+      return registry.add(
+        listener,
+        (data) => {
+          afterResponse(async () => {
+            await handler(data);
+          });
+          return undefined;
+        },
+        subscribe
+      );
     },
     channelFor(data: T): string | undefined {
       return options.broadcast?.(data);

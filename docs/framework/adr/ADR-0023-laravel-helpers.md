@@ -109,6 +109,13 @@ camelCase exports. Two deviations forced by JS:
 `dispatch`, `validator`, `policy`, `resolve`, `response`, `report`, `context`,
 `logger` object, translation helpers, `Arr::toCssClasses/Styles`.
 
+**Amendment (ADR-0132):** event helpers are no longer deferred _as explicit
+imports_ — `@kwiva/events` exports `emit`, `emitIf`, `emitUnless`, `emitUntil`,
+`listen`, `listenPattern`, `eventBus`, `defer` and `eventList`. D1 still holds:
+there are no `globalThis` writes and no `event()`/`dispatch()` globals.
+`dispatch` remains deferred to `@kwiva/jobs`, and `broadcast` remains an HTTP
+concern (`broadcastEvent` / `emitAndBroadcast`).
+
 ## Consequences
 
 - Apps wanting Laravel string ergonomics add `lodash-es`/`pluralize`

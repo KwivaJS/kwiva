@@ -1,9 +1,11 @@
 // Uniform tool-provider contract (ADR-0021 D6/D7). Generated model and
 // controller tools expose different names/executor seams; a `ToolProvider`
-// gives discovery and invocation code one shape to depend on. Existing
-// generator signatures stay untouched — their `McpTool[]` is adapted here.
-
-import type { User } from "@kwiva/core";
+// gives discovery code one shape to depend on. Existing generator signatures
+// stay untouched — their `McpTool[]` is adapted here.
+//
+// Invocation deliberately does not live here: tools must run through the
+// server's execution envelope (rate limit, validation, ability, tenant,
+// audit), so only `@kwiva/mcp/server` may invoke them.
 
 import type { McpTool } from "../contract/types";
 import { registerMcpTools, toolName } from "./define-mcp-tool";
@@ -16,19 +18,9 @@ export interface ToolDescriptor {
   inputJsonSchema: Record<string, unknown>;
 }
 
-/** Ambient context handed to `invoke` (the tool ALS scope is filled by the server). */
-export interface ToolInvocationContext {
-  session?: User | null;
-}
-
-/** Naming/executor-agnostic view over a set of tools. */
+/** Naming-agnostic discovery view over a set of tools. */
 export interface ToolProvider {
   listTools(): ToolDescriptor[];
-  invoke(
-    name: string,
-    input: Record<string, unknown>,
-    ctx?: ToolInvocationContext
-  ): Promise<unknown>;
 }
 
 /** A provider backed by Kwiva tools; exposes them for server-side flattening. */
@@ -52,11 +44,6 @@ export function toolProviderFromTools(
         description: tool.description,
         inputJsonSchema: inputToJsonSchema(tool.input),
       }));
-    },
-    async invoke(name, input, ctx = {}) {
-      const tool = bound.find((candidate) => toolName(candidate) === name);
-      if (tool === undefined) throw new Error(`unknown MCP tool "${name}"`);
-      return tool.handler({ input, session: ctx.session ?? null });
     },
   };
 }

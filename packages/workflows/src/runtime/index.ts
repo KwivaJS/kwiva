@@ -9,6 +9,7 @@ export {
   resetWorkflows,
   sendWorkflowSignal,
   startWorker,
+  withWorkflowRuntimeScope,
 } from "./runtime";
 export type {
   InitWorkflowsOptions,

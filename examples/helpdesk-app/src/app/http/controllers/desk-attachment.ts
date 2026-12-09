@@ -1,3 +1,5 @@
+import { AttachmentService } from "../../services/attachment-service";
+import { loadService } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 
 import {
@@ -11,7 +13,7 @@ import {
   ListDeskAttachments,
   UploadDeskAttachment,
 } from "../contracts/attachments";
-import { requireWorkspaceId, servicesOf, validationError } from "../helpers";
+import { requireWorkspaceId, validationError } from "../helpers";
 
 const base = [
   LoadSessionMiddleware,
@@ -37,8 +39,8 @@ export const DeskAttachmentController = defineController({
         permission: "tickets.read",
         summary: "Signed URL for an attachment key",
         handler: (ctx) =>
-          servicesOf(ctx)
-            .AttachmentService.signedUrl(ctx.input.query.key)
+          loadService(AttachmentService, ctx)
+            .signedUrl(ctx.input.query.key)
             .then((url) => ({ url })),
       });
     });
@@ -51,7 +53,7 @@ export const DeskAttachmentController = defineController({
           permission: "tickets.read",
           summary: "List ticket attachments",
           handler: (ctx) =>
-            servicesOf(ctx).AttachmentService.list(ctx.params.id),
+            loadService(AttachmentService, ctx).list(ctx.params.id),
         });
 
         attachments.post("/tickets/:id/attachments", {
@@ -60,7 +62,7 @@ export const DeskAttachmentController = defineController({
           summary: "Upload a ticket attachment",
           handler: (ctx) => {
             const body = ctx.input.body;
-            return servicesOf(ctx).AttachmentService.upload({
+            return loadService(AttachmentService, ctx).upload({
               ticketId: ctx.params.id,
               workspaceId: requireWorkspaceId(ctx),
               name: body.name,

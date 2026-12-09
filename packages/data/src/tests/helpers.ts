@@ -8,6 +8,7 @@ import pluralize from "pluralize";
 
 import { getDb } from "../runtime";
 import { closeDatabase, configureDatabase } from "../dialect/kysely";
+import type { PgliteExtension } from "../dialect/config";
 import { sql } from "../dialect/kysely";
 import { columnsFromIR } from "../migrations/ddl";
 import { boundOf } from "../model/define-model";
@@ -35,14 +36,20 @@ export function registerFixtures(
 
 /** Fresh in-memory PGLite, schema synced, models registered. */
 export async function setupTestDb(
-  models: Array<{ name: string; model: object }>
+  models: Array<{ name: string; model: object }>,
+  options: { extensions?: readonly PgliteExtension[] } = {}
 ): Promise<void> {
   await closeDatabase().catch(() => undefined);
   resetRegistry();
   for (const { name, model } of models) {
     bindModelName(name, model);
   }
-  configureDatabase({ driver: "pglite" });
+  configureDatabase({
+    driver: "pglite",
+    ...(options.extensions !== undefined
+      ? { extensions: options.extensions }
+      : {}),
+  });
   await syncSchema();
 }
 

@@ -12,7 +12,7 @@ import {
   bunJoinPath,
   bunResolvePath,
   bunWalkFiles,
-} from "@kwiva/core";
+} from "@kwiva/core/bun-native";
 import {
   defineController,
   type Controller,

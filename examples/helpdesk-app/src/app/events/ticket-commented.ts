@@ -16,6 +16,7 @@ export type TicketCommented = {
 // TicketCommentedEvent — emitted with the comment row and the ticket context
 // needed by the activity, mail and broadcast listeners.
 export const TicketCommentedEvent = defineEvent<TicketCommented>({
+  name: "ticket.commented",
   broadcastOn: { private: "helpdesk.tickets" },
   broadcastAs: "ticket.commented",
   broadcastWith: (event) => ({

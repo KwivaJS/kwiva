@@ -5,8 +5,9 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { createOutput } from "../io/output";
+import { run } from "../application/run";
 import { createCommand, keyGenerateCommand } from "./app";
-import { main } from "./index";
 
 const dirs: string[] = [];
 function tempRoot(): string {
@@ -65,31 +66,23 @@ describe("kwiva key:generate", () => {
   });
 });
 
-describe("kwiva help", () => {
-  test("lists every M8 command", async () => {
-    const lines: string[] = [];
-    const original = console.log;
-    console.log = (...args: unknown[]) => {
-      lines.push(args.join(" "));
-    };
-    try {
-      await main(["help"]);
-    } finally {
-      console.log = original;
-    }
-    const help = lines.join("\n");
+describe("kwiva list", () => {
+  test("lists every built-in command", async () => {
+    const output = createOutput({ buffer: true, color: false });
+    expect(await run(["list"], { output })).toBe(0);
+    const listed = output.text();
     for (const command of [
-      "kwiva create",
-      "kwiva migrate",
-      "kwiva migrate:generate",
-      "kwiva migrate:status",
-      "kwiva migrate:down",
-      "kwiva seed",
-      "kwiva task",
-      "kwiva route:list",
-      "kwiva key:generate",
+      "new",
+      "migrate",
+      "migrate:generate",
+      "migrate:status",
+      "migrate:rollback",
+      "db:seed",
+      "task",
+      "route:list",
+      "key:generate",
     ]) {
-      expect(help).toContain(command);
+      expect(listed).toContain(command);
     }
   });
 });

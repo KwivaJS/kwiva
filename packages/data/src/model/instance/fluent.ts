@@ -7,6 +7,7 @@ import { emptyState, resolveBinding, runSelect } from "../../query/compiler";
 import { getDb } from "../../runtime";
 import type { AnyInstance } from "./base";
 import { snapshot } from "./diff";
+import { primaryKeyField } from "../concerns/partition";
 import { createInstance, loadRelation } from "./hydrate";
 import { dataKeys, internalsOf, setInternals } from "./internals";
 import { pkWhere } from "./keys";
@@ -40,7 +41,7 @@ export function replicateInstance(
   except: string[] = []
 ): AnyInstance {
   const { bound } = internalsOf(instance);
-  const pk = bound.ir.options.primaryKey ?? "id";
+  const pk = primaryKeyField(bound.ir);
   const skip = new Set([pk, ...VOLATILE, ...except]);
   const data: Record<string, unknown> = {};
   for (const key of dataKeys(bound)) {

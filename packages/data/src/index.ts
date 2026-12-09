@@ -48,6 +48,28 @@ export type {
 export { defineMigration } from "./migrations/define-migration";
 export type { Migration } from "./migrations/define-migration";
 export { migrate, migrateStatus, migrateDown } from "./migrations/runner";
+export type {
+  MigrationSchema,
+  TableBuilder,
+  ColumnBuilder,
+} from "./migrations/define-migration";
+export type {
+  ForeignKeyOptions,
+  MorphsOptions,
+} from "./migrations/define-migration";
+export { probeCapabilities, requireCapability } from "./migrations/capability";
+export type {
+  CapabilityFallback,
+  DriverKind,
+  EngineInfo,
+  MigrationCapability,
+} from "./migrations/capability";
+export type {
+  MigrationOp,
+  MigrationPhase,
+  OpContext,
+} from "./migrations/phases";
+export { partitionPhases } from "./migrations/phases";
 export { migrateGenerate } from "./migrations/generate";
 export { defineSeeder, seed } from "./seeders/define-seeder";
 export {
@@ -65,7 +87,17 @@ export type {
   SearchModelOptions,
 } from "./search";
 export { db, getDb, transaction, upsert } from "./runtime";
-export { configureDatabase, closeDatabase, getKysely } from "./dialect/kysely";
+export {
+  configureDatabase,
+  closeDatabase,
+  getKysely,
+  getDatabaseConfig,
+} from "./dialect/kysely";
 export { getPglite } from "./dialect/pglite";
-export type { DatabaseConfig, TenancyConfig } from "./dialect/config";
+export type {
+  DatabaseConfig,
+  TenancyConfig,
+  PgliteExtension,
+  EnumStorage,
+} from "./dialect/config";
 export type { KyselyInstance } from "./dialect/kysely";

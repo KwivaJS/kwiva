@@ -2,25 +2,23 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 
 import { defineCommand } from "./define-command";
+import { createStyle } from "../io/style";
 import {
   formatCommandHelp,
   formatCommandList,
   parseCommandArgs,
 } from "./parse";
-import { dispatchAppCommand, loadAppCommands } from "./runner";
+import { parseSignature } from "./signature";
+import { commandName, dispatchAppCommand, loadAppCommands } from "./runner";
 
 const fixture = (name: string): string =>
   join(import.meta.dir, "../../fixtures", name);
 
 const greet = defineCommand({
-  name: "greet",
+  signature: "greet {user} {--Q|queue=default} {--loud} {--id=*}",
   description: "Greet someone",
-  options: {
-    name: { type: "option", description: "Who", default: "world" },
-    loud: { type: "flag" },
-    token: { type: "option", required: true },
-  },
-  handler: () => {},
+  aliases: ["hi"],
+  handle: () => {},
 });
 
 const silentStdio = (): (() => void) => {
@@ -33,87 +31,152 @@ const silentStdio = (): (() => void) => {
 };
 
 describe("defineCommand", () => {
-  test("returns the definition with normalized options", () => {
-    expect(greet.name).toBe("greet");
-    expect(greet.options?.["name"]?.default).toBe("world");
+  test("normalizes aliases and keeps the signature", () => {
+    expect(greet.signature).toBe(
+      "greet {user} {--Q|queue=default} {--loud} {--id=*}"
+    );
+    expect(greet.aliases).toEqual(["hi"]);
   });
 
-  test("rejects a missing or malformed name", () => {
-    expect(() => defineCommand({ name: "", handler: () => {} })).toThrow(
+  test("rejects a missing or malformed signature", () => {
+    expect(() => defineCommand({ signature: "", handle: () => {} })).toThrow(
       /non-empty/
     );
     expect(() =>
-      defineCommand({ name: "bad name", handler: () => {} })
-    ).toThrow(/whitespace/);
-    expect(() => defineCommand({ name: "-x", handler: () => {} })).toThrow(
-      /start with/
+      defineCommand({ signature: "-x {arg}", handle: () => {} })
+    ).toThrow(/command name/);
+    expect(() =>
+      defineCommand({ signature: "x", handle: 1 as unknown as () => void })
+    ).toThrow(/handle/);
+    expect(() =>
+      defineCommand({ signature: "x", aliases: [""], handle: () => {} })
+    ).toThrow(/alias/);
+  });
+});
+
+describe("parseSignature", () => {
+  test("parses arguments, defaults, arrays and descriptions", () => {
+    const spec = parseSignature(
+      "mail:send {user : The user} {tag?} {id=*} {extra?*}"
     );
+    expect(spec.name).toBe("mail:send");
+    expect(spec.arguments).toEqual([
+      { name: "user", required: true, array: false, description: "The user" },
+      { name: "tag", required: false, array: false },
+      { name: "id", required: false, array: true },
+      { name: "extra", required: false, array: true },
+    ]);
   });
 
-  test("rejects a non-function handler and mistyped defaults", () => {
-    expect(() =>
-      defineCommand({ name: "x", handler: 1 as unknown as () => void })
-    ).toThrow(/handler/);
-    expect(() =>
-      defineCommand({
-        name: "x",
-        handler: () => {},
-        options: {
-          port: { type: "option", default: 3000 as unknown as string },
-        },
-      })
-    ).toThrow(/default must be a string/);
+  test("parses flags, valued options, shortcuts and array options", () => {
+    const spec = parseSignature(
+      "mail:send {--queue} {--Q|queue-name=default} {--id=*}"
+    );
+    expect(spec.options).toEqual([
+      { name: "queue", kind: "flag", array: false },
+      {
+        name: "queue-name",
+        shortcut: "Q",
+        kind: "option",
+        array: false,
+        default: "default",
+      },
+      { name: "id", kind: "option", array: true },
+    ]);
+  });
+
+  test("treats {--opt=} as a valued option with no default", () => {
+    const spec = parseSignature("build {--out=} {--minify}");
+    expect(spec.options).toEqual([
+      { name: "out", kind: "option", array: false },
+      { name: "minify", kind: "flag", array: false },
+    ]);
   });
 });
 
 describe("parseCommandArgs", () => {
-  test("parses values, booleans, equals form, and defaults", () => {
+  test("parses positional values, flags, equals form, arrays and defaults", () => {
     const parsed = parseCommandArgs(greet, [
-      "--token",
-      "abc",
-      "--name=kwiva",
+      "taylor",
       "--loud",
+      "--id=1",
+      "--id=2",
     ]);
     expect(parsed.errors).toEqual([]);
-    expect(parsed.values).toEqual({ token: "abc", name: "kwiva", loud: true });
+    expect(parsed.args["user"]).toBe("taylor");
+    expect(parsed.options).toEqual({
+      loud: true,
+      id: ["1", "2"],
+      queue: "default",
+    });
   });
 
-  test("falls back to declared defaults", () => {
-    const parsed = parseCommandArgs(greet, ["--token", "abc"]);
-    expect(parsed.values["name"]).toBe("world");
-    expect(parsed.values["loud"]).toBeUndefined();
+  test("accepts short options with attached values", () => {
+    const parsed = parseCommandArgs(greet, ["taylor", "-Qurgent"]);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.options["queue"]).toBe("urgent");
   });
 
-  test("reports unknown, missing-value, and missing-required options", () => {
-    const parsed = parseCommandArgs(greet, ["--nope", "--name"]);
+  test("stops option parsing after --", () => {
+    const parsed = parseCommandArgs(greet, ["--", "--loud"]);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.args["user"]).toBe("--loud");
+  });
+
+  test("reports unknown, missing-value and missing-required input", () => {
+    const parsed = parseCommandArgs(greet, ["--nope", "--queue", "--id"]);
     expect(parsed.errors).toEqual([
       "unknown option --nope",
-      "option --name requires a value",
-      "missing required option --token",
+      "option --queue requires a value",
+      "option --id requires a value",
+      "missing required argument user",
     ]);
   });
 
-  test("recognizes --help without parsing the rest", () => {
+  test("recognizes --help without applying defaults", () => {
     const parsed = parseCommandArgs(greet, ["--help"]);
     expect(parsed.help).toBe(true);
     expect(parsed.errors).toEqual([]);
+    expect(parsed.options["queue"]).toBeUndefined();
+  });
+
+  test("does not invent an empty-string default for {--opt=}", () => {
+    const build = defineCommand({
+      signature: "build {--out=}",
+      handle: () => {},
+    });
+    const parsed = parseCommandArgs(build, []);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.options["out"]).toBeUndefined();
   });
 });
 
 describe("help", () => {
-  test("renders usage, options, defaults, and the help flag", () => {
+  test("renders usage, description, arguments, options and aliases", () => {
     const help = formatCommandHelp(greet);
-    expect(help).toContain("Usage: kwiva greet [options]");
-    expect(help).toContain("--name <value>");
-    expect(help).toContain("default: world");
-    expect(help).toContain("--loud");
+    expect(help).toContain("Usage: kwiva greet {user}");
+    expect(help).toContain("Greet someone");
+    expect(help).toContain("Arguments:");
+    expect(help).toContain("-Q, --queue <value>");
+    expect(help).toContain("default: default");
     expect(help).toContain("-h, --help");
+    expect(help).toContain("Aliases: hi");
   });
 
   test("renders app command listings", () => {
     const list = formatCommandList([greet]);
-    expect(list).toContain("App commands:");
     expect(list).toContain("greet  Greet someone");
+  });
+
+  test("renders styled namespace groups without changing plain output", () => {
+    const grouped = formatCommandList([greet], {
+      group: true,
+      style: createStyle(true),
+    });
+    expect(grouped).toContain("Commands");
+    expect(grouped).toContain("alias: hi");
+    expect(grouped).toContain("greet");
+    expect(formatCommandList([greet])).not.toContain("\u001b[");
   });
 });
 
@@ -124,7 +187,7 @@ describe("discovery and dispatch", () => {
 
   test("loads only command-shaped exports from src/app/commands", async () => {
     const commands = await loadAppCommands(fixture("app"));
-    expect(commands.map((command) => command.name)).toEqual(["hello"]);
+    expect(commands.map(commandName)).toEqual(["hello"]);
   });
 
   test("rejects duplicate command names", async () => {
@@ -133,12 +196,11 @@ describe("discovery and dispatch", () => {
     );
   });
 
-  test("runs the discovered handler with parsed options", async () => {
+  test("runs the discovered handler with parsed input", async () => {
     const restore = silentStdio();
     try {
       const code = await dispatchAppCommand(fixture("app"), [
         "hello",
-        "--name",
         "kwiva",
         "--loud",
       ]);

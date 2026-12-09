@@ -8,6 +8,11 @@ import {
   enableCachePersistence,
   type CacheStorage,
 } from "./cache/persist";
+import {
+  clearQueryCache,
+  createQueryRendering,
+  flushQueryClient,
+} from "./hooks/query-client";
 
 function memoryStorage(): CacheStorage & { entries: Map<string, string> } {
   const entries = new Map<string, string>();
@@ -63,6 +68,19 @@ describe("token refresh", () => {
     });
     expect((await fetcher("https://example.test")).status).toBe(401);
     expect(refreshes).toBe(1);
+  });
+
+  test("a rejected refresh returns the original 401 instead of throwing", async () => {
+    const inner = (async () =>
+      new Response(null, { status: 401 })) as unknown as typeof fetch;
+    const fetcher = createTokenRefreshFetch({
+      fetch: inner,
+      refresh: () => {
+        throw new Error("refresh endpoint down");
+      },
+    });
+    const response = await fetcher("https://example.test");
+    expect(response.status).toBe(401);
   });
 
   test("a retried 401 does not trigger a second refresh", async () => {
@@ -159,5 +177,47 @@ describe("cache persistence", () => {
         resolve();
       }, 5);
     });
+  });
+});
+
+describe("SSR query rendering adapter", () => {
+  test("flush awaits in-flight queries and tolerates failures", async () => {
+    const client = new QueryClient();
+    const ok = client.fetchQuery({
+      queryKey: ["ok"],
+      queryFn: async () => "done",
+    });
+    const bad = client.fetchQuery({
+      queryKey: ["bad"],
+      queryFn: async () => {
+        throw new Error("nope");
+      },
+      retry: false,
+    });
+    bad.catch(() => undefined);
+    expect(await flushQueryClient(client)).toBe(true);
+    await expect(ok).resolves.toBe("done");
+    expect(client.getQueryState(["ok"])?.data).toBe("done");
+    expect(client.getQueryState(["bad"])?.status).toBe("error");
+    expect(await flushQueryClient(client)).toBe(false);
+  });
+
+  test("clearQueryCache empties the in-memory cache", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["x"], 1);
+    await clearQueryCache(client);
+    expect(client.getQueryData(["x"])).toBeUndefined();
+  });
+
+  test("createQueryRendering dehydrates successful queries", async () => {
+    const rendering = createQueryRendering();
+    const client = rendering.createClient();
+    client.setQueryData(["kwiva", "PostsController", "list"], [{ id: 1 }]);
+    const state = rendering.dehydrate(client) as {
+      queries: Array<{ state: { data: unknown } }>;
+    };
+    expect(state.queries).toHaveLength(1);
+    expect(state.queries[0]?.state.data).toEqual([{ id: 1 }]);
+    expect(await rendering.flush(client)).toBe(false);
   });
 });

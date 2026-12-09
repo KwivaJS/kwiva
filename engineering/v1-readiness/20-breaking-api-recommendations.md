@@ -59,7 +59,7 @@ contract.
 - B-5, B-7, B-8 and B-9 stay post-v1 minors; they are not required for the
   public contract and appear in [21](21-deferred-features.md).
 
-Adapter packages still at 0.0.1 (`@kwiva/auth-better-auth`,
+Adapter packages still at 0.0.1 (`@kwiva/auth`,
 `@kwiva/jobs-pg-boss`, `@kwiva/mail-resend`, `@kwiva/mail-smtp`,
 `@kwiva/store-redis`, `@kwiva/workflows`) are **not** promoted by this decision.
 They ship as optional 0.x adapters and enter 1.x only after a maturity review.

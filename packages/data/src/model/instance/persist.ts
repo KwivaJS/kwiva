@@ -3,7 +3,7 @@
 // All paths funnel through the compiler (no builder import — avoids a
 // runtime cycle).
 
-import { getDb } from "../../runtime";
+import { getDb, transaction } from "../../runtime";
 import {
   compileWriteBase,
   executeMapped,
@@ -14,7 +14,7 @@ import { toDriver } from "../../query/state";
 import { fireHooks, type ModelEvent } from "../hooks";
 import type { AnyInstance } from "./base";
 import type { BoundModel } from "../types";
-import { snapshot } from "./diff";
+import { snapshot, valuesEqual } from "./diff";
 import { filterInput, prepareWrite, stampDefaults } from "./hydrate";
 import { applyReadCasts } from "../casts";
 import { internalsOf } from "./internals";
@@ -23,9 +23,13 @@ import { pickData, pkWhere } from "./keys";
 export async function persistSave(instance: AnyInstance): Promise<AnyInstance> {
   const { bound } = internalsOf(instance);
   const binding = resolveBinding(bound);
-  if (internalsOf(instance).exists)
-    return updateExisting(instance, bound, binding);
-  return insertNew(instance, bound, binding);
+  // One transaction per save: a throwing after-hook must not leave the row
+  // committed (nested calls become savepoints).
+  return transaction(() =>
+    internalsOf(instance).exists
+      ? updateExisting(instance, bound, binding)
+      : insertNew(instance, bound, binding)
+  );
 }
 
 type PersistBinding = ReturnType<typeof resolveBinding>;
@@ -54,24 +58,32 @@ async function updateExisting(
   const original = internalsOf(instance).original;
   const current = snapshot(instance, bound);
   const dirty: Record<string, unknown> = {};
-  for (const key of Object.keys(current)) {
-    if (JSON.stringify(current[key]) !== JSON.stringify(original[key]))
-      dirty[key] = current[key];
+  for (const key of new Set([
+    ...Object.keys(current),
+    ...Object.keys(original),
+  ])) {
+    if (!valuesEqual(current[key], original[key])) dirty[key] = current[key];
   }
   internalsOf(instance).preSave = { ...original };
+  let wrote = false;
   if (Object.keys(dirty).length > 0) {
     await executeMapped(async () => {
+      // The encoding half of the attribute pipeline runs on update too.
+      prepareWrite(bound, dirty);
       await fire(bound, "beforeSave", dirty);
       await fire(bound, "beforeUpdate", dirty);
       const set: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(dirty)) {
+        // `undefined` means "unset", never SQL NULL: an all-undefined diff
+        // must not compile to `update "t" set where …`.
+        if (value === undefined) continue;
         const column = binding.columns.get(key);
         if (column !== undefined) set[column] = toDriver(value);
       }
-      if (bound.ir.options.timestamps && binding.columns.has("updatedAt")) {
-        set[binding.columns.get("updatedAt") as string] = new Date();
-      }
       if (Object.keys(set).length > 0) {
+        if (bound.ir.options.timestamps && binding.columns.has("updatedAt")) {
+          set[binding.columns.get("updatedAt") as string] = new Date();
+        }
         await compileWriteBase(
           getDb(),
           binding,
@@ -85,12 +97,13 @@ async function updateExisting(
         )
           .set(set)
           .execute();
+        wrote = true;
       }
       await fire(bound, "afterUpdate", dirty);
       await fire(bound, "afterSave", dirty);
     });
   }
-  if (bound.ir.options.timestamps && "updatedAt" in instance)
+  if (wrote && bound.ir.options.timestamps && "updatedAt" in instance)
     instance["updatedAt"] = new Date();
   internalsOf(instance).original = snapshot(instance, bound);
   return instance;
@@ -153,42 +166,47 @@ export async function persistUpdate(
 export async function persistDelete(instance: AnyInstance): Promise<boolean> {
   const { bound } = internalsOf(instance);
   const binding = resolveBinding(bound);
-  return executeMapped(async () => {
-    await fire(bound, "beforeDelete", snapshot(instance, bound));
-    if (bound.ir.options.softDelete && binding.softDeleteColumn !== undefined) {
-      const now = new Date();
-      await compileWriteBase(
-        getDb(),
-        binding,
-        {
-          wheres: pkWhere(binding, instance),
-          orderBys: [],
-          withs: [],
-          joins: [],
-        },
-        "update"
-      )
-        .set({ [binding.softDeleteColumn]: now })
-        .execute();
-      instance["deletedAt"] = now;
-      internalsOf(instance).original = snapshot(instance, bound);
-    } else {
-      await compileWriteBase(
-        getDb(),
-        binding,
-        {
-          wheres: pkWhere(binding, instance),
-          orderBys: [],
-          withs: [],
-          joins: [],
-        },
-        "delete"
-      ).execute();
-      internalsOf(instance).exists = false;
-    }
-    await fire(bound, "afterDelete", snapshot(instance, bound));
-    return true;
-  });
+  return transaction(() =>
+    executeMapped(async () => {
+      await fire(bound, "beforeDelete", snapshot(instance, bound));
+      if (
+        bound.ir.options.softDelete &&
+        binding.softDeleteColumn !== undefined
+      ) {
+        const now = new Date();
+        await compileWriteBase(
+          getDb(),
+          binding,
+          {
+            wheres: pkWhere(binding, instance),
+            orderBys: [],
+            withs: [],
+            joins: [],
+          },
+          "update"
+        )
+          .set({ [binding.softDeleteColumn]: now })
+          .execute();
+        instance["deletedAt"] = now;
+        internalsOf(instance).original = snapshot(instance, bound);
+      } else {
+        await compileWriteBase(
+          getDb(),
+          binding,
+          {
+            wheres: pkWhere(binding, instance),
+            orderBys: [],
+            withs: [],
+            joins: [],
+          },
+          "delete"
+        ).execute();
+        internalsOf(instance).exists = false;
+      }
+      await fire(bound, "afterDelete", snapshot(instance, bound));
+      return true;
+    })
+  );
 }
 
 export async function persistForceDelete(
@@ -196,25 +214,27 @@ export async function persistForceDelete(
 ): Promise<boolean> {
   const { bound } = internalsOf(instance);
   const binding = resolveBinding(bound);
-  return executeMapped(async () => {
-    await fire(bound, "beforeForceDelete", snapshot(instance, bound));
-    // Bypass the soft-delete scope: force-deleting a trashed row must work.
-    await compileWriteBase(
-      getDb(),
-      binding,
-      {
-        wheres: pkWhere(binding, instance),
-        orderBys: [],
-        withs: [],
-        joins: [],
-        withTrashedFlag: true,
-      },
-      "delete"
-    ).execute();
-    internalsOf(instance).exists = false;
-    await fire(bound, "afterForceDelete", snapshot(instance, bound));
-    return true;
-  });
+  return transaction(() =>
+    executeMapped(async () => {
+      await fire(bound, "beforeForceDelete", snapshot(instance, bound));
+      // Bypass the soft-delete scope: force-deleting a trashed row must work.
+      await compileWriteBase(
+        getDb(),
+        binding,
+        {
+          wheres: pkWhere(binding, instance),
+          orderBys: [],
+          withs: [],
+          joins: [],
+          withTrashedFlag: true,
+        },
+        "delete"
+      ).execute();
+      internalsOf(instance).exists = false;
+      await fire(bound, "afterForceDelete", snapshot(instance, bound));
+      return true;
+    })
+  );
 }
 
 export async function persistRestore(
@@ -223,25 +243,27 @@ export async function persistRestore(
   const { bound } = internalsOf(instance);
   const binding = resolveBinding(bound);
   if (binding.softDeleteColumn === undefined) return instance;
-  await executeMapped(async () => {
-    await fire(bound, "beforeRestore", snapshot(instance, bound));
-    // Bypass the soft-delete scope: the row is trashed by definition.
-    await compileWriteBase(
-      getDb(),
-      binding,
-      {
-        wheres: pkWhere(binding, instance),
-        orderBys: [],
-        withs: [],
-        joins: [],
-        withTrashedFlag: true,
-      },
-      "update"
-    )
-      .set({ [binding.softDeleteColumn as string]: null })
-      .execute();
-    await fire(bound, "afterRestore", snapshot(instance, bound));
-  });
+  await transaction(() =>
+    executeMapped(async () => {
+      await fire(bound, "beforeRestore", snapshot(instance, bound));
+      // Bypass the soft-delete scope: the row is trashed by definition.
+      await compileWriteBase(
+        getDb(),
+        binding,
+        {
+          wheres: pkWhere(binding, instance),
+          orderBys: [],
+          withs: [],
+          joins: [],
+          withTrashedFlag: true,
+        },
+        "update"
+      )
+        .set({ [binding.softDeleteColumn as string]: null })
+        .execute();
+      await fire(bound, "afterRestore", snapshot(instance, bound));
+    })
+  );
   delete instance["deletedAt"];
   internalsOf(instance).original = snapshot(instance, bound);
   return instance;

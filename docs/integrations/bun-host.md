@@ -254,6 +254,17 @@ Consequences for the locked decisions in
   value, `"bun-host"`, and a "Bun host" topology preset. B6 carries those
   amendments; until then this document is the source of truth for the engine.
 
+The managed compute host is also the substrate for the Kwiva Cloud control
+plane itself. The control plane runs as a long-lived Bun service with its own
+managed data project, separate from customer app data. Every deployed app gets
+an automatic `*.k.app` hostname from a wildcard router service; the router
+resolves `Host` through a registry in the control-plane data project and
+proxies to the app's private service endpoint. Two additive topologies are
+offered: `railway-standalone` (host-level TLS and firewall) and
+`railway-cloudflare` (edge policy owner, hardened origin). They are presented
+to end users as Standard and Edge-protected in `docs/features/kwiva-cloud.md`.
+That document is engine-agnostic and must not name providers.
+
 Ownership is split so no package becomes a god package:
 
 | Concern                              | Owner                                        |
@@ -1082,6 +1093,11 @@ suite.
   interim executable check because help-desk has no code yet.
 - Kwiva Cloud is the control plane; `bun-host` is a compute engine beneath it
   with a Railway adapter. Locked Cloud decisions D1–D4 and D7 are preserved.
+- The managed compute host is the default substrate for both the control plane
+  and deployed apps. `*.k.app` uses a wildcard hostname router with its registry
+  in the control-plane data project, and two additive topologies — Standard and
+  Edge-protected — are selected per environment. End-user docs in
+  `docs/features/kwiva-cloud.md` are engine-agnostic.
 
 ## Execution order
 

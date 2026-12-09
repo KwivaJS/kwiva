@@ -1,14 +1,5 @@
 import { KwivaError, type User } from "@kwiva/core";
 
-import type { HelpdeskServices } from "../contracts";
-
-/** Resolve the app's instantiated services from any request context. */
-export function servicesOf(ctx: {
-  context: { services: Record<string, unknown> };
-}): HelpdeskServices {
-  return ctx.context.services as unknown as HelpdeskServices;
-}
-
 /** Workspace id installed by `ResolveWorkspaceMiddleware`. */
 export function requireWorkspaceId(ctx: object): string {
   const id = (ctx as { workspaceId?: string }).workspaceId;

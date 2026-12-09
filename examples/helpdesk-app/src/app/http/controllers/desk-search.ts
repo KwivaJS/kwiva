@@ -1,3 +1,5 @@
+import { TicketService } from "../../services/ticket-service";
+import { loadService } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 
 import {
@@ -6,7 +8,7 @@ import {
   ResolveWorkspaceMiddleware,
 } from "../../auth";
 import { DeskSearch } from "../contracts/search";
-import { numeric, requireWorkspaceId, servicesOf } from "../helpers";
+import { numeric, requireWorkspaceId } from "../helpers";
 
 /** Federated ticket/comment search with workspace prefilter and paging. */
 export const DeskSearchController = defineController({
@@ -27,7 +29,7 @@ export const DeskSearchController = defineController({
           summary: "Search workspace tickets and comments",
           handler: (ctx) => {
             const query = ctx.input.query;
-            return servicesOf(ctx).TicketService.search(
+            return loadService(TicketService, ctx).search(
               requireWorkspaceId(ctx),
               query.q,
               { limit: numeric(query.limit), cursor: numeric(query.cursor) }

@@ -19,6 +19,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   STORAGE_UNAVAILABLE: 503,
   STORAGE_TENANT_REQUIRED: 400,
   SEARCH_NOT_CONFIGURED: 500,
+  MIGRATION: 500,
+  CAPABILITY: 500,
   INTERNAL: 500,
 };
 
@@ -27,8 +29,28 @@ export function statusForCode(code: string): number {
   return ERROR_STATUS[code as ErrorCode] ?? 500;
 }
 
+/**
+ * Preference order for reverse mapping: the generic code for a status wins
+ * over the domain-specific aliases that share it (INTERNAL over
+ * SEARCH_NOT_CONFIGURED for 500, NOT_FOUND over STORAGE_NOT_FOUND for 404).
+ */
+const CANONICAL_ORDER: ReadonlyArray<ErrorCode> = [
+  "BAD_REQUEST",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "CONFLICT",
+  "VALIDATION",
+  "RATE_LIMITED",
+  "STORAGE_UNAVAILABLE",
+  "INTERNAL",
+];
+
 /** Canonical code for a status when the wire shape carries no code. */
 export function codeForStatus(status: number, fallback = "INTERNAL"): string {
+  for (const code of CANONICAL_ORDER) {
+    if (ERROR_STATUS[code] === status) return code;
+  }
   for (const [code, mapped] of Object.entries(ERROR_STATUS)) {
     if (mapped === status) return code;
   }

@@ -118,6 +118,27 @@ GraphQL in core, multi-value `Set-Cookie` headers and nested `morphTo` paths
 are deferred or rejected. The full list with reconsideration criteria is in
 [21](../../engineering/v1-readiness/21-deferred-features.md).
 
+## 10. Auth: native Kwiva auth → Better Auth
+
+This is a breaking cutover with greenfield data only (ADR-0141). Old Kwiva auth
+tables and sessions are not migrated.
+
+- `@kwiva/auth-better-auth` is gone; `@kwiva/auth` now contains the Better Auth
+  adapter. Remove the old package from `package.json`.
+- `auth.driver: "core"` is invalid. Use `driver: "better-auth"` (or omit it).
+- `session.secret` (HMAC) is replaced by the `BETTER_AUTH_SECRET` env var
+  referenced through `auth.env.secret`.
+- `register.createUser` is removed; sign-up goes through Better Auth.
+- `emailPassword()` maps to `emailAndPassword`, `magicLink()` to the plugin
+  descriptor and `oauth(name)` to `socialProviders`.
+- Native login/register/logout controllers, `sessionController`, session/user
+  stores and `hashPassword`/`verifyPassword` are removed. Mount the BA handler
+  with `createAuthRuntime(...).install(appCtx, server)`.
+- `createRateLimiter` and its types moved to `@kwiva/core`.
+- Apply the Better Auth schema to a fresh database and set
+  `BETTER_AUTH_SECRET` before deploying.
+- See [docs/auth.md](../auth.md) for the config reference and examples.
+
 ## Upgrade checklist
 
 - [ ] Framework dependencies updated to `1.0.0`; adapters left at 0.x.

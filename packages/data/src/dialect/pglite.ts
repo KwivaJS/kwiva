@@ -7,11 +7,30 @@
 import { mkdirSync } from "node:fs";
 
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { citext } from "@electric-sql/pglite/contrib/citext";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect } from "kysely";
+
+import type { PgliteExtension } from "./config";
+
+/** Contrib extensions PGLite can bundle (registered only when requested). */
+const CONTRIB = { citext, btree_gist, pg_trgm } as const;
 
 export interface PgliteOptions {
   /** Filesystem directory for persistence (omit for in-memory). */
   dataDir?: string;
+  /** Contrib extensions to register (opt-in; default none). */
+  extensions?: readonly PgliteExtension[];
+}
+
+function contribExtensions(
+  names: readonly PgliteExtension[] | undefined
+): Record<string, (typeof CONTRIB)[PgliteExtension]> | undefined {
+  if (names === undefined || names.length === 0) return undefined;
+  const selected: Record<string, (typeof CONTRIB)[PgliteExtension]> = {};
+  for (const name of names) selected[name] = CONTRIB[name];
+  return selected;
 }
 
 /**
@@ -21,11 +40,16 @@ export interface PgliteOptions {
  */
 let ambient: PGlite | undefined;
 
-function openPglite(dataDir?: string): PGlite {
+function openPglite(
+  dataDir?: string,
+  extensions?: readonly PgliteExtension[]
+): PGlite {
+  const registered = contribExtensions(extensions);
+  const options = registered !== undefined ? { extensions: registered } : {};
   const instance =
     dataDir === undefined
-      ? new PGlite()
-      : (mkdirSync(dataDir, { recursive: true }), new PGlite(dataDir));
+      ? new PGlite(options)
+      : (mkdirSync(dataDir, { recursive: true }), new PGlite(dataDir, options));
   ambient = instance;
   return instance;
 }
@@ -44,11 +68,16 @@ export function createPgliteDb(
   options: PgliteOptions = {}
 ): Kysely<Record<string, Record<string, unknown>>> {
   return new Kysely<Record<string, Record<string, unknown>>>({
-    dialect: new PGliteDialect({ pglite: openPglite(options.dataDir) }),
+    dialect: new PGliteDialect({
+      pglite: openPglite(options.dataDir, options.extensions),
+    }),
   });
 }
 
 /** A Kysely PGLite dialect (for `createKysely` adapter selection). */
-export function createPgliteDialect(dataDir?: string): PGliteDialect {
-  return new PGliteDialect({ pglite: openPglite(dataDir) });
+export function createPgliteDialect(
+  dataDir?: string,
+  extensions?: readonly PgliteExtension[]
+): PGliteDialect {
+  return new PGliteDialect({ pglite: openPglite(dataDir, extensions) });
 }

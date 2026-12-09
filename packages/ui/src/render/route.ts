@@ -274,9 +274,8 @@ export async function renderRoute(
     return notFoundResult(scoped, options, pathname, "not-found");
   const leafId = match.matches.at(-1)?.node.id ?? "not-found";
   const entry = options.pages.find((page) => page.pattern === match.pattern);
-  if (entry === undefined) {
+  if (entry === undefined)
     return notFoundResult(scoped, options, pathname, leafId);
-  }
   Object.assign(request, { params: match.params });
   const blocked = await runMiddleware(
     request,
@@ -287,9 +286,8 @@ export async function renderRoute(
 
   const loaded = await loadRoute(request, entry, options.layouts, pathname);
   const { status, props, search, layoutData } = loaded;
-  if (loaded.notFound === true || loaded.redirect !== undefined) {
+  if (loaded.notFound === true || loaded.redirect !== undefined)
     return controlFlowResult(scoped, options, pathname, leafId, loaded, match);
-  }
 
   const head = mergeHead(
     options.layouts ?? [],
@@ -329,7 +327,8 @@ export async function renderRoute(
         ...(layoutData !== undefined ? { layoutData } : {}),
       }),
     options.queryRendering,
-    options.stream === true
+    options.stream === true,
+    { headers: Object.fromEntries(request.request.headers) }
   );
   const seed = buildSeed(
     pathname,

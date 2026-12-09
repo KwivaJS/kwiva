@@ -52,9 +52,9 @@ export function defineModel<
   >;
 
   const { fields, relations } = partitionFields(raw);
-  ensureImplicitPk(fields);
-
   const opts = options ?? ({} as O);
+  ensureImplicitPk(fields, opts.primaryKey);
+
   const timestamps = opts.timestamps ?? false;
   const softDelete = opts.softDelete ?? false;
   injectSystemFields(fields, {

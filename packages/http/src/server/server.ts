@@ -7,8 +7,9 @@
 import { Elysia } from "elysia";
 
 import { drainAllWaitUntil } from "../pipeline/context";
+import type { ServerLimits } from "./options";
 
-export interface ServerOptions {
+export interface ServerOptions extends ServerLimits {
   port?: number;
 }
 
@@ -33,6 +34,7 @@ export interface AppServer {
 /** Create the HTTP server (Elysia-powered, sealed behind @kwiva/http). */
 export function createServer(options: ServerOptions = {}): AppServer {
   const elysia = new Elysia();
+  const { port: _port, ...limits } = options;
   let currentPort = options.port ?? 3000;
   let listening = false;
 
@@ -45,11 +47,13 @@ export function createServer(options: ServerOptions = {}): AppServer {
     },
     async start(port = currentPort) {
       currentPort = port;
-      elysia.listen(port);
+      elysia.listen({ port, ...limits });
       listening = true;
-      const actual = (elysia as unknown as { server?: { port?: number } })
-        .server?.port;
-      if (typeof actual === "number") currentPort = actual;
+      const engine = (elysia as unknown as { server?: UpgradeServer }).server;
+      if (engine !== undefined) {
+        patchUpgradeHeaders(engine);
+        if (typeof engine.port === "number") currentPort = engine.port;
+      }
       return api;
     },
     async stop() {
@@ -78,6 +82,42 @@ export function createServer(options: ServerOptions = {}): AppServer {
 }
 
 const instances = new WeakMap<object, Elysia>();
+
+/** The Bun server surface used here (port + WebSocket upgrade). */
+interface UpgradeServer {
+  readonly port?: number;
+  upgrade(
+    request: Request,
+    options?: { headers?: unknown; data?: unknown }
+  ): boolean;
+}
+
+const patchedUpgrades = new WeakSet<object>();
+
+/**
+ * Bun 1.4 rejects Elysia RC's plain-object upgrade headers ("must be a Headers
+ * or an object"); a Headers instance carrying the same values is accepted.
+ */
+function patchUpgradeHeaders(server: UpgradeServer): void {
+  if (patchedUpgrades.has(server)) return;
+  patchedUpgrades.add(server);
+  const original = server.upgrade.bind(server);
+  server.upgrade = (request, options) => {
+    const headers = options?.headers;
+    if (
+      headers !== undefined &&
+      headers !== null &&
+      !(headers instanceof Headers) &&
+      !Array.isArray(headers)
+    ) {
+      options = {
+        ...options,
+        headers: new Headers(headers as Record<string, string>),
+      };
+    }
+    return original(request, options);
+  };
+}
 
 /** Internal: the Elysia instance behind an AppServer (boot/mount code only). */
 export function getElysia(server: AppServer): Elysia {

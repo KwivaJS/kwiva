@@ -3,7 +3,7 @@ import { definePage, Link } from "@kwiva/ui";
 import { SummaryCard } from "../components/summary-card";
 import { pageHead } from "../layouts/root";
 import type { DeskSummary } from "../lib/services";
-import { services, userIdOf } from "../lib/services";
+import { ticketService, userIdOf } from "../lib/services";
 
 type IndexProps = {
   authed: boolean;
@@ -28,15 +28,15 @@ export const IndexPage = definePage<IndexProps>({
   load: async (ctx) => {
     const user = userIdOf(ctx);
     if (user === null) return { authed: false, summary: null };
-    const api = services(ctx);
-    if (api === undefined) return { authed: true, summary: null };
+    const tickets = ticketService(ctx);
+    if (tickets === undefined) return { authed: true, summary: null };
     const workspaceId = ctx.user?.["workspaceId"];
     if (typeof workspaceId !== "string" || workspaceId === "") {
       return { authed: true, summary: null };
     }
     return {
       authed: true,
-      summary: await api.TicketService.summary(workspaceId),
+      summary: await tickets.summary(workspaceId),
     };
   },
   render: ({ authed, summary }) => (

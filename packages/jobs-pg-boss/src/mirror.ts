@@ -6,44 +6,31 @@
 import type { AnyJob, NewJobRecord, QueuedJobRecord } from "@kwiva/jobs";
 
 import type { PgBossLike } from "./engine";
+import type { Envelope, FetchedJob, MirrorState } from "./mirror-types";
 
-export interface Envelope {
-  readonly id: string;
-  readonly jobKey: string | undefined;
-  readonly input: unknown;
+/** A fetched job decoded against the registered job definitions. */
+interface DecodedJob {
+  readonly envelope: Envelope;
+  readonly bossId: string;
   readonly queue: string;
-  readonly runAt: number;
-  readonly attempts: number;
-  readonly enqueuedAt: number;
-  readonly priority: number;
-  readonly uniqueKey?: string;
-}
-
-export interface MirrorState {
-  readonly boss: PgBossLike;
-  readonly jobsByKey: Readonly<Record<string, AnyJob>>;
-  readonly jobKeys: Map<AnyJob, string>;
-  readonly pending: Map<string, QueuedJobRecord>;
-  readonly bossIds: Map<string, string>;
-  readonly queuesById: Map<string, string>;
-  readonly envelopes: Map<string, Envelope>;
-  /** Enqueue writes still in flight; awaited before ack/retry/fail. */
-  readonly writes: Map<string, Promise<void>>;
-  /** Lease expiry (epoch ms) for records claimed through `lease()`. */
-  readonly leases: Map<string, number>;
-  /** Settled before a fire-and-forget enqueue write completed. */
-  readonly cancelled: Set<string>;
+  readonly job: AnyJob;
 }
 
 export interface Mirror {
   enqueue(record: NewJobRecord): QueuedJobRecord;
   due(now: number, queue?: string): QueuedJobRecord[];
-  ack(id: string): void;
-  failSync(id: string, error: unknown): void;
+  ack(id: string): Promise<void>;
+  failSync(id: string, error: unknown): Promise<void>;
   has(id: string): boolean;
   size(queue?: string): number;
   pending(): QueuedJobRecord[];
-  restore(envelope: Envelope, bossId: string, queue: string, job: AnyJob): void;
+  /** Restore fetched jobs, validating every envelope before mutating state. */
+  restoreBatch(
+    batches: ReadonlyArray<{
+      queue: string;
+      fetched: ReadonlyArray<FetchedJob>;
+    }>
+  ): void;
   lease(
     queue: string,
     limit: number,
@@ -61,7 +48,7 @@ export function buildJobIndex(
   return new Map(Object.entries(jobs).map(([key, job]) => [job, key]));
 }
 
-/** Register an enqueue write so durable operations can await its result. */
+/** Register an enqueue write; a rejection drops the phantom mirror record. */
 function trackWrite(
   state: MirrorState,
   id: string,
@@ -71,9 +58,30 @@ function trackWrite(
   const clear = (): void => {
     if (state.writes.get(id) === write) state.writes.delete(id);
   };
-  // The legacy synchronous `enqueue` has no error channel; the original
-  // promise stays rejected and surfaces through a later durable operation.
-  void write.then(clear, clear);
+  // The legacy synchronous `enqueue` has no error channel: the rejection is
+  // retained and surfaced by the next durable operation on this record.
+  void write.then(clear, (error: unknown) => {
+    clear();
+    forget(state, id);
+    state.writeErrors.set(id, error);
+  });
+}
+
+/** Await an enqueue write (or rethrow its retained rejection). */
+async function awaitWrite(state: MirrorState, id: string): Promise<void> {
+  const write = state.writes.get(id);
+  if (write !== undefined) await write;
+  const error = state.writeErrors.get(id);
+  if (error !== undefined) {
+    state.writeErrors.delete(id);
+    throw error;
+  }
+}
+
+/** Mark a promise as handled while still returning it for awaiting callers. */
+function supervised(promise: Promise<void>): Promise<void> {
+  void promise.catch(() => undefined);
+  return promise;
 }
 
 function envelopeOf(
@@ -103,16 +111,12 @@ async function persist(
     priority: record.priority,
   });
   if (id === null) {
-    state.pending.delete(record.id);
-    return;
+    // A null id means pg-boss refused the job: never leave a mirror record
+    // claiming it exists.
+    throw new Error(`pg-boss send returned no id for queue "${record.queue}"`);
   }
   state.bossIds.set(record.id, id);
   state.queuesById.set(record.id, record.queue);
-  if (state.cancelled.delete(record.id)) {
-    await state.boss.deleteJob(record.queue, id);
-    state.bossIds.delete(record.id);
-    state.queuesById.delete(record.id);
-  }
 }
 
 function forget(state: MirrorState, id: string): void {
@@ -121,32 +125,15 @@ function forget(state: MirrorState, id: string): void {
   state.queuesById.delete(id);
   state.envelopes.delete(id);
   state.leases.delete(id);
-  state.cancelled.delete(id);
 }
 
-function settleSync(
-  state: MirrorState,
-  id: string,
-  action: (queue: string, bossId: string) => Promise<unknown>
-): void {
-  const bossId = state.bossIds.get(id);
-  const queue = state.queuesById.get(id);
-  forget(state, id);
-  if (bossId !== undefined && queue !== undefined) {
-    void action(queue, bossId);
-  } else {
-    state.cancelled.add(id);
-  }
-}
-
-/** Awaited counterpart of `settleSync` used by the durable contract. */
+/** Awaited settlement: waits for the enqueue write, then the backend call. */
 async function settleAsync(
   state: MirrorState,
   id: string,
   action: (queue: string, bossId: string) => Promise<unknown>
 ): Promise<void> {
-  const write = state.writes.get(id);
-  if (write !== undefined) await write;
+  await awaitWrite(state, id);
   const bossId = state.bossIds.get(id);
   const queue = state.queuesById.get(id);
   if (bossId === undefined || queue === undefined) {
@@ -157,13 +144,59 @@ async function settleAsync(
   forget(state, id);
 }
 
+function requireRegistry(state: MirrorState): void {
+  if (Object.keys(state.jobsByKey).length === 0) {
+    throw new Error(
+      "pg-boss lease requires a job registry: pass `jobs` to createPgBossQueue"
+    );
+  }
+}
+
+function assertPositive(value: number, label: string): void {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new TypeError(`${label} must be a positive integer`);
+  }
+}
+
+/** Decode one fetched job, throwing on a malformed or unknown envelope. */
+function decodeJob(
+  state: MirrorState,
+  queue: string,
+  fetched: FetchedJob
+): DecodedJob {
+  if (typeof fetched.data !== "object" || fetched.data === null) {
+    throw new Error("pg-boss: malformed envelope");
+  }
+  const envelope = fetched.data as Envelope;
+  const definition = state.jobsByKey[envelope.jobKey ?? ""];
+  if (definition === undefined) {
+    throw new Error(
+      `pg-boss: no registered job for key "${envelope.jobKey ?? ""}"`
+    );
+  }
+  return { envelope, bossId: fetched.id, queue, job: definition };
+}
+
+/** Decode a whole fetch batch (validation only; no mirror mutation). */
+function decodeBatches(
+  state: MirrorState,
+  batches: ReadonlyArray<{
+    queue: string;
+    fetched: ReadonlyArray<FetchedJob>;
+  }>
+): DecodedJob[] {
+  const decoded: DecodedJob[] = [];
+  for (const { queue, fetched } of batches) {
+    for (const item of fetched) decoded.push(decodeJob(state, queue, item));
+  }
+  return decoded;
+}
+
 function restoreRecord(
   state: MirrorState,
-  envelope: Envelope,
-  bossId: string,
-  queue: string,
-  job: AnyJob
+  decoded: DecodedJob
 ): QueuedJobRecord {
+  const { envelope, bossId, queue, job } = decoded;
   const record: QueuedJobRecord = {
     id: envelope.id,
     job,
@@ -184,18 +217,16 @@ function restoreRecord(
   return record;
 }
 
-function requireRegistry(state: MirrorState): void {
-  if (Object.keys(state.jobsByKey).length === 0) {
-    throw new Error(
-      "pg-boss lease requires a job registry: pass `jobs` to createPgBossQueue"
-    );
-  }
-}
-
-function assertPositive(value: number, label: string): void {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new TypeError(`${label} must be a positive integer`);
-  }
+/** Validate every fetched envelope, then restore them all. */
+function restoreBatches(
+  state: MirrorState,
+  batches: ReadonlyArray<{
+    queue: string;
+    fetched: ReadonlyArray<FetchedJob>;
+  }>
+): QueuedJobRecord[] {
+  const decoded = decodeBatches(state, batches);
+  return decoded.map((entry) => restoreRecord(state, entry));
 }
 
 async function leaseRecords(
@@ -211,27 +242,9 @@ async function leaseRecords(
     batchSize: limit,
     lockMs: leaseMs,
   });
-  const records: QueuedJobRecord[] = [];
-  for (const fetchedJob of fetched) {
-    if (typeof fetchedJob.data !== "object" || fetchedJob.data === null) {
-      throw new Error("pg-boss lease: malformed envelope");
-    }
-    const envelope = fetchedJob.data as Envelope;
-    const definition = state.jobsByKey[envelope.jobKey ?? ""];
-    if (definition === undefined) {
-      throw new Error(
-        `pg-boss lease: no registered job for key "${envelope.jobKey ?? ""}"`
-      );
-    }
-    const record = restoreRecord(
-      state,
-      envelope,
-      fetchedJob.id,
-      queue,
-      definition
-    );
+  const records = restoreBatches(state, [{ queue, fetched }]);
+  for (const record of records) {
     state.leases.set(record.id, Date.now() + leaseMs);
-    records.push(record);
   }
   return records;
 }
@@ -256,9 +269,7 @@ async function retryRecord(
   ) {
     return;
   }
-  const write = state.writes.get(id);
-  if (write !== undefined) await write;
-  await state.boss.deleteJob(queue, bossId);
+  await awaitWrite(state, id);
   const next: QueuedJobRecord = {
     ...record,
     runAt: Math.max(record.runAt, Date.now() + delayMs),
@@ -269,16 +280,19 @@ async function retryRecord(
     runAt: next.runAt,
     attempts: next.attempts,
   };
-  forget(state, id);
+  // Publish the replacement first: a crash between the two operations
+  // duplicates a job at worst, while delete-then-send could lose it.
   const newBossId = await state.boss.send(queue, nextEnvelope, {
     startAfter: new Date(next.runAt),
     priority: next.priority,
   });
-  if (newBossId === null) return;
-  state.pending.set(next.id, next);
-  state.bossIds.set(next.id, newBossId);
-  state.queuesById.set(next.id, queue);
-  state.envelopes.set(next.id, nextEnvelope);
+  if (newBossId === null) {
+    throw new Error(`pg-boss send returned no id for queue "${queue}"`);
+  }
+  state.pending.set(id, next);
+  state.bossIds.set(id, newBossId);
+  state.envelopes.set(id, nextEnvelope);
+  await state.boss.deleteJob(queue, bossId);
 }
 
 function dueRecords(
@@ -313,8 +327,8 @@ export function createMirror(
     queuesById: new Map(),
     envelopes: new Map(),
     writes: new Map(),
+    writeErrors: new Map(),
     leases: new Map(),
-    cancelled: new Set(),
   };
   return {
     enqueue(record: NewJobRecord): QueuedJobRecord {
@@ -330,14 +344,16 @@ export function createMirror(
       return stored;
     },
     due: (now, queue) => dueRecords(state, now, queue),
-    ack(id: string): void {
-      settleSync(state, id, (queue, bossId) => boss.complete(queue, bossId));
-    },
-    failSync(id: string, error: unknown): void {
-      settleSync(state, id, (queue, bossId) =>
-        boss.fail(queue, bossId, String(error))
-      );
-    },
+    ack: (id) =>
+      supervised(
+        settleAsync(state, id, (queue, bossId) => boss.complete(queue, bossId))
+      ),
+    failSync: (id, error) =>
+      supervised(
+        settleAsync(state, id, (queue, bossId) =>
+          boss.fail(queue, bossId, String(error))
+        )
+      ),
     has(id: string): boolean {
       return state.pending.has(id);
     },
@@ -352,13 +368,8 @@ export function createMirror(
     pending(): QueuedJobRecord[] {
       return [...state.pending.values()];
     },
-    restore: (
-      envelope: Envelope,
-      bossId: string,
-      queue: string,
-      job: AnyJob
-    ): void => {
-      restoreRecord(state, envelope, bossId, queue, job);
+    restoreBatch(batches): void {
+      restoreBatches(state, batches);
     },
     lease: (queue, limit, leaseMs) =>
       leaseRecords(state, queue, limit, leaseMs),
@@ -366,8 +377,10 @@ export function createMirror(
       settleAsync(state, id, (queue, bossId) => boss.complete(queue, bossId)),
     retry: (id, delayMs) => retryRecord(state, id, delayMs),
     failAsync: (id, error) =>
-      settleAsync(state, id, (queue, bossId) =>
-        boss.fail(queue, bossId, String(error))
+      supervised(
+        settleAsync(state, id, (queue, bossId) =>
+          boss.fail(queue, bossId, String(error))
+        )
       ),
     release: (id) => retryRecord(state, id, 0),
   };

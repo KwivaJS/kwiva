@@ -1,12 +1,8 @@
 import { definePage, Link } from "@kwiva/ui";
 import type { PageLoadContext } from "@kwiva/ui";
 
-import type {
-  TodoCounts,
-  TodoItem,
-  TodoStatsApi,
-} from "../../app/services/todo-stats";
-import { serviceOf } from "../lib/services";
+import type { TodoCounts, TodoItem } from "../../app/services/todo-stats";
+import { statsService } from "../lib/services";
 
 type IndexProps = {
   authed: boolean;
@@ -22,7 +18,7 @@ export const IndexPage = definePage<IndexProps>({
   load: async (ctx: PageLoadContext): Promise<IndexProps> => {
     const user = ctx.user;
     if (user === null) return { authed: false, todos: [], counts: null };
-    const stats = serviceOf<TodoStatsApi>(ctx, "TodoStatsService");
+    const stats = statsService(ctx);
     if (stats === undefined) return { authed: true, todos: [], counts: null };
     const [todos, counts] = await Promise.all([
       stats.list(user.id),

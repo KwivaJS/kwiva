@@ -21,6 +21,7 @@ class FakeBoss implements PgBossLike {
   readonly completed: string[] = [];
   readonly failed: Array<{ id: string; data: unknown }> = [];
   readonly deleted: string[] = [];
+  readonly ops: string[] = [];
   readonly fetches: Array<{
     queue: string;
     options?: { batchSize?: number; lockMs?: number };
@@ -48,6 +49,7 @@ class FakeBoss implements PgBossLike {
   ): Promise<string | null> {
     await this.gate("send");
     const id = `boss-${(this.sequence += 1)}`;
+    this.ops.push("send");
     this.sent.push({
       queue: name,
       data,
@@ -84,6 +86,7 @@ class FakeBoss implements PgBossLike {
   }
   async deleteJob(_name: string, id: string): Promise<void> {
     await this.gate("deleteJob");
+    this.ops.push("deleteJob");
     this.deleted.push(id);
     this.stored.delete(id);
   }
@@ -163,6 +166,8 @@ describe("pg-boss durable engine", () => {
     await engine.retry(queued.id, 500);
     expect(boss.deleted).toEqual(["boss-1"]);
     expect(boss.sent.length).toBe(2);
+    // Send-before-delete: a crash in between duplicates, never loses.
+    expect(boss.ops.slice(-2)).toEqual(["send", "deleteJob"]);
     expect(boss.sent[1]?.startAfter?.getTime()).toBeGreaterThanOrEqual(
       Date.now() + 400
     );
@@ -217,6 +222,56 @@ describe("pg-boss durable engine", () => {
     const engine = createPgBossQueue({ boss });
     boss.errors.set("send", new Error("send failed"));
     const queued = engine.enqueue(record());
+    await tick();
+    // No phantom mirror record survives the failed send.
+    expect(engine.has(queued.id)).toBe(false);
+    expect(engine.size()).toBe(0);
     await expect(engine.complete(queued.id)).rejects.toThrow("send failed");
+  });
+
+  test("a null send id is an error, not a silent mirror record", async () => {
+    const boss = new FakeBoss();
+    boss.send = async () => null;
+    const engine = createPgBossQueue({ boss });
+    const queued = engine.enqueue(record());
+    await tick();
+    expect(engine.has(queued.id)).toBe(false);
+    expect(engine.size()).toBe(0);
+    await expect(engine.complete(queued.id)).rejects.toThrow("no id");
+  });
+
+  test("lease validates the whole batch before mutating the mirror", async () => {
+    const boss = new FakeBoss();
+    const other = defineJob({ handler: () => "other" });
+    const seeder = createPgBossQueue({
+      boss,
+      jobs: { sendEmail: job, other },
+    });
+    seeder.enqueue(record());
+    seeder.enqueue(record({ job: other }));
+    await tick();
+
+    const engine = createPgBossQueue({ boss, jobs: { sendEmail: job } });
+    await expect(engine.lease("default", 2, 100)).rejects.toThrow(
+      "no registered job"
+    );
+    // Neither the valid first job nor the malformed second one was restored.
+    expect(engine.pending()).toEqual([]);
+  });
+
+  test("hydrate validates the whole batch before mutating the mirror", async () => {
+    const boss = new FakeBoss();
+    const other = defineJob({ handler: () => "other" });
+    const seeder = createPgBossQueue({
+      boss,
+      jobs: { sendEmail: job, other },
+    });
+    seeder.enqueue(record());
+    seeder.enqueue(record({ job: other }));
+    await tick();
+
+    const engine = createPgBossQueue({ boss, jobs: { sendEmail: job } });
+    await expect(engine.hydrate()).rejects.toThrow("no registered job");
+    expect(engine.pending()).toEqual([]);
   });
 });

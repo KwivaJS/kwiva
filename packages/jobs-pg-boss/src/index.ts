@@ -1,10 +1,6 @@
 // @kwiva/jobs-pg-boss — opt-in durable queue engine for @kwiva/jobs.
 
-import {
-  resetDefaultEngine,
-  setDefaultEngine,
-  type QueueEngine,
-} from "@kwiva/jobs";
+import { getDefaultEngine, setDefaultEngine } from "@kwiva/jobs";
 
 import { createPgBossQueue } from "./engine";
 
@@ -16,16 +12,25 @@ export type {
 } from "./engine";
 
 /**
- * Install pg-boss as the default queue engine. The returned disposer stops a
- * durable engine (releasing its boss) before restoring the previous engine.
+ * Install pg-boss as the default queue engine, starting it eagerly so it is
+ * usable right after install. The returned disposer stops the engine,
+ * restores the previous default engine, and rethrows a failed start.
  */
 export function installPgBossQueue(
   options: Parameters<typeof createPgBossQueue>[0] = {}
 ): () => Promise<void> {
+  const previous = getDefaultEngine();
   const engine = createPgBossQueue(options);
-  setDefaultEngine(engine as QueueEngine);
+  setDefaultEngine(engine);
+  let startError: unknown;
+  // Keep the rejection handled until the disposer can rethrow it.
+  const starting = engine.start().catch((error: unknown) => {
+    startError = error;
+  });
   return async () => {
+    await starting;
     await engine.stop();
-    resetDefaultEngine();
+    setDefaultEngine(previous);
+    if (startError !== undefined) throw startError;
   };
 }

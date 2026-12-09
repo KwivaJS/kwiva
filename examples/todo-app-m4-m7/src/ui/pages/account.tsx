@@ -2,8 +2,7 @@ import { definePage, Link } from "@kwiva/ui";
 import type { PageLoadContext } from "@kwiva/ui";
 import type { FormEvent } from "react";
 
-import type { TodoStatsApi } from "../../app/services/todo-stats";
-import { serviceOf } from "../lib/services";
+import { statsService } from "../lib/services";
 
 type AccountProps = {
   email: string;
@@ -27,7 +26,7 @@ export const AccountPage = definePage<AccountProps>({
   load: async (ctx: PageLoadContext): Promise<AccountProps> => {
     const user = ctx.user;
     if (user === null) return { email: "", owned: null };
-    const stats = serviceOf<TodoStatsApi>(ctx, "TodoStatsService");
+    const stats = statsService(ctx);
     const owned = stats === undefined ? null : await stats.ownedCount(user.id);
     return {
       email: typeof user.email === "string" ? user.email : user.id,

@@ -8,7 +8,7 @@ export function pkWhere(
   binding: ResolvedBinding,
   instance: Record<string, unknown>
 ): WhereNode[] {
-  const pkField = binding.fields.get(binding.pkColumn) ?? "id";
+  const pkField = binding.pkField;
   return [
     {
       kind: "basic",

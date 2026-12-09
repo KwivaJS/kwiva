@@ -10,6 +10,8 @@
 import {
   createKernel,
   createLogger,
+  loadAppDefinition,
+  type AppDefinition,
   type ConfigDefinition,
   type Kernel,
   type Logger,
@@ -32,12 +34,18 @@ import {
   type ManifestEntry,
   type Middleware,
   type OpenAPIOptions,
+  type ServerLimits,
+  resolveServerLimits,
+  setServerConfig,
+  validateServerConfig,
 } from "@kwiva/http";
 import { policiesFromModules, registerPolicies } from "@kwiva/auth";
-import { pagesFromRegistry, type AssetManifest } from "@kwiva/ui";
-import { createPagesController, discoverLayouts } from "@kwiva/ui/server";
+import type { AssetManifest } from "@kwiva/ui";
 
 import { applyConfigSections } from "./config-sections";
+import { resetBootGlobals } from "./global-resets";
+import { pagesControllerFor } from "./pages";
+import { configureServerQueryClient } from "./query-client";
 
 /** Options for `bootAppFromRoot`. */
 export interface BootAppRootOptions {
@@ -45,8 +53,16 @@ export interface BootAppRootOptions {
   root?: string;
   /** App name carried into assembly (default `"test"`). */
   name?: string;
+  /**
+   * App definition. Omitted loads `bootstrap/app.ts` when present (so
+   * additive registrations and modules reach assembly); `false` keeps the
+   * legacy name-only definition.
+   */
+  app?: AppDefinition | false;
   /** Server port to create with (default `0`, free). */
   port?: number;
+  /** Explicit Bun.serve limits overriding `src/config/server.ts`. */
+  serverLimits?: ServerLimits;
   /** Service bag for the app context. */
   services?: Record<string, unknown>;
   /** State bag for the app context. */
@@ -119,7 +135,27 @@ function isControllerLike(unit: unknown): boolean {
   );
 }
 
+/**
+ * Bounded snapshot of self-registered models per app root. Discovery imports
+ * once per process (module cache), so later boots of the same root reuse the
+ * snapshot; the cap keeps the process-global map from growing without limit.
+ */
+const MODELS_CACHE_LIMIT = 32;
 const modelsByRoot = new Map<string, Array<{ name: string; model: object }>>();
+
+function rememberModels(
+  root: string,
+  models: Array<{ name: string; model: object }>
+): void {
+  // Re-insert so the entry becomes the most recently used.
+  modelsByRoot.delete(root);
+  modelsByRoot.set(root, models);
+  while (modelsByRoot.size > MODELS_CACHE_LIMIT) {
+    const oldest = modelsByRoot.keys().next().value;
+    if (oldest === undefined) break;
+    modelsByRoot.delete(oldest);
+  }
+}
 
 /** Snapshot the app's self-registered models (discovery imports once). */
 function discoveredModels(
@@ -130,7 +166,7 @@ function discoveredModels(
     model,
   }));
   if (live.length > 0) {
-    modelsByRoot.set(root, live);
+    rememberModels(root, live);
     return live;
   }
   // Module cache: a later boot re-imports nothing, so reuse the snapshot.
@@ -146,51 +182,6 @@ function configureDatabaseFromConfig(
   if (typeof section !== "object" || section === null) return undefined;
   configureDatabase(section as Parameters<typeof configureDatabase>[0]);
   return getKysely();
-}
-
-/** Build the pages controller from discovered page units and layouts. */
-async function pagesControllerFor(
-  registry: UnitRegistry,
-  root: string,
-  options: BootAppRootOptions
-): Promise<{ controller: Controller; count: number }> {
-  const discovered = pagesFromRegistry(
-    registry.pages.map((unit) => ({
-      name: unit.name,
-      source: unit.source,
-      unit: unit.unit,
-      ...(unit.route !== undefined ? { route: unit.route } : {}),
-    }))
-  );
-  // Page modules stay isomorphic; server-only middleware is attached to the
-  // discovered page entry here, ahead of the renderer's middleware pass.
-  const pages =
-    options.pageMiddleware === undefined
-      ? discovered
-      : discovered.map((entry) => {
-          const injected = options.pageMiddleware?.(entry.pattern);
-          return injected === undefined || injected.length === 0
-            ? entry
-            : {
-                ...entry,
-                page: {
-                  ...entry.page,
-                  middleware: [...injected, ...entry.page.middleware],
-                },
-              };
-        });
-  const layouts = await discoverLayouts(root);
-  return {
-    controller: createPagesController(pages, {
-      layouts,
-      clientScript: options.clientScript ?? "/__kwiva/client.js",
-      ...(options.extraScripts !== undefined
-        ? { extraScripts: options.extraScripts }
-        : {}),
-      ...(options.assets !== undefined ? { assets: options.assets } : {}),
-    }),
-    count: pages.length,
-  };
 }
 
 /**
@@ -216,18 +207,96 @@ function openApiOption(
   return undefined;
 }
 
-/** Build the coordinated shutdown callback for one booted app. */
+/**
+ * Build the coordinated shutdown callback for one booted app. Every step runs
+ * even when an earlier one throws (a failed kernel dispose must not leak the
+ * database); the first failure is rethrown afterwards.
+ */
 export function makeShutdown(
   server: AppServer,
   kernel: Kernel,
   appCtx: { database?: { destroy?(): Promise<void> } }
 ): () => Promise<void> {
   return async () => {
-    await server.shutdown();
-    await kernel.dispose();
-    if (appCtx.database?.destroy !== undefined) await appCtx.database.destroy();
-    else await closeDatabase();
+    const errors: unknown[] = [];
+    const attempt = async (run: () => void | Promise<void>): Promise<void> => {
+      try {
+        await run();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+    await attempt(() => server.shutdown());
+    await attempt(() => kernel.dispose());
+    await attempt(async () => {
+      if (appCtx.database?.destroy !== undefined)
+        await appCtx.database.destroy();
+      else await closeDatabase();
+    });
+    const first = errors[0];
+    if (first !== undefined) throw first;
   };
+}
+
+/** Models for auto-exposed REST routes (explicit list wins). */
+function modelsFor(
+  options: BootAppRootOptions,
+  registry: UnitRegistry
+): object[] | undefined {
+  return (
+    options.models ??
+    (options.mountModelRoutes === true
+      ? registry.models.map((unit) => unit.unit as object)
+      : undefined)
+  );
+}
+
+/** Mount discovered controllers, pages, models and OpenAPI docs. */
+function mountApp(
+  server: AppServer,
+  kernel: Kernel,
+  controllers: Array<{ name: string; controller: Controller }>,
+  pagesController: Controller,
+  options: BootAppRootOptions,
+  models: object[] | undefined
+): ManifestEntry[] {
+  const openAPI = openApiOption(options.openAPI, kernel.config);
+  const manifest = bootApp(server, {
+    appCtx: kernel.appCtx,
+    macros: kernel.macros as never,
+    // App-declared resolvers are stored on the app context by the kernel
+    // (ADR-0138); the shared boot seam must forward them to every transport.
+    resolvers: Object.entries(kernel.appCtx.resolve) as Array<
+      [string, Resolver]
+    >,
+    controllers: [
+      ...controllers,
+      { name: "PagesController", controller: pagesController },
+      ...(options.extraControllers ?? []),
+    ],
+    ...(models !== undefined ? { models } : {}),
+    ...(options.enforceAutoRestPermissions !== undefined
+      ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
+      : {}),
+    ...(openAPI !== undefined ? { openAPI } : {}),
+  });
+  // Server-side query hooks discovered during SSR call routes in-process
+  // through the client singleton; `createTestClient` may reconfigure it.
+  configureServerQueryClient(server, manifest);
+  return manifest;
+}
+
+/** Resolve the app definition: explicit, legacy name-only, or bootstrap/app.ts. */
+async function resolveAppDefinition(
+  options: BootAppRootOptions,
+  root: string
+): Promise<AppDefinition> {
+  if (options.app === false) return { name: options.name ?? "test" };
+  if (options.app !== undefined) return options.app;
+  const loaded = await loadAppDefinition(root, options.name ?? "test");
+  return options.name === undefined
+    ? loaded
+    : { ...loaded, name: options.name };
 }
 
 export async function bootAppFromRoot(
@@ -237,76 +306,81 @@ export async function bootAppFromRoot(
   const logger = options.logger ?? createLogger({ level: "info" });
   const port = options.port ?? 0;
   const env = process.env as Record<string, string | undefined>;
-
-  const kernel = await createKernel({
-    app: { name: options.name ?? "test" },
-    root,
-    env,
-    logger,
-    applyConfigSections,
-    mountUnits: mountEventUnits,
-    disposers: [disposeEventBus],
-    ...(options.state !== undefined ? { state: options.state } : {}),
-    ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
-    ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
-  });
-  const { config, registry, appCtx } = kernel;
-  Object.assign(appCtx.services, options.services ?? {});
-  const database = configureDatabaseFromConfig(config, options);
-  if (database !== undefined) {
-    (appCtx as { database?: unknown }).database = database;
-  }
-
-  const controllers = registry.controllers.filter((unit) =>
-    isControllerLike(unit.unit)
-  );
-  const { policies } = policiesFromModules(
-    registry.policies.map((unit) => ({ [unit.name]: unit.unit }))
-  );
-  registerPolicies(policies);
-  const { controller: pagesController, count: pageCount } =
-    await pagesControllerFor(registry, root, options);
-
-  const server: AppServer = createServer({ port });
-  const models =
-    options.models ??
-    (options.mountModelRoutes === true
-      ? registry.models.map((unit) => unit.unit as object)
-      : undefined);
-  const manifest = bootApp(server, {
-    appCtx,
-    macros: kernel.macros as never,
-    // App-declared resolvers are stored on the app context by the kernel
-    // (ADR-0138); the shared boot seam must forward them to every transport.
-    resolvers: Object.entries(appCtx.resolve) as Array<[string, Resolver]>,
-    controllers: [
-      ...controllers.map((unit) => ({
+  const app = await resolveAppDefinition(options, root);
+  let kernel: Kernel | undefined;
+  let server: AppServer | undefined;
+  try {
+    kernel = await createKernel({
+      app,
+      root,
+      env,
+      logger,
+      applyConfigSections,
+      mountUnits: mountEventUnits,
+      // Reverse order at dispose: dispose the bus, then reset every other
+      // process-global the boot touched (config singletons, engines, …).
+      disposers: [resetBootGlobals, disposeEventBus],
+      ...(options.state !== undefined ? { state: options.state } : {}),
+      ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
+      ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
+    });
+    const { config, registry, appCtx } = kernel;
+    Object.assign(appCtx.services, options.services ?? {});
+    const configured = configureDatabaseFromConfig(config, options);
+    if (configured !== undefined) {
+      (appCtx as { database?: unknown }).database = configured;
+    }
+    const controllers = registry.controllers
+      .filter((unit) => isControllerLike(unit.unit))
+      .map((unit) => ({
         name: unit.name,
         controller: unit.unit as Controller,
-      })),
-      { name: "PagesController", controller: pagesController },
-      ...(options.extraControllers ?? []),
-    ],
-    ...(models !== undefined ? { models } : {}),
-    ...(options.enforceAutoRestPermissions !== undefined
-      ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
-      : {}),
-    ...(openApiOption(options.openAPI, config) !== undefined
-      ? { openAPI: openApiOption(options.openAPI, config) }
-      : {}),
-  });
-  return {
-    server,
-    registry,
-    config,
-    manifest,
-    models: discoveredModels(root),
-    appUnits: {
-      controllers: controllers.length,
-      pages: pageCount,
-      policies: Object.keys(policies).length,
-    },
-    kernel,
-    shutdown: makeShutdown(server, kernel, appCtx),
-  };
+      }));
+    const { policies } = policiesFromModules(
+      registry.policies.map((unit) => ({ [unit.name]: unit.unit }))
+    );
+    registerPolicies(policies);
+    const { controller: pagesController, count: pageCount } =
+      await pagesControllerFor(registry, root, options);
+    const serverConfig = validateServerConfig(config["server"]);
+    setServerConfig(serverConfig);
+    server = createServer({
+      port,
+      ...resolveServerLimits(serverConfig),
+      ...options.serverLimits,
+    });
+    const models = modelsFor(options, registry);
+    const manifest = mountApp(
+      server,
+      kernel,
+      controllers,
+      pagesController,
+      options,
+      models
+    );
+    return {
+      server,
+      registry,
+      config,
+      manifest,
+      models: discoveredModels(root),
+      appUnits: {
+        controllers: controllers.length,
+        pages: pageCount,
+        policies: Object.keys(policies).length,
+        modules: kernel.modules.length,
+      },
+      kernel,
+      shutdown: makeShutdown(server, kernel, appCtx),
+    };
+  } catch (error) {
+    if (server !== undefined) await server.shutdown().catch(() => undefined);
+    if (kernel !== undefined) await kernel.dispose().catch(() => undefined);
+    // A throw during config application can precede the kernel: reset any
+    // process-global that was already installed, then release the database
+    // (unconditionally: `configureDatabase` may have thrown halfway through).
+    await resetBootGlobals().catch(() => undefined);
+    await closeDatabase().catch(() => undefined);
+    throw error;
+  }
 }

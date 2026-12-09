@@ -6,10 +6,17 @@
 // calls throw.
 
 import { describe, expect, test } from "bun:test";
+import type { UnitRegistry } from "@kwiva/core";
 import { defineController } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
-import { createHttpHelpers, withApp } from "./with-app";
+import type { BootedRoot } from "../boot/boot-app-root";
+import {
+  createHttpHelpers,
+  runWithApp,
+  withApp,
+  type WithAppDeps,
+} from "./with-app";
 
 const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "app");
 
@@ -185,6 +192,104 @@ describe("withApp injection seams", () => {
           extraControllers: [{ name: "InjectedController", controller }],
         }
       );
+    },
+    BOOT_TIMEOUT
+  );
+});
+
+/** A minimal BootedRoot for lifecycle tests that do not need a real app. */
+function fakeBoot(overrides: Partial<BootedRoot> = {}): BootedRoot {
+  const server: BootedRoot["server"] = {
+    port: 0,
+    url: "http://localhost",
+    start: async () => server,
+    stop: async () => undefined,
+    shutdown: async () => undefined,
+    handle: async () => new Response("ok"),
+    mount: () => server,
+  };
+  return {
+    server,
+    registry: {} as unknown as UnitRegistry,
+    config: {},
+    manifest: [],
+    models: [],
+    appUnits: {},
+    kernel: {
+      dispose: async () => undefined,
+    } as unknown as BootedRoot["kernel"],
+    shutdown: async () => undefined,
+    ...overrides,
+  };
+}
+
+const fakeDeps: WithAppDeps = {
+  boot: async () => fakeBoot(),
+  setupDb: async () => undefined,
+};
+
+describe("withApp lifecycle recovery", () => {
+  test("a teardown throw does not poison later withApp calls", async () => {
+    const failing: WithAppDeps = {
+      ...fakeDeps,
+      boot: async () =>
+        fakeBoot({
+          shutdown: async () => {
+            throw new Error("teardown boom");
+          },
+        }),
+    };
+    await expect(
+      runWithApp(() => undefined, { db: false, routes: {} }, failing)
+    ).rejects.toThrow("teardown boom");
+
+    let ran = false;
+    await runWithApp(
+      () => {
+        ran = true;
+      },
+      { db: false, routes: {} },
+      fakeDeps
+    );
+    expect(ran).toBe(true);
+  });
+
+  test(
+    "teardown drains pending waitUntil work",
+    async () => {
+      let drained = false;
+      const controller = defineController({
+        routes: (api) => {
+          api.get("/slow", (ctx) => {
+            (
+              ctx as unknown as {
+                waitUntil(promise: Promise<unknown>): void;
+              }
+            ).waitUntil(
+              new Promise<void>((resolve) => {
+                setTimeout(() => {
+                  drained = true;
+                  resolve();
+                }, 20);
+              })
+            );
+            return { ok: true };
+          });
+        },
+      });
+      await withApp(
+        async (ctx) => {
+          const res = await ctx.http.get("/slow");
+          expect(res.status).toBe(200);
+        },
+        {
+          cwd: ROOT,
+          db: false,
+          extraControllers: [{ name: "SlowController", controller }],
+        }
+      );
+      // `server.stop()` would return before the timer; `shutdown()` waits.
+      expect(drained).toBe(true);
     },
     BOOT_TIMEOUT
   );

@@ -4,7 +4,7 @@ import { getDb } from "../runtime";
 import type { BoundModel } from "../model/define-model";
 import type { ResolvedBinding } from "../query/compiler";
 import { emptyState, runSelect } from "../query/compiler";
-import { inverseFkColumn } from "./shared";
+import { inverseFkColumn, pkFieldOf } from "./shared";
 
 export async function loadHasMany(
   bound: BoundModel,
@@ -17,7 +17,7 @@ export async function loadHasMany(
 ): Promise<Map<number, unknown>> {
   const rows = new Map<number, unknown>();
   const fkCol = inverseFkColumn(bound, target, relName);
-  const parentPk = bound.ir.options.primaryKey ?? "id";
+  const parentPk = pkFieldOf(bound);
   const pks = [
     ...new Set(
       parents

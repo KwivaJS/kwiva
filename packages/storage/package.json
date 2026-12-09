@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@kwiva/core": "workspace:*",
-    "files-sdk": "^3.1.2"
+    "files-sdk": "^3.2.1"
   },
   "peerDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
@@ -61,7 +61,7 @@
     }
   },
   "devDependencies": {
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

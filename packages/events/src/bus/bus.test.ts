@@ -8,6 +8,7 @@ import { KwivaError, runWithAfterResponse } from "@kwiva/core";
 import { resetEventsConfig, setEventsConfig } from "../config";
 import { defineEvent } from "../event/define-event";
 import { createEventBus } from "./define-event-bus";
+import { setTransactionHook } from "./transaction";
 
 type Payload = { id: string };
 
@@ -233,5 +234,137 @@ describe("createEventBus disposal", () => {
     expect(seen).toEqual(["direct:1"]);
     expect(() => bus.on(Created, () => undefined)).toThrow(/disposed/);
     await expect(bus.emit(Created, { id: "2" })).rejects.toThrow(/disposed/);
+  });
+});
+
+describe("createEventBus wildcard listeners", () => {
+  test("onPattern matches catalog names and detaches cleanly", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = createEventBus();
+    bus.register(Created, "todo.created");
+    const seen: string[] = [];
+    const off = bus.onPattern("todo.*", (name, payload) => {
+      seen.push(`${name}:${(payload as Payload).id}`);
+    });
+    await bus.emit(Created, { id: "1" });
+    expect(seen).toEqual(["todo.created:1"]);
+    off();
+    await bus.emit(Created, { id: "2" });
+    expect(seen).toEqual(["todo.created:1"]);
+    bus.dispose();
+  });
+
+  test("a failing pattern handler neither aborts the emission nor skips subscribers", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    bus.onPattern("created", () => {
+      throw new Error("pattern boom");
+    });
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+
+    await bus.emit(Created, { id: "1" });
+    expect(seen).toEqual(["1"]);
+    bus.dispose();
+  });
+});
+
+describe("createEventBus defer", () => {
+  test("buffers emissions until the callback succeeds", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    await bus.defer(async () => {
+      await bus.emit(Created, { id: "1" });
+      expect(seen).toEqual([]);
+    });
+    expect(seen).toEqual(["1"]);
+    bus.dispose();
+  });
+
+  test("discards buffered emissions when the callback throws", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    await expect(
+      bus.defer(async () => {
+        await bus.emit(Created, { id: "1" });
+        throw new Error("abort");
+      })
+    ).rejects.toThrow("abort");
+    expect(seen).toEqual([]);
+    bus.dispose();
+  });
+});
+
+describe("createEventBus after-commit", () => {
+  test("holds delivery until the injected transaction hook fires", async () => {
+    const Created = defineEvent<Payload>({ afterCommit: true });
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    const callbacks: Array<() => void | Promise<void>> = [];
+    setTransactionHook((callback) => {
+      callbacks.push(callback);
+    });
+    try {
+      await bus.emit(Created, { id: "1" });
+      expect(seen).toEqual([]);
+      for (const callback of callbacks) await callback();
+      expect(seen).toEqual(["1"]);
+    } finally {
+      setTransactionHook(undefined);
+      bus.dispose();
+    }
+  });
+});
+
+describe("createEventBus per-event middleware", () => {
+  test("runs event middleware after bus middleware", async () => {
+    const order: string[] = [];
+    const Created = defineEvent<Payload>({
+      middleware: [
+        async (envelope, next) => {
+          order.push(`event:${envelope.name}`);
+          await next(envelope);
+        },
+      ],
+    });
+    const bus = createEventBus({
+      middleware: [
+        async (envelope, next) => {
+          order.push("bus");
+          await next(envelope);
+        },
+      ],
+    });
+    bus.register(Created, "created");
+    await bus.emit(Created, { id: "1" });
+    expect(order).toEqual(["bus", "event:created"]);
+    bus.dispose();
+  });
+});
+
+describe("createEventBus fakes", () => {
+  test("records emissions instead of delivering them", async () => {
+    const Created = defineEvent<Payload>();
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    bus.fake();
+    await bus.emit(Created, { id: "1" });
+    expect(seen).toEqual([]);
+    expect(bus.recorded().map((entry) => entry.payload.id)).toEqual(["1"]);
+    bus.restore();
+    await bus.emit(Created, { id: "2" });
+    expect(seen).toEqual(["2"]);
+    bus.dispose();
   });
 });

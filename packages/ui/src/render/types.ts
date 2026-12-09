@@ -33,9 +33,15 @@ export interface PageSnapshot {
  * the cache into the hydration seed, and hand the client/state to layouts.
  * The query engine itself never enters this package.
  */
+/** Incoming request data handed to the per-render query client. */
+export interface QueryRenderContext {
+  /** Request headers, so server query calls keep auth/tenant scope. */
+  readonly headers?: Record<string, string>;
+}
+
 export interface QueryRendering {
   /** Create one isolated query client for a single document render. */
-  createClient(): unknown;
+  createClient(context?: QueryRenderContext): unknown;
   /**
    * Await in-flight queries without rejecting on individual query failures.
    * Resolves `true` when any fetch was awaited.

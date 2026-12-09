@@ -19,40 +19,40 @@ Questpie (questpie.com) is an MIT, TypeScript+Postgres, Bun-first **one-schema w
 
 ```ts
 // Questpie's shape (reference only — NOT a Kwiva dependency)
-import { collection } from '@questpie/core'
-export const news = collection('news').fields((f) => ({
+import { collection } from "@questpie/core";
+export const news = collection("news").fields((f) => ({
   title: f.string(),
   body: f.text(),
   publishedAt: f.optional(f.date()),
-}))
+}));
 ```
 
 Questpie's derived surface per collection is the reference target:
 
-| Artifact | Description |
-|---|---|
-| REST API | 5 typed routes/collection (list, get, create, update, delete) |
-| Client SDK | typed methods with full response types |
-| Admin | generated admin (`@questpie/admin`), schema-derived |
-| Jobs | job infra aligned to collections |
-| MCP | connect models to AI agents |
+| Artifact   | Description                                                   |
+| ---------- | ------------------------------------------------------------- |
+| REST API   | 5 typed routes/collection (list, get, create, update, delete) |
+| Client SDK | typed methods with full response types                        |
+| Admin      | generated admin (`@questpie/admin`), schema-derived           |
+| Jobs       | job infra aligned to collections                              |
+| MCP        | connect models to AI agents                                   |
 
 ## What Kwiva Reimplements, Independently
 
 Kwiva does **not** depend on `@questpie/*` (no imports, no peer deps, no runtime coupling). Instead it ships its own data foundation with the same architectural payoff:
 
-| Questpie-derived artifact | Kwiva-owned equivalent |
-|---|---|
+| Questpie-derived artifact         | Kwiva-owned equivalent                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | one-schema DSL (`@questpie/core`) | `@kwiva/schema` field DSL + `@kwiva/data` `defineModel` (function-based, per-model files — ADR-0018) |
-| REST API derivation | generated model routes in `@kwiva/http` (deterministic 5-route shape) |
-| Typed client | `@kwiva/client` typed RPC SDK (type-level, zero codegen) |
-| Admin | Kwiva Studio (`@kwiva/studio`) generated screens |
-| Jobs | `@kwiva/queue` `defineJob` with model-aligned payload typing |
-| MCP connector | `@kwiva/mcp` from model/controller IR |
-| Migrations/diff | `kwiva db:diff` / `db:migrate` (model IR → SQL steps) |
-| OpenAPI | route manifest → OpenAPI 3.1 |
+| REST API derivation               | generated model routes in `@kwiva/http` (deterministic 5-route shape)                                |
+| Typed client                      | `@kwiva/client` typed RPC SDK (type-level, zero codegen)                                             |
+| Admin                             | Kwiva Panel (`@kwiva/panel`) generated and curated screens                                           |
+| Jobs                              | `@kwiva/queue` `defineJob` with model-aligned payload typing                                         |
+| MCP connector                     | `@kwiva/mcp` from model/controller IR                                                                |
+| Migrations/diff                   | `kwiva db:diff` / `db:migrate` (model IR → SQL steps)                                                |
+| OpenAPI                           | route manifest → OpenAPI 3.1                                                                         |
 
-Full parity mapping lives in [07-feature-catalog §3a](../07-feature-catalog.md) (the "Questpie-derived feature set" table).
+Full parity mapping lives in [07-feature-catalog §3a](../framework/07-feature-catalog.md) (the "Questpie-derived feature set" table).
 
 ## Design Notes Inspired by Questpie (for our implementation)
 

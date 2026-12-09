@@ -41,8 +41,12 @@ async function importSection(
     return typeof mod.default === "object" && mod.default !== null
       ? (mod.default as Record<string, unknown>)
       : undefined;
-  } catch {
-    return undefined;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new TypeError(
+      `config section "${absPath}" failed to load: ${message}`,
+      { cause: error }
+    );
   }
 }
 

@@ -58,28 +58,77 @@ export function canonicalArgs(args: CodecArgs): CodecArgs {
   return walk(args) as CodecArgs;
 }
 
-/** Substitute `:params` from args (throws when a segment is missing). */
+function requiredParam(
+  name: string,
+  params: Record<string, string> | undefined,
+  routeId: string
+): string {
+  const value = params?.[name];
+  if (value === undefined || value === "") {
+    throw new ClientRequestError(
+      "VALIDATION",
+      `missing path param "${name}" for route "${routeId}"`,
+      0
+    );
+  }
+  return value;
+}
+
+/**
+ * Substitute `:params` and `*` splats from args, returning encoded segments.
+ *
+ * - `:name` consumes `params.name`; `*` consumes `params["*"]`; `*name`
+ *   consumes `params.name`. Splat values keep their `/` structure (each part is
+ *   encoded) and a splat must be the last template segment.
+ * - Every segment is `encodeURIComponent`-encoded, so a param containing `/`,
+ *   `?` or `#` cannot change the request target.
+ * - Params the template never references are rejected (drift is not silently
+ *   dropped).
+ */
 export function substitutePath(
   template: string,
   params: Record<string, string> | undefined,
   routeId: string
 ): string[] {
-  return template
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => {
-      if (!segment.startsWith(":")) return segment;
+  const segments = template.split("/").filter(Boolean);
+  const out: string[] = [];
+  const consumed = new Set<string>();
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index] ?? "";
+    if (segment.startsWith(":")) {
       const name = segment.slice(1);
-      const value = params?.[name];
-      if (value === undefined || value === "") {
+      out.push(encodeURIComponent(requiredParam(name, params, routeId)));
+      consumed.add(name);
+      continue;
+    }
+    if (segment === "*" || segment.startsWith("*")) {
+      if (index !== segments.length - 1) {
         throw new ClientRequestError(
           "VALIDATION",
-          `missing path param "${name}" for route "${routeId}"`,
+          `splat "${segment}" must be the last segment for route "${routeId}"`,
           0
         );
       }
-      return value;
-    });
+      const name = segment.length > 1 ? segment.slice(1) : "*";
+      const value = requiredParam(name, params, routeId);
+      consumed.add(name);
+      for (const part of value.split("/")) {
+        if (part !== "") out.push(encodeURIComponent(part));
+      }
+      continue;
+    }
+    out.push(encodeURIComponent(segment));
+  }
+  for (const key of Object.keys(params ?? {})) {
+    if (!consumed.has(key)) {
+      throw new ClientRequestError(
+        "VALIDATION",
+        `unknown path param "${key}" for route "${routeId}"`,
+        0
+      );
+    }
+  }
+  return out;
 }
 
 /** Build a WS/HTTP URL from a route path, params, and query values. */
@@ -90,9 +139,10 @@ export function buildRouteUrl(
   routeId: string,
   query?: Record<string, string>
 ): string {
+  // `substitutePath` already encodes every segment exactly once.
   const segments = substitutePath(path, params, routeId);
   const cleanBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
-  const url = `${cleanBase}/${segments.map(encodeURIComponent).join("/")}`;
+  const url = `${cleanBase}/${segments.join("/")}`;
   if (query === undefined) return url;
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) search.set(key, value);

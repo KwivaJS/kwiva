@@ -20,6 +20,16 @@ export interface AuthScope {
   user: User | null | undefined;
   /** Opaque policy bag — interpreted by `@kwiva/auth`. */
   policies?: unknown;
+  /** Opaque session bag — the auth engine's resolved session record. */
+  session?: unknown;
+  /** Role names granted to the identity (auth engine). */
+  roles?: readonly string[];
+  /** Active organization context, when the auth engine resolves one. */
+  organizationId?: string;
+  /** Role held in the active organization. */
+  organizationRole?: string;
+  /** Opaque permission bag — interpreted by `@kwiva/auth`. */
+  permissions?: unknown;
 }
 
 const storage = new AsyncLocalStorage<AuthScope>();

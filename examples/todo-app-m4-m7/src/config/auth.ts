@@ -1,33 +1,33 @@
-import { defineConfig } from "@kwiva/core";
-import { emailPassword, magicLink, oauth } from "@kwiva/auth";
+import { emailPassword } from "@kwiva/auth";
+import { defineConfig, env } from "@kwiva/core";
 
-import { createUser } from "../app/auth/users";
-
-// Auth section (`src/config/auth.ts`, ADR-0013): providers + session
-// mechanics, validated by `loadConfig` via `validateAuthConfig`.
-//
-// Providers are descriptors: `emailPassword()` enables password identity
-// (the app supplies `users`/`resolveUser` hooks at boot — the data-model
-// adapter lands in M8), `magicLink()` and `oauth("github")` are recorded
-// only (their flows are deferred to M8). The dev secret is intentionally
-// obvious: real apps read it from the environment.
+// Auth section (`src/config/auth.ts`, ADR-0013), validated by
+// `validateAuthConfig`. Better Auth is the sole engine; app code only sees
+// `@kwiva/auth`. Secrets are referenced by env var name, never stored here.
 export default defineConfig({
-  providers: [emailPassword(), magicLink(), oauth("github")],
-  session: {
-    // Dev-only. Use a 32+ char random value from the environment in production.
-    secret: "todo-app-m4-m7-dev-only-secret-please-replace",
-    maxAge: 60 * 60 * 24 * 7,
-  },
-  register: {
-    // `createUser` is the persistence seam: `POST /auth/register` calls it
-    // with the email and an already-hashed password. It lives in the section
-    // (not in boot options) so `validateAuthConfig` proves the seam exists
-    // before the server starts.
-    createUser,
-    // Minimum accepted password length for `POST /auth/register`.
+  appName: "todo-app-m4-m7",
+  driver: "better-auth",
+  basePath: "/api/auth",
+  env: { secret: "BETTER_AUTH_SECRET" },
+  providers: [emailPassword()],
+  emailAndPassword: {
+    enabled: true,
     minPasswordLength: 8,
   },
-  rateLimit: {
-    login: { max: 5, windowMs: 60_000 },
+  session: {
+    expiresIn: env("AUTH_SESSION_MAX_AGE", 60 * 60 * 24 * 7),
+    cookie: {
+      name: env("AUTH_SESSION_COOKIE_NAME", "kwiva_session"),
+      httpOnly: true,
+      secure: env("AUTH_SESSION_COOKIE_SECURE", false),
+      sameSite: "lax",
+      path: "/",
+    },
   },
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 5,
+  },
+  trustedOrigins: ["http://localhost:3000"],
 });

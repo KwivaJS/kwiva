@@ -28,7 +28,12 @@ describe("todo-app-m2", () => {
       ]);
       const created = await routes
         .find((r) => r.method === "POST")!
-        .handler({ params: {}, query: {}, body: { title: "Via REST" } });
+        .handler({
+          params: {},
+          query: {},
+          body: { title: "Via REST" },
+          access: { actor: "test-user" },
+        });
       expect(created.status).toBe(201);
       expect(await Todo.count()).toBe(3);
     } finally {

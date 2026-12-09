@@ -1,88 +1,124 @@
 // defineCommand — app-facing CLI command factory (catalog §580, ADR-0009).
 //
-// The const name IS the identity; it must end with the `Command` suffix. The
-// `kwiva` binary discovers definitions from `src/app/commands/` (ADR-0013) and
-// dispatches by `options.name`; option parsing and help are generated from
-// `options.options`.
+// The command identity is the first token of its Artisan-style `signature`
+// (ADR-0133). The const name ends with `Command` by convention; the `kwiva`
+// binary discovers definitions from `src/app/commands/` (ADR-0013).
 
-/** How an option is parsed: `option` takes a value, `flag` is boolean. */
-export type CommandOptionKind = "option" | "flag";
+/** Value of a positional argument after signature parsing. */
+export type CommandArgValue = string | string[] | undefined;
 
-export interface CommandOption {
-  /** Parsing kind (default: `flag` when `default` is boolean, else `option`). */
-  readonly type?: CommandOptionKind;
-  readonly description?: string;
-  /** Value used when the argument is absent. */
-  readonly default?: string | boolean;
-  /** Reject the invocation when the argument is absent (and has no default). */
-  readonly required?: boolean;
+/** Value of a named option after signature parsing. */
+export type ParsedOptionValue = string | boolean | string[] | undefined;
+
+export interface CommandArgs {
+  [name: string]: CommandArgValue;
 }
 
-/** Parsed values keyed by option name (kebab-case as declared). */
-export type CommandOptions = Record<string, string | boolean | undefined>;
+export interface ParsedOptions {
+  [name: string]: ParsedOptionValue;
+}
+
+/** Parameters accepted by the programmatic command bus (ADR-0135). */
+export interface CommandParams {
+  readonly [name: string]:
+    string | boolean | number | ReadonlyArray<string> | undefined;
+}
+
+export interface CommandProgress {
+  advance(by?: number): void;
+  finish(): void;
+}
+
+/** Structural output surface implemented by `@kwiva/cli` (no engine import). */
+export interface CommandIO {
+  line(message?: string): void;
+  info(message: string): void;
+  success(message: string): void;
+  warn(message: string): void;
+  error(message: string): void;
+  note(title: string, body?: string): void;
+  json(value: unknown): void;
+  table(
+    head: ReadonlyArray<string>,
+    rows: ReadonlyArray<ReadonlyArray<string>>
+  ): void;
+  task(label: string, state?: "done" | "fail" | "skip"): void;
+  twoColumnDetail(left: string, right?: string): void;
+  progress(total: number): CommandProgress;
+}
+
+/** Structural prompt surface implemented by `@kwiva/cli`. */
+export interface CommandInput {
+  ask(question: string, options?: { default?: string }): Promise<string>;
+  confirm(question: string, options?: { default?: boolean }): Promise<boolean>;
+  select(
+    question: string,
+    choices: ReadonlyArray<string>,
+    initial?: string
+  ): Promise<string>;
+  secret(question: string): Promise<string>;
+}
+
+export interface CommandContext {
+  readonly name: string;
+  readonly args: CommandArgs;
+  readonly options: ParsedOptions;
+  readonly io: CommandIO;
+  readonly input: CommandInput;
+  readonly call: (name: string, params?: CommandParams) => Promise<number>;
+  readonly callSilently: (
+    name: string,
+    params?: CommandParams
+  ) => Promise<number>;
+  readonly trap: (
+    signals: number | ReadonlyArray<number>,
+    callback: (signal: number) => void
+  ) => void;
+}
 
 export interface CommandDefinition {
-  /** Invoked as `kwiva <name>`; must be unique across discovered commands. */
-  readonly name: string;
+  /** `name {arg} {--option}` — the single command contract (ADR-0133). */
+  readonly signature: string;
   readonly description?: string;
-  readonly options?: Readonly<Record<string, CommandOption>>;
-  readonly handler: (options: CommandOptions) => void | Promise<void>;
+  readonly help?: string;
+  readonly aliases?: ReadonlyArray<string>;
+  readonly hidden?: boolean;
+  readonly handle: (context: CommandContext) => void | Promise<void>;
 }
 
-/** Resolved kind for an option (explicit `type` wins over the default). */
-export function optionKind(option: CommandOption): CommandOptionKind {
-  if (option.type !== undefined) return option.type;
-  return typeof option.default === "boolean" ? "flag" : "option";
-}
-
-function assertCommandName(name: string): void {
-  if (name.length === 0) {
-    throw new TypeError("defineCommand: name must be a non-empty string");
+function assertSignature(signature: string): string {
+  if (signature.length === 0) {
+    throw new TypeError("defineCommand: signature must be a non-empty string");
   }
-  if (/\s/.test(name) || name.startsWith("-")) {
+  const name = signature.split(/\s+/)[0] ?? "";
+  if (name.length === 0 || name.startsWith("-")) {
     throw new TypeError(
-      `defineCommand: name "${name}" must not contain whitespace or start with "-"`
+      `defineCommand: signature "${signature}" must start with a command name`
     );
   }
-}
-
-function assertOption(name: string, option: CommandOption): void {
-  if (
-    option.type !== undefined &&
-    option.type !== "option" &&
-    option.type !== "flag"
-  ) {
-    throw new TypeError(
-      `defineCommand: option "${name}" has unknown type ${JSON.stringify(option.type)}`
-    );
-  }
-  const kind = optionKind(option);
-  const fallback = option.default;
-  if (fallback === undefined) return;
-  const valid =
-    kind === "flag"
-      ? typeof fallback === "boolean"
-      : typeof fallback === "string";
-  if (!valid) {
-    throw new TypeError(
-      `defineCommand: option "${name}" default must be a ${
-        kind === "flag" ? "boolean" : "string"
-      }`
-    );
-  }
+  return name;
 }
 
 /**
  * Define a CLI command. Discovered from `src/app/commands/` by const identity;
- * `name` is the word typed after `kwiva`.
+ * the first signature token is the word typed after `kwiva`.
  */
-export function defineCommand(options: CommandDefinition): CommandDefinition {
-  assertCommandName(options.name);
-  if (typeof options.handler !== "function") {
-    throw new TypeError("defineCommand: handler must be a function");
+export function defineCommand(
+  definition: CommandDefinition
+): CommandDefinition {
+  assertSignature(definition.signature);
+  if (typeof definition.handle !== "function") {
+    throw new TypeError("defineCommand: handle must be a function");
   }
-  for (const [name, option] of Object.entries(options.options ?? {})) {
-    assertOption(name, option);
+  for (const alias of definition.aliases ?? []) {
+    if (alias.length === 0 || /\s/.test(alias)) {
+      throw new TypeError(
+        `defineCommand: invalid alias ${JSON.stringify(alias)}`
+      );
+    }
   }
-  return { ...options, options: options.options ?? {} };
+  return {
+    ...definition,
+    aliases: definition.aliases === undefined ? [] : [...definition.aliases],
+  };
 }

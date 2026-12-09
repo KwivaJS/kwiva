@@ -36,7 +36,7 @@ const HTML = [
   "<tr><td>Resolved</td><td>{{ resolved }}</td></tr>",
   "<tr><td>Closed</td><td>{{ closed }}</td></tr>",
   "</table>",
-  "{{ rows }}",
+  "{{{ rows }}}",
   "</div>",
 ].join("\n");
 
@@ -61,7 +61,7 @@ function digestTextRows(tickets: ReadonlyArray<TicketDigestRow>): string {
     .join("\n");
 }
 
-/** Scalars go through `mailData` (escaping); pre-escaped rows are added last. */
+/** Scalars are escaped by `renderString`; pre-escaped rows render raw. */
 function digestData(data: TicketDigestNotice): Record<string, unknown> {
   return {
     ...mailData({

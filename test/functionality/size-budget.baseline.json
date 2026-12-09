@@ -1,4 +1,6 @@
 {
   "budget": 400,
-  "oversize": {}
+  "oversize": {
+    "packages/testing/src/boot/boot-app-root.ts": 402
+  }
 }

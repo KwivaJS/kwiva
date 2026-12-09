@@ -56,6 +56,8 @@ describe("canonical error contract", () => {
     expect(statusForCode("UNKNOWN")).toBe(500);
     expect(codeForStatus(404)).toBe("NOT_FOUND");
     expect(codeForStatus(599)).toBe("INTERNAL");
+    expect(codeForStatus(500)).toBe("INTERNAL");
+    expect(codeForStatus(503)).toBe("STORAGE_UNAVAILABLE");
   });
 
   test("normalizes thrown and serialized errors", () => {

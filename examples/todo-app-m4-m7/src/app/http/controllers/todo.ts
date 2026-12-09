@@ -18,7 +18,8 @@ import {
 } from "../contracts/todos";
 import { OwnerGate } from "../../policies/owner-gate";
 import { RequireAuth } from "../../auth/middleware";
-import type { TodoStatsApi } from "../../services/todo-stats";
+import { loadService } from "@kwiva/core";
+import { TodoStatsService } from "../../services/todo-stats";
 import { Todo } from "../../models/todo";
 
 const ownerEmail = (user: User): string =>
@@ -56,7 +57,7 @@ export const TodoController = defineController({
         description: "Counts from the shared TodoStatsService.",
         tags: ["todos"],
         handler: (ctx) => {
-          const stats = ctx.context.services.TodoStatsService as TodoStatsApi;
+          const stats = loadService(TodoStatsService, ctx);
           return stats.counts();
         },
       });

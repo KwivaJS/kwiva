@@ -1,6 +1,5 @@
 ---
 "@kwiva/auth": patch
-"@kwiva/auth-better-auth": patch
 "@kwiva/cli": patch
 "@kwiva/client": patch
 "@kwiva/core": patch

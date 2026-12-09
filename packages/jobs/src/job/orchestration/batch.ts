@@ -11,6 +11,7 @@ import type { Logger } from "@kwiva/core";
 import {
   batchProgress,
   cancelBatch,
+  clearBatchRecord,
   createBatchRecord,
 } from "../../batch/registry";
 import type { BatchProgress, BatchRecord } from "../../batch/registry";
@@ -82,37 +83,40 @@ interface BatchRunContext {
 async function runMember(ctx: BatchRunContext, index: number): Promise<void> {
   const { batch, record, results, errors } = ctx;
   const entry = batch.jobs[index] as BatchEntry;
-  if (isBatchCancelled(record.id)) {
-    record.skipped += 1;
-    results[index] = undefined;
-  } else {
-    try {
-      const outcome = await runWithBatch({ batchId: record.id }, () =>
-        executeWithRetry(entry.job, entry.input, {
-          sleeper: batch.sleeper,
-          random: batch.random,
-          logger: batch.logger,
-          queue: batch.queue,
-        })
-      );
-      if (outcome.ok) {
-        record.completed += 1;
-        results[index] = outcome.value;
-      } else {
-        record.failed += 1;
-        errors.push(outcome.error);
-        results[index] = undefined;
-      }
-    } catch (error: unknown) {
-      if (error instanceof BatchCancelledError) {
-        record.skipped += 1;
-        results[index] = undefined;
-      } else {
-        throw error;
-      }
+  try {
+    if (isBatchCancelled(record.id)) {
+      record.skipped += 1;
+      results[index] = undefined;
+      return;
     }
+    const outcome = await runWithBatch({ batchId: record.id }, () =>
+      executeWithRetry(entry.job, entry.input, {
+        sleeper: batch.sleeper,
+        random: batch.random,
+        logger: batch.logger,
+        queue: batch.queue,
+      })
+    );
+    if (outcome.ok) {
+      record.completed += 1;
+      results[index] = outcome.value;
+    } else {
+      record.failed += 1;
+      errors.push(outcome.error);
+      results[index] = undefined;
+    }
+  } catch (error: unknown) {
+    // Control-flow cancellation is a skip; anything else is a member
+    // failure the batch reports instead of aborting the whole pool.
+    if (error instanceof BatchCancelledError) record.skipped += 1;
+    else {
+      record.failed += 1;
+      errors.push(error);
+    }
+    results[index] = undefined;
+  } finally {
+    record.pending -= 1;
   }
-  record.pending -= 1;
 }
 
 /** Drain the member queue from shared `state` (one pool worker's loop). */
@@ -136,12 +140,15 @@ async function runPool(
  */
 export async function dispatchBatch(batch: BatchOptions): Promise<BatchResult> {
   const record = createBatchRecord(batch.jobs.length);
+  let settled: BatchProgress | undefined;
   const handle: BatchHandle = {
     id: record.id,
     cancel: (): void => {
       cancelBatch(record.id);
     },
-    progress: (): BatchProgress | undefined => batchProgress(record.id),
+    // The registry record is deleted once settled; the last snapshot stays.
+    progress: (): BatchProgress | undefined =>
+      batchProgress(record.id) ?? settled,
   };
   const results: unknown[] = new Array<unknown>(batch.jobs.length);
   const errors: unknown[] = [];
@@ -156,8 +163,8 @@ export async function dispatchBatch(batch: BatchOptions): Promise<BatchResult> {
   for (let worker = 0; worker < concurrency; worker += 1) {
     pool.push(runPool(ctx, state));
   }
-  await Promise.all(pool);
   try {
+    await Promise.all(pool);
     if (errors.length > 0) {
       await batch.catch?.(errors);
       if (batch.allowFailures === true) {
@@ -174,6 +181,11 @@ export async function dispatchBatch(batch: BatchOptions): Promise<BatchResult> {
       handle,
     };
   } finally {
-    await batch.finally?.();
+    try {
+      await batch.finally?.();
+    } finally {
+      settled = batchProgress(record.id);
+      clearBatchRecord(record.id);
+    }
   }
 }

@@ -11,11 +11,13 @@ import {
   client,
   initClient,
   resetClient,
+  walkTreaty,
   type CallOptions,
   type RouteMap,
 } from "./client";
 import { validateClientConfig } from "./config";
 import type { ClientErrorShape } from "./config";
+import { ClientRequestError } from "./route-codec";
 
 /** Test-local typed view (codegen augmentation is covered separately). */
 interface TestPosts {
@@ -280,5 +282,14 @@ describe("client", () => {
     } finally {
       resetClient();
     }
+  });
+
+  test("treaty drift raises a clear ClientRequestError", () => {
+    expect(() =>
+      walkTreaty({ posts: {} }, ["posts", "missing"], "PostsController.get")
+    ).toThrow(ClientRequestError);
+    expect(() =>
+      walkTreaty({ posts: {} }, ["posts", "missing"], "PostsController.get")
+    ).toThrow(/does not match the treaty tree at "missing"/);
   });
 });

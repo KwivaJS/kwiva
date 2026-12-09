@@ -58,6 +58,76 @@ export function withoutOverlapping(task: Task): Task {
   return Object.freeze({ ...task, preventOverlapping: true });
 }
 
+/** Per-tick context shared by the task helpers. */
+interface TickContext {
+  readonly engine: QueueEngine;
+  readonly logger: Logger;
+  readonly locks: Set<Task>;
+  readonly timeZone: string | undefined;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Wrap a task as an ad-hoc job. The overlap lock is held from dispatch until
+ * the job settles (success, failure, or cancellation) via the `finally`.
+ */
+function wrapTask(task: Task, ctx: TickContext, now: Date) {
+  return defineJob({
+    queue: "default",
+    tries: 1,
+    handler: async () => {
+      try {
+        await task.handler({ now, logger: ctx.logger });
+        await task.onSuccess?.();
+      } catch (err: unknown) {
+        try {
+          await task.onFailure?.(err);
+        } catch (hookErr: unknown) {
+          ctx.logger.error("task onFailure hook failed", {
+            error: errorMessage(hookErr),
+          });
+        }
+        throw err;
+      } finally {
+        ctx.locks.delete(task);
+      }
+    },
+  });
+}
+
+/** Evaluate and dispatch one task; true when it was dispatched. */
+async function tickTask(
+  ctx: TickContext,
+  task: Task,
+  now: Date
+): Promise<boolean> {
+  if (task.schedule === undefined) return false;
+  let due = false;
+  try {
+    due = isDue(task.schedule, now, ctx.timeZone);
+  } catch (err: unknown) {
+    ctx.logger.error("task has an invalid schedule", {
+      error: errorMessage(err),
+    });
+    return false;
+  }
+  if (!due) return false;
+  if (task.preventOverlapping && ctx.locks.has(task)) return false;
+  if (task.preventOverlapping) ctx.locks.add(task);
+  try {
+    await dispatch(wrapTask(task, ctx, now), undefined, { engine: ctx.engine });
+    return true;
+  } catch (err: unknown) {
+    // Dispatch failed: the wrapped job will never run, so release here.
+    ctx.locks.delete(task);
+    ctx.logger.error("task dispatch failed", { error: errorMessage(err) });
+    return false;
+  }
+}
+
 /** Start the scheduler loop over `tasks`. */
 export function startScheduler(options: SchedulerOptions): SchedulerHandle {
   const baseLogger = options.logger ?? createLogger();
@@ -68,59 +138,19 @@ export function startScheduler(options: SchedulerOptions): SchedulerHandle {
   if (options.timeZone !== undefined) {
     assertValidTimeZone(options.timeZone);
   }
-  const timeZone = options.timeZone;
+  const ctx: TickContext = {
+    engine,
+    logger,
+    locks,
+    timeZone: options.timeZone,
+  };
 
   const tick = async (now: Date = clock()): Promise<TickResult> => {
     const dispatched: Task[] = [];
     const skipped: Task[] = [];
     for (const task of options.tasks) {
-      if (task.schedule === undefined) {
-        skipped.push(task);
-        continue;
-      }
-      let due = false;
-      try {
-        due = isDue(task.schedule, now, timeZone);
-      } catch (err: unknown) {
-        logger.error("task has an invalid schedule", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-        skipped.push(task);
-        continue;
-      }
-      if (!due) {
-        skipped.push(task);
-        continue;
-      }
-      if (task.preventOverlapping && locks.has(task)) {
-        skipped.push(task);
-        continue;
-      }
-      if (task.preventOverlapping) locks.add(task);
-      const wrapped = defineJob({
-        queue: "default",
-        tries: 1,
-        handler: async () => {
-          try {
-            await task.handler({ now, logger });
-            await task.onSuccess?.();
-          } catch (err: unknown) {
-            try {
-              await task.onFailure?.(err);
-            } catch (hookErr: unknown) {
-              logger.error("task onFailure hook failed", {
-                error:
-                  hookErr instanceof Error ? hookErr.message : String(hookErr),
-              });
-            }
-            throw err;
-          } finally {
-            locks.delete(task);
-          }
-        },
-      });
-      await dispatch(wrapped, undefined, { engine });
-      dispatched.push(task);
+      if (await tickTask(ctx, task, now)) dispatched.push(task);
+      else skipped.push(task);
     }
     return { dispatched, skipped };
   };

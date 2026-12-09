@@ -46,6 +46,12 @@ describe("loadConfig (ADR-0013)", () => {
     expect(config.database).toMatchObject({ driver: "postgres" });
   });
 
+  test("surfaces a config module that fails to load", async () => {
+    await expect(
+      loadConfig("broken-config", join(FIXTURES, ".."), {})
+    ).rejects.toThrow(/failed to load/);
+  });
+
   test("coerces numeric and boolean env values", async () => {
     const config = await loadConfig("does-not-exist", FIXTURES, {
       APP_PORT: "4242",

@@ -5,6 +5,7 @@
 import { KwivaError } from "@kwiva/core";
 import { defineMiddleware, type Middleware } from "./define-middleware";
 import type { HttpContext } from "../pipeline/context";
+import { getServerConfig } from "../server/options";
 
 export interface RateLimitOptions {
   /** Requests allowed per window. */
@@ -42,8 +43,9 @@ function take(bucketKey: string, max: number, windowMs: number): Window {
 
 /** Define a fixed-window rate-limit middleware. */
 export function rateLimit(options: RateLimitOptions = {}): Middleware {
-  const max = options.max ?? 60;
-  const windowMs = options.windowMs ?? 60_000;
+  const config = getServerConfig();
+  const max = options.max ?? config.rateLimit?.max ?? 60;
+  const windowMs = options.windowMs ?? config.rateLimit?.windowMs ?? 60_000;
   return defineMiddleware((ctx, next) => {
     const bucketKey = (options.key ?? ((c) => c.ip))(ctx);
     const window = take(bucketKey, max, windowMs);

@@ -3,7 +3,7 @@
 // `SearchConfig` or throws a developer-facing KwivaError.
 //
 // Implementation moved here from @kwiva/search: Postgres FTS is owned by the
-// only SQL-writing package. @kwiva/search re-exports this surface unchanged.
+// only SQL-writing package.
 
 import { KwivaError, SEARCH_LANGUAGE_PATTERN } from "@kwiva/core";
 

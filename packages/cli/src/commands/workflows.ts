@@ -3,7 +3,7 @@
 
 import {
   createLogger,
-  discoverKind,
+  discoverAppKind,
   KwivaError,
   type CommandIO,
 } from "@kwiva/core";
@@ -51,7 +51,7 @@ export async function workflowsWorkCommand(
   const runtime = await initWorkflows(config["workflows"], {
     logger: createLogger(),
   });
-  const units = await discoverKind(root, "workflows");
+  const units = await discoverAppKind(root, "workflows");
   const definitions = units
     .map((unit) => unit.unit)
     .filter(isWorkflowDefinition);

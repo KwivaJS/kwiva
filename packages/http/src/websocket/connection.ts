@@ -3,10 +3,17 @@
 // frames into `yield`; `close` runs per-connection cleanup and retires the
 // generator.
 
-import type { AppContext } from "@kwiva/core";
+import {
+  authScopeOf,
+  provideConfig,
+  runWithAuth,
+  runWithContext,
+  runWithRequest,
+  type AppContext,
+} from "@kwiva/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
-import { buildCtx, paramsOf, type HttpContext } from "../pipeline/context";
+import { tryGetKwiva, type HttpContext } from "../pipeline/context";
 import { createChannelHandle, type ChannelHandle } from "./channel";
 import { createPresenceHandle, type PresenceHandle } from "./presence";
 import { AsyncQueue } from "./queue";
@@ -36,6 +43,18 @@ const conns = new WeakMap<object, ConnState>();
 
 function connKey(ws: object): object {
   return (ws as { data?: object }).data ?? ws;
+}
+
+/** Refuse a connection whose validated upgrade ctx is missing. */
+function refuse(ws: object): void {
+  try {
+    (ws as { close?: (code?: number, reason?: string) => void }).close?.(
+      1008,
+      "upgrade context missing"
+    );
+  } catch {
+    // Socket already gone.
+  }
 }
 
 function decodeBody(body: unknown): unknown {
@@ -145,26 +164,24 @@ export function openConnection(
   appCtx: AppContext,
   route: RouteDefinition
 ): void {
-  const elysia = (ws as { data?: { elysia?: UpgradeSource } }).data?.elysia;
-  const request = elysia?.request;
-  let kwiva = request !== undefined ? upgraded.get(request) : undefined;
-  if (kwiva === undefined && elysia?.request !== undefined) {
-    // Defensive fallback (upgrade pass skipped): unvalidated ctx.
-    const params = paramsOf(elysia.params);
-    const query = elysia.query ?? {};
-    kwiva = buildCtx(
-      {
-        request: elysia.request,
-        params,
-        query,
-        body: undefined,
-        store: {},
-      },
-      appCtx,
-      { params, query, body: null }
-    );
+  // Elysia 2 RC keeps the upgrade context on `ws.data.context`; earlier
+  // betas exposed `ws.data.elysia.request`. Read both so the validated ctx is
+  // found either way.
+  const data = (
+    ws as {
+      data?: { elysia?: UpgradeSource; context?: object };
+    }
+  ).data;
+  const request = data?.elysia?.request;
+  const kwiva =
+    (data?.context !== undefined ? tryGetKwiva(data.context) : undefined) ??
+    (request !== undefined ? upgraded.get(request) : undefined);
+  // No validated upgrade ctx means the upgrade pipeline did not run (or was
+  // rejected): never open a connection without middleware/hooks.
+  if (kwiva === undefined) {
+    refuse(ws);
+    return;
   }
-  if (kwiva === undefined) return;
   const state: ConnState = {
     kwiva,
     inbound: new AsyncQueue<unknown>(),
@@ -184,7 +201,19 @@ export function openConnection(
     },
   });
   conns.set(connKey(ws), state);
-  void drive(state, route);
+  // The live handler runs under the same ambient scopes as an HTTP handler,
+  // including the auth scope the upgrade middleware established.
+  const scope = authScopeOf(kwiva);
+  const run = (): void => {
+    void drive(state, route);
+  };
+  void provideConfig(kwiva.context.config, () =>
+    runWithRequest(kwiva.request, () =>
+      runWithContext(appCtx, () =>
+        scope === undefined ? run() : runWithAuth(scope, run)
+      )
+    )
+  );
 }
 
 /** `message`: decode the client frame and push it into the generator inbox. */

@@ -26,13 +26,13 @@ interface PartResult {
 }
 
 /** Validate each declared part; returns parsed values (throws VALIDATION). */
-export function validateInput(
+export async function validateInput(
   context: ElysiaContextSource,
   route: RouteDefinition,
   overrides?: Partial<ContractRawInput>,
   /** Boot-compiled sections; callers without one fall back to introspection. */
   parts?: InputParts
-): PartResult {
+): Promise<PartResult> {
   const sections =
     parts ?? (route.input === undefined ? undefined : splitInput(route.input));
   const rawBody = overrides?.body ?? context.body;
@@ -45,29 +45,29 @@ export function validateInput(
   let cookies: Record<string, string> | undefined;
   if (sections !== undefined) {
     if (sections.body !== undefined)
-      body = parsePart("body", sections.body, rawBody);
+      body = await parsePart("body", sections.body, rawBody);
     if (sections.query !== undefined)
-      query = parsePart("query", sections.query, rawQuery) as Record<
+      query = (await parsePart("query", sections.query, rawQuery)) as Record<
         string,
         unknown
       >;
     if (sections.params !== undefined)
-      params = parsePart("params", sections.params, params) as Record<
+      params = (await parsePart("params", sections.params, params)) as Record<
         string,
         string
       >;
     if (sections.headers !== undefined)
-      headers = parsePart(
+      headers = (await parsePart(
         "headers",
         sections.headers,
         overrides?.headers ?? headersOf(context.request)
-      ) as Record<string, string | undefined>;
+      )) as Record<string, string | undefined>;
     if (sections.cookie !== undefined)
-      cookies = parsePart(
+      cookies = (await parsePart(
         "cookie",
         sections.cookie,
         overrides?.cookies ?? cookiesOf(context.request)
-      ) as Record<string, string>;
+      )) as Record<string, string>;
   }
   return {
     params,
@@ -79,11 +79,11 @@ export function validateInput(
 }
 
 /** Validate one part against a Standard Schema; throws VALIDATION on issues. */
-export function parsePart(
+export async function parsePart(
   part: string,
   schema: unknown,
   value: unknown
-): unknown {
+): Promise<unknown> {
   const standard = (
     schema as { "~standard"?: { validate(v: unknown): unknown } }
   )["~standard"];
@@ -92,7 +92,7 @@ export function parsePart(
       `route "input.${part}" is not a Standard Schema (valibot/zod)`
     );
   }
-  const result = standard.validate(value) as
+  const result = (await standard.validate(value)) as
     | { value: unknown }
     | { issues: Array<{ message: string; path?: unknown[] }> };
   if ("issues" in result) {

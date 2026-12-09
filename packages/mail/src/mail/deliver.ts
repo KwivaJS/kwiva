@@ -5,9 +5,28 @@
 import { KwivaError } from "@kwiva/core";
 
 import type { OutgoingMessage, Transport } from "../transports/transports";
-import { getTransport } from "../transports/transports";
+import {
+  getTransport,
+  peekTransport,
+  setTransport,
+} from "../transports/transports";
+import { createTransportFromConfig } from "../transports/registry";
 import { buildOutgoingMessage } from "./message";
 import type { DefineMailOptions } from "./types";
+
+/** Use the explicit transport, else select one from config, else the default. */
+function resolveTransport(transport?: Transport): Transport {
+  if (transport !== undefined) return transport;
+  const existing = peekTransport();
+  if (existing !== undefined) return existing;
+  const configured = createTransportFromConfig();
+  if (configured !== undefined) {
+    // Cache it so one configured transport (and its connection pool) is reused.
+    setTransport(configured);
+    return configured;
+  }
+  return getTransport();
+}
 
 /** Build and deliver a mailable to one recipient. */
 export async function deliver<
@@ -20,7 +39,7 @@ export async function deliver<
   transport?: Transport
 ): Promise<OutgoingMessage> {
   const message = buildOutgoingMessage(options, recipient, data);
-  const active = transport ?? getTransport();
+  const active = resolveTransport(transport);
   try {
     await active.send(message);
   } catch (err) {

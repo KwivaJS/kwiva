@@ -1,8 +1,9 @@
-import { defineJob } from "@kwiva/jobs";
+import { defineJob, getDefaultEngine } from "@kwiva/jobs";
 import { describe, expect, test } from "bun:test";
 
 import { createPgBossQueue } from "./engine";
 import type { PgBossLike } from "./engine";
+import { installPgBossQueue } from "./index";
 
 class FakeBoss implements PgBossLike {
   readonly queues: string[] = [];
@@ -117,5 +118,19 @@ describe("createPgBossQueue", () => {
     await tick();
     expect(boss.failed.length).toBe(1);
     expect(engine.has(queued.id)).toBe(false);
+  });
+
+  test("install starts the engine and restores the previous one", async () => {
+    const boss = new FakeBoss();
+    const previous = getDefaultEngine();
+    const dispose = installPgBossQueue({ boss });
+    try {
+      await tick();
+      expect(boss.started).toBe(true);
+      expect(boss.queues).toEqual(["default"]);
+    } finally {
+      await dispose();
+    }
+    expect(getDefaultEngine()).toBe(previous);
   });
 });

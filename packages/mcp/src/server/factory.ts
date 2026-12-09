@@ -3,18 +3,16 @@
 // HTTP and stdio transports so policy can never diverge between them.
 
 import {
+  createRateLimiter,
+  defaultRateLimiter,
   runWithAuth,
   runWithTenant,
   type Logger,
-  type User,
-} from "@kwiva/core";
-import {
-  can,
-  createRateLimiter,
-  defaultRateLimiter,
   type RateLimiter,
   type RateLimitWindow,
-} from "@kwiva/auth";
+  type User,
+} from "@kwiva/core";
+import { can } from "@kwiva/auth";
 
 import type { ValidatedMcpConfig } from "../config/mcp-config";
 import type {

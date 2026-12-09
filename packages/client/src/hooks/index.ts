@@ -2,11 +2,15 @@
 
 export {
   ClientProvider,
+  clearQueryCache,
   createQueryClient,
+  createQueryRendering,
   dehydrateClient,
+  flushQueryClient,
   getQueryClient,
   resetQueryClient,
 } from "./query-client";
+export type { ClientProviderProps, SsrQueryRendering } from "./query-client";
 export { routeKey, useList, useResource } from "./use-reads";
 export type { QueryHookOptions, RouteArgs as HookArgs } from "./use-reads";
 export { invalidate, routeFamily, useMutation } from "./use-mutation";

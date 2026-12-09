@@ -258,27 +258,27 @@ service or a different runtime. This constraint drives V5 and V6 of this plan.
 
 ## Runtime seam audit
 
-| Concern    | Current Kwiva seam                                                | Vercel requirement                | Work                                           |
-| ---------- | ----------------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
-| HTTP       | `createServer()` / `AppServer.handle()`                           | one exported `fetch`              | Wrap and memoize; no `listen()` in production  |
-| Config     | `loadAppConfig()` / `applyConfigSections()`                       | env-injected, validated at build  | Add provider preflight                         |
-| Database   | `driver: "pglite" \| "postgres"`, Bun.SQL dialect                 | pooled external Postgres          | Force `postgres` in production; split URLs     |
-| Migrations | `@kwiva/data` runner                                              | pre-deploy, never at cold start   | New CLI command and CI job                     |
-| Cache      | Keyv `memory\|sqlite\|redis\|postgres`                            | shared Redis                      | Fail closed on memory/file                     |
-| KV         | same Keyv seam                                                    | shared Redis, namespaced          | Per-environment namespace                      |
-| Search     | Postgres FTS in `@kwiva/data` / `@kwiva/search`                   | same database                     | FTS indexes in migrations                      |
-| Storage    | `files-sdk` drivers incl. `vercel-blob`                           | Blob token and signed URLs        | Provider config mapping only                   |
-| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`                             | static output with hashed names   | Emit manifest alongside client bundle          |
-| Jobs       | memory driver + Croner scheduling                                 | trigger endpoint + external queue | New queue seam, Vercel Cron                    |
-| Events     | `sync` / `queued` in-process                                      | request-scoped by default         | Document boundary; external bus only if needed |
-| Realtime   | Elysia `.ws()` via Bun native WS                                  | upgrade support unproven          | SSE fallback or external provider              |
-| Auth       | Kwiva sessions, tokens, OAuth, MFA; new `@kwiva/auth-better-auth` | edge gating plus app authority    | Coexistence, no automatic session sharing      |
-| Mail       | `@kwiva/mail` with `mail-resend` / `mail-smtp` providers          | HTTP or outbound SMTP egress      | Prefer Resend HTTP; verify SMTP egress         |
-| MCP        | `createMcpFetch`, streamable/stdio                                | stateless streamable HTTP         | Mount manually, bearer auth                    |
-| Client     | Eden Treaty + typed client                                        | static bundle, SPA fallback       | Build output and rewrites                      |
-| Logging    | `@kwiva/core` evlog logger                                        | log drains and correlation ids    | Add request id propagation                     |
-| Testing    | `bun test`, dual-runtime parity                                   | dev/prod equivalence              | Fetch-shim parity suite                        |
-| CLI        | thin provider commands                                            | build/deploy/env/migrate/logs     | Delegate to `@kwiva/vercel`                    |
+| Concern    | Current Kwiva seam                                       | Vercel requirement                | Work                                           |
+| ---------- | -------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
+| HTTP       | `createServer()` / `AppServer.handle()`                  | one exported `fetch`              | Wrap and memoize; no `listen()` in production  |
+| Config     | `loadAppConfig()` / `applyConfigSections()`              | env-injected, validated at build  | Add provider preflight                         |
+| Database   | `driver: "pglite" \| "postgres"`, Bun.SQL dialect        | pooled external Postgres          | Force `postgres` in production; split URLs     |
+| Migrations | `@kwiva/data` runner                                     | pre-deploy, never at cold start   | New CLI command and CI job                     |
+| Cache      | Keyv `memory\|sqlite\|redis\|postgres`                   | shared Redis                      | Fail closed on memory/file                     |
+| KV         | same Keyv seam                                           | shared Redis, namespaced          | Per-environment namespace                      |
+| Search     | Postgres FTS in `@kwiva/data` / `@kwiva/search`          | same database                     | FTS indexes in migrations                      |
+| Storage    | `files-sdk` drivers incl. `vercel-blob`                  | Blob token and signed URLs        | Provider config mapping only                   |
+| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`                    | static output with hashed names   | Emit manifest alongside client bundle          |
+| Jobs       | memory driver + Croner scheduling                        | trigger endpoint + external queue | New queue seam, Vercel Cron                    |
+| Events     | `sync` / `queued` in-process                             | request-scoped by default         | Document boundary; external bus only if needed |
+| Realtime   | Elysia `.ws()` via Bun native WS                         | upgrade support unproven          | SSE fallback or external provider              |
+| Auth       | Kwiva sessions, tokens, OAuth, MFA; new `@kwiva/auth`    | edge gating plus app authority    | Coexistence, no automatic session sharing      |
+| Mail       | `@kwiva/mail` with `mail-resend` / `mail-smtp` providers | HTTP or outbound SMTP egress      | Prefer Resend HTTP; verify SMTP egress         |
+| MCP        | `createMcpFetch`, streamable/stdio                       | stateless streamable HTTP         | Mount manually, bearer auth                    |
+| Client     | Eden Treaty + typed client                               | static bundle, SPA fallback       | Build output and rewrites                      |
+| Logging    | `@kwiva/core` evlog logger                               | log drains and correlation ids    | Add request id propagation                     |
+| Testing    | `bun test`, dual-runtime parity                          | dev/prod equivalence              | Fetch-shim parity suite                        |
+| CLI        | thin provider commands                                   | build/deploy/env/migrate/logs     | Delegate to `@kwiva/vercel`                    |
 
 ## Full integration inventory
 
@@ -302,7 +302,7 @@ consume.
 | 12  | Hashed assets                  | `KWIVA_ASSET_MANIFEST`                                  | `@kwiva/storage`, `@kwiva/vercel`    | Required                           |
 | 13  | MCP                            | Streamable HTTP at `/mcp`, bearer auth                  | `@kwiva/mcp`, `@kwiva/vercel`        | Required                           |
 | 14  | Auth                           | Kwiva auth authority + edge gating                      | `@kwiva/auth`, `@kwiva/vercel`       | Required                           |
-| 15  | Auth provider                  | `@kwiva/auth-better-auth` coexistence                   | `@kwiva/auth-better-auth`            | Optional, ADR-gated                |
+| 15  | Auth provider                  | `@kwiva/auth` coexistence                               | `@kwiva/auth`                        | Optional, ADR-gated                |
 | 16  | Mail                           | `mail-resend` or `mail-smtp`                            | `@kwiva/mail-*`                      | Required for apps that send mail   |
 | 17  | Jobs                           | Vercel Cron + external queue                            | `@kwiva/jobs`, `@kwiva/vercel`       | Required for scheduled/queued work |
 | 18  | Events                         | In-process sync/queued                                  | `@kwiva/events`                      | Required, no platform service      |
@@ -554,7 +554,7 @@ PKCE OAuth, and password confirmation.
 - Cloudflare WAF and rate limiting protect `/auth/*`, `/mcp`, and admin routes
   before requests reach the origin. Vercel Firewall may add allowlisting only.
   Either layer is a filter, not the auth authority.
-- `@kwiva/auth-better-auth` (uncommitted follow-up work at the time of this
+- `@kwiva/auth` (uncommitted follow-up work at the time of this
   plan) may coexist for platform-native JWT or preview testing. Do not share
   sessions automatically. Replacing Kwiva auth requires a separate ADR and
   migration plan.
@@ -886,7 +886,7 @@ platform.
 - Add canonical URL handling for cookies, CSRF, and email links.
 - Add env mapping for mail provider keys; prefer `mail-resend` HTTP transport.
 - Verify SMTP egress before enabling `mail-smtp`.
-- Document `@kwiva/auth-better-auth` coexistence with no automatic session
+- Document `@kwiva/auth` coexistence with no automatic session
   sharing.
 - Add edge policy inputs for `/auth/*` in `@kwiva/vercel/policy`.
 - Document which `events` drivers are request-safe.

@@ -16,6 +16,7 @@ import type {
   OwStep,
   RetryPolicy,
 } from "../engine";
+import { adaptWorkflowHandle, createWorkflowSpec } from "../engine";
 import { getWorkflowsRuntime } from "../runtime";
 
 export interface WorkflowParams<Input> {
@@ -86,31 +87,17 @@ export function defineWorkflow<Input, Output, RawInput = Input>(
     throw new ValidationError("defineWorkflow: handler must be a function");
   }
   const name = validateName(options.name);
-  const spec = {
+  const spec = createWorkflowSpec<Input, Output, RawInput>({
     name,
     ...(options.version === undefined ? {} : { version: options.version }),
-    ...(options.schema === undefined
-      ? {}
-      : {
-          schema: options.schema as unknown as OwSpec<
-            Input,
-            Output,
-            RawInput
-          >["schema"],
-        }),
+    ...(options.schema === undefined ? {} : { schema: options.schema }),
     ...(options.retryPolicy === undefined
       ? {}
       : { retryPolicy: options.retryPolicy }),
     ...(options.schedules === undefined
       ? {}
-      : {
-          schedules: options.schedules as unknown as OwSpec<
-            Input,
-            Output,
-            RawInput
-          >["schedules"],
-        }),
-  } as OwSpec<Input, Output, RawInput>;
+      : { schedules: options.schedules }),
+  });
 
   const fn: OwFn<Input, Output, RawInput> = (params: OwParams<Input>) =>
     handler({
@@ -128,7 +115,7 @@ export function defineWorkflow<Input, Output, RawInput = Input>(
     async start(input, runOptions) {
       const client = getWorkflowsRuntime().client;
       const handle = await client.runWorkflow(spec, input, runOptions);
-      return handle as unknown as WorkflowHandle<Output>;
+      return adaptWorkflowHandle<Output>(handle);
     },
     async schedule(input, scheduleOptions) {
       return getWorkflowsRuntime().client.scheduleWorkflow(

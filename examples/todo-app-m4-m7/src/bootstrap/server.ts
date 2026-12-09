@@ -31,11 +31,12 @@ import {
 } from "@kwiva/http";
 import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
 import {
-  createAuthController,
-  createSessionController,
+  createAuthRuntime,
   registerPolicies,
   resetDefaultRegistry,
   validateAuthConfig,
+  type AuthRuntime,
+  type BetterAuthInstance,
 } from "@kwiva/auth";
 import { validateJobsConfig } from "@kwiva/jobs";
 import { pagesFromRegistry, renderPage } from "@kwiva/ui";
@@ -50,8 +51,6 @@ import { TodoPolicy } from "../app/policies/todo-policy";
 import { EnsureAuthenticatedMiddleware } from "../app/http/middleware/ensure-authenticated";
 import { LoadSessionMiddleware } from "../app/http/middleware/load-session";
 import { GuestOnly } from "../app/auth/middleware";
-import { TodoSessionStore, resetSessions } from "../app/auth/session-store";
-import { resetUsers, TodoUserStore } from "../app/auth/users";
 /** The example root (this file lives at `<root>/src/bootstrap/server.ts`). */
 export const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -59,6 +58,7 @@ export interface TodoServer {
   server: AppServer;
   transport: MemoryTransport;
   config: ConfigDefinition;
+  runtime?: AuthRuntime;
 }
 
 export interface TodoServerOptions {
@@ -66,6 +66,8 @@ export interface TodoServerOptions {
   dataDir?: string;
   /** Pre-built config (tests); otherwise loaded from `src/config`. */
   config?: ConfigDefinition;
+  /** Pre-built BA instance (tests); otherwise created from config. */
+  authInstance?: BetterAuthInstance;
 }
 
 function isControllerLike(unit: unknown): unit is Controller {
@@ -126,8 +128,6 @@ export async function createTodoServer(
   resetRegistry();
   resetTransport();
   resetDefaultRegistry();
-  resetUsers();
-  resetSessions();
 
   configureDatabase({
     driver: "pglite",
@@ -184,20 +184,6 @@ export async function createTodoServer(
         controller: unit.unit as Controller,
       })),
     {
-      name: "AuthController",
-      controller: createAuthController({
-        users: TodoUserStore,
-        store: TodoSessionStore,
-      }),
-    },
-    {
-      name: "SessionController",
-      controller: createSessionController({
-        users: TodoUserStore,
-        store: TodoSessionStore,
-      }),
-    },
-    {
       name: "PagesController",
       controller: createAppPagesController(pages, layouts),
     },
@@ -217,7 +203,25 @@ export async function createTodoServer(
     },
   });
 
-  return { server, transport, config };
+  const authSection = config["auth"];
+  let runtime: AuthRuntime | undefined;
+  if (authSection !== undefined) {
+    validateAuthConfig(authSection);
+    runtime = createAuthRuntime({
+      config: authSection,
+      ...(options.authInstance !== undefined
+        ? { instance: options.authInstance }
+        : {}),
+    });
+    runtime.install(appCtx, server);
+  }
+
+  return {
+    server,
+    transport,
+    config,
+    ...(runtime !== undefined ? { runtime } : {}),
+  };
 }
 
 /** Boot and listen (dev entry: `bun src/bootstrap/server.ts`). */

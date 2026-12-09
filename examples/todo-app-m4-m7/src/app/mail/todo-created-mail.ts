@@ -30,7 +30,9 @@ export const TODO_CREATED_MARKDOWN = [
   "",
   // `mailPanel` content is raw email-safe HTML (marked does not parse inline
   // markdown inside an HTML block), so emphasis is written as markup here.
-  mailPanel("<strong>{{ title }}</strong> — added by {{ ownerEmail }}"),
+  mailPanel("<strong>{{ title }}</strong> — added by {{ ownerEmail }}", {
+    raw: true,
+  }),
   "",
   mailTable(
     ["Field", "Value"],

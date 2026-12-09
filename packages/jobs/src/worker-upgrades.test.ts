@@ -9,9 +9,13 @@ import { dispatch } from "./job";
 import { clearFailed, failedJobs, retryAllFailed, retryFailed } from "./failed";
 import { queueMetrics } from "./queue";
 import {
+  createJobCipher,
   createMemoryQueue,
+  decryptJobInput,
+  isEncryptedJobInput,
   resetDefaultEngine,
   setDefaultEngine,
+  setJobCipher,
 } from "./queue";
 import { startWorker } from "./worker";
 
@@ -19,6 +23,7 @@ afterEach(() => {
   resetDefaultEngine();
   clearFailed();
   clearJobEvents();
+  setJobCipher(undefined);
 });
 
 const sleep = (ms: number): Promise<void> =>
@@ -157,6 +162,50 @@ describe("retryFailed", () => {
     expect(ids.length).toBe(2);
     expect(failedJobs().length).toBe(0);
     expect(engine.size()).toBe(2);
+  });
+
+  test("keeps the failed record when re-dispatch fails", async () => {
+    const engine = createMemoryQueue();
+    setDefaultEngine(engine);
+    await failOne(engine);
+    const failed = failedJobs()[0];
+    const broken = {
+      ...engine,
+      enqueue: (): never => {
+        throw new Error("enqueue down");
+      },
+    };
+    await expect(
+      retryFailed(failed?.id ?? "", { engine: broken })
+    ).rejects.toThrow("enqueue down");
+    expect(failedJobs().length).toBe(1);
+  });
+
+  test("decrypts an encrypted input before re-dispatch", async () => {
+    setJobCipher(createJobCipher("test-secret"));
+    const engine = createMemoryQueue();
+    setDefaultEngine(engine);
+    const job = defineJob({
+      encrypted: true,
+      handler: async () => {
+        throw new Error("always");
+      },
+    });
+    await dispatch(job, "secret-input", { engine });
+    const worker = startWorker({
+      engine,
+      pollMs: 1,
+      sleeper: async () => undefined,
+    });
+    await worker.stop();
+    const failed = failedJobs()[0];
+    expect(isEncryptedJobInput(failed?.input)).toBe(true);
+    const id = await retryFailed(failed?.id ?? "", { engine });
+    expect(id).not.toBeNull();
+    const [record] = engine.pending();
+    // Re-encrypted by dispatch, but the plaintext round-trips.
+    expect(isEncryptedJobInput(record?.input)).toBe(true);
+    expect(decryptJobInput(record?.input)).toBe("secret-input");
   });
 });
 

@@ -61,6 +61,16 @@ describe("query builder", () => {
     expect(mixed.length).toBe(2);
   });
 
+  test("orWhere keeps left-associative precedence across a later where", async () => {
+    await seedPosts();
+    const rows = await Post.where((f) => f.done, false)
+      .where((f) => f.views, ">", 10)
+      .orWhere((f) => f.title, "like", "%World%")
+      .where((f) => f.views, "<", 250)
+      .get();
+    expect(rows.map((row) => row.title)).toEqual(["World", "Draft post"]);
+  });
+
   test("whereIn / whereNotIn", async () => {
     await seedPosts();
     const all = await Post.all();
@@ -69,6 +79,12 @@ describe("query builder", () => {
     expect(subset.length).toBe(1);
     const rest = await Post.whereNotIn((f) => f.id, [ids[0] as string]).get();
     expect(rest.length).toBe(2);
+  });
+
+  test("empty whereIn matches nothing, empty whereNotIn matches everything", async () => {
+    await seedPosts();
+    expect(await Post.whereIn((f) => f.id, []).get()).toEqual([]);
+    expect((await Post.whereNotIn((f) => f.id, []).get()).length).toBe(3);
   });
 
   test("whereNull / whereNotNull", async () => {

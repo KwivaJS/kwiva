@@ -5,10 +5,12 @@
 // `startHelpdeskServer()` binds a port for the dev entry.
 
 import {
-  createAuthController,
   createAuthRuntime,
-  createSessionController,
+  validateAuthConfig,
+  type AuthRuntime,
+  type BetterAuthInstance,
 } from "@kwiva/auth";
+import { currentAuth, currentTenant } from "@kwiva/core";
 import { getPglite } from "@kwiva/data";
 import { installPgBossQueue } from "@kwiva/jobs-pg-boss";
 import { mountMcpController, toolProviderFromTools } from "@kwiva/mcp";
@@ -24,10 +26,7 @@ import {
 import { app } from "./app";
 import {
   EnsureAuthenticatedMiddleware,
-  HelpdeskSessionStore,
-  HelpdeskUserStore,
   LoadSessionMiddleware,
-  helpdeskCreateUser,
 } from "../src/app/auth";
 import { policyRegistry } from "../src/app/policies";
 import { helpdeskMcpTools } from "../src/app/mcp/tools";
@@ -38,12 +37,15 @@ export const APP_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 export interface HelpdeskServer {
   readonly server: AppServer;
+  readonly runtime?: AuthRuntime;
   readonly dispose: () => Promise<void>;
 }
 
 /** Optional boot wiring; `assets` injects the built stylesheet/script links. */
 export interface HelpdeskServerOptions {
   readonly assets?: AssetManifest;
+  /** Pre-built BA instance (tests); otherwise created from config. */
+  readonly authInstance?: BetterAuthInstance;
 }
 
 function pageMiddleware(pattern: string) {
@@ -72,15 +74,6 @@ function installQueue(): () => Promise<void> {
 export async function createHelpdeskServer(
   options: HelpdeskServerOptions = {}
 ): Promise<HelpdeskServer> {
-  const auth = createAuthRuntime({
-    secret:
-      process.env["AUTH_SESSION_SECRET"] ?? "dev-only-insecure-placeholder",
-    users: HelpdeskUserStore,
-    store: HelpdeskSessionStore,
-    policies: policyRegistry,
-    register: { minPasswordLength: 8, createUser: helpdeskCreateUser },
-    trustProxy: false,
-  });
   const booted = await bootAppFromRoot({
     root: APP_ROOT,
     name: app.name ?? "helpdesk-app",
@@ -97,14 +90,6 @@ export async function createHelpdeskServer(
     ...(options.assets !== undefined ? { assets: options.assets } : {}),
     extraControllers: [
       {
-        name: "AuthController",
-        controller: createAuthController(auth.controllerOptions),
-      },
-      {
-        name: "SessionController",
-        controller: createSessionController(auth.controllerOptions),
-      },
-      {
         name: "McpController",
         controller: mountMcpController(
           {
@@ -113,22 +98,42 @@ export async function createHelpdeskServer(
             auth: "session",
             requireTenant: true,
           },
-          { providers: [toolProviderFromTools(helpdeskMcpTools)] }
+          {
+            providers: [toolProviderFromTools(helpdeskMcpTools)],
+            resolveScope: () => ({
+              user: currentAuth()?.user ?? null,
+              tenantId: currentTenant()?.tenantId,
+            }),
+            middleware: [LoadSessionMiddleware, EnsureAuthenticatedMiddleware],
+          }
         ),
       },
     ],
   });
-  auth.install(booted.kernel.appCtx);
+  const authSection = booted.kernel.appCtx.config["auth"];
+  let runtime: AuthRuntime | undefined;
+  if (authSection !== undefined) {
+    validateAuthConfig(authSection);
+    runtime = createAuthRuntime({
+      config: authSection,
+      policies: policyRegistry,
+      ...(options.authInstance !== undefined
+        ? { instance: options.authInstance }
+        : {}),
+    });
+    runtime.install(booted.kernel.appCtx, booted.server);
+  }
   bindTicketAppContext(booted.kernel.appCtx);
   await migrate(migrations);
   // The app's embedded PGLite is now live; pg-boss shares that database.
   const uninstallQueue = installQueue();
   return {
     server: booted.server,
+    ...(runtime !== undefined ? { runtime } : {}),
     async dispose(): Promise<void> {
       unbindTicketAppContext();
       await uninstallQueue();
-      auth.dispose();
+      runtime?.dispose();
       await booted.shutdown();
     },
   };

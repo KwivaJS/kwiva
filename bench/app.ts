@@ -12,13 +12,13 @@ import {
   KwivaError,
   loadService,
   type ConfigDefinition,
-} from "../../../packages/core/src/index.ts";
+} from "../packages/core/src/index.ts";
 import {
   bootApp,
   createServer,
   defineController,
   defineMiddleware,
-} from "../../../packages/http/src/index.ts";
+} from "../packages/http/src/index.ts";
 
 const PORT = Number(process.argv[2] ?? 3000);
 const VIDEO = `${import.meta.dir}/public/benchmark.bin`;

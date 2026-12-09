@@ -1,9 +1,12 @@
 // `kwiva make:<construct> <Name>` — CLI surface for the generators.
 
-import { bunExists, bunJoinPath, type CommandIO } from "@kwiva/core";
+import type { CommandIO } from "@kwiva/core";
+import { bunExists, bunJoinPath } from "@kwiva/core/bun-native";
 
 import { createOutput } from "../io/output";
 import { planConstruct, writeConstruct, type WriteOptions } from "./generator";
+import { writeModule } from "./module";
+import { kebabCase } from "./names";
 import { isMakeKind, MAKE_KINDS, type MakeKind } from "./registry";
 
 export interface MakeOptions extends WriteOptions {
@@ -36,8 +39,17 @@ function flags(argv: ReadonlyArray<string>): {
 } {
   const options: MutableOptions = {};
   let name: string | undefined;
-  for (const arg of argv) {
-    if (arg === "--force") options.force = true;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index] as string;
+    if (arg === "--module") {
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("-")) {
+        options.module = next;
+        index += 1;
+      }
+    } else if (arg.startsWith("--module=")) {
+      options.module = arg.slice("--module=".length);
+    } else if (arg === "--force") options.force = true;
     else if (arg === "--dry-run" || arg === "--check") options.dryRun = true;
     else if (arg === "--test") options.test = true;
     else if (arg === "--all") options.all = true;
@@ -92,7 +104,7 @@ async function writeTest(
   }
   // A real smoke assertion: importing the generated module fails on a syntax
   // or missing-dependency error, and a defined unit proves the factory ran.
-  const generated = planConstruct(kind, name)
+  const generated = planConstruct(kind, name, new Date(), options.module)
     .relativePath.replace(/\\/g, "/")
     .replace(/\.(ts|tsx)$/, "");
   const source = [
@@ -111,6 +123,37 @@ async function writeTest(
   io.success(`created ${relative}`);
 }
 
+/** Smoke test for a generated module tree. */
+async function writeModuleTest(
+  root: string,
+  name: string,
+  options: MakeOptions,
+  io: CommandIO
+): Promise<void> {
+  const scope = kebabCase(name.trim());
+  const relative = `test/${scope}-module.test.ts`;
+  if (options.dryRun === true) {
+    io.info(`would create ${relative}`);
+    return;
+  }
+  const testPath = bunJoinPath(root, "test", `${scope}-module.test.ts`);
+  if (options.force !== true && (await bunExists(testPath))) {
+    io.info(`${relative} already exists`);
+    return;
+  }
+  const source = [
+    'import { expect, test } from "bun:test";',
+    `import * as generated from "../src/modules/${scope}/module";`,
+    "",
+    `test("${scope} module is scaffolded", () => {`,
+    "  expect(Object.keys(generated).length).toBeGreaterThan(0);",
+    "});",
+    "",
+  ].join("\n");
+  await Bun.write(testPath, source);
+  io.success(`created ${relative}`);
+}
+
 /** Run one `make:*` invocation. */
 export async function applyMake(
   root: string,
@@ -121,7 +164,8 @@ export async function applyMake(
 ): Promise<number> {
   const kind = command.slice("make:".length);
   const crud = kind === "crud";
-  if (!crud && !isMakeKind(kind)) {
+  const moduleCommand = kind === "module";
+  if (!crud && !moduleCommand && !isMakeKind(kind)) {
     io.error(
       `kwiva ${command}: unknown generator\n\nAvailable: ${MAKE_KINDS.map((n) => `make:${n}`).join(", ")}`
     );
@@ -140,6 +184,19 @@ export async function applyMake(
         `kwiva ${command}: a name is required (e.g. kwiva ${command} Posts)`
       );
       return 1;
+    }
+    if (moduleCommand) {
+      if (options.module !== undefined) {
+        throw new TypeError("make:module does not accept --module");
+      }
+      const result = await writeModule(root, name, options);
+      if (result.created) io.success(`created ${result.relativePath}`);
+      else io.info(`would create ${result.relativePath}`);
+      for (const file of result.files) io.info(`  ${file}`);
+      if (options.test === true) {
+        await writeModuleTest(root, name, options, io);
+      }
+      return 0;
     }
     const baseKind: MakeKind = crud ? "model" : (kind as MakeKind);
     await writeOne(root, baseKind, name, options, io);
@@ -170,8 +227,9 @@ export async function runMake(
 ): Promise<number> {
   if (argv.includes("--help") || argv.includes("-h")) {
     io.line(
-      `Usage: kwiva ${command} <Name> [--force] [--dry-run] [--test]\n\n` +
-        `Generates a ${command.slice(5) === "crud" ? "full CRUD set" : command.slice(5)} construct. Names may be nested (Admin/User).`
+      `Usage: kwiva ${command} <Name> [--force] [--dry-run] [--test] [--module=<scope>]\n\n` +
+        `Generates a ${command.slice(5) === "crud" ? "full CRUD set" : command.slice(5)} construct. Names may be nested (Admin/User). ` +
+        `Pass --module=<scope> to write into src/modules/<scope>/ instead of the global app tree.`
     );
     return 0;
   }

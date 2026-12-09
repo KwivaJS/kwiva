@@ -12,6 +12,7 @@ export type MakeKind =
   | "gate"
   | "job"
   | "task"
+  | "workflow"
   | "event"
   | "listener"
   | "mail"
@@ -55,8 +56,17 @@ export const MAKE_TARGETS: Record<MakeKind, MakeTarget> = {
   gate: { folder: "src/app/policies", extension: "ts", suffix: "Gate" },
   job: { folder: "src/app/jobs", extension: "ts", suffix: "Job" },
   task: { folder: "src/app/tasks", extension: "ts", suffix: "Task" },
+  workflow: {
+    folder: "src/app/workflows",
+    extension: "ts",
+    suffix: "Workflow",
+  },
   event: { folder: "src/app/events", extension: "ts", suffix: "Event" },
-  listener: { folder: "src/app/events", extension: "ts", suffix: "Listener" },
+  listener: {
+    folder: "src/app/listeners",
+    extension: "ts",
+    suffix: "Listener",
+  },
   mail: { folder: "src/app/mail", extension: "ts", suffix: "Mail" },
   factory: {
     folder: "src/database/factories",

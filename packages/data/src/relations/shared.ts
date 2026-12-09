@@ -7,6 +7,7 @@ import pluralize from "pluralize";
 
 import type { RelationDefinition } from "@kwiva/core";
 
+import { primaryKeyField } from "../model/concerns/partition";
 import { boundOf, type BoundModel } from "../model/define-model";
 import { registeredModels, resolveModel } from "../model/register";
 import { fkColumn } from "../query/naming";
@@ -57,8 +58,7 @@ export function targetBinding(
 }
 
 export function pkFieldOf(bound: BoundModel): string {
-  const pk = Object.values(bound.ir.fields).find((f) => f.primaryKey);
-  return pk?.name ?? bound.ir.options.primaryKey ?? "id";
+  return primaryKeyField(bound.ir);
 }
 
 export function tableOf(bound: BoundModel): string {

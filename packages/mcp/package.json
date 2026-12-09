@@ -38,11 +38,11 @@
     "@kwiva/core": "workspace:*",
     "@kwiva/data": "workspace:*",
     "@kwiva/http": "workspace:*",
-    "@modelcontextprotocol/server": "^2.0.0"
+    "@modelcontextprotocol/server": "^2.5.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.0.0",
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "@modelcontextprotocol/client": "^2.5.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

@@ -1,19 +1,17 @@
-import { escapeHtml } from "@kwiva/core";
+// Mail templates are raw email-safe HTML (no markdown). `renderString`
+// escapes `{{ key }}` values, so this helper only normalizes non-strings;
+// pre-rendered markup must use `{{{ key }}}`.
 
-// Mail templates are raw email-safe HTML (no markdown). Values are escaped
-// before `renderString` interpolates them into the template so user-supplied
-// ticket text cannot inject markup.
+/** Normalize template data: objects become JSON, everything else passes through. */
 export function mailData(
   data: Record<string, unknown>
 ): Record<string, unknown> {
-  const safe: Record<string, unknown> = {};
+  const normalized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
-    if (typeof value === "string") safe[key] = escapeHtml(value);
-    else if (typeof value === "object" && value !== null) {
-      safe[key] = escapeHtml(JSON.stringify(value));
-    } else {
-      safe[key] = value;
-    }
+    normalized[key] =
+      typeof value === "object" && value !== null
+        ? JSON.stringify(value)
+        : value;
   }
-  return safe;
+  return normalized;
 }

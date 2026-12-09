@@ -1,4 +1,5 @@
 import { ClientProvider } from "@kwiva/client";
+import type { ClientProviderProps } from "@kwiva/client";
 import type { LayoutProps, PageHead } from "@kwiva/ui";
 
 import { Nav } from "../components/nav";
@@ -46,9 +47,18 @@ export function pageHead({
 // RootLayout — wraps every page. The document shell comes from the renderer;
 // this layout supplies the app chrome and the shared typed-client provider so
 // page components may use `@kwiva/client` hooks on both sides of the wire.
-export default function RootLayout({ children, session, url }: LayoutProps) {
+export default function RootLayout({
+  children,
+  session,
+  url,
+  queryClient,
+  queryState,
+}: LayoutProps) {
   return (
-    <ClientProvider>
+    <ClientProvider
+      client={queryClient as ClientProviderProps["client"]}
+      dehydratedState={queryState as ClientProviderProps["dehydratedState"]}
+    >
       <div className="shell">
         <header className="shell__header">
           <h1 className="shell__brand">Help Desk</h1>

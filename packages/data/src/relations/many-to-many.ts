@@ -9,7 +9,7 @@ import type { BoundModel } from "../model/define-model";
 import type { ResolvedBinding } from "../query/compiler";
 import { emptyState, runSelect } from "../query/compiler";
 import { pivotTable } from "../query/naming";
-import { tableOf } from "./shared";
+import { pkFieldOf, tableOf } from "./shared";
 
 export async function loadManyToMany(
   bound: BoundModel,
@@ -21,8 +21,8 @@ export async function loadManyToMany(
 ): Promise<Map<number, unknown>> {
   const rows = new Map<number, unknown>();
   const pivot = rel.through ?? pivotTable(tableOf(bound), tableOf(target));
-  const parentPk = bound.ir.options.primaryKey ?? "id";
-  const targetPk = target.ir.options.primaryKey ?? "id";
+  const parentPk = pkFieldOf(bound);
+  const targetPk = pkFieldOf(target);
   const parentCol = `${pluralize.singular(tableOf(bound))}_id`;
   const targetCol = `${pluralize.singular(tableOf(target))}_id`;
   const pks = [

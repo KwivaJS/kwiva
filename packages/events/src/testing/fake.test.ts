@@ -2,13 +2,19 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { disposeEventBus, installEventBus } from "../bus/install";
 import { defineEvent } from "../event/define-event";
+import { emit } from "../helpers/helpers";
 import {
   assertEmitted,
+  assertEmittedTimes,
+  assertListening,
   assertNotEmitted,
   assertNothingEmitted,
   emittedEvents,
   fakeEvents,
+  fakeFor,
+  resetEvents,
   restoreEvents,
 } from "./fake";
 
@@ -81,5 +87,64 @@ describe("fakeEvents", () => {
     expect(emittedEvents()).toEqual([]);
     await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
     expect(calls).toBe(1);
+  });
+});
+
+describe("extended fakes", () => {
+  test("assertEmittedTimes counts matching emissions", async () => {
+    const Created = defineEvent<{ id: string }>();
+    fakeEvents(Created);
+    try {
+      await Created.emit({ id: "1" });
+      await Created.emit({ id: "2" });
+      assertEmittedTimes(Created, 2);
+      assertEmittedTimes(Created, 1, (data) => data.id === "1");
+      expect(() => assertEmittedTimes(Created, 3)).toThrow();
+    } finally {
+      restoreEvents();
+    }
+  });
+
+  test("assertListening checks subscribed listener names", () => {
+    const Created = defineEvent<{ id: string }>();
+    Created.on("audit", () => {});
+    assertListening(Created, "audit");
+    expect(() => assertListening(Created, "missing")).toThrow();
+  });
+
+  test("fakeFor scopes faking and restores in finally", async () => {
+    const Created = defineEvent<{ id: string }>();
+    let calls = 0;
+    Created.on("counter", () => {
+      calls += 1;
+    });
+    installEventBus();
+    try {
+      await fakeFor(async () => {
+        await emit(Created, { id: "1" });
+        expect(calls).toBe(0);
+        assertEmitted(Created);
+      }, Created);
+      expect(calls).toBe(0);
+      await emit(Created, { id: "2" });
+      expect(calls).toBe(1);
+    } finally {
+      restoreEvents();
+      disposeEventBus();
+    }
+  });
+
+  test("resetEvents clears the record while staying faked", async () => {
+    const Created = defineEvent<{ id: string }>();
+    fakeEvents(Created);
+    try {
+      await Created.emit({ id: "1" });
+      resetEvents();
+      assertNothingEmitted();
+      await Created.emit({ id: "2" });
+      assertEmitted(Created, (data) => data.id === "2");
+    } finally {
+      restoreEvents();
+    }
   });
 });

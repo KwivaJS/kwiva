@@ -25,6 +25,18 @@ describe("templates", () => {
     );
   });
 
+  test("escapes interpolated values by default with a raw opt-in", () => {
+    expect(renderString("{{ value }}", { value: "<b>Hi</b>" })).toBe(
+      "&lt;b&gt;Hi&lt;/b&gt;"
+    );
+    expect(
+      renderString("{{ value }}", { value: "<b>Hi</b>" }, { raw: true })
+    ).toBe("<b>Hi</b>");
+    expect(renderString("{{{ value }}}", { value: "<b>Hi</b>" })).toBe(
+      "<b>Hi</b>"
+    );
+  });
+
   test("leaves templates without placeholders untouched", () => {
     expect(renderString("Welcome to Kwiva", {})).toBe("Welcome to Kwiva");
   });

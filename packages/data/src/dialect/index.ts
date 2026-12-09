@@ -2,6 +2,7 @@
 export {
   createKysely,
   configureDatabase,
+  getDatabaseConfig,
   getKysely,
   closeDatabase,
   mapDbError,
@@ -28,4 +29,6 @@ export type {
   TenancyConfig,
   TenancyMode,
   PoolConfig,
+  PgliteExtension,
+  EnumStorage,
 } from "./config";

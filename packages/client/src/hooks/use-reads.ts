@@ -7,6 +7,7 @@
 
 import {
   useQuery,
+  useQueryClient,
   type QueryClient,
   type UseQueryOptions,
   type UseQueryResult,
@@ -14,7 +15,12 @@ import {
 
 import { routeKey } from "../route-codec";
 import { callRoute } from "../client";
-import { getQueryClient } from "./query-client";
+import type { CallOptions } from "../route-types";
+import {
+  getQueryClient,
+  isSsrQueryClient,
+  ssrQueryHeaders,
+} from "./query-client";
 
 // Re-exports keep the existing module paths (and public barrel) unchanged.
 export { canonicalArgs, routeKey, splitRouteId } from "../route-codec";
@@ -28,16 +34,53 @@ export type QueryHookOptions<TData> = Omit<
   "queryKey" | "queryFn"
 >;
 
+/**
+ * Whether an SSR discovery render should start this query's fetch.
+ *
+ * Non-Suspense queries do not fetch during `renderToString` (observers mount
+ * in effects, which never run on the server), so discovery starts the fetch
+ * explicitly: only for clients created by the SSR adapter, once per cache
+ * entry, never in the browser.
+ */
+export function shouldStartServerPrefetch(
+  client: QueryClient,
+  queryKey: ReadonlyArray<unknown>,
+  enabled: unknown
+): boolean {
+  if (!isSsrQueryClient(client) || enabled === false) return false;
+  const existing = client.getQueryCache().find({ queryKey, exact: true });
+  return (
+    existing === undefined ||
+    (existing.state.data === undefined && existing.state.fetchStatus === "idle")
+  );
+}
+
+/** Call options for a query: SSR forwards the incoming request headers. */
+export function callOptionsFor(client: QueryClient): CallOptions {
+  const headers = ssrQueryHeaders(client);
+  return headers === undefined ? {} : { headers };
+}
+
 /** Shared implementation behind `useResource` and `useList`. */
 function useRouteQuery<TData = unknown>(
   routeId: string,
   args?: RouteArgs,
   options: QueryHookOptions<TData> = {}
 ): UseQueryResult<TData, unknown> {
+  const queryClient = useQueryClient();
+  const queryKey = routeKey(routeId, args);
+  const callOptions = callOptionsFor(queryClient);
+  const queryFn = async () =>
+    (await callRoute(routeId, args, callOptions)) as TData;
+  if (shouldStartServerPrefetch(queryClient, queryKey, options.enabled)) {
+    void queryClient
+      .prefetchQuery({ queryKey, queryFn })
+      .catch(() => undefined);
+  }
   return useQuery<TData, unknown, TData, ReadonlyArray<unknown>>({
     ...options,
-    queryKey: routeKey(routeId, args),
-    queryFn: async () => (await callRoute(routeId, args)) as TData,
+    queryKey,
+    queryFn,
   });
 }
 

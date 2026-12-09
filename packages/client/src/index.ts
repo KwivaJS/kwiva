@@ -35,10 +35,17 @@ export type {
 } from "./route-types";
 export {
   ClientProvider,
+  clearQueryCache,
   createQueryClient,
+  createQueryRendering,
   dehydrateClient,
+  flushQueryClient,
   getQueryClient,
   resetQueryClient,
+} from "./hooks/query-client";
+export type {
+  ClientProviderProps,
+  SsrQueryRendering,
 } from "./hooks/query-client";
 export {
   prefetchRoute,

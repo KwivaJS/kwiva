@@ -30,10 +30,10 @@
   },
   "dependencies": {
     "@kwiva/core": "workspace:*",
-    "croner": "^11.0.1"
+    "croner": "^11.1.0"
   },
   "devDependencies": {
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

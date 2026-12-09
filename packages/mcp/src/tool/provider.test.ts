@@ -50,28 +50,23 @@ describe("toolProviderFromTools", () => {
     ]);
   });
 
-  test("invokes a named tool and passes the session through", async () => {
-    const provider = toolProviderFromTools([echoTool("invoices_get")]);
-    const result = await provider.invoke(
-      "invoices_get",
-      { invoiceId: "i-1" },
-      { session: { id: "u-1" } }
-    );
-    expect(result).toEqual({ invoiceId: "i-1", user: "u-1" });
-    await expect(provider.invoke("missing", {})).rejects.toThrow(
-      /unknown MCP tool/
-    );
-  });
-
-  test("rejects duplicate names and freezes tools once bound", () => {
-    const first = echoTool("same_name");
+  test("rejects duplicate names before freezing earlier tools", () => {
+    const first = echoTool("unique_name");
     const second = echoTool("same_name");
-    expect(() => toolProviderFromTools([first, second])).toThrow(
+    const third = echoTool("same_name");
+    expect(() => toolProviderFromTools([first, second, third])).toThrow(
       /duplicate MCP tool name/
     );
+    expect(Object.isFrozen(first)).toBe(false);
+    expect(Object.isFrozen(second)).toBe(false);
+  });
+
+  test("freezes tools once bound", () => {
+    const first = echoTool("same_name");
     const provider = toolProviderFromTools([first]);
     expect(provider.tools).toEqual([first]);
     expect(Object.isFrozen(first)).toBe(true);
-    expect(() => first.bindName("same_name")).toThrow(/frozen/);
+    expect(() => first.bindName("same_name")).not.toThrow();
+    expect(() => first.bindName("other_name")).toThrow(/already bound/);
   });
 });

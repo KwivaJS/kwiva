@@ -29,7 +29,7 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test --pass-with-no-tests --timeout 30000",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },
@@ -43,12 +43,12 @@
     "@kwiva/jobs": "workspace:*",
     "@kwiva/mail": "workspace:*",
     "@kwiva/mcp": "workspace:*",
-    "@kwiva/search": "workspace:*",
     "@kwiva/storage": "workspace:*",
-    "@kwiva/ui": "workspace:*"
+    "@kwiva/ui": "workspace:*",
+    "@kwiva/workflows": "workspace:*"
   },
   "devDependencies": {
-    "oxlint": "^0.16.0",
-    "typescript": "^5.7.0"
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
   }
 }

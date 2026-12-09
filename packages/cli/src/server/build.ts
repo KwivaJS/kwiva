@@ -8,15 +8,14 @@
 // The dev server serves the output directory; `kwiva build` copies it to
 // `dist/`, including `asset-manifest.gen.json`.
 
+import { assembleApp, derivePageRoute, loadAppDefinition } from "@kwiva/core";
 import {
-  assembleApp,
   bunExists,
   bunJoinPath,
   bunRelativePath,
   bunWalkFiles,
   bunWriteText,
-  derivePageRoute,
-} from "@kwiva/core";
+} from "@kwiva/core/bun-native";
 import type { AssetManifest } from "@kwiva/ui";
 
 import { scanLayoutFiles, writeRouteTree } from "../codegen/route-tree";
@@ -373,7 +372,10 @@ export async function buildClientBundle(
 export async function describeApp(
   root: string
 ): Promise<Record<string, number>> {
-  const registry = await assembleApp({ name: "codegen" }, root);
+  const registry = await assembleApp(
+    await loadAppDefinition(root, "codegen"),
+    root
+  );
   return {
     controllers: registry.controllers.length,
     pages: registry.pages.length,

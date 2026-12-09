@@ -1,6 +1,5 @@
 ---
 "@kwiva/auth": minor
-"@kwiva/auth-better-auth": patch
 "@kwiva/client": minor
 "@kwiva/core": minor
 "@kwiva/events": minor

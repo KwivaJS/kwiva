@@ -1,7 +1,12 @@
-import { defineService, getCache, type AppContext } from "@kwiva/core";
+import { ActivityService } from "./activity-service";
+import {
+  defineService,
+  getCache,
+  loadService,
+  type AppContext,
+} from "@kwiva/core";
 
 import type {
-  ActivityServiceApi,
   CommentView,
   CreateTicketInput,
   DeskSummary,
@@ -60,8 +65,8 @@ const toCommentView = (row: CommentRow): CommentView => ({
   createdAt: String(row.createdAt),
 });
 
-function activityOf(context: AppContext): ActivityServiceApi {
-  return context.services["ActivityService"] as unknown as ActivityServiceApi;
+function activityOf(context: AppContext) {
+  return loadService(ActivityService, context);
 }
 
 async function attachTags(

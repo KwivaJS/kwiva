@@ -78,28 +78,25 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 ## @kwiva/auth — identity, sessions, policies
 
-- **Owns**: identity, password/session mechanics through the auth core
-  (engine ADR scheduled), `definePolicy` authorization (+ `before` hooks,
-  guest-aware rules, the policy registry), `defineGate` + `authorize` /
-  `authorizeGate` / `whereCan` enforcement, the ambient auth scope
-  (`runWithAuth`, re-entered by the pipeline), `requireAuth`, `guestOnly`,
-  the login/logout/register flow (`attempt`, `login`, `logout`,
-  `rotateSession`, remember-me, fixed-window rate limiting,
-  `createAuthController`), session helpers, client-side `useSession` and
+- **Owns**: the Better Auth engine (sealed), its config normalization and
+  validation, Elysia mounting, session → `AuthScope` mapping, `requireAuth`,
+  `guestOnly`, `definePolicy` authorization (+ `before` hooks, guest-aware
+  rules, the policy registry, optional BA mapping), `defineGate` + `authorize`
+  / `authorizeGate` / `whereCan` enforcement, the BA admin/organization
+  permission bridge, the ambient auth scope (`runWithAuth`, re-entered by the
+  pipeline), a KV-backed BA `SecondaryStorage`, and client-side `useSession` /
   `useCan`.
-- **Depends on**: `@kwiva/core`, `@kwiva/http`.
-- **Public surface**: `AuthConfig` (the `src/config/auth.ts` section type with
-  `driver: "core" | "better-auth"` and env references, ADR-0013) +
-  `validateAuthConfig`, provider descriptors (`emailPassword`,
-  `magicLink`, `oauth`), session helpers (`createSession`, `getSession`,
-  `refreshSession`, `destroySession`, `commitSession`, `rotateSession`,
-  remember-me helpers, stores, scrypt passwords), `requireAuth`,
-  `guestOnly`, `sessionController` (`GET /session`), `createAuthController`
-  (`POST /auth/login`, `POST /auth/logout`, `POST /auth/register`),
-  `definePolicy` + `can`/`cannot` (explicit + ambient), `defineGate` +
-  `checkGate` / `authorizeGate`, `authorize`, `whereCan`, the policy
-  registry (`registerPolicies`, `policiesFromModules`, `PolicyRegistry`),
-  `createRateLimiter`, `useSession`, `useCan` (+ seeding surface).
+- **Depends on**: `@kwiva/core`, `@kwiva/data`, `@kwiva/http`.
+- **Public surface**: `AuthConfig` (the `src/config/auth.ts` section type,
+  ADR-0013) + `validateAuthConfig` / `normalizeAuthConfig`, provider
+  descriptors (`emailPassword`, `magicLink`, `oauth`), `createAuthRuntime`,
+  `requireAuth`, `guestOnly`, `resolveSession`, `resolveAuthScope`,
+  `createBetterAuthInstance`, `mountBetterAuth`, `createKvSecondaryStorage`,
+  `buildPlugins`, `permissionView`, `checkServerPermission`, `definePolicy` +
+  `can`/`cannot` (explicit + ambient), `defineGate` + `checkGate` /
+  `authorizeGate`, `authorize`, `whereCan`, the policy registry
+  (`registerPolicies`, `policiesFromModules`, `PolicyRegistry`), `useSession`,
+  `useCan`, `createKwivaAuthClient` (+ seeding surface). See `docs/auth.md`.
 
 ## @kwiva/client — typed client, data hooks
 
@@ -115,7 +112,11 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   (`ClientConfig`) lives here.
 - **Depends on**: `@kwiva/core`, `@kwiva/http`.
 - **Public surface**: `client`, `initClient`, all data hooks, `useForm`, WS
-  hooks, `ClientConfig`, `ClientProvider`, connection manager.
+  hooks, `ClientConfig`, `ClientProvider`, connection manager, and the query
+  cache lifecycle (`createQueryClient`, `getQueryClient`, `dehydrateClient`,
+  `flushQueryClient`, `clearQueryCache`, `createQueryRendering`,
+  `resetQueryClient`). Boot renders pages with an isolated per-document query
+  client and embeds the dehydrated cache for hydration.
 
 ## @kwiva/ui — pages, rendering
 
@@ -167,26 +168,27 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 ## @kwiva/events — domain events
 
-- **Owns**: `defineEvent`, `defineListener`, publish/subscribe, outbox,
-  consumer dispatch through the internal `createEventBus` builder; no public
-  event-bus adapter factory. Delivery is in-process:
-  `EventName.emit(data)` fans out to handlers registered via
-  `EventName.on(listener, handler)`; `emitUntil` resolves the first
-  non-undefined response; `emitIf`/`emitUnless` gate on a boolean.
-  `defineListener` declares named listener units (`handle`, `failed`,
-  `shouldHandle`, queue metadata) with auto-subscription. Optional Standard
-  Schema `schema` validates payloads before fan-out. `broadcast` derives a
-  channel per payload via `channelFor(data)`; `broadcastOn`/`broadcastAs`/
-  `broadcastWith`/`broadcastWhen` declare broadcasting mapped by the
-  `@kwiva/http` bridge. `queued` and the transactional outbox are accepted
-  options with pass-through behavior. `fakeEvents` + assertions cover tests.
+- **Owns**: `defineEvent`, `defineListener`, `defineSubscriber`, one
+  framework-internal bus installed from `src/config/events.ts`, publish/
+  subscribe, wildcard patterns, priority ordering, deferred and after-commit
+  delivery, injected queue-driver seam, and event fakes (ADR-0132). No public
+  event-bus adapter factory; `createEventBus` remains as a deprecated builder.
+  Listeners are discovered from `src/app/listeners/` and mounted by the kernel;
+  defining a listener is inert. `broadcastOn`/`broadcastAs`/`broadcastWith`/
+  `broadcastWhen` stay transport-agnostic and are mapped by `@kwiva/http`.
 - **Depends on**: `@kwiva/core`.
-- **Public surface**: `defineEvent`, `defineListener`, `KwivaEvent`
-  (`emit`/`emitUntil`/`emitIf`/`emitUnless`/`on`/`channelFor`),
-  `KwivaListener`, `DefineListenerOptions`, `ListenerQueue`, `EventOptions`,
-  `EventHandler`, `EventPayloadSchema`, `BroadcastChannel`, `fakeEvents`/
-  `restoreEvents`/`emittedEvents`/`assertEmitted`/`assertNotEmitted`/
-  `assertNothingEmitted`, `EventsConfig` (the future
+- **Public surface**: `defineEvent`, `defineListener`, `defineSubscriber`,
+  `KwivaEvent` (`emit`/`emitMany`/`emitUntil`/`emitIf`/`emitUnless`/`on`/
+  `channelFor`/`hasListeners`/`listenersOf`/`forget`), `KwivaListener`,
+  `ListenerContext`, `DefineListenerOptions`, `ListenerQueue`, `EventOptions`,
+  `EventHandler`, `EventPayloadSchema`, `BroadcastChannel`, explicit helpers
+  (`emit`, `emitIf`, `emitUnless`, `emitUntil`, `listen`, `listenPattern`,
+  `eventBus`, `eventList`, `defer`), installation/mount hooks
+  (`installEventBus`, `getEventBus`, `disposeEventBus`, `mountEventUnits`),
+  injected seams (`setTransactionHook`, `setListenerQueueDriver`), fakes
+  (`fakeEvents`, `fakeFor`, `restoreEvents`, `emittedEvents`, `assertEmitted`,
+  `assertEmittedTimes`, `assertListening`, `assertNotEmitted`,
+  `assertNothingEmitted`, `resetEvents`), `EventsConfig` (the
   `src/config/events.ts` section type, ADR-0013).
 
 ## @kwiva/mail — mailables
@@ -201,8 +203,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   Ships memory (assertion-friendly) and console (framework-logger-backed)
   transports, plus string-template rendering (`renderString`, `escapeHtml`).
   Production transports are config-selected through `mail.transport`; Resend
-  and SMTP live in sealed provider packages with internal installers, never in
-  `defineX` factories. Markdown converts via the sealed `marked` engine.
+  lives in a sealed provider package with an internal installer, never in a
+  `defineX` factory, and the sealed Nodemailer-backed SMTP transport ships in
+  this package. Markdown converts via the sealed `marked` engine.
   `MailConfig.from` is the default sender (via `setMailConfig`).
 - **Depends on**: `@kwiva/core`.
 - **Public surface**: `defineMail`, `Mailable`/`PendingMail`
@@ -213,7 +216,8 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `setMailConfig`/`getMailConfig`/`resetMailConfig`, `renderString`,
   `escapeHtml`, `markdownToHtml`, `renderMarkdown`, `mailButton`, `mailPanel`,
   `MailTransportDefinition`, `registerMailTransport`, `unregisterMailTransport`,
-  `resetMailTransports`, `mailTransportNames`, `createTransportFromConfig`, and
+  `resetMailTransports`, `mailTransportNames`, `createTransportFromConfig`,
+  `SmtpTransport`, `installSmtpTransport`, `SmtpTransportOptions`, and
   `MailConfig` (the `src/config/mail.ts` section type with `transport` plus env
   references, ADR-0013).
 
@@ -244,16 +248,6 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   test fakes `FakeDisk`, `FakeStorage`, `UploadAssertionOptions` with
   `assertUploaded`, `assertExists`, `assertMissing`, `assertDeleted`.
 
-## @kwiva/search — declarative Postgres FTS (ADR-0020)
-
-- **Owns**: config (`src/config/search.ts`, `SearchConfig`), validation,
-  federated `searchAcross(models, term, limit?)` merging hits by normalized
-  rank, and the reindex entry point. No engine import: Kysely stays in
-  `@kwiva/data`, whose `reindexSearch` does the work.
-- **Depends on**: `@kwiva/core`, `@kwiva/data`.
-- **Public surface**: `validateSearchConfig`, `searchAcross`, `SearchConfig`,
-  `SearchConfigSection`, `SearchHit`.
-
 ## @kwiva/mcp — agent tools over MCP v2 (ADR-0021)
 
 - **Owns**: the MCP v2 engine, imported only in `src/mcp/mcp-adapter.ts`.
@@ -277,6 +271,24 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `toolError`, `toolErrorFromException`, `makeRegistrarFactory`,
   `DEFAULT_RATE_WINDOW`).
 
+## @kwiva/workflows — durable execution (ADR-0140)
+
+- **Owns**: `defineWorkflow` (durable spec plus start/schedule helpers), the
+  explicit runtime (`initWorkflows`/`getWorkflowsRuntime`/`resetWorkflows`),
+  workflow registration, worker lifecycle, config section
+  (`WorkflowsConfig`), and the in-memory test harness (`withWorkflows`). Engine
+  seals: `openworkflow`, its subpaths, and the `postgres` driver are imported
+  only inside `src/engine/`. Postgres is the only durable backend; no SQLite
+  code or file exists here. The in-memory backend is a test-only fake, never a
+  config option.
+- **Depends on**: `@kwiva/core`.
+- **Public surface**: `defineWorkflow`, `isWorkflowDefinition`,
+  `initWorkflows`, `getWorkflowsRuntime`, `getWorkflowsClient`,
+  `registerWorkflows`, `startWorker`, `resetWorkflows`, `sendWorkflowSignal`,
+  `cancelWorkflowRun`, `rerunWorkflowRun`, `withWorkflows`, `tickWorkflows`,
+  `WorkflowsConfig`, `validateWorkflowsConfig`, `defaultWorkflowsConfig`, and
+  the structural step/handle/config types.
+
 ## @kwiva/testing — in-process harness (ADR-0024)
 
 - **Owns**: the shared boot seam `@kwiva/testing/boot` (`bootAppFromRoot`),
@@ -286,7 +298,8 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   is imported here — data's `./testing` helpers and the fakes from
   `jobs`/`events` are re-exported for ergonomics. No app-facing `defineX`
   factory: these are harness functions, not constructs (ADR-0009).
-- **Depends on**: core, data, http, auth, ui, client, jobs, events, mail.
+- **Depends on**: core, data, http, auth, ui, client, jobs, events, mail,
+  workflows.
 - **Public surface**: `withApp`, `createTestClient`, `bootAppFromRoot`
   (also at `@kwiva/testing/boot`), the `WithApp*`/`TestClient*` types, and
   the re-exports `defineFactory`, `setupTestDb`/`teardownTestDb`/`truncateAll`,
@@ -314,9 +327,12 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   resolver) and child-supervised `dev` (respawn on server files, rebuild on
   UI files, SSE full-reload). Remaining commands land in M8.
 - **Depends on**: everything it scripts: core, data, http, auth, client,
-  ui, jobs, events, mail, storage, search, mcp, and the shared boot seam in
+  ui, jobs, events, mail, storage, mcp, and the shared boot seam in
   `@kwiva/testing`.
-- **Public surface**: the `kwiva` binary; `defineCommand` with
+- **Public surface**: the `kwiva` binary; **Kwiva Framework** `CLI_VERSION`
+  sourced from `@kwiva/cli/package.json`, `kwiva version` / `--version` / `-V`
+  and `kwiva about`, pure `renderBanner`, styled namespace-grouped command
+  listing/help with plain-text defaults; `defineCommand` with
   `parseCommandArgs`/`formatCommandHelp`/`loadAppCommands`/`dispatchAppCommand`
   (`src/app/commands/` discovery); the generator registry (`make:*`,
   `planConstruct`/`writeConstruct`, `MAKE_TARGETS`); the config boot seam
@@ -330,17 +346,6 @@ These packages already exist. They are selected from plain `src/config/*.ts`
 sections by driver name; credentials are read from the environment or Cloud
 secret store. None exports an app-facing `defineX` factory or `make:` target.
 
-### @kwiva/auth-better-auth
-
-- **Owns**: the Better Auth engine, a Kysely-backed provider, session
-  resolution, scope hydration, and Elysia mounting. Selected with
-  `auth.driver: "better-auth"`.
-- **Depends on**: `@kwiva/core`, `@kwiva/data`, `@kwiva/http`.
-- **Public surface**: `createBetterAuthServer`, `resolveBetterAuthSession`,
-  `withBetterAuthScope`, `mountBetterAuth`, and their definition/option/result
-  types. The `createBetterAuthProvider` builder stays internal. Kwiva remains
-  the app-facing auth authority.
-
 ### @kwiva/jobs-pg-boss
 
 - **Owns**: the pg-boss queue engine behind `@kwiva/jobs`. Selected with
@@ -349,14 +354,6 @@ secret store. None exports an app-facing `defineX` factory or `make:` target.
 - **Public surface**: `installPgBossQueue` and engine option types. No
   `definePgBossQueue`.
 
-### @kwiva/store-redis
-
-- **Owns**: the `ioredis`-backed `StoreDriver` for cache/KV. Selected with
-  `cache.driver` or `kv.driver: "redis-direct"` plus `env.url`.
-- **Depends on**: `@kwiva/core`.
-- **Public surface**: `installRedisStore`, `RedisStore`, and option/client
-  types. No `defineRedisStore`.
-
 ### @kwiva/mail-resend
 
 - **Owns**: the sealed Resend engine and HTTP mail transport. Selected with
@@ -364,15 +361,6 @@ secret store. None exports an app-facing `defineX` factory or `make:` target.
 - **Depends on**: `@kwiva/mail`.
 - **Public surface**: `ResendTransport`, `installResendTransport`, and option
   types. No `defineResendTransport` or `defineMailTransport`.
-
-### @kwiva/mail-smtp
-
-- **Owns**: the sealed Nodemailer engine and SMTP transport for Bun, Node, and
-  Neon Functions; not a Cloudflare Worker transport. Selected with
-  `mail.transport: "smtp"` plus env references.
-- **Depends on**: `@kwiva/mail`.
-- **Public surface**: `SmtpTransport`, `installSmtpTransport`, and option
-  types. No `defineSmtpTransport` or `defineMailTransport`.
 
 ## Proposed M12 product packages
 
@@ -421,14 +409,17 @@ every edge-fronted topology, including Vercel compute.
   depend on `@kwiva/ui` (serving pages in dev / booting pages in tests —
   app and other framework packages never do). `@kwiva/cli` also depends on
   `@kwiva/testing` for the shared boot seam (ADR-0024).
+- `@kwiva/workflows` depends only on core; `@kwiva/cli` and `@kwiva/testing`
+  depend on it for the worker command and config validation. It never
+  depends on data, http, cli, or testing.
 - The M11 packages keep the graph acyclic: `@kwiva/storage` depends only on
-  core; `@kwiva/search` on core + data; `@kwiva/mcp` on core, http, auth,
-  and data. `@kwiva/cli` depends on all three (`storage`, `search`, `mcp`)
-  in addition to the packages it already scripts — it is the entry point,
-  so nothing depends on it. `@kwiva/core` still has zero `@kwiva/*` deps.
-- Config-selected adapters depend inward only: `auth-better-auth` depends on
-  core/data/http; `jobs-pg-boss` on jobs; `store-redis` on core; and each mail
-  provider on mail. They never define public framework constructs.
+  core; `@kwiva/mcp` on core, http, auth, and data. `@kwiva/cli` depends on
+  both (`storage`, `mcp`) in addition to the packages it already scripts — it
+  is the entry point, so nothing depends on it. `@kwiva/core` still has zero
+  `@kwiva/*` deps.
+- Config-selected adapters depend inward only: `auth` depends on
+  core/data/http; `jobs-pg-boss` on jobs; and each mail provider on mail. They
+  never define public framework constructs.
 - M12 keeps the graph acyclic: `@kwiva/ui-kit` depends only on core; `@kwiva/ui`
   depends on ui-kit; Panel depends on ui-kit and app-facing framework packages
   but never on cli, testing, cloud, provider packages or CMS. `@kwiva/cli` may

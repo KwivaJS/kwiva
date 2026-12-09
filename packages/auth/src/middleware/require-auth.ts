@@ -1,29 +1,30 @@
-// requireAuth — session middleware (M5).
+// requireAuth — Better Auth session middleware.
 //
-// Extracts the session from the request cookie, resolves the user via the
-// user store, and attaches `ctx.session`/`ctx.user`; short-circuits to the
-// standard `UNAUTHORIZED` error (via http's `error()`) when absent.
-// Downstream runs inside `runWithAuth`, so ambient `can("posts.update")` /
-// `authorize(...)` resolve the same user; `ctx.can` is attached as a bound
-// closure. Pure-options factory so `make:` scaffolds (M8) can wrap it. Unset
-// options fall back to the `auth` config section (`src/config/auth.ts`,
-// validated); unset `store` falls back to the shared memory store
-// (single-process only).
+// Resolves the BA session from the request cookies/headers, maps it to Kwiva's
+// `Session`/`User`, attaches `ctx.session`/`ctx.user`/`ctx.can`, stashes the
+// ambient `AuthScope` and runs downstream inside `runWithAuth`. Short-circuits
+// to the standard `UNAUTHORIZED` error when signed out.
+//
+// The BA instance comes from explicit options, the app state installed by
+// `createAuthRuntime`, or the validated `src/config/auth.ts` section.
 
 import {
+  isRecord,
   runWithAuth,
   stashAuthScope,
+  type AuthScope,
   type ConfigDefinition,
   type Session,
   type User,
 } from "@kwiva/core";
 import { error, type Middleware } from "@kwiva/http";
 
+import { permissionView, type BaPermissionView } from "../authorization/bridge";
 import {
   validateAuthConfig,
+  type AuthAuthorizationConfig,
   type AuthConfig,
-  type AuthCookieOptions,
-} from "../config/auth-config";
+} from "../config";
 import { can as checkPolicy, splitAbility } from "../policy/dispatch";
 import type { Policy } from "../policy/define-policy";
 import {
@@ -32,76 +33,85 @@ import {
   type PolicyRegistryLike,
 } from "../policy/registry";
 import {
-  defaultSessionStore,
-  getSession,
-  type SessionStore,
-  type UserStore,
-} from "../session";
+  createBetterAuthInstance,
+  type BetterAuthInstance,
+} from "../server/instance";
+import { resolveSession, type AuthSessionResult } from "../server/session";
 
-export interface RequireAuthOptions {
-  /** HMAC secret (default: `auth.session.secret` from app config). */
-  secret?: string;
-  /** Lifetime in seconds (default: `auth.session.maxAge` from app config). */
-  maxAge?: number;
-  cookie?: AuthCookieOptions;
-  /** Session persistence (default: shared memory store). */
-  store?: SessionStore;
-  /**
-   * User resolution. When provided, unknown user ids short-circuit to
-   * `UNAUTHORIZED`; when omitted, `ctx.user` is the minimal `{ id }`.
-   */
-  users?: UserStore;
-  /**
-   * Policy source for `ctx.can` and the ambient scope: a registry, a plain
-   * `{ segment: policy }` map, or (default) the module default registry.
-   */
+/** Options shared by `requireAuth` and `guestOnly`. */
+export interface AuthMiddlewareOptions {
+  /** Explicit BA instance (default: app state, then the config section). */
+  auth?: BetterAuthInstance;
+  /** Policy source for `ctx.can` and the ambient scope. */
   policies?: PolicyRegistryLike | Record<string, Policy<never>>;
+  /** BA authorization config (default: `auth.authorization`). */
+  authorization?: AuthAuthorizationConfig;
 }
+
+export type RequireAuthOptions = AuthMiddlewareOptions;
 
 function configSection(ctx: {
   context: { config: ConfigDefinition };
 }): AuthConfig | undefined {
-  const section = ctx.context.config.auth;
+  const section = ctx.context.config["auth"];
   if (section === undefined) return undefined;
   validateAuthConfig(section);
   return section;
 }
 
-/** Session inputs shared by `requireAuth` and `guestOnly`. */
-export interface ResolvedSessionParams {
-  secret: string;
-  maxAge?: number;
-  cookie?: AuthCookieOptions;
-  store: SessionStore;
+function isInstance(value: unknown): value is BetterAuthInstance {
+  return (
+    isRecord(value) &&
+    typeof value["handler"] === "function" &&
+    isRecord(value["api"])
+  );
 }
 
-/**
- * Resolve secret/lifetime/cookie/store from explicit options with fallback
- * to the `auth` config section. Throws when no secret is available.
- */
-export function resolveSessionParams(
-  ctx: { context: { config: ConfigDefinition } },
-  options: {
-    secret?: string;
-    maxAge?: number;
-    cookie?: AuthCookieOptions;
-    store?: SessionStore;
-  }
-): ResolvedSessionParams {
+/** Resolve the BA instance for a middleware step (never global). */
+export function resolveAuthInstance(
+  ctx: {
+    context: { config: ConfigDefinition; state: Record<string, unknown> };
+  },
+  options: AuthMiddlewareOptions
+): BetterAuthInstance {
+  if (options.auth !== undefined) return options.auth;
+  const fromState = ctx.context.state["auth"];
+  if (isInstance(fromState)) return fromState;
   const section = configSection(ctx);
-  const secret = options.secret ?? section?.session.secret;
-  if (secret === undefined || secret === "") {
+  if (section === undefined) {
     throw new Error(
-      "auth: no session secret — pass `secret` or configure `src/config/auth.ts`"
+      "auth: no Better Auth instance or `src/config/auth.ts` section"
     );
   }
-  const maxAge = options.maxAge ?? section?.session.maxAge;
-  const cookie = options.cookie ?? section?.session.cookie;
+  return createBetterAuthInstance(section);
+}
+
+function rolesOf(user: User): readonly string[] {
+  const role = user["role"];
+  return typeof role === "string" && role !== "" ? role.split(",") : [];
+}
+
+function organizationRoleOf(session: Session | null): string | undefined {
+  const role = session?.["activeOrganizationRole"];
+  return typeof role === "string" ? role : undefined;
+}
+
+/** Build the ambient scope for a resolved session. */
+export function authScopeFor(
+  resolved: AuthSessionResult,
+  registry: PolicyRegistryLike,
+  view: BaPermissionView
+): AuthScope {
+  const organizationId = resolved.session?.["activeOrganizationId"];
+  const organizationRole = organizationRoleOf(resolved.session);
   return {
-    secret,
-    ...(maxAge !== undefined ? { maxAge } : {}),
-    ...(cookie !== undefined ? { cookie } : {}),
-    store: options.store ?? defaultSessionStore(),
+    user: resolved.user,
+    policies: registry,
+    ...(resolved.session !== null ? { session: resolved.session } : {}),
+    roles: rolesOf(resolved.user as User),
+    ...(typeof organizationId === "string" ? { organizationId } : {}),
+    ...(organizationRole !== undefined ? { organizationRole } : {}),
+    permissions: view,
   };
 }
 
@@ -109,33 +119,35 @@ export function resolveSessionParams(
 export function requireAuth(options: RequireAuthOptions = {}): Middleware {
   return {
     step: async (ctx, next) => {
-      const params = resolveSessionParams(ctx, options);
-      const session: Session | null = await getSession(ctx.request, params);
-      if (session === null) {
+      const instance = resolveAuthInstance(ctx, options);
+      const resolved = await resolveSession(instance, ctx.request);
+      if (resolved.session === null || resolved.user === null) {
         return error("UNAUTHORIZED", "Authentication required");
       }
-      let user: User;
-      if (options.users !== undefined) {
-        const found = await options.users.findById(session.userId);
-        if (found === null) {
-          return error("UNAUTHORIZED", "Authentication required");
-        }
-        user = found;
-      } else {
-        user = { id: session.userId };
-      }
       const registry = normalizeRegistry(options.policies);
+      const authorization =
+        options.authorization ?? configSection(ctx)?.authorization;
+      const view = permissionView(authorization, {
+        roles: rolesOf(resolved.user),
+        organizationRole: organizationRoleOf(resolved.session) ?? undefined,
+      });
       const can = (ability: string, resource?: unknown): boolean => {
         const { segment, action } = splitAbility(ability);
         const policy = policyFor(segment, registry);
-        if (policy === undefined) return false;
-        return checkPolicy(policy as Policy<unknown>, user, action, resource);
+        if (policy === undefined) return view.allows(ability);
+        return checkPolicy(
+          policy as Policy<unknown>,
+          resolved.user,
+          action,
+          resource
+        );
       };
-      const scope = { user, policies: registry };
-      // Stashed so the pipeline re-enters the scope around downstream
-      // phases (the handler runs after this middleware step returns).
+      const scope = authScopeFor(resolved, registry, view);
+      // Stashed so the pipeline re-enters the scope around downstream phases.
       stashAuthScope(ctx, scope);
-      return runWithAuth(scope, () => next({ session, user, can }));
+      return runWithAuth(scope, () =>
+        next({ session: resolved.session, user: resolved.user, can })
+      );
     },
   };
 }

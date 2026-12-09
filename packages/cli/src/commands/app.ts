@@ -6,6 +6,12 @@
 
 import {
   assembleApp,
+  discoverAppKind,
+  discoverModules,
+  loadAppDefinition,
+  type CommandIO,
+} from "@kwiva/core";
+import {
   bunExists,
   bunFileUrl,
   bunJoinPath,
@@ -14,9 +20,7 @@ import {
   bunResolvePath,
   bunWalkFiles,
   bunWriteText,
-  discoverKind,
-  type CommandIO,
-} from "@kwiva/core";
+} from "@kwiva/core/bun-native";
 import {
   configureDatabase,
   migrate,
@@ -71,17 +75,82 @@ async function applyDatabase(root: string): Promise<void> {
   }
 }
 
+/** Enabled module scopes, sorted for deterministic database ordering. */
+async function sortedModules(root: string): Promise<string[]> {
+  const modules = await discoverModules(root);
+  return modules.map((scope) => scope.name).sort();
+}
+
+/**
+ * Migrations in global → module (scope, file) order. Module ledger names are
+ * suffixed `@<scope>` so timestamps still sort first and names cannot collide.
+ */
+async function loadMigrations(root: string): Promise<Migration[]> {
+  const global = await loadFolder<Migration>(root, "src/database/migrations");
+  const out = global.map((entry) => entry.value);
+  for (const scope of await sortedModules(root)) {
+    const entries = await loadFolder<Migration>(
+      root,
+      `src/modules/${scope}/database/migrations`
+    );
+    for (const entry of entries) {
+      out.push({ ...entry.value, name: `${entry.value.name}@${scope}` });
+    }
+  }
+  return out;
+}
+
+/** Minimal structural seeder shape (the `Seeder` type is not exported). */
+interface Seeder {
+  handler: (ctx: { db: unknown }) => void | Promise<void>;
+}
+
+/** Seeders in global → module order, with scoped module entry names. */
+async function loadSeeders(
+  root: string
+): Promise<Array<{ name: string; seeder: Seeder }>> {
+  const global = await loadFolder<Seeder>(root, "src/database/seeders");
+  const out = global.map((entry) => ({
+    name: entry.name,
+    seeder: entry.value,
+  }));
+  for (const scope of await sortedModules(root)) {
+    const entries = await loadFolder<Seeder>(
+      root,
+      `src/modules/${scope}/database/seeders`
+    );
+    for (const entry of entries) {
+      out.push({ name: `${scope}:${entry.name}`, seeder: entry.value });
+    }
+  }
+  return out;
+}
+
+/** Resolve `only` to a full entry name: exact, or one unique raw suffix. */
+function resolveSeederName(
+  entries: ReadonlyArray<{ name: string }>,
+  only: string
+): string {
+  if (entries.some((entry) => entry.name === only)) return only;
+  const matches = entries.filter(
+    (entry) => entry.name.split(":").pop() === only
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `seeder "${only}" is ambiguous: ${matches.map((entry) => entry.name).join(", ")}`
+    );
+  }
+  return matches[0]?.name ?? only;
+}
+
 /** `kwiva migrate` — apply all migrations. */
 export async function migrateCommand(
   root: string,
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const migrations = await loadFolder<Migration>(
-    root,
-    "src/database/migrations"
-  );
-  await migrate(migrations.map((entry) => entry.value));
+  const migrations = await loadMigrations(root);
+  await migrate(migrations);
   io.success(
     `kwiva migrate → applied ${String(migrations.length)} migration(s)`
   );
@@ -93,11 +162,8 @@ export async function migrateStatusCommand(
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const migrations = await loadFolder<Migration>(
-    root,
-    "src/database/migrations"
-  );
-  const status = await migrateStatus(migrations.map((entry) => entry.value));
+  const migrations = await loadMigrations(root);
+  const status = await migrateStatus(migrations);
   io.table(
     ["State", "Migrations"],
     [
@@ -113,11 +179,8 @@ export async function migrateDownCommand(
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const migrations = await loadFolder<Migration>(
-    root,
-    "src/database/migrations"
-  );
-  await migrateDown(migrations.map((entry) => entry.value));
+  const migrations = await loadMigrations(root);
+  await migrateDown(migrations);
   io.success("kwiva migrate:rollback → rolled back last batch");
 }
 
@@ -127,7 +190,7 @@ export async function migrateGenerateCommand(
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const models = (await discoverKind(root, "models")).map((unit) => ({
+  const models = (await discoverAppKind(root, "models")).map((unit) => ({
     ir: (
       unit.unit as { ir: Parameters<typeof migrateGenerate>[0][number]["ir"] }
     ).ir,
@@ -141,11 +204,6 @@ export async function migrateGenerateCommand(
   }
 }
 
-/** Minimal structural seeder shape (the `Seeder` type is not exported). */
-interface Seeder {
-  handler: (ctx: { db: unknown }) => void | Promise<void>;
-}
-
 /** `kwiva seed [name]` — run all seeders or one by name. */
 export async function seedCommand(
   root: string,
@@ -153,13 +211,12 @@ export async function seedCommand(
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const seeders = await loadFolder<Seeder>(root, "src/database/seeders");
-  await seed(
-    seeders.map((entry) => ({ name: entry.name, seeder: entry.value })),
-    only
-  );
+  const seeders = await loadSeeders(root);
+  const target =
+    only === undefined ? undefined : resolveSeederName(seeders, only);
+  await seed(seeders, target);
   io.success(
-    `kwiva db:seed → ran ${String(only === undefined ? seeders.length : 1)} seeder(s)`
+    `kwiva db:seed → ran ${String(target === undefined ? seeders.length : 1)} seeder(s)`
   );
 }
 
@@ -170,14 +227,19 @@ export async function taskCommand(
   io: CommandIO = createOutput()
 ): Promise<void> {
   await applyDatabase(root);
-  const tasks = await discoverKind(root, "tasks");
-  const found = tasks.find((unit) => unit.name === name);
-  if (found === undefined) {
+  const tasks = await discoverAppKind(root, "tasks");
+  const matches = tasks.filter((unit) => unit.name === name);
+  if (matches.length === 0) {
     throw new Error(
       `unknown task "${name}" (available: ${tasks.map((t) => t.name).join(", ") || "(none)"})`
     );
   }
-  const result = await runTask(found.unit as Task);
+  if (matches.length > 1) {
+    throw new Error(
+      `task "${name}" is declared in multiple modules: ${matches.map((unit) => unit.module?.name ?? "global").join(", ")}`
+    );
+  }
+  const result = await runTask(matches[0]!.unit as Task);
   if (result !== undefined) io.line(String(result));
 }
 
@@ -197,7 +259,10 @@ export interface RouteListOptions {
 /** Assemble the route manifest and normalize it for listing. */
 export async function collectRoutes(root: string): Promise<RouteRow[]> {
   await loadAppConfig(root);
-  const registry = await assembleApp({ name: "cli" }, root);
+  const registry = await assembleApp(
+    await loadAppDefinition(root, "cli"),
+    root
+  );
   return registry.controllers
     .flatMap((unit) =>
       bindRouteIds(unit.name, unit.unit as Parameters<typeof bindRouteIds>[1])

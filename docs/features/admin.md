@@ -131,7 +131,7 @@ The active repo has 19 packages:
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
 @kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth-better-auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
+@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
 @kwiva/mail-smtp, @kwiva/store-redis
 ```
 

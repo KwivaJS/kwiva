@@ -34,6 +34,7 @@ describe("kwiva new scaffold", () => {
         "bootstrap/app.ts",
         "bootstrap/server.ts",
         "src/app/http/controllers/welcome.ts",
+        "src/ui/layouts/root.tsx",
         "test/welcome.test.ts",
         "README.md",
         ".gitignore",
@@ -47,6 +48,13 @@ describe("kwiva new scaffold", () => {
       const generated = readFileSync(join(app, "test/welcome.test.ts"), "utf8");
       expect(generated).toContain("withApp");
       expect(generated).toContain('http.get("/")');
+      const rootLayout = readFileSync(
+        join(app, "src/ui/layouts/root.tsx"),
+        "utf8"
+      );
+      expect(rootLayout).toContain('from "@kwiva/client"');
+      expect(rootLayout).toContain("<ClientProvider");
+      expect(rootLayout).toContain("dehydratedState={queryState");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

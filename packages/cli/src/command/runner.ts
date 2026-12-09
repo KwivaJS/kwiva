@@ -1,31 +1,50 @@
 // Discovery + dispatch for app commands (`src/app/commands/`, ADR-0013).
 
-import { discoverKind } from "@kwiva/core";
+import {
+  discoverAppKind,
+  KwivaError,
+  type CommandContext,
+  type CommandDefinition,
+} from "@kwiva/core";
 
-import type { CommandDefinition } from "./define-command";
-import { formatCommandHelp, parseCommandArgs } from "./parse";
+import { createInput } from "../io/input";
+import { createOutput } from "../io/output";
+import type { Style } from "../io/style";
+import { formatCommandHelp, parseCommandArgs, type ParsedArgs } from "./parse";
+import { parseSignature } from "./signature";
+
+export type ContextFactory = (
+  definition: CommandDefinition,
+  parsed: ParsedArgs
+) => CommandContext;
 
 function isCommand(unit: unknown): unit is CommandDefinition {
   if (typeof unit !== "object" || unit === null) return false;
-  const candidate = unit as { name?: unknown; handler?: unknown };
+  const candidate = unit as { signature?: unknown; handle?: unknown };
   return (
-    typeof candidate.name === "string" &&
-    typeof candidate.handler === "function"
+    typeof candidate.signature === "string" &&
+    typeof candidate.handle === "function"
   );
 }
 
-/** Every command declared under `src/app/commands/` (flat folder, ADR-0013). */
+/** Command word from its signature. */
+export function commandName(definition: CommandDefinition): string {
+  return parseSignature(definition.signature).name;
+}
+
+/** Every command declared in the global tree and feature modules (ADR-0108). */
 export async function loadAppCommands(
   root: string = process.cwd()
 ): Promise<CommandDefinition[]> {
-  const units = await discoverKind(root, "commands");
+  const units = await discoverAppKind(root, "commands");
   const commands: CommandDefinition[] = [];
   for (const registered of units) {
     const unit = registered.unit;
     if (!isCommand(unit)) continue;
-    if (commands.some((command) => command.name === unit.name)) {
+    const name = commandName(unit);
+    if (commands.some((command) => commandName(command) === name)) {
       throw new TypeError(
-        `kwiva: duplicate command "${unit.name}" in ${registered.source}`
+        `kwiva: duplicate command "${name}" in ${registered.source}${registered.module === undefined ? "" : ` (module "${registered.module.name}")`}`
       );
     }
     commands.push(unit);
@@ -33,8 +52,76 @@ export async function loadAppCommands(
   return commands;
 }
 
+function fallbackContext(
+  definition: CommandDefinition,
+  parsed: ParsedArgs
+): CommandContext {
+  const unavailable = (): never => {
+    throw new KwivaError(
+      "BAD_REQUEST",
+      "command calls require an application context"
+    );
+  };
+  return {
+    name: commandName(definition),
+    args: parsed.args,
+    options: parsed.options,
+    io: createOutput({ color: false, quiet: true }),
+    input: createInput({ interactive: false }),
+    call: unavailable,
+    callSilently: unavailable,
+    trap: () => {},
+  };
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+interface Sink {
+  line(message?: string): void;
+  error(message: string): void;
+  readonly style?: Style;
+}
+
+const DEFAULT_SINK: Sink = createOutput();
+
+/** Run one parsed definition; returns its exit code. */
+export async function runDefinition(
+  definition: CommandDefinition,
+  rest: ReadonlyArray<string>,
+  makeContext: ContextFactory = fallbackContext,
+  sink: Sink = DEFAULT_SINK,
+  onParsed?: (parsed: ParsedArgs) => void | Promise<void>
+): Promise<number> {
+  const parsed = parseCommandArgs(definition, rest);
+  await onParsed?.(parsed);
+  if (parsed.help) {
+    sink.line(
+      formatCommandHelp(definition, "kwiva", {
+        ...(sink.style === undefined ? {} : { style: sink.style }),
+      })
+    );
+    return 0;
+  }
+  if (parsed.errors.length > 0) {
+    for (const error of parsed.errors) {
+      sink.error(`kwiva ${commandName(definition)}: ${error}`);
+    }
+    sink.line(
+      `\n${formatCommandHelp(definition, "kwiva", {
+        ...(sink.style === undefined ? {} : { style: sink.style }),
+      })}`
+    );
+    return 1;
+  }
+  try {
+    await definition.handle(makeContext(definition, parsed));
+    return 0;
+  } catch (error) {
+    sink.error(`kwiva ${commandName(definition)}: ${errorText(error)}`);
+    return 1;
+  }
 }
 
 /**
@@ -43,32 +130,16 @@ function errorText(error: unknown): string {
  */
 export async function dispatchAppCommand(
   root: string,
-  argv: ReadonlyArray<string>
+  argv: ReadonlyArray<string>,
+  makeContext?: ContextFactory
 ): Promise<number | undefined> {
   const [name, ...rest] = argv;
   if (name === undefined) return undefined;
-  const definition = (await loadAppCommands(root)).find(
-    (command) => command.name === name
+  const commands = await loadAppCommands(root);
+  const definition = commands.find(
+    (command) =>
+      commandName(command) === name || (command.aliases ?? []).includes(name)
   );
   if (definition === undefined) return undefined;
-
-  const parsed = parseCommandArgs(definition, rest);
-  if (parsed.help) {
-    process.stdout.write(`${formatCommandHelp(definition)}\n`);
-    return 0;
-  }
-  if (parsed.errors.length > 0) {
-    for (const error of parsed.errors) {
-      process.stderr.write(`kwiva ${name}: ${error}\n`);
-    }
-    process.stderr.write(`\n${formatCommandHelp(definition)}\n`);
-    return 1;
-  }
-  try {
-    await definition.handler(parsed.values);
-    return 0;
-  } catch (error) {
-    process.stderr.write(`kwiva ${name}: ${errorText(error)}\n`);
-    return 1;
-  }
+  return runDefinition(definition, rest, makeContext);
 }

@@ -7,7 +7,8 @@
 // module also augments `@kwiva/ui`'s `RegisteredPages` so `Link`'s `to`
 // targets and params are typed from the same page set.
 
-import { assembleApp, bunJoinPath, bunWriteText } from "@kwiva/core";
+import { assembleApp, loadAppDefinition } from "@kwiva/core";
+import { bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
 import { layoutSegments, pagesFromRegistry } from "@kwiva/ui";
 
 import { scanLayoutFiles, templateParams } from "./route-tree";
@@ -228,7 +229,10 @@ export function emitRoutes(
 
 /** Collect page pattern + app-relative source (additive pages included). */
 async function collectRoutePages(root: string): Promise<RoutePage[]> {
-  const registry = await assembleApp({ name: "codegen" }, root);
+  const registry = await assembleApp(
+    await loadAppDefinition(root, "codegen"),
+    root
+  );
   const pages = pagesFromRegistry(
     registry.pages.map((unit) => ({
       name: unit.name,

@@ -227,6 +227,33 @@ describe("withoutOverlapping", () => {
       scheduler.stop();
     }
   });
+
+  test("releases the overlap lock when dispatch fails", async () => {
+    const base = createMemoryQueue();
+    let enqueues = 0;
+    const broken = {
+      ...base,
+      enqueue: (): never => {
+        enqueues += 1;
+        throw new Error("queue down");
+      },
+    };
+    const LockedTask = withoutOverlapping(
+      defineTask({
+        schedule: "* * * * *",
+        handler: async () => "locked",
+      })
+    );
+    const scheduler = startScheduler({ tasks: [LockedTask], engine: broken });
+    try {
+      expect((await scheduler.tick(NOW)).dispatched).toEqual([]);
+      expect((await scheduler.tick(NOW)).dispatched).toEqual([]);
+      // The second tick retried: the failed dispatch did not keep the lock.
+      expect(enqueues).toBe(2);
+    } finally {
+      scheduler.stop();
+    }
+  });
 });
 
 describe("scheduler timeZone", () => {

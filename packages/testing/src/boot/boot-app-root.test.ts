@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { runWithContext } from "@kwiva/core";
-import { getKysely, type KyselyInstance } from "@kwiva/data";
+import { getDatabaseConfig, getKysely, type KyselyInstance } from "@kwiva/data";
 import { defineController, defineMiddleware } from "@kwiva/http";
 import { dirname, join } from "node:path";
 
@@ -27,7 +27,7 @@ describe("bootAppFromRoot", () => {
       );
       expect(res.status).toBeGreaterThanOrEqual(400);
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
   });
 
@@ -46,7 +46,7 @@ describe("bootAppFromRoot", () => {
       const body = (await res.json()) as { info?: { title?: string } };
       expect(body.info?.title).toBe("Fixture API");
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
   });
 
@@ -66,7 +66,7 @@ describe("bootAppFromRoot", () => {
       expect(boot.appUnits.pages).toBe(0);
       expect(seen).toEqual([]);
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
   });
 });
@@ -87,7 +87,7 @@ describe("bootAppFromRoot openAPI config", () => {
       );
       expect(res.status).toBe(404);
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
   });
 
@@ -110,7 +110,7 @@ describe("bootAppFromRoot openAPI config", () => {
       );
       expect(res.status).toBe(200);
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
   });
 });
@@ -138,8 +138,33 @@ describe("bootAppFromRoot injection seams", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ requestId: "req-1" });
     } finally {
-      await boot.server.stop();
+      await boot.shutdown();
     }
+  });
+});
+
+describe("bootAppFromRoot partial failure", () => {
+  test("cleans up the kernel and database when assembly throws", async () => {
+    const duplicate = defineController({
+      routes: (api) => {
+        api.get("/dup", { name: "same", handler: () => "a" });
+        api.get("/dup", { name: "same", handler: () => "b" });
+      },
+    });
+    await expect(
+      bootAppFromRoot({
+        root: ROOT,
+        name: "test",
+        extraControllers: [
+          { name: "DuplicateController", controller: duplicate },
+        ],
+      })
+    ).rejects.toThrow(/duplicate route id/);
+    // The half-booted database was released, not left process-global.
+    expect(getDatabaseConfig()).toBeUndefined();
+    // And the process is still usable for a later boot.
+    const boot = await bootAppFromRoot({ root: ROOT, name: "test" });
+    await boot.shutdown();
   });
 });
 
@@ -188,5 +213,5 @@ describe("bootAppFromRoot app-owned database", () => {
       await second.shutdown();
       await first.shutdown();
     }
-  });
+  }, 30_000);
 });

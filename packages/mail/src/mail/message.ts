@@ -5,7 +5,11 @@
 import { ValidationError } from "@kwiva/core";
 
 import type { OutgoingMessage } from "../transports/transports";
-import { formatAddress, formatAddresses } from "../transports/transports";
+import {
+  formatAddress,
+  formatAddresses,
+  sanitizeHeader,
+} from "../transports/transports";
 import { renderMarkdown } from "../templates/markdown";
 import { getMailConfig } from "./config";
 import type { DefineMailOptions, MailField } from "./types";
@@ -36,14 +40,17 @@ export function buildOutgoingMessage<
       "Mail has no recipients: `to` resolved to an empty address."
     );
   }
-  const subject =
+  const subject = sanitizeHeader(
     typeof options.subject === "function"
       ? options.subject(data)
-      : options.subject;
+      : options.subject
+  );
   const from =
     options.from !== undefined
       ? formatAddress(options.from)
-      : getMailConfig()?.from;
+      : getMailConfig()?.from === undefined
+        ? undefined
+        : sanitizeHeader(getMailConfig()?.from ?? "");
   const html = resolveField(options.html, data);
   const markdown = resolveField(options.markdown, data);
   const tags = resolveField(options.tags, data);

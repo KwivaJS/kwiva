@@ -9,6 +9,8 @@ export {
   resetTransport,
   setTransport,
 } from "./transports";
+export { SmtpTransport, installSmtpTransport } from "./smtp";
+export type { SmtpTransportOptions } from "./smtp";
 export {
   createTransportFromConfig,
   mailTransportNames,

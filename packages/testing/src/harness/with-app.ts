@@ -7,24 +7,21 @@
 // Sequential per file by default: nested `withApp` throws. Pass
 // `nesting: "reuse"` to join the active boot instead (ADR-0138/R-11).
 
-import { resetDefaultRegistry } from "@kwiva/auth";
-import {
-  resetQueryClient,
-  resetClient,
-  type RouteMap,
-  type TypedClient,
-} from "@kwiva/client";
+import { type RouteMap, type TypedClient } from "@kwiva/client";
 import type { ConfigDefinition, UnitRegistry } from "@kwiva/core";
-import { setupTestDb, teardownTestDb } from "@kwiva/data/testing";
+import { setupTestDb } from "@kwiva/data/testing";
 import {
-  resetChannels,
-  resetHub,
   type AppServer,
   type Controller,
   type ManifestEntry,
 } from "@kwiva/http";
 
-import { bootAppFromRoot } from "../boot/boot-app-root";
+import {
+  bootAppFromRoot,
+  type BootAppRootOptions,
+  type BootedRoot,
+} from "../boot/boot-app-root";
+import { resetBootGlobals } from "../boot/global-resets";
 import { createTestClient } from "./create-test-client";
 
 /** The context handed to a `withApp` callback. */
@@ -115,16 +112,51 @@ export interface WithAppOptions {
 let active = false;
 let activeContext: WithAppContext | undefined;
 
-/** Reset every module-global the boot touched. */
-async function teardown(server: AppServer): Promise<void> {
-  resetClient();
-  resetQueryClient();
-  resetDefaultRegistry();
-  resetChannels();
-  resetHub();
-  await teardownTestDb();
-  await server.stop();
+/** The boot seam `withApp` drives; tests can substitute a fake boot. */
+export interface WithAppDeps {
+  boot(options: BootAppRootOptions): Promise<BootedRoot>;
+  setupDb(models: Array<{ name: string; model: object }>): Promise<void>;
 }
+
+const defaultDeps: WithAppDeps = {
+  boot: (options) => bootAppFromRoot(options),
+  setupDb: (models) => setupTestDb(models),
+};
+
+/** Map harness options onto the shared boot seam. */
+function bootOptions(cwd: string, options: WithAppOptions): BootAppRootOptions {
+  return {
+    root: cwd,
+    name: options.name ?? "test",
+    mountModelRoutes: options.db ?? true,
+    configureDb: false,
+    ...(options.services !== undefined ? { services: options.services } : {}),
+    ...(options.state !== undefined ? { state: options.state } : {}),
+    ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
+    ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
+    ...(options.extraControllers !== undefined
+      ? { extraControllers: options.extraControllers }
+      : {}),
+    ...(options.clientScript !== undefined
+      ? { clientScript: options.clientScript }
+      : {}),
+    ...(options.extraScripts !== undefined
+      ? { extraScripts: options.extraScripts }
+      : {}),
+  };
+}
+
+/** Coordinated shutdown; worst case still resets the process globals. */
+async function teardown(boot: BootedRoot): Promise<void> {
+  try {
+    await boot.shutdown();
+  } catch (error) {
+    await resetBootGlobals().catch(() => undefined);
+    throw error;
+  }
+}
+
+type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
 /**
  * Boot the app in-process, run `fn`, then tear down. Nested `withApp`
@@ -133,6 +165,15 @@ async function teardown(server: AppServer): Promise<void> {
 export async function withApp<T>(
   fn: (ctx: WithAppContext) => T | Promise<T>,
   options: WithAppOptions = {}
+): Promise<T> {
+  return runWithApp(fn, options, defaultDeps);
+}
+
+/** `withApp` with an injectable boot seam (unit tests of the lifecycle). */
+export async function runWithApp<T>(
+  fn: (ctx: WithAppContext) => T | Promise<T>,
+  options: WithAppOptions,
+  deps: WithAppDeps
 ): Promise<T> {
   if (active) {
     if (options.nesting === "reuse" && activeContext !== undefined) {
@@ -145,53 +186,45 @@ export async function withApp<T>(
   active = true;
   const cwd = options.cwd ?? process.cwd();
   const useDb = options.db ?? true;
-  let boot: Awaited<ReturnType<typeof bootAppFromRoot>> | undefined;
+  let boot: BootedRoot | undefined;
+  let outcome: Outcome<T>;
   try {
-    boot = await bootAppFromRoot({
-      root: cwd,
-      name: options.name ?? "test",
-      mountModelRoutes: useDb,
-      configureDb: false,
-      ...(options.services !== undefined ? { services: options.services } : {}),
-      ...(options.state !== undefined ? { state: options.state } : {}),
-      ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),
-      ...(options.resolve !== undefined ? { resolve: options.resolve } : {}),
-      ...(options.extraControllers !== undefined
-        ? { extraControllers: options.extraControllers }
-        : {}),
-      ...(options.clientScript !== undefined
-        ? { clientScript: options.clientScript }
-        : {}),
-      ...(options.extraScripts !== undefined
-        ? { extraScripts: options.extraScripts }
-        : {}),
-    });
+    const booted = await deps.boot(bootOptions(cwd, options));
+    boot = booted;
+    const handle = (request: Request): Promise<Response> =>
+      booted.server.handle(request);
     const ctx: WithAppContext = {
-      server: boot.server,
-      handler: (request: Request) => boot!.server.handle(request),
-      http: createHttpHelpers(
-        (request: Request) => boot!.server.handle(request),
-        options.baseUrl ?? "http://localhost"
-      ),
-      client: await createTestClient(boot.server, {
+      server: booted.server,
+      handler: handle,
+      http: createHttpHelpers(handle, options.baseUrl ?? "http://localhost"),
+      client: await createTestClient(booted.server, {
         root: cwd,
         ...(options.routes !== undefined ? { routes: options.routes } : {}),
         ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
       }),
-      registry: boot.registry,
-      config: boot.config,
-      manifest: boot.manifest,
+      registry: booted.registry,
+      config: booted.config,
+      manifest: booted.manifest,
     };
     if (useDb) {
-      await setupTestDb(boot.models);
+      await deps.setupDb(booted.models);
     }
     activeContext = ctx;
-    return await fn(ctx);
+    outcome = { ok: true, value: await fn(ctx) };
+  } catch (error) {
+    outcome = { ok: false, error };
+  }
+  let teardownError: unknown;
+  try {
+    if (boot !== undefined) await teardown(boot);
+  } catch (error) {
+    teardownError = error;
   } finally {
-    if (boot !== undefined) {
-      await teardown(boot.server);
-    }
+    // Always release the harness: a teardown throw must not poison later calls.
     activeContext = undefined;
     active = false;
   }
+  if (!outcome.ok) throw outcome.error;
+  if (teardownError !== undefined) throw teardownError;
+  return outcome.value;
 }

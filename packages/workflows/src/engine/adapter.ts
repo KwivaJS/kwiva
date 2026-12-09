@@ -49,6 +49,41 @@ export interface WorkerOptions {
   readonly logger?: KwivaLogger;
 }
 
+/** Kwiva-facing pieces used to build an engine spec (casts stay sealed here). */
+export interface WorkflowSpecOptions {
+  readonly name: string;
+  readonly version?: string;
+  readonly schema?: unknown;
+  readonly retryPolicy?: Partial<RetryPolicy>;
+  readonly schedules?: ReadonlyArray<unknown>;
+}
+
+/** Adapt a Kwiva workflow declaration to the engine's spec shape. */
+export function createWorkflowSpec<Input, Output, RawInput>(
+  options: WorkflowSpecOptions
+): OwSpec<Input, Output, RawInput> {
+  const spec: Record<string, unknown> = { name: options.name };
+  if (options.version !== undefined) spec.version = options.version;
+  if (options.schema !== undefined) spec.schema = options.schema;
+  if (options.retryPolicy !== undefined) spec.retryPolicy = options.retryPolicy;
+  if (options.schedules !== undefined) spec.schedules = options.schedules;
+  return spec as unknown as OwSpec<Input, Output, RawInput>;
+}
+
+/** The engine run handle projected onto Kwiva's public handle shape. */
+export interface AdaptedWorkflowHandle<Output> {
+  readonly workflowRun: OwRunRecord;
+  result(options?: { timeoutMs?: number }): Promise<Output>;
+  cancel(): Promise<void>;
+}
+
+/** Adapt an engine run handle to the Kwiva-facing handle contract. */
+export function adaptWorkflowHandle<Output>(
+  handle: OwHandle
+): AdaptedWorkflowHandle<Output> {
+  return handle as unknown as AdaptedWorkflowHandle<Output>;
+}
+
 /** Create the Postgres durable backend (migrations run on connect). */
 export async function createBackend(
   config: WorkflowsConfig

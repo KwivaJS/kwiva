@@ -1,6 +1,6 @@
 // Federated search across opted-in models (ADR-0020 D4). Uses only the
 // public model/query surface of @kwiva/data — the SQL seam stays in query/.
-// Implementation moved here from @kwiva/search; that package re-exports it.
+// Federated search across models, merging hits by normalized rank.
 
 import { KwivaError } from "@kwiva/core";
 

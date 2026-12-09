@@ -16,6 +16,8 @@ export type ErrorCode =
   | "STORAGE_UNAVAILABLE"
   | "STORAGE_TENANT_REQUIRED"
   | "SEARCH_NOT_CONFIGURED"
+  | "MIGRATION"
+  | "CAPABILITY"
   | "INTERNAL";
 
 export interface KwivaErrorOptions {

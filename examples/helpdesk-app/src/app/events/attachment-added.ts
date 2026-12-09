@@ -15,6 +15,7 @@ export type AttachmentAdded = {
 // AttachmentAddedEvent — file metadata (never file bytes) travels on the
 // event; listeners record activity and push a feed update.
 export const AttachmentAddedEvent = defineEvent<AttachmentAdded>({
+  name: "ticket.attachment-added",
   broadcastOn: { private: "helpdesk.tickets" },
   broadcastAs: "ticket.attachment-added",
   broadcastWith: (event) => ({

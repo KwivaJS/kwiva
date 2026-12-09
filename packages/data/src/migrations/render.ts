@@ -1,11 +1,12 @@
 // Drift rendering — DDL operations → `defineMigration` file source.
 //
-// `renderMigration` emits only the parts the DSL can express today; columns
-// and CHECK rewrites without DSL support are emitted as TODO comments.
+// Emits model-derived ops (`createTableForModel`, `addColumnForModel`,
+// `rewriteCheck`, `searchable`). A generated migration is a snapshot: it is
+// immutable once applied and reads model IR at apply time, so apply it before
+// changing the model, or pin it to explicit ops by hand.
 
 import type { ModelSearchField } from "@kwiva/core";
 
-import { columnsFromIR } from "./ddl";
 import type { ColumnSpec } from "./ddl";
 import type { BoundModel } from "../model/types";
 
@@ -31,42 +32,42 @@ export function checkMatches(definition: string, values: string[]): boolean {
   return values.every((v) => definition.includes(`'${v}'`));
 }
 
+export interface GeneratedModelRef {
+  ir: BoundModel["ir"];
+  table: string;
+  name: string;
+}
+
 export function renderMigration(
   operations: DdlOp[],
-  models: Array<{ ir: BoundModel["ir"]; table: string; name: string }>
+  models: GeneratedModelRef[]
 ): string {
-  const byModel = new Map(models.map((m) => [m.name, m]));
+  const byTable = new Map(models.map((m) => [m.table, m]));
   const lines: string[] = [
+    "// Generated migration — model-derived ops resolve model IR at apply time.",
+    "// This file is immutable once applied; do not rely on later model edits.",
     "export default defineMigration('auto_generated', (db) => {",
   ];
-  for (const op of operations) {
-    if (op.kind === "createTable") {
-      const model = byModel.get(op.model);
-      lines.push(`  db.createTable('${op.table}', (t) => {`);
-      if (model !== undefined) {
-        for (const spec of columnsFromIR(model.ir)) {
-          lines.push(`    ${renderColumnCall(spec)}`);
-        }
-      }
-      lines.push("  })");
-    } else if (op.kind === "addColumn") {
-      lines.push(
-        `  // TODO: add column '${op.column.name}' to '${op.table}' (no addColumn DSL yet — extend by hand)`
-      );
-    } else if (op.kind === "addIndex") {
-      lines.push(
-        `  db.addIndex('${op.table}', [${op.columns.map((c) => `'${c}'`).join(", ")}]${op.unique ? ", true" : ""})`
-      );
-    } else if (op.kind === "searchable") {
-      lines.push(renderSearchable(op));
-    } else {
-      lines.push(
-        `  // TODO: rewrite CHECK on '${op.table}.${op.column}' for values [${op.values.map((v) => `'${v}'`).join(", ")}]`
-      );
-    }
-  }
+  for (const op of operations) lines.push(renderOp(op, byTable));
   lines.push("})");
   return lines.join("\n");
+}
+
+function renderOp(op: DdlOp, byTable: Map<string, GeneratedModelRef>): string {
+  if (op.kind === "createTable") return `  db.createTableForModel(${op.model})`;
+  const model = byTable.get(op.table);
+  if (op.kind === "addColumn") {
+    return model !== undefined
+      ? `  db.addColumnForModel(${model.name}, '${op.column.name}')`
+      : `  db.addColumn('${op.table}', (t) => ${renderColumnCall(op.column)})`;
+  }
+  if (op.kind === "addIndex") {
+    const cols = `[${op.columns.map((c) => `'${c}'`).join(", ")}]`;
+    return `  db.addIndex('${op.table}', ${cols}${op.unique ? ", true" : ""})`;
+  }
+  if (op.kind === "searchable") return renderSearchable(op);
+  const values = `[${op.values.map((v) => `'${v}'`).join(", ")}]`;
+  return `  db.rewriteCheck('${op.table}', '${op.column}', ${values})`;
 }
 
 function renderSearchable(op: Extract<DdlOp, { kind: "searchable" }>): string {
@@ -82,13 +83,6 @@ function renderSearchable(op: Extract<DdlOp, { kind: "searchable" }>): string {
 }
 
 function renderColumnCall(spec: ColumnSpec): string {
-  if (spec.type === "uuid" && spec.primary === true) {
-    return "t.id()";
-  }
-  const typeCall =
-    spec.enumValues !== undefined
-      ? `c.enum(${spec.enumValues.map((v) => `'${v}'`).join(", ")})`
-      : `c.${tsMethod(spec.type)}()`;
   const chains: string[] = [];
   if (spec.primary === true) chains.push(".primary()");
   if (spec.nullable === true) chains.push(".nullable()");
@@ -97,17 +91,13 @@ function renderColumnCall(spec: ColumnSpec): string {
     chains.push(`.default(${JSON.stringify(spec.default)})`);
   if (spec.references !== undefined)
     chains.push(`.references('${spec.references.table}')`);
-  if (spec.comment !== undefined)
-    chains.push(`.comment(${JSON.stringify(spec.comment)})`);
-  return `t.addColumn('${spec.name}', (c) => ${typeCall}${chains.join("")})`;
+  return `t.addColumn('${spec.name}', (c) => c.${tsMethod(spec.type)}()${chains.join("")})`;
 }
 
 function tsMethod(type: string): string {
   switch (type) {
     case "uuid":
       return "uuid";
-    case "text":
-      return "string";
     case "integer":
       return "integer";
     case "bigint":

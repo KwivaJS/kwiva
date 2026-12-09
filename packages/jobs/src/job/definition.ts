@@ -87,7 +87,7 @@ export interface DefineJobOptions<TInput = unknown> {
    * record per resolved key; duplicates return the existing record id.
    * `ttlMs` holds the key past completion (duplicates drop until it lapses).
    */
-  readonly unique?: UniqueJobOptions;
+  readonly unique?: UniqueJobOptions<TInput>;
   /** Dispatch-after-commit default for this job (per-dispatch wins). */
   readonly afterCommit?: boolean;
   /** Priority default for this job (per-dispatch wins; higher runs first). */
@@ -108,10 +108,10 @@ export interface DefineJobOptions<TInput = unknown> {
   ) => unknown | Promise<unknown>;
 }
 
-/** Options for `defineJob({ unique })`. */
-export interface UniqueJobOptions {
+/** Options for `defineJob({ unique })`, generic over the job's input. */
+export interface UniqueJobOptions<TInput = unknown> {
   /** Resolve the dedupe key from the (validated) input. */
-  readonly key: (input: unknown) => string;
+  readonly key: (input: TInput) => string;
   /** Hold the key past completion in ms (duplicates drop meanwhile). */
   readonly ttlMs?: number;
 }
@@ -119,6 +119,8 @@ export interface UniqueJobOptions {
 /** A defined job. Identity is the object reference. */
 export interface Job<TInput = unknown> extends JobCore {
   readonly inputSchema: StandardSchema<unknown, TInput> | undefined;
+  /** Input-typed view of the core's erased unique options. */
+  readonly unique: UniqueJobOptions<TInput> | undefined;
   readonly onSuccess:
     ((ctx: JobSuccessContext<TInput>) => void | Promise<void>) | undefined;
   readonly onFailure:
@@ -141,7 +143,8 @@ export interface JobCore {
   readonly jitter: boolean;
   readonly timeoutMs: number | undefined;
   readonly middleware: ReadonlyArray<JobMiddleware>;
-  readonly unique: UniqueJobOptions | undefined;
+  /** Erased unique options (`never` input); `Job<T>` narrows the key type. */
+  readonly unique: UniqueJobOptions<never> | undefined;
   readonly afterCommit: boolean;
   /** Priority override (undefined → connection priority → `0`). */
   readonly priority: number | undefined;

@@ -258,6 +258,15 @@ describe("MCP HTTP handler", () => {
     expect(await reply.text()).toContain("kwiva doctor");
   });
 
+  test("session/bearer auth requires an explicit scope resolver", () => {
+    expect(() =>
+      createMcpServerHandler({
+        config: validateMcpConfig({ enabled: true }),
+        tools: [],
+      })
+    ).toThrow(/resolveScope is required/);
+  });
+
   test("rate limiting returns a RATE_LIMITED tool error", async () => {
     const handler = build({
       rateLimitWindow: { max: 1, windowMs: 60_000 },

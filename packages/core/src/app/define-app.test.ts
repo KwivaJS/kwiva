@@ -74,6 +74,25 @@ describe("discoverUnits pages", () => {
   });
 });
 
+describe("discoverUnits listeners", () => {
+  test("discovers src/app/listeners by const name", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-listener-discover-"));
+    try {
+      const listenersDir = join(root, "src", "app", "listeners");
+      mkdirSync(listenersDir, { recursive: true });
+      writeFileSync(
+        join(listenersDir, "notify-team-listener.ts"),
+        "export const NotifyTeamListener = { kind: 'listener' };\n"
+      );
+      const units = await discoverKind(root, "listeners");
+      expect(units.map((unit) => unit.name)).toEqual(["NotifyTeamListener"]);
+      expect(units[0]?.source).toContain("src/app/listeners");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("discoverUnits model binding", () => {
   test("binds a discovered model class to its exported const name", async () => {
     const root = mkdtempSync(join(tmpdir(), "kwiva-model-bind-"));

@@ -1,11 +1,14 @@
-// defineListener unit tests — auto-subscription, gates, failure hooks.
+// defineListener unit tests — inert definition, discovery mounting, gates,
+// failure hooks, context injection, patterns, priority and queue driver.
 
 import { describe, expect, test } from "bun:test";
 
-import { KwivaError } from "@kwiva/core";
+import { createAppContext, createLogger, KwivaError } from "@kwiva/core";
 
+import { createEventBus, type EventBus } from "../bus";
 import { defineEvent } from "../event/define-event";
-import { defineListener } from "./define-listener";
+import { defineListener, type KwivaListener } from "./define-listener";
+import { setListenerQueueDriver } from "./queue-driver";
 
 type MessagePosted = {
   roomId: string;
@@ -16,30 +19,46 @@ function postedEvent() {
   return defineEvent<MessagePosted>({});
 }
 
-describe("defineListener", () => {
-  test("auto-subscribes: emit reaches handle with the payload", async () => {
+function mount<T extends Record<string, unknown>>(
+  listener: KwivaListener<T>,
+  name = "TestListener"
+): EventBus {
+  const bus = createEventBus();
+  const ctx = createAppContext({}, {}, {}, {}, {}, createLogger());
+  listener.attach(bus, { ctx, name });
+  return bus;
+}
+
+describe("defineListener discovery mounting", () => {
+  test("is inert until mounted, then handles emitted payloads", async () => {
     const MessagePostedEvent = postedEvent();
     const received: MessagePosted[] = [];
-    defineListener({
+    const listener = defineListener({
       on: MessagePostedEvent,
       handle: (data) => {
         received.push(data);
       },
     });
     await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+    expect(received).toEqual([]);
+    mount(listener);
+    await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
     expect(received).toEqual([{ roomId: "r", messageId: "m" }]);
+    expect(listener.attached).toBe(true);
+    expect(listener.name).toBe("TestListener");
   });
 
   test("shouldHandle false skips handle", async () => {
     const MessagePostedEvent = postedEvent();
     let calls = 0;
-    defineListener({
+    const listener = defineListener({
       on: MessagePostedEvent,
       shouldHandle: (data) => data.roomId !== "muted",
       handle: () => {
         calls += 1;
       },
     });
+    mount(listener);
     await MessagePostedEvent.emit({ roomId: "muted", messageId: "m" });
     expect(calls).toBe(0);
     await MessagePostedEvent.emit({ roomId: "live", messageId: "m" });
@@ -50,7 +69,7 @@ describe("defineListener", () => {
     const MessagePostedEvent = postedEvent();
     const failures: Array<{ data: MessagePosted; error: unknown }> = [];
     let siblingRan = false;
-    defineListener({
+    const listener = defineListener({
       on: MessagePostedEvent,
       handle: () => {
         throw new Error("boom");
@@ -59,6 +78,7 @@ describe("defineListener", () => {
         failures.push({ data, error });
       },
     });
+    mount(listener);
     MessagePostedEvent.on("sibling", () => {
       siblingRan = true;
     });
@@ -84,9 +104,11 @@ describe("defineListener", () => {
         calls += 1;
       },
     });
+    mount(listener);
     listener.unsubscribe();
     await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
     expect(calls).toBe(0);
+    expect(listener.attached).toBe(false);
   });
 
   test("exposes event identity and queue metadata", () => {
@@ -102,16 +124,89 @@ describe("defineListener", () => {
       backoff: "exponential",
       delayMs: 1000,
     });
-    listener.unsubscribe();
   });
 
   test("queue is undefined when not configured", () => {
-    const MessagePostedEvent = postedEvent();
     const listener = defineListener({
-      on: MessagePostedEvent,
+      on: postedEvent(),
       handle: () => {},
     });
     expect(listener.queue).toBeUndefined();
-    listener.unsubscribe();
+  });
+});
+
+describe("defineListener context and patterns", () => {
+  test("handler receives const name and app context", async () => {
+    const MessagePostedEvent = postedEvent();
+    const seen: string[] = [];
+    const listener = defineListener({
+      on: MessagePostedEvent,
+      handle: (_data, context) => {
+        seen.push(`${context.name}:${context.ctx !== undefined}`);
+      },
+    });
+    mount(listener, "NotifyTeamListener");
+    await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+    expect(seen).toEqual(["NotifyTeamListener:true"]);
+  });
+
+  test("pattern listeners fire through the bus catalog", async () => {
+    const MessagePostedEvent = postedEvent();
+    const bus = createEventBus();
+    bus.register(MessagePostedEvent, "todo.created");
+    const seen: string[] = [];
+    const listener = defineListener({
+      on: "todo.*",
+      handle: (data, context) => {
+        seen.push(`${context.source}:${data.messageId}`);
+      },
+    });
+    listener.attach(bus, {
+      ctx: createAppContext({}, {}, {}, {}, {}, createLogger()),
+      name: "PatternListener",
+    });
+    await bus.emit(MessagePostedEvent, { roomId: "r", messageId: "m" });
+    expect(seen).toEqual(["todo.created:m"]);
+  });
+
+  test("queued listeners hand a job to the injected driver", async () => {
+    const MessagePostedEvent = postedEvent();
+    const names: string[] = [];
+    setListenerQueueDriver((job) => {
+      names.push(job.name);
+      void job.run();
+    });
+    try {
+      const listener = defineListener({
+        on: MessagePostedEvent,
+        handle: () => {},
+        queue: { tries: 2 },
+      });
+      mount(listener, "QueuedListener");
+      await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+      expect(names).toEqual(["QueuedListener"]);
+    } finally {
+      setListenerQueueDriver(undefined);
+    }
+  });
+
+  test("a rejecting queue driver surfaces from emit", async () => {
+    const MessagePostedEvent = postedEvent();
+    setListenerQueueDriver(() => Promise.reject(new Error("enqueue failed")));
+    try {
+      const listener = defineListener({
+        on: MessagePostedEvent,
+        handle: () => {},
+        queue: {},
+      });
+      mount(listener, "RejectingListener");
+      const error = await MessagePostedEvent.emit({
+        roomId: "r",
+        messageId: "m",
+      }).catch((cause: unknown) => cause);
+      expect(error).toBeInstanceOf(KwivaError);
+    } finally {
+      setListenerQueueDriver(undefined);
+    }
   });
 });

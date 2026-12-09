@@ -38,19 +38,25 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@clack/prompts": ["packages/cli"],
   leven: ["packages/cli"],
   "change-case": ["packages/cli"],
+  // R4 terminal rendering engines (ADR-0134) — sealed to the CLI package.
+  yoctocolors: ["packages/cli"],
+  "cli-table3": ["packages/cli"],
   croner: ["packages/jobs"],
   "pg-boss": ["packages/jobs-pg-boss"],
   marked: ["packages/mail"],
   resend: ["packages/mail-resend"],
-  nodemailer: ["packages/mail-smtp"],
+  nodemailer: ["packages/mail"],
   pluralize: ["packages/data", "packages/cli"],
   // M11 sealed engines. `files-sdk` covers its `files-sdk/*` subpath adapters;
   // `@keyv/*` covers the sqlite/redis/postgres adapters loaded by core.
   "files-sdk": ["packages/storage"],
   "@modelcontextprotocol/server": ["packages/mcp"],
-  "better-auth": ["packages/auth-better-auth"],
-  "@better-auth/kysely-adapter": ["packages/auth-better-auth"],
-  ioredis: ["packages/store-redis"],
+  "better-auth": ["packages/auth"],
+  "@better-auth/kysely-adapter": ["packages/auth"],
+  // M12 durable workflows — OpenWorkflow and its Postgres driver are sealed
+  // in the single wrapper package (ADR-0009).
+  openworkflow: ["packages/workflows"],
+  postgres: ["packages/workflows"],
   keyv: ["packages/core"],
   "@keyv/sqlite": ["packages/core"],
   "@keyv/redis": ["packages/core"],

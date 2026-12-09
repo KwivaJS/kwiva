@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import type { HttpContext } from "@kwiva/http";
+import { defineMiddleware, type HttpContext } from "@kwiva/http";
 
 import { defineMcpTool } from "../tool/define-mcp-tool";
 import { toolProviderFromTools } from "../tool/provider";
 import { mountMcpController } from "./mount-controller";
+
+const authMiddleware = defineMiddleware((_ctx, next) => next());
+const resolveScope = () => ({ user: { id: "u-1" } });
 
 function context(request: Request, body?: unknown): HttpContext {
   return { request, body } as unknown as HttpContext;
@@ -33,12 +36,33 @@ describe("mountMcpController", () => {
   test("mounts config.route as a POST controller route", () => {
     const controller = mountMcpController(
       { enabled: true, route: "/agent" },
-      { tools: [] }
+      { tools: [], resolveScope, middleware: [authMiddleware] }
     );
     expect(controller.prefix).toBe("");
+    expect(controller.middleware).toEqual([authMiddleware]);
     expect(
       controller.routes.map((route) => [route.method, route.fullPath])
     ).toEqual([["POST", "/agent"]]);
+  });
+
+  test("does not mount anything when disabled", () => {
+    const controller = mountMcpController({ enabled: false }, { tools: [] });
+    expect(controller.routes).toEqual([]);
+  });
+
+  test("session auth requires an explicit scope resolver", () => {
+    expect(() =>
+      mountMcpController(
+        { enabled: true },
+        { tools: [], middleware: [authMiddleware] }
+      )
+    ).toThrow(/resolveScope is required/);
+  });
+
+  test("session auth requires auth middleware on the mount", () => {
+    expect(() =>
+      mountMcpController({ enabled: true }, { tools: [], resolveScope })
+    ).toThrow(/auth middleware/);
   });
 
   test("the route handler delegates to the MCP HTTP handler", async () => {
@@ -47,7 +71,10 @@ describe("mountMcpController", () => {
       ability: "drafts.read",
       handler: () => ({ pong: true }),
     });
-    const controller = mountMcpController({ enabled: true }, { tools: [tool] });
+    const controller = mountMcpController(
+      { enabled: true },
+      { tools: [tool], resolveScope, middleware: [authMiddleware] }
+    );
     const handler = controller.routes[0]?.handler;
     expect(handler).toBeDefined();
     const { request, body } = rpcRequest("tools/list");
@@ -67,7 +94,11 @@ describe("mountMcpController", () => {
     });
     const controller = mountMcpController(
       { enabled: true },
-      { providers: [toolProviderFromTools([tool])] }
+      {
+        providers: [toolProviderFromTools([tool])],
+        resolveScope,
+        middleware: [authMiddleware],
+      }
     );
     const { request, body } = rpcRequest("tools/list");
     const response = (await controller.routes[0]!.handler!(
@@ -92,7 +123,7 @@ describe("mountMcpController", () => {
 
   test("the mounted handler rejects auth none with 401", async () => {
     const controller = mountMcpController(
-      { transport: "stdio", auth: "none" },
+      { enabled: true, transport: "stdio", auth: "none" },
       { tools: [] }
     );
     const { request, body } = rpcRequest("tools/list");

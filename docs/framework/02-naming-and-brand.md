@@ -4,8 +4,9 @@
 
 - **Name**: Kwiva.
 - **Pronunciation**: `KWI-va` (rhymes with "I've a").
-- **Capitalization**: Kwiva for the product and framework; `kwiva` for the CLI;
-  `@kwiva/*` for npm packages.
+- **Capitalization**: Kwiva for the product and framework; **Kwiva Framework**
+  in the CLI banner and version metadata; `kwiva` for the CLI; `@kwiva/*` for
+  npm packages.
 
 ## The ecosystem
 

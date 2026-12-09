@@ -6,7 +6,9 @@ import { defineJob } from "./job";
 import type { StandardSchema } from "./job";
 import { dispatch } from "./job";
 import { clearFailed, failedJobs } from "./failed";
+import { BatchCancelledError } from "./middleware";
 import { createMemoryQueue } from "./queue";
+import type { DurableQueueEngine } from "./queue";
 import { executeWithRetry, startWorker } from "./worker";
 import type { Sleeper } from "./worker";
 
@@ -290,5 +292,137 @@ describe("startWorker", () => {
   test("rejects invalid worker options", () => {
     expect(() => startWorker({ concurrency: 0 })).toThrow(TypeError);
     expect(() => startWorker({ pollMs: 0 })).toThrow(TypeError);
+  });
+});
+
+describe("worker settlement", () => {
+  test("settles a record whose job throws a control-flow error", async () => {
+    const engine = createMemoryQueue();
+    const CancelledJob = defineJob({
+      unique: { key: () => "only" },
+      handler: async () => {
+        throw new BatchCancelledError("batch-1");
+      },
+    });
+    const first = await dispatch(CancelledJob, undefined, { engine });
+    const worker = startWorker({ engine, pollMs: 5 });
+    await settle();
+    await worker.stop();
+    // Acked (not failed), claim released, and no poison record remains.
+    expect(engine.size()).toBe(0);
+    expect(failedJobs()).toEqual([]);
+    expect(worker.stats()).toMatchObject({ processed: 1, inFlight: 0 });
+    // The unique key settled too: a fresh dispatch gets a new record.
+    const second = await dispatch(CancelledJob, undefined, { engine });
+    expect(second).not.toBe(first);
+  });
+
+  test("settles a crashing task as a terminal failure", async () => {
+    const engine = createMemoryQueue();
+    const CrashingJob = defineJob({
+      tries: 2,
+      handler: async () => {
+        throw new Error("never retried: the sleeper crashes");
+      },
+    });
+    await dispatch(CrashingJob, "payload", { engine });
+    const worker = startWorker({
+      engine,
+      pollMs: 5,
+      sleeper: async () => {
+        throw new Error("sleeper exploded");
+      },
+    });
+    await settle();
+    await worker.stop();
+    expect(engine.size()).toBe(0);
+    expect(failedJobs().length).toBe(1);
+    expect(failedJobs()[0]?.error).toBe("sleeper exploded");
+    expect(worker.stats()).toMatchObject({ processed: 1, failed: 1 });
+  });
+
+  test("reports absolute attempts for records that already ran", async () => {
+    const engine = createMemoryQueue();
+    const DoomedJob = defineJob({
+      tries: 1,
+      handler: async () => {
+        throw new Error("doomed");
+      },
+    });
+    engine.enqueue({
+      job: DoomedJob,
+      input: undefined,
+      queue: "default",
+      runAt: 0,
+      attempts: 6,
+      enqueuedAt: 0,
+    });
+    const worker = startWorker({ engine, pollMs: 5 });
+    await settle();
+    await worker.stop();
+    // Start attempt is 7 (absolute); the old code reported 6 + 7 = 13.
+    expect(failedJobs()[0]?.attempts).toBe(7);
+  });
+
+  test("two workers never run the same record", async () => {
+    const engine = createMemoryQueue();
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let runs = 0;
+    const SlowJob = defineJob({
+      handler: async () => {
+        runs += 1;
+        await gate;
+      },
+    });
+    await dispatch(SlowJob, undefined, { engine });
+    const first = startWorker({ engine, pollMs: 1, concurrency: 1 });
+    const second = startWorker({ engine, pollMs: 1, concurrency: 1 });
+    await settle();
+    release?.();
+    await settle();
+    await first.stop();
+    await second.stop();
+    expect(runs).toBe(1);
+    expect(engine.size()).toBe(0);
+  });
+
+  test("awaits durable settlement instead of the sync ack", async () => {
+    const base = createMemoryQueue();
+    const settled: string[] = [];
+    const durable: DurableQueueEngine = {
+      ...base,
+      async start(): Promise<void> {},
+      async stop(): Promise<void> {},
+      async health(): Promise<boolean> {
+        return true;
+      },
+      async lease() {
+        return [];
+      },
+      async complete(id: string): Promise<void> {
+        settled.push(`complete:${id}`);
+        base.ack(id);
+      },
+      async retry(id: string): Promise<void> {
+        base.fail(id, new Error("retry"));
+      },
+      async fail(id: string, error: unknown): Promise<void> {
+        settled.push(`fail:${id}`);
+        base.fail(id, error);
+      },
+      async release(id: string): Promise<void> {
+        base.fail(id, new Error("release"));
+      },
+    };
+    const OkJob = defineJob({ handler: async () => "ok" });
+    const id = await dispatch(OkJob, undefined, { engine: durable });
+    const worker = startWorker({ engine: durable, pollMs: 5 });
+    await settle();
+    await worker.stop();
+    expect(settled).toEqual([`complete:${id}`]);
+    expect(base.size()).toBe(0);
   });
 });

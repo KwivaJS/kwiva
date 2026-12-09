@@ -188,3 +188,45 @@ describe("openapi", () => {
     expect(typeof schema.string).toBe("function");
   });
 });
+
+describe("openapi disabled", () => {
+  function bootRaw(openAPI: boolean | OpenAPIOptions) {
+    const server = createServer({ port: 0 });
+    bootApp(server, {
+      appCtx: testApp(),
+      controllers: [{ name: "TodosController", controller: TodosController }],
+      openAPI,
+    });
+    return server;
+  }
+
+  test("{ enabled: false } does not mount /docs or /openapi.json", async () => {
+    const server = bootRaw({ enabled: false });
+    expect(
+      (await server.handle(new Request("http://localhost/openapi.json"))).status
+    ).toBe(404);
+    expect(
+      (await server.handle(new Request("http://localhost/docs"))).status
+    ).toBe(404);
+    expect(
+      (await server.handle(new Request("http://localhost/todos/1"))).status
+    ).toBe(200);
+  });
+
+  test("openAPI:false disables mounting", async () => {
+    const server = bootRaw(false);
+    expect(
+      (await server.handle(new Request("http://localhost/openapi.json"))).status
+    ).toBe(404);
+    expect(
+      (await server.handle(new Request("http://localhost/docs"))).status
+    ).toBe(404);
+  });
+
+  test("openAPI:true keeps mounting", async () => {
+    const server = bootRaw(true);
+    expect(
+      (await server.handle(new Request("http://localhost/openapi.json"))).status
+    ).toBe(200);
+  });
+});

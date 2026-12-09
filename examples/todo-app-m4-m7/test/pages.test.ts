@@ -129,7 +129,7 @@ describe("pages", () => {
     expect(res.status).toBe(200);
     const body = await res.text();
     expect(body).toContain("Account");
-    expect(body).toContain(session.user.email);
+    expect(body).toContain(String(session.user["email"]));
     expect(body).toContain('data-authenticated="true"');
   });
 

@@ -22,6 +22,7 @@ export type TicketCreated = {
 // declares the private feed topic; listeners narrow it to the workspace
 // channel with a per-payload override at delivery time.
 export const TicketCreatedEvent = defineEvent<TicketCreated>({
+  name: "ticket.created",
   broadcastOn: { private: "helpdesk.tickets" },
   broadcastAs: "ticket.created",
   broadcastWith: (event) => ({

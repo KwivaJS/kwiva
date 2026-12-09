@@ -15,7 +15,9 @@ export type UnitKind =
   | "policies"
   | "jobs"
   | "events"
+  | "listeners"
   | "tasks"
+  | "workflows"
   | "commands"
   | "controllers"
   | "middleware"
@@ -27,7 +29,9 @@ export const DEFAULT_FOLDERS: Record<UnitKind, string> = {
   policies: "src/app/policies",
   jobs: "src/app/jobs",
   events: "src/app/events",
+  listeners: "src/app/listeners",
   tasks: "src/app/tasks",
+  workflows: "src/app/workflows",
   commands: "src/app/commands",
   controllers: "src/app/http/controllers",
   middleware: "src/app/http/middleware",
@@ -98,7 +102,31 @@ async function discoverFolder(
   root: string,
   kind: UnitKind
 ): Promise<RegisteredUnit[]> {
-  const abs = bunResolvePath(root, DEFAULT_FOLDERS[kind]);
+  return discoverFolderAt(root, DEFAULT_FOLDERS[kind], kind);
+}
+
+/** Discover units from an explicit folder relative to `root` (flat). */
+export async function discoverPaths(
+  root: string,
+  folders: ReadonlyArray<string>
+): Promise<RegisteredUnit[]> {
+  const units: RegisteredUnit[] = [];
+  for (const folder of folders) {
+    units.push(...(await discoverFolderAt(root, folder)));
+  }
+  return units;
+}
+
+/**
+ * Discover one explicit folder. Internal to the core package (not on the
+ * public barrel): the module system calls it with mirrored module folders.
+ */
+export async function discoverFolderAt(
+  root: string,
+  folder: string,
+  kind?: UnitKind
+): Promise<RegisteredUnit[]> {
+  const abs = bunResolvePath(root, folder);
   // Pages nest by design (`posts/index.tsx` — ADR-0014); every other
   // kind stays flat (subfolders are helpers, never units).
   const files = kind === "pages" ? await walkFiles(abs) : await topFiles(abs);
@@ -150,7 +178,9 @@ export async function discoverUnits(root: string): Promise<UnitRegistry> {
     policies: [],
     jobs: [],
     events: [],
+    listeners: [],
     tasks: [],
+    workflows: [],
     commands: [],
     controllers: [],
     middleware: [],
