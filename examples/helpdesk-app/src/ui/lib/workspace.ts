@@ -2,11 +2,11 @@ import { notFound, redirect } from "@kwiva/ui";
 import type { PageLoadContext } from "@kwiva/ui";
 import type { ServiceApi } from "@kwiva/core";
 
-import type { Role, WorkspaceView } from "../../app/contracts";
-import type { ActivityService } from "../../app/services/activity-service";
-import type { AttachmentService } from "../../app/services/attachment-service";
-import type { TicketService } from "../../app/services/ticket-service";
-import type { WorkspaceService } from "../../app/services/workspace-service";
+import type { Role, WorkspaceView } from "#/app/contracts";
+import type { ActivityService } from "#/modules/desk/services/activity-service";
+import type { AttachmentService } from "#/modules/desk/services/attachment-service";
+import type { TicketService } from "#/modules/desk/services/ticket-service";
+import type { WorkspaceService } from "#/modules/workspace/services/workspace-service";
 import { pageService } from "./services";
 
 export interface WorkspaceContext {
@@ -34,13 +34,19 @@ export async function requireWorkspace(
   if (slug === undefined) notFound();
   const workspaceService = pageService<typeof WorkspaceService>(
     ctx,
-    "WorkspaceService"
+    "workspace.WorkspaceService"
   );
-  const ticketService = pageService<typeof TicketService>(ctx, "TicketService");
-  const activity = pageService<typeof ActivityService>(ctx, "ActivityService");
+  const ticketService = pageService<typeof TicketService>(
+    ctx,
+    "desk.TicketService"
+  );
+  const activity = pageService<typeof ActivityService>(
+    ctx,
+    "desk.ActivityService"
+  );
   const attachment = pageService<typeof AttachmentService>(
     ctx,
-    "AttachmentService"
+    "desk.AttachmentService"
   );
   if (
     workspaceService === undefined ||

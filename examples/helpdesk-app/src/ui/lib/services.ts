@@ -16,7 +16,6 @@ import type {
   CommentView,
   CreateTicketInput,
   DeskSummary,
-  HelpdeskUser,
   RegisterWorkspaceInput,
   Role,
   SearchHitView,
@@ -25,9 +24,9 @@ import type {
   TicketStatus,
   TicketView,
   WorkspaceView,
-} from "../../app/contracts";
-import type { TicketService } from "../../app/services/ticket-service";
-import type { WorkspaceService } from "../../app/services/workspace-service";
+} from "#/app/contracts";
+import type { TicketService } from "#/modules/desk/services/ticket-service";
+import type { WorkspaceService } from "#/modules/workspace/services/workspace-service";
 
 export type {
   ActivityView,
@@ -35,7 +34,6 @@ export type {
   CommentView,
   CreateTicketInput,
   DeskSummary,
-  HelpdeskUser,
   RegisterWorkspaceInput,
   Role,
   SearchHitView,
@@ -59,14 +57,17 @@ export function pageService<F extends ServiceFactory>(
 export function ticketService(
   ctx: PageLoadContext
 ): ServiceApi<typeof TicketService> | undefined {
-  return pageService<typeof TicketService>(ctx, "TicketService");
+  return pageService<typeof TicketService>(ctx, "desk.TicketService");
 }
 
 /** WorkspaceService shorthand. */
 export function workspaceService(
   ctx: PageLoadContext
 ): ServiceApi<typeof WorkspaceService> | undefined {
-  return pageService<typeof WorkspaceService>(ctx, "WorkspaceService");
+  return pageService<typeof WorkspaceService>(
+    ctx,
+    "workspace.WorkspaceService"
+  );
 }
 
 /** Current user id, or null for an anonymous request. */

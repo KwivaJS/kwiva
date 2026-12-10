@@ -26,10 +26,3 @@ export function validationError(
 ): never {
   throw new KwivaError("VALIDATION", message, { fields });
 }
-
-/** Parse an optional numeric query value without accepting NaN. */
-export function numeric(value: unknown): number | undefined {
-  if (typeof value !== "string" && typeof value !== "number") return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : undefined;
-}

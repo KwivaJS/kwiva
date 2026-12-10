@@ -2,6 +2,10 @@ import { defineConfig, env } from "@kwiva/core";
 
 // `mcp` — owned by @kwiva/mcp (McpConfig). HTTP transports require session or
 // bearer auth; "none" is stdio-only. MCP_* overrides apply on top.
+//
+// The app mounts its own tools from `src/modules/desk/mcp/tools/`; generated
+// model/controller tools stay off because they bypass the ticket services
+// (and their tenant/event invariants).
 export default defineConfig({
   /** Mount the MCP HTTP route at boot. */
   enabled: env("MCP_ENABLED", true),
@@ -11,14 +15,14 @@ export default defineConfig({
   transport: env("MCP_TRANSPORT", "streamable"),
   /** "session" | "bearer" for HTTP; "none" only with stdio. */
   auth: env("MCP_AUTH", "session"),
-  /** Models exposed as MCP resources/tools. */
-  models: ["Ticket", "Comment", "Tag"],
-  /** Controllers whose auto-routes become tools (empty = discovered set). */
+  /** Models exposed as generated MCP tools (empty: custom tools only). */
+  models: [],
+  /** Controllers whose auto-routes become tools (empty: custom tools only). */
   controllers: [],
-  /** Refuse write tools when true. */
+  /** Refuse write tools when true (custom tools declare their own writes). */
   readOnly: env("MCP_READ_ONLY", false),
-  /** Scope labels advertised to clients. */
-  scopes: ["tickets.read", "tickets.create"],
+  /** Scope labels advertised to clients; enforcement is per-tool ability. */
+  scopes: ["tickets.read", "tickets.assign", "tickets.update"],
   /** Require a resolved tenant for every tool call. */
   requireTenant: env("MCP_REQUIRE_TENANT", true),
 });

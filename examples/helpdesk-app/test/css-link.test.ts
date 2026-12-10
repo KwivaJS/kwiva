@@ -8,13 +8,14 @@ import { fileURLToPath } from "node:url";
 
 import { buildCommand } from "@kwiva/cli";
 import type { AssetManifest } from "@kwiva/ui";
+import type { BootedRoot } from "@kwiva/testing/boot";
 
-import { createHelpdeskServer, type HelpdeskServer } from "../bootstrap/server";
+import { bootServer } from "./harness";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const PREFIX = "/__kwiva/assets/";
 
-let app: HelpdeskServer;
+let app: BootedRoot;
 let cssUrl: string | undefined;
 
 function withPrefix(value: string): string {
@@ -36,11 +37,11 @@ beforeAll(async () => {
     css: (manifest.css ?? []).map(withPrefix),
   };
   cssUrl = assets.css?.[0];
-  app = await createHelpdeskServer({ assets });
+  app = await bootServer({ assets });
 }, 30_000);
 
 afterAll(async () => {
-  await app.dispose();
+  await app.shutdown();
 });
 
 describe("Tailwind build + SSR stylesheet link", () => {

@@ -5,6 +5,15 @@ export {
   workspaceService,
   userIdOf,
 } from "./services";
+export {
+  formatBytes,
+  formatDate,
+  formatDateTime,
+  humanizeAction,
+  initials,
+  pluralize,
+  shortId,
+} from "./format";
 export { requireWorkspace, workspacePath } from "./workspace";
 export type { WorkspaceContext } from "./workspace";
 export type {
@@ -13,7 +22,6 @@ export type {
   CommentView,
   CreateTicketInput,
   DeskSummary,
-  HelpdeskUser,
   RegisterWorkspaceInput,
   Role,
   SearchHitView,

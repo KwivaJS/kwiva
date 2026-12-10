@@ -1,13 +1,13 @@
 import { defineSeeder } from "@kwiva/data";
 
-import { Activity } from "../../app/models/activity";
-import { Comment } from "../../app/models/comment";
-import { Membership } from "../../app/models/membership";
-import { Tag } from "../../app/models/tag";
-import { Ticket } from "../../app/models/ticket";
-import { TicketTag } from "../../app/models/ticket-tag";
-import { User } from "../../app/models/user";
-import { Workspace } from "../../app/models/workspace";
+import { Activity } from "#/modules/desk/models/activity";
+import { Comment } from "#/modules/desk/models/comment";
+import { Membership } from "#/modules/workspace/models/membership";
+import { Tag } from "#/modules/desk/models/tag";
+import { Ticket } from "#/modules/desk/models/ticket";
+import { TicketTag } from "#/modules/desk/models/ticket-tag";
+import { User } from "#/modules/workspace/models/user";
+import { Workspace } from "#/modules/workspace/models/workspace";
 
 interface TicketSeed {
   readonly subject: string;
@@ -166,12 +166,11 @@ const COMMENTS: readonly {
 
 async function ensureUser(
   email: string,
-  name: string,
-  passwordHash: string
+  name: string
 ): Promise<{ id: string }> {
   const existing = await User.where((f) => f.email, email).first();
   if (existing !== null) return existing;
-  return User.create({ email, name, passwordHash, password: passwordHash });
+  return User.create({ email, name });
 }
 
 async function ensureMembership(
@@ -210,11 +209,10 @@ async function ensureTicket(
 
 /**
  * Idempotent demo dataset: stable keys, check-then-insert via model queries.
- * Credentials are owned by Better Auth; these app rows carry membership and
- * profile data only, so the password columns hold a managed marker.
+ * Credentials are owned by Better Auth; these rows carry profile and
+ * membership data only.
  */
 export async function seedDemo(): Promise<void> {
-  const demoHash = "managed-by-better-auth";
   const workspace =
     (await Workspace.where((f) => f.slug, "acme-support").first()) ??
     (await Workspace.create({
@@ -222,9 +220,9 @@ export async function seedDemo(): Promise<void> {
       name: "Acme Support",
       settings: { plan: "pro", locale: "en" },
     }));
-  const owner = await ensureUser("owner@acme.test", "Ada Owner", demoHash);
-  const agent = await ensureUser("agent@acme.test", "Grace Agent", demoHash);
-  const viewer = await ensureUser("viewer@acme.test", "Vic Viewer", demoHash);
+  const owner = await ensureUser("owner@acme.test", "Ada Owner");
+  const agent = await ensureUser("agent@acme.test", "Grace Agent");
+  const viewer = await ensureUser("viewer@acme.test", "Vic Viewer");
 
   await ensureMembership(workspace.id, owner.id, "owner");
   await ensureMembership(workspace.id, agent.id, "agent");

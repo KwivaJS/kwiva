@@ -4,8 +4,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
 
-import { DeskTicketCreatedMail, DeskTicketDigestMail } from "../src/app/mail";
-import type { TicketView } from "../src/app/contracts";
+import {
+  DeskTicketCreatedMail,
+  DeskTicketDigestMail,
+} from "#/modules/desk/mail";
+import type { TicketView } from "#/app/contracts";
 
 let transport: MemoryTransport;
 

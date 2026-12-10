@@ -4,6 +4,9 @@
 // Authentication is exercised through the real `requireAuth` middleware with a
 // fake Better Auth instance: sessions are seeded by looking up the demo user in
 // the app's own user table, so no BA schema is needed in the example.
+//
+// Everything app-specific (migrations, auth, MCP, event context, page
+// middleware) is declared in `bootstrap/app.ts`; the harness only boots it.
 
 import type { BetterAuthInstance } from "@kwiva/auth";
 import type { User } from "@kwiva/core";
@@ -11,12 +14,17 @@ import { closeDatabase, resetRegistry } from "@kwiva/data";
 import { resetChannels, resetHub } from "@kwiva/http";
 import { resetTransport } from "@kwiva/mail";
 import { resetStorage } from "@kwiva/storage";
-import { createHelpdeskServer, type HelpdeskServer } from "../bootstrap/server";
-import { User as UserModel } from "../src/app/models/user";
+import { bootAppFromRoot, type BootedRoot } from "@kwiva/testing/boot";
+import { fileURLToPath } from "node:url";
+
+import type { AssetManifest } from "@kwiva/ui";
+import { User as UserModel } from "../src/modules/workspace/models/user";
 import { seedDemo } from "../src/database/seeders/demo-seeder";
 
+export const APP_ROOT = fileURLToPath(new URL("../", import.meta.url));
+
 export interface Booted {
-  readonly app: HelpdeskServer;
+  readonly app: BootedRoot;
   readonly seed: () => Promise<void>;
 }
 
@@ -48,15 +56,33 @@ function fakeAuthInstance(): BetterAuthInstance {
   } as unknown as BetterAuthInstance;
 }
 
-/** Boot the app in memory. */
+/** Boot the real app without listening (same seam as `kwiva dev`). */
+export function bootServer(
+  options: {
+    readonly authInstance?: BetterAuthInstance;
+    readonly assets?: AssetManifest;
+  } = {}
+): Promise<BootedRoot> {
+  return bootAppFromRoot({
+    root: APP_ROOT,
+    mountModelRoutes: true,
+    enforceAutoRestPermissions: true,
+    ...(options.authInstance === undefined
+      ? {}
+      : { authInstance: options.authInstance }),
+    ...(options.assets === undefined ? {} : { assets: options.assets }),
+  });
+}
+
+/** Boot the app in memory with a fake Better Auth session resolver. */
 export async function boot(): Promise<Booted> {
-  const app = await createHelpdeskServer({ authInstance: fakeAuthInstance() });
+  const app = await bootServer({ authInstance: fakeAuthInstance() });
   return { app, seed: () => seedDemo() };
 }
 
 /** Send a request through the real HTTP server. */
 export function request(
-  app: HelpdeskServer,
+  app: BootedRoot,
   path: string,
   init: RequestInit = {}
 ): Promise<Response> {
@@ -73,9 +99,9 @@ export async function login(email: string): Promise<string> {
 }
 
 /** Reset process-wide state after each test. */
-export async function teardown(app: HelpdeskServer): Promise<void> {
+export async function teardown(app: BootedRoot): Promise<void> {
   usersBySession.clear();
-  await app.dispose();
+  await app.shutdown();
   await closeDatabase().catch(() => undefined);
   resetRegistry();
   resetTransport();

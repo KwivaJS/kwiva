@@ -1,225 +1,153 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
 
-/* Design tokens — Tailwind v4 exposes these as utilities (e.g. `text-ink`,
-   `bg-surface`, `border-line`). Kept small and semantic on purpose. */
-@theme {
+/* Dark mode is class-driven: a tiny inline script in the root layout puts
+   `.dark` on <html> before paint, and the theme toggle keeps it in sync. */
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens (Ticketly-inspired neutral system). Tailwind v4 exposes each
+   as a utility, e.g. `bg-background`, `text-muted-foreground`, `border-border`. */
+@theme inline {
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-heading: var(--font-sans);
 
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-line: #e2e8f0;
-  --color-accent: #2563eb;
-  --color-accent-soft: #eff6ff;
-  --color-danger: #b91c1c;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-card: 0.75rem;
-  --spacing-gutter: 1.5rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Base rules map the example's existing semantic class names to utilities so
-   pages stay untouched. Class names are stable across SSR and hydration. */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
-  .shell {
-    @apply mx-auto flex min-h-screen max-w-5xl flex-col px-gutter;
+  ::selection {
+    @apply bg-foreground/10;
   }
-  .shell__header {
-    @apply flex flex-wrap items-center justify-between gap-4 border-b border-line py-4;
-  }
-  .shell__brand {
-    @apply text-xl font-semibold tracking-tight;
-  }
-  .shell__main {
-    @apply flex-1 py-8;
-  }
-  .shell__footer {
-    @apply border-t border-line py-4 text-sm text-muted;
-  }
+}
 
-  .nav,
-  .workspace__nav {
-    @apply flex flex-wrap items-center gap-3 text-sm font-medium;
-  }
-  .nav a,
-  .workspace__nav a {
-    @apply rounded-md px-2 py-1 text-muted hover:bg-accent-soft hover:text-accent;
-  }
-  .nav a[aria-current="page"],
-  .workspace__nav a[aria-current="page"] {
-    @apply bg-accent-soft text-accent;
-  }
-
-  .workspace {
-    @apply grid gap-6 md:grid-cols-[12rem_1fr];
-  }
-  .workspace__nav {
-    @apply md:flex-col md:items-start;
-  }
-  .workspace__body {
-    @apply min-w-0 space-y-6;
-  }
-  .workspace-overview,
-  .dashboard,
-  .tickets,
-  .search,
-  .settings,
-  .activity,
-  .ticket-new,
-  .ticket-detail,
-  .auth {
-    @apply space-y-4;
-  }
-  .workspace-overview__role {
-    @apply text-sm text-muted;
-  }
-
-  .dashboard__cards,
-  .settings__rows {
-    @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-3;
-  }
-  .dashboard__empty {
-    @apply rounded-card border border-dashed border-line p-6 text-center text-muted;
-  }
-
-  .summary-card,
-  .settings__rows > div {
-    @apply rounded-card border border-line bg-surface p-4 shadow-sm;
-  }
-  .summary-card__label,
-  .settings__rows dt {
-    @apply text-xs font-medium uppercase tracking-wide text-muted;
-  }
-  .summary-card__value,
-  .settings__rows dd {
-    @apply mt-1 text-2xl font-semibold tabular-nums;
-  }
-  .settings__rows dd {
-    @apply break-words text-base font-normal;
-  }
-
-  .ticket-list,
-  .comment-list,
-  .attachment-list,
-  .activity__feed,
-  .search-results {
-    @apply divide-y divide-line rounded-card border border-line bg-surface;
-  }
-  .ticket-row {
-    @apply flex flex-wrap items-center gap-3 p-3;
-  }
-  .ticket-row a {
-    @apply font-medium text-accent hover:underline;
-  }
-  .ticket-row__badge {
-    @apply rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent;
-  }
-  .ticket-row__assignee {
-    @apply ml-auto text-xs text-muted;
-  }
-
-  .search-results {
-    @apply list-decimal pl-8;
-  }
-  .search-results li {
-    @apply space-x-2 p-3;
-  }
-  .search-results__score {
-    @apply text-xs text-muted;
-  }
-  .search-results__snippet {
-    @apply block text-sm text-muted;
-  }
-
-  .activity__feed li,
-  .comment-list li,
-  .attachment-list li {
-    @apply flex flex-wrap items-center gap-2 p-3 text-sm;
-  }
-  .activity__actor,
-  .activity__action {
-    @apply font-medium;
-  }
-  .activity__subject,
-  .activity__feed time {
-    @apply text-xs text-muted;
-  }
-
-  .ticket-filters,
-  .search__form,
-  .ticket-status,
-  .comment-form,
-  .attachment-form,
-  .ticket-form,
-  .auth-form,
-  .settings-form {
-    @apply grid gap-4 rounded-card border border-line bg-surface p-5;
-  }
-  .ticket-filters {
-    @apply grid-cols-1 sm:grid-cols-[1fr_10rem_10rem_auto] sm:items-end;
-  }
-  .ticket-filters label,
-  .search__form label,
-  .ticket-status label,
-  .comment-form label,
-  .attachment-form label,
-  .ticket-form label,
-  .auth-form label,
-  .settings-form label {
-    @apply grid gap-1 text-sm font-medium;
-  }
-  .ticket-filters input,
-  .ticket-filters select,
-  .search__form input,
-  .ticket-status select,
-  .comment-form textarea,
-  .ticket-form input,
-  .ticket-form textarea,
-  .ticket-form select,
-  .auth-form input,
-  .settings-form input {
-    @apply h-9 w-full rounded-md border border-line bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-accent/40;
-  }
-  .comment-form textarea,
-  .ticket-form textarea {
-    @apply h-24 py-2;
-  }
-  .ticket-filters button,
-  .search__form button,
-  .ticket-status button,
-  .comment-form button,
-  .attachment-form button,
-  .ticket-form button,
-  .auth-form button,
-  .settings-form button {
-    @apply inline-flex h-9 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50;
-  }
-  .auth-form,
-  .settings-form,
-  .comment-form,
-  .ticket-form {
-    @apply max-w-md;
-  }
-  .auth-form__error,
-  .settings-form__error,
-  .ticket-form__error {
-    @apply text-sm text-danger;
-  }
-  .tickets__new {
-    @apply inline-flex h-9 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent/90;
-  }
-  .tickets__quick {
-    @apply flex flex-wrap gap-2 text-sm capitalize text-muted;
-  }
-  .ticket-detail__meta {
-    @apply text-sm text-muted;
-  }
-  .ticket-detail__body {
-    @apply whitespace-pre-wrap rounded-card border border-line bg-surface p-4;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

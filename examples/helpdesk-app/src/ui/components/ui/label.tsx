@@ -1,7 +1,7 @@
-// Vendored shadcn-style Label — native <label>, no Radix.
+// Vendored shadcn-style Label on the Ticketly token set.
 import * as React from "react";
 
-import { cn } from "../../lib/utils";
+import { cn } from "#/ui/lib/utils";
 
 export const Label = React.forwardRef<
   HTMLLabelElement,
@@ -9,7 +9,11 @@ export const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <label
     ref={ref}
-    className={cn("grid gap-1 text-sm font-medium", className)}
+    data-slot="label"
+    className={cn(
+      "flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+      className
+    )}
     {...props}
   />
 ));

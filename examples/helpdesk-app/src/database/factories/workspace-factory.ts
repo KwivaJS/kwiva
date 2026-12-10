@@ -1,6 +1,6 @@
 import { defineFactory } from "@kwiva/data";
 
-import { Workspace } from "../../app/models/workspace";
+import { Workspace } from "#/modules/workspace/models/workspace";
 
 /** Deterministic workspaces for tests and the demo seeder. */
 export const WorkspaceFactory = defineFactory(Workspace, (f) => ({

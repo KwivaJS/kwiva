@@ -1,19 +1,18 @@
-// Vendored shadcn-style Alert — native elements, lucide-react icon, no Radix.
+// Vendored shadcn-style Alert on the Ticketly token set.
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { AlertCircle, Info } from "lucide-react";
 
-import { cn } from "../../lib/utils";
+import { cn } from "#/ui/lib/utils";
 
 const alertVariants = cva(
-  "relative flex gap-3 rounded-card border p-4 text-sm [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
   {
     variants: {
       variant: {
-        default: "border-line bg-surface text-ink [&>svg]:text-accent",
-        info: "border-accent/30 bg-accent-soft text-ink [&>svg]:text-accent",
+        default: "bg-card text-card-foreground",
+        info: "border-border bg-muted/50 text-foreground",
         destructive:
-          "border-danger/30 bg-danger/5 text-danger [&>svg]:text-danger",
+          "border-destructive/30 bg-destructive/5 text-destructive [&>svg]:text-destructive",
       },
     },
     defaultVariants: { variant: "default" },
@@ -25,41 +24,47 @@ export interface AlertProps
     React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof alertVariants> {}
 
-export function Alert({
-  className,
-  variant = "default",
-  children,
-  ...props
-}: AlertProps) {
-  const Icon = variant === "destructive" ? AlertCircle : Info;
-  return (
+export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
+  ({ className, variant, ...props }, ref) => (
     <div
+      ref={ref}
       role="alert"
+      data-slot="alert"
       className={cn(alertVariants({ variant }), className)}
       {...props}
-    >
-      <Icon aria-hidden="true" />
-      <div className="space-y-1">{children}</div>
-    </div>
-  );
-}
+    />
+  )
+);
+Alert.displayName = "Alert";
 
 export const AlertTitle = React.forwardRef<
-  HTMLHeadingElement,
-  React.HTMLAttributes<HTMLHeadingElement>
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <h5
+  <div
     ref={ref}
-    className={cn("font-medium leading-none", className)}
+    data-slot="alert-title"
+    className={cn(
+      "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
+      className
+    )}
     {...props}
   />
 ));
 AlertTitle.displayName = "AlertTitle";
 
 export const AlertDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.HTMLAttributes<HTMLParagraphElement>
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <p ref={ref} className={cn("text-sm text-muted", className)} {...props} />
+  <div
+    ref={ref}
+    data-slot="alert-description"
+    className={cn(
+      "col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed",
+      className
+    )}
+    {...props}
+  />
 ));
 AlertDescription.displayName = "AlertDescription";

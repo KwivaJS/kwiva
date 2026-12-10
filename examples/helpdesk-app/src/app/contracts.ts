@@ -4,8 +4,6 @@
 // shapes. Pages import them as `type` only, so no data/auth engine reaches the
 // browser bundle.
 
-import type { User } from "@kwiva/core";
-
 export type Role = "owner" | "agent" | "viewer";
 export type TicketStatus = "open" | "pending" | "resolved" | "closed";
 export type TicketPriority = "low" | "normal" | "high" | "urgent";
@@ -42,6 +40,7 @@ export interface AttachmentView {
   readonly id: string;
   readonly ticketId: string;
   readonly key: string;
+  readonly name: string;
   readonly mime: string;
   readonly size: number;
   readonly createdAt: string;
@@ -96,8 +95,4 @@ export interface RegisterWorkspaceInput {
   readonly slug: string;
   readonly name: string;
   readonly ownerId: string;
-}
-
-export interface HelpdeskUser extends User {
-  readonly workspaceId?: string;
 }

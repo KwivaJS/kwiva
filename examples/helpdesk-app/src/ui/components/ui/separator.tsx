@@ -1,0 +1,26 @@
+// Vendored shadcn-style Separator on the Ticketly token set.
+import * as React from "react";
+
+import { cn } from "#/ui/lib/utils";
+
+export function Separator({
+  className,
+  orientation = "horizontal",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  orientation?: "horizontal" | "vertical";
+}) {
+  return (
+    <div
+      role="separator"
+      aria-orientation={orientation}
+      data-slot="separator"
+      className={cn(
+        "shrink-0 bg-border",
+        orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
+        className
+      )}
+      {...props}
+    />
+  );
+}

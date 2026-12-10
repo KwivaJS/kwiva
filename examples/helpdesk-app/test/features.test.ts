@@ -5,9 +5,9 @@ import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import { getTransport, type MemoryTransport } from "@kwiva/mail";
 
 import { boot, login, request, teardown } from "./harness";
-import type { HelpdeskServer } from "../bootstrap/server";
+import type { BootedRoot } from "@kwiva/testing/boot";
 
-let app: HelpdeskServer;
+let app: BootedRoot;
 
 function authed(cookie: string, init: RequestInit = {}): RequestInit {
   const headers = new Headers(init.headers);
@@ -71,6 +71,8 @@ describe("workflow routes", () => {
         body: JSON.stringify({ status: "resolved" }),
       })
     );
+    if (status.status !== 200)
+      console.error("STATUS_BODY", await status.clone().text());
     expect(status.status).toBe(200);
     const comment = await request(
       app,

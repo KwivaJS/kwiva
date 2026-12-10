@@ -1,5 +1,13 @@
 export * from "./ui";
+export { AppHeader } from "./app-header";
+export { AppSidebar } from "./app-sidebar";
+export { AuthShell } from "./auth-shell";
+export { EmptyState } from "./empty-state";
 export { Nav } from "./nav";
-export { SummaryCard } from "./summary-card";
-export { TicketRow } from "./ticket-row";
-export { WorkspaceNav } from "./workspace-nav";
+export { PageHeader } from "./page-header";
+export { PriorityBadge, priorityBarClass } from "./priority-badge";
+export { StatCard } from "./stat-card";
+export { StatusBadge, statusStyles } from "./status-badge";
+export { TicketTable } from "./ticket-table";
+export { ThemeToggle } from "./theme-toggle";
+export { UserMenu } from "./user-menu";

@@ -1,8 +1,10 @@
 import { loadService } from "@kwiva/core";
-import { TicketService } from "../services/ticket-service";
-import { WorkspaceService } from "../services/workspace-service";
+import { ProfileService } from "#/modules/workspace/services/profile-service";
+import { TicketService } from "#/modules/desk/services/ticket-service";
+import { WorkspaceService } from "#/modules/workspace/services/workspace-service";
 // Shared auth + tenancy middleware. Every consumer (pages, API routes and the
-// WS upgrade) passes the same stores, so a login cookie resolves everywhere.
+// WS upgrade) resolves the same Better Auth instance and workspace, so a
+// login cookie means the same thing everywhere.
 
 import {
   guestOnly,
@@ -13,7 +15,7 @@ import {
 import { KwivaError, runWithTenant } from "@kwiva/core";
 import { defineMiddleware, type HttpContext } from "@kwiva/http";
 
-import type { Role, TicketView, WorkspaceView } from "../contracts";
+import type { Role, TicketView } from "#/app/contracts";
 
 type Extended = HttpContext & {
   workspaceId?: string;
@@ -43,6 +45,9 @@ export const LoadSessionMiddleware = defineMiddleware(async (ctx, next) => {
   const instance = resolveAuthInstance(ctx, {});
   const { session, user } = await resolveSession(instance, ctx.request);
   if (session === null || user === null) return next();
+  // Better Auth owns credentials; the app profile row (same id) owns the
+  // relational identity tickets, comments and memberships point at.
+  await loadService(ProfileService, ctx).ensure(user);
   return next({ session, user });
 });
 
@@ -71,7 +76,7 @@ function requestedSlug(ctx: HttpContext): string | undefined {
   return (
     firstString(ctx.params["slug"]) ??
     firstString(ctx.headers["x-workspace"]) ??
-    firstString(ctx.input.query["workspace"]) ??
+    firstString(ctx.query["workspace"]) ??
     firstString(user?.workspaceId)
   );
 }
@@ -94,14 +99,11 @@ export const ResolveWorkspaceMiddleware = defineMiddleware(
       throw new KwivaError("UNAUTHORIZED", "Authentication required");
     }
     const workspaces = loadService(WorkspaceService, ctx);
-    const workspace: WorkspaceView | null = await workspaces.bySlug(slug);
-    if (workspace === null) {
+    const resolved = await workspaces.resolveForUser(ctx.user.id, slug);
+    if (resolved === null) {
       throw new KwivaError("NOT_FOUND", `workspace "${slug}" not found`);
     }
-    const role = await workspaces.memberRole(ctx.user.id, workspace.id);
-    if (role === null) {
-      throw new KwivaError("FORBIDDEN", "not a member of this workspace");
-    }
+    const { workspace, role } = resolved;
     Object.assign(ctx, {
       workspaceId: workspace.id,
       workspaceRole: role,
@@ -129,19 +131,21 @@ export const RequireMembershipMiddleware = defineMiddleware((ctx, next) => {
 /** Bind `:id` (or `?ticketId=`) to a tenant-visible ticket view. */
 export const BindTicketMiddleware = defineMiddleware(async (ctx, next) => {
   const id =
-    firstString(ctx.params["id"]) ?? firstString(ctx.input.query["ticketId"]);
+    firstString(ctx.params["id"]) ?? firstString(ctx.query["ticketId"]);
   if (id === undefined) {
     throw new KwivaError("VALIDATION", "ticket id is required", {
       fields: { id: ["required"] },
     });
   }
   const tickets = loadService(TicketService, ctx);
-  const ticket: TicketView | null = await tickets.byId(id);
   const workspaceId = workspaceIdOf(ctx);
-  if (
-    ticket === null ||
-    (workspaceId !== undefined && ticket.workspaceId !== workspaceId)
-  ) {
+  if (workspaceId === undefined) {
+    throw new KwivaError("VALIDATION", "workspace is required", {
+      fields: { workspace: ["required"] },
+    });
+  }
+  const ticket: TicketView | null = await tickets.byId(workspaceId, id);
+  if (ticket === null) {
     throw new KwivaError("NOT_FOUND", `ticket "${id}" not found`);
   }
   ctx.bound["ticket"] = ticket;

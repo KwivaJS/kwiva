@@ -1,6 +1,6 @@
 import { defineFactory } from "@kwiva/data";
 
-import { Ticket } from "../../app/models/ticket";
+import { Ticket } from "#/modules/desk/models/ticket";
 
 /** Deterministic tickets across the demo status/priority matrix. */
 export const TicketFactory = defineFactory(Ticket, (f) => ({

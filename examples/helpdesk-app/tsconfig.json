@@ -3,7 +3,10 @@
   "compilerOptions": {
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["bun", "react"]
+    "types": ["bun", "react"],
+    "paths": {
+      "#/*": ["./src/*"]
+    }
   },
   "include": ["src", "bootstrap", "test"]
 }
