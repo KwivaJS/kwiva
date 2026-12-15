@@ -11,6 +11,8 @@ import type { AnyJob, QueuedJobRecord } from "@kwiva/jobs";
 export interface Envelope {
   readonly id: string;
   readonly jobKey: string | undefined;
+  /** Job contract version; absent on legacy rows. */
+  readonly jobVersion?: number;
   readonly input: unknown;
   readonly queue: string;
   readonly runAt: number;
@@ -59,6 +61,7 @@ export function envelopeOf(
   return {
     id: record.id,
     jobKey: jobKeys.get(record.job),
+    jobVersion: record.job.version,
     input: record.input,
     queue: record.queue,
     runAt: record.runAt,
@@ -83,6 +86,12 @@ export function decodeEnvelope(
   if (job === undefined) {
     throw new Error(
       `pg-boss: no registered job for key "${envelope.jobKey ?? ""}"`
+    );
+  }
+  if (envelope.jobVersion !== undefined && envelope.jobVersion !== job.version) {
+    throw new Error(
+      `pg-boss: job "${envelope.jobKey ?? ""}" version mismatch ` +
+        `(envelope v${String(envelope.jobVersion)}, worker v${String(job.version)})`
     );
   }
   return { envelope, job };
