@@ -14,7 +14,7 @@ import type {
 } from "@kwiva/events";
 import { sql } from "kysely";
 
-import { getDb } from "../runtime/transaction";
+import { getDb } from "./transaction";
 
 const OUTBOX_DDL = `CREATE TABLE IF NOT EXISTS kwiva_event_outbox (
   seq bigserial PRIMARY KEY,

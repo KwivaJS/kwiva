@@ -3,5 +3,5 @@ export {
   createEventInboxStore,
   createEventOutboxStore,
   ensureEventOutboxTables,
-} from "./event-outbox";
-export type { EventOutboxStoreOptions } from "./event-outbox";
+} from "../runtime/event-outbox";
+export type { EventOutboxStoreOptions } from "../runtime/event-outbox";
