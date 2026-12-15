@@ -62,6 +62,45 @@ export type DispatchFn = <TInput>(
   opts?: DispatchOptions
 ) => Promise<string>;
 
+/**
+ * Enqueue only after the ambient transaction commits. The id is pre-generated
+ * and honored on commit; a rollback drops the dispatch and releases its unique
+ * key.
+ */
+function deferDispatch<TInput>(
+  engine: QueueEngine,
+  job: Job<TInput>,
+  storedInput: unknown,
+  queue: string,
+  runAt: number,
+  at: number,
+  priority: number,
+  uniqueKey: string | undefined,
+  metadata: ReturnType<typeof captureExecutionMetadata>
+): string {
+  const id = crypto.randomUUID();
+  if (uniqueKey !== undefined) claimUnique(uniqueKey, id);
+  const record = {
+    job,
+    input: storedInput,
+    queue,
+    runAt,
+    attempts: 0,
+    enqueuedAt: at,
+    id,
+    metadata,
+    ...(uniqueKey !== undefined ? { uniqueKey } : {}),
+    priority,
+  };
+  onTransactionCommit(() => engine.enqueue(record));
+  if (uniqueKey !== undefined) {
+    onTransactionRollback(() => {
+      releaseUnique(uniqueKey, id);
+    });
+  }
+  return id;
+}
+
 async function realDispatch<TInput>(
   job: Job<TInput>,
   input: TInput,
@@ -107,27 +146,17 @@ async function realDispatch<TInput>(
   if (afterCommit && currentTransactionId() !== undefined) {
     // Deferred: pre-generate the id (honored on commit), pre-claim the
     // unique key so twins dedupe against the future record.
-    const id = crypto.randomUUID();
-    if (uniqueKey !== undefined) claimUnique(uniqueKey, id);
-    const record = {
+    return deferDispatch(
+      engine,
       job,
-      input: storedInput,
+      storedInput,
       queue,
       runAt,
-      attempts: 0,
-      enqueuedAt: at,
-      id,
-      metadata,
-      ...(uniqueKey !== undefined ? { uniqueKey } : {}),
+      at,
       priority,
-    };
-    onTransactionCommit(() => engine.enqueue(record));
-    if (uniqueKey !== undefined) {
-      onTransactionRollback(() => {
-        releaseUnique(uniqueKey, id);
-      });
-    }
-    return id;
+      uniqueKey,
+      metadata
+    );
   }
   const stored = await engine.enqueue({
     job,

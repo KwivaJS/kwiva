@@ -12,7 +12,7 @@
 // schema validation fails fast with no retries. `stop()` halts polling and
 // drains in-flight work.
 
-import { createLogger, KwivaError } from "@kwiva/core";
+import { createLogger } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
 import { assertIntegerAtLeast } from "../config/assert";
@@ -21,8 +21,9 @@ import type { FailedRegistry } from "../failed/registry";
 import { BatchCancelledError } from "../middleware/errors";
 import { getDefaultEngine } from "../queue/default";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
-import { registerWorkerStats, unregisterWorkerStats } from "../queue/metrics";
+import { registerWorkerStats } from "../queue/metrics";
 import { defaultSleeper, executeAttemptPolicy } from "./run-attempt";
+import { stopWorker } from "./shutdown";
 import type { Sleeper } from "./run-attempt";
 import {
   settleAborted,
@@ -372,32 +373,7 @@ export function startWorker(options: WorkerOptions = {}): WorkerHandle {
   void state.track(runPoll(state));
 
   return {
-    stop: async (): Promise<void> => {
-      state.stopped = true;
-      if (state.timer !== undefined) clearTimeout(state.timer);
-      unregisterWorkerStats(state.readStats);
-      const grace = normalized.shutdownGraceMs;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      if (grace !== Number.POSITIVE_INFINITY) {
-        timer = setTimeout(() => {
-          for (const controller of state.aborts.values()) {
-            controller.abort(
-              new KwivaError("INTERNAL", "worker shutting down")
-            );
-          }
-        }, grace);
-        const withUnref = timer as unknown as { unref?: () => void };
-        if (typeof withUnref.unref === "function") withUnref.unref();
-      }
-      try {
-        // Polls can admit new tasks while draining: await until none remain.
-        while (state.tasks.size > 0) {
-          await Promise.allSettled([...state.tasks]);
-        }
-      } finally {
-        if (timer !== undefined) clearTimeout(timer);
-      }
-    },
+    stop: (): Promise<void> => stopWorker(state),
     stats: state.readStats,
     stopWhenEmpty: (): void => {
       state.emptyStop = true;
