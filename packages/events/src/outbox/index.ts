@@ -20,6 +20,11 @@ export {
   resetEventOutboxStore,
   setEventOutboxStore,
 } from "./publish";
+export {
+  getEventInboxStore,
+  resetEventInboxStore,
+  setEventInboxStore,
+} from "./inbox-runtime";
 export type { PublishOptions } from "./publish";
 export { relayOutbox } from "./relay";
 export type { RelayOutboxOptions, RelayOutboxResult } from "./relay";

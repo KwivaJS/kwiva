@@ -20,6 +20,7 @@ import type { EventBus, MountableListener } from "../bus";
 import { runAfterCommit } from "../bus/transaction";
 import type { KwivaEvent } from "../event/define-event";
 import type { EventEnvelope } from "../event/envelope";
+import { getEventInboxStore } from "../outbox/inbox-runtime";
 
 import {
   getListenerQueueDriver,
@@ -64,6 +65,12 @@ export interface DefineListenerOptions<T extends Record<string, unknown>> {
    * retries and durability require the driver.
    */
   readonly queue?: ListenerQueue;
+  /**
+   * Deduplicate deliveries by envelope id through the event inbox. Requires an
+   * envelope (bus-driven emissions); direct `emit(data)` calls have none and
+   * are never deduplicated.
+   */
+  readonly idempotency?: "event";
   /** Higher priority runs first. */
   readonly priority?: number;
   /** Handle only the first matching emission. */
@@ -135,9 +142,28 @@ function makeRun<T extends Record<string, unknown>>(rt: Runtime<T>): RunFn<T> {
     const context = { ...rt.state.context, ...overrides };
     const gate = rt.options.shouldHandle;
     if (gate !== undefined && !(await gate(data, context))) return;
+    const inbox =
+      rt.options.idempotency === "event" && context.envelope !== undefined
+        ? getEventInboxStore()
+        : undefined;
+    const eventId = context.envelope?.id;
+    if (inbox !== undefined && eventId !== undefined) {
+      const fresh = await inbox.begin(context.name, eventId);
+      if (!fresh) return;
+    }
     try {
       await rt.options.handle(data, context);
+      if (inbox !== undefined && eventId !== undefined) {
+        await inbox.complete(context.name, eventId);
+      }
     } catch (error) {
+      if (inbox !== undefined && eventId !== undefined) {
+        await inbox.fail(
+          context.name,
+          eventId,
+          error instanceof Error ? error.message : String(error)
+        );
+      }
       if (rt.options.failed !== undefined) {
         await rt.options.failed(data, error, context);
       }
