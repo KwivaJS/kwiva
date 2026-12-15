@@ -4,7 +4,13 @@ import { describe, expect, test } from "bun:test";
 
 import { defineJob } from "./job";
 import type { StandardSchema } from "./job";
-import { dispatch, dispatchBatch, dispatchChain, dispatchSync } from "./job";
+import {
+  dispatch,
+  dispatchBatch,
+  dispatchChain,
+  dispatchMany,
+  dispatchSync,
+} from "./job";
 import { createMemoryQueue } from "./queue";
 import { getDefaultEngine, resetDefaultEngine } from "./queue";
 import type { Sleeper } from "./worker";
@@ -33,6 +39,21 @@ function recorder(): { delays: number[]; sleeper: Sleeper } {
 }
 
 describe("dispatch", () => {
+  test("dispatchMany enqueues every input in order", async () => {
+    const engine = createMemoryQueue();
+    const Job = defineJob({
+      input: stringSchema(),
+      handler: async (value: string) => value,
+    });
+    const ids = await dispatchMany(Job, ["a", "b", "c"], { engine });
+    expect(ids).toHaveLength(3);
+    expect(engine.pending().map((record) => record.input)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
   test("enqueues validated input and returns a record id", async () => {
     const engine = createMemoryQueue();
     const MailJob = defineJob({
@@ -42,7 +63,7 @@ describe("dispatch", () => {
     });
     const id = await dispatch(MailJob, "ada@example.com", { engine });
     expect(typeof id).toBe("string");
-    expect(engine.size("mail")).toBe(1);
+    expect(await engine.size("mail")).toBe(1);
     expect(engine.pending()[0]?.input).toBe("ada@example.com");
   });
 
@@ -55,7 +76,7 @@ describe("dispatch", () => {
     await expect(
       dispatch(MailJob, 42 as unknown as string, { engine })
     ).rejects.toThrow("expected string");
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
   });
 
   test("delayMs defers due; past runAt is due immediately", async () => {
@@ -66,8 +87,8 @@ describe("dispatch", () => {
       delayMs: 60_000,
       now: () => 1000,
     });
-    expect(engine.due(1000)).toEqual([]);
-    expect(engine.due(61_000).length).toBe(1);
+    expect(await engine.due(1000)).toEqual([]);
+    expect((await engine.due(61_000)).length).toBe(1);
 
     const NowJob = defineJob({ handler: async () => "ok" });
     await dispatch(NowJob, undefined, {
@@ -75,14 +96,16 @@ describe("dispatch", () => {
       runAt: 500,
       now: () => 1000,
     });
-    expect(engine.due(1000).map((record) => record.job)).toContain(NowJob);
+    expect((await engine.due(1000)).map((record) => record.job)).toContain(
+      NowJob
+    );
   });
 
   test("uses the default engine when none is passed", async () => {
     resetDefaultEngine();
     const DefaultJob = defineJob({ handler: async () => "ok" });
     await dispatch(DefaultJob, undefined);
-    expect(getDefaultEngine().size()).toBe(1);
+    expect(await getDefaultEngine().size()).toBe(1);
     resetDefaultEngine();
   });
 });

@@ -185,6 +185,21 @@ export function dispatch<TInput>(
 }
 
 /**
+ * Enqueue several inputs of the same job in order. Sequential on purpose:
+ * unique keys and after-commit claims stay deterministic. Returns the record
+ * ids in input order.
+ */
+export async function dispatchMany<TInput>(
+  job: Job<TInput>,
+  inputs: ReadonlyArray<TInput>,
+  opts?: DispatchOptions
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const input of inputs) ids.push(await dispatch(job, input, opts));
+  return ids;
+}
+
+/**
  * Enqueue after the handler produced its result (HTTP after-response scope;
  * otherwise the next microtask). Returns nothing — the id is not known until
  * the deferred dispatch runs.

@@ -97,6 +97,7 @@ export type {
 export {
   dispatch,
   dispatchAfterResponse,
+  dispatchMany,
   dispatchSync,
   dispatchChain,
   dispatchBatch,

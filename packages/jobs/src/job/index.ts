@@ -30,6 +30,7 @@ export type {
 export {
   dispatch,
   dispatchAfterResponse,
+  dispatchMany,
   resetDispatcher,
   setDispatcher,
 } from "./dispatch";
