@@ -35,6 +35,7 @@ export {
 } from "./model/register";
 export { QueryBuilder, SubQuery } from "./query/builder";
 export type { FieldRefArg, RelRefArg } from "./query/builder";
+export type { PaginatedResult } from "./query/actions/read";
 export { createRepository } from "./query/repository";
 export type { Repository } from "./query/repository";
 export { restRoutes, restBasePath } from "./rest";
@@ -88,12 +89,22 @@ export type {
 } from "./search";
 export { db, getDb, transaction, upsert } from "./runtime";
 export {
+  createEventInboxStore,
+  createEventOutboxStore,
+  ensureEventOutboxTables,
+} from "./async";
+export type { EventOutboxStoreOptions } from "./async";
+export {
+  createDatabase,
+  installDatabase,
   configureDatabase,
   closeDatabase,
-  getKysely,
   getDatabaseConfig,
+  getDatabaseHandle,
+  getKysely,
+  getPglite,
 } from "./dialect/kysely";
-export { getPglite } from "./dialect/pglite";
+export type { DatabaseHandle } from "./dialect/kysely";
 export type {
   DatabaseConfig,
   TenancyConfig,

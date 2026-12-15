@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/data",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Kwiva — defineModel, fluent typed query builder, migrations, seeders.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,13 +29,14 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@kwiva/core": "workspace:*",
+    "@kwiva/events": "workspace:*",
     "kysely": "^0.29.9",
     "pluralize": "^8.0.0"
   },
