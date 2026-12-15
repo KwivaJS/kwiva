@@ -10,6 +10,7 @@ import {
   BatchCancelledError,
   clearOverlapLocks,
   clearThrottleBuckets,
+  createThrottleStore,
   JobReleaseError,
   skipIfBatchCancelled,
   throttle,
@@ -73,6 +74,20 @@ describe("throttle", () => {
   test("rejects degenerate options", () => {
     expect(() => throttle("k", { max: 0, windowMs: 1_000 })).toThrow(TypeError);
     expect(() => throttle("k", { max: 1, windowMs: 0 })).toThrow(TypeError);
+  });
+
+  test("a shared store enforces one limit across middleware instances", async () => {
+    const store = createThrottleStore();
+    const build = () =>
+      defineJob({
+        tries: 1,
+        middleware: [throttle("shared", { max: 1, windowMs: 60_000, store })],
+        handler: async () => "ok",
+      });
+    await executeJobOnce(build(), undefined, { id: "a", queue: "q", attempt: 1 });
+    await expect(
+      executeJobOnce(build(), undefined, { id: "b", queue: "q", attempt: 1 })
+    ).rejects.toBeInstanceOf(JobReleaseError);
   });
 });
 

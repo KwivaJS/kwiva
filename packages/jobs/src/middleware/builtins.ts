@@ -7,6 +7,12 @@ import type { JobExecutionContext, JobMiddleware } from "../job/definition";
 import { isBatchCancelled } from "../batch/state";
 import { assertIntegerAtLeast, assertPositiveNumber } from "../config/assert";
 import { BatchCancelledError, JobReleaseError } from "./errors";
+import {
+  createMemoryThrottleStore,
+  getThrottleStore,
+  resetThrottleStore,
+  type ThrottleStore,
+} from "./throttle-store";
 
 /** Resolve a static key or a per-execution key function. */
 export type JobKeyInput =
@@ -33,18 +39,13 @@ export interface ThrottleOptions {
   max: number;
   /** Window length in ms. */
   windowMs: number;
-  /** Release delay on contention (default `windowMs`). */
+  /** Release delay on contention (default: time left in the window). */
   releaseMs?: number;
   /** Clock seam (tests pin time). */
   now?: () => number;
+  /** Shared counter (default: the process throttle store). */
+  store?: ThrottleStore;
 }
-
-interface ThrottleBucket {
-  count: number;
-  resetAt: number;
-}
-
-const throttleBuckets = new Map<string, ThrottleBucket>();
 
 /**
  * Rate-limit executions: at most `max` per `windowMs` per key. Over-limit
@@ -59,18 +60,14 @@ export function throttle(
     includeValue: false,
   });
   assertPositiveNumber(options.windowMs, "throttle `windowMs`");
-  const releaseMs = options.releaseMs ?? options.windowMs;
   const now = options.now ?? Date.now;
+  const store = options.store ?? getThrottleStore();
   return async (ctx, next) => {
     const name = `throttle:${resolveKey(key, ctx)}`;
     const at = now();
-    let bucket = throttleBuckets.get(name);
-    if (bucket === undefined || bucket.resetAt <= at) {
-      bucket = { count: 0, resetAt: at + options.windowMs };
-      throttleBuckets.set(name, bucket);
-    }
-    bucket.count += 1;
-    if (bucket.count > options.max) {
+    const { count, resetAt } = await store.hit(name, options.windowMs, at);
+    if (count > options.max) {
+      const releaseMs = options.releaseMs ?? Math.max(0, resetAt - at);
       throw new JobReleaseError(
         releaseMs,
         `throttle "${name}" over limit (${String(options.max)}/${String(options.windowMs)}ms)`
@@ -80,9 +77,19 @@ export function throttle(
   };
 }
 
-/** Drop throttle counters (tests). */
+/** Drop counters in the process store when it is the memory implementation. */
 export function clearThrottleBuckets(): void {
-  throttleBuckets.clear();
+  const active = getThrottleStore() as Partial<{ clear(): void }>;
+  if (typeof active.clear === "function") active.clear();
+  else resetThrottleStore();
+}
+
+/**
+ * A fresh memory store. Kept as a named export so tests and apps can isolate
+ * counters explicitly instead of relying on the process default.
+ */
+export function createThrottleStore(): ThrottleStore {
+  return createMemoryThrottleStore();
 }
 
 // ---------------------------------------------------------------------------

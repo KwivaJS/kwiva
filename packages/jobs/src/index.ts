@@ -28,14 +28,20 @@ export {
   BatchCancelledError,
   clearOverlapLocks,
   clearThrottleBuckets,
+  createThrottleStore,
+  getThrottleStore,
   JobReleaseError,
+  resetThrottleStore,
+  setThrottleStore,
   skipIfBatchCancelled,
   throttle,
   withoutOverlap,
 } from "./middleware";
 export type {
   JobKeyInput,
+  MemoryThrottleStore,
   ThrottleOptions,
+  ThrottleStore,
   WithoutOverlapOptions,
 } from "./middleware";
 
