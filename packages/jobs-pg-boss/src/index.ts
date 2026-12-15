@@ -20,6 +20,11 @@ export { createPgBossSchedulerStore } from "./scheduler-store";
 export type { PgBossSchedulerStoreOptions } from "./scheduler-store";
 export { createPgBossThrottleStore } from "./throttle-store";
 export type { PgBossThrottleStoreOptions } from "./throttle-store";
+export { createPgBossJobRuntime } from "./runtime";
+export type {
+  PgBossJobRuntime,
+  PgBossJobRuntimeOptions,
+} from "./runtime";
 export type { DatabaseLike } from "./sql";
 
 /**
