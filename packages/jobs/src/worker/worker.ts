@@ -248,6 +248,9 @@ export async function processRecord(
         logger,
         id: record.id,
         queue: record.queue,
+        ...(record.metadata === undefined
+          ? {}
+          : { metadata: record.metadata }),
         signal: controller.signal,
       });
       attempts = outcome.attempts;

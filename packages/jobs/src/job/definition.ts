@@ -7,7 +7,7 @@
 // AND before every execution attempt. Dispatch identity needs no
 // serialization keys at this scope: the memory engine holds refs.
 
-import type { Logger } from "@kwiva/core";
+import type { ExecutionMetadata, Logger } from "@kwiva/core";
 
 import {
   assertFiniteNumber,
@@ -30,6 +30,8 @@ export interface JobExecutionContext<TInput = unknown> {
   readonly attempt: number;
   readonly input: TInput;
   readonly logger: Logger;
+  /** Context captured when the job was dispatched (tenant, actor, trace). */
+  readonly metadata?: ExecutionMetadata;
   /**
    * Aborted on per-attempt timeout, worker shutdown after the grace period,
    * or an explicit cancellation. Handlers should check it and pass it to

@@ -1,8 +1,15 @@
-// Queue engine seam + in-memory implementation (M6, batch 6.1).
+// Queue engine contract (M6, batch 6.1; async-native in Wave 4).
 //
-// `QueueEngine` is the pluggable contract (memory now; Redis etc. later).
-// Records hold the job OBJECT reference — no serialization keys needed at
-// this scope. Delayed jobs carry `runAt`; `due(now)` skips the future.
+// `QueueEngine` is the pluggable contract every driver implements (memory in
+// `memory.ts`, pg-boss in `@kwiva/jobs-pg-boss`). Every operation is async
+// natively: there is no synchronous contract with async hidden behind it.
+//
+// A record is stored once and then *leased*: a worker claims it for a bounded
+// time, heartbeats while it runs, and acks/fails it when done. If the worker
+// dies, the lease expires and the record becomes runnable again (redelivery),
+// with the lost attempt recorded on the record.
+
+import type { ExecutionMetadata } from "@kwiva/core";
 
 import type { AnyJob } from "../job/definition";
 
@@ -20,6 +27,10 @@ export interface QueuedJobRecord {
   readonly uniqueKey?: string;
   /** Drain priority (higher runs first; default `0`). */
   readonly priority: number;
+  /** Epoch ms when the current lease expires (absent when unleased). */
+  readonly leaseExpiresAt?: number;
+  /** Boundary context captured at dispatch (tenant, actor, correlation, trace). */
+  readonly metadata?: ExecutionMetadata;
 }
 
 /** Shape accepted by `enqueue` (the engine stamps the id). */
@@ -37,22 +48,57 @@ export interface NewJobRecord {
   readonly id?: string;
   readonly uniqueKey?: string;
   readonly priority?: number;
+  readonly metadata?: ExecutionMetadata;
 }
 
-/** Pluggable queue contract. Implementations must be safe for one process. */
+/** Options for `fail` (worker-driven retry versus terminal failure). */
+export interface FailOptions {
+  /**
+   * Requeue the record after this delay instead of dropping it. The record
+   * keeps its id and its lease is released.
+   */
+  readonly retryAfterMs?: number;
+  /** Attempt count stored on the requeued record (default: current + 1). */
+  readonly attempts?: number;
+}
+
+/**
+ * Pluggable queue contract. Implementations own their concurrency safety:
+ * `lease` must never hand the same record to two callers at once.
+ */
 export interface QueueEngine {
   /** Store a record, returning it with its stamped id. */
-  enqueue(record: NewJobRecord): QueuedJobRecord;
-  /** Records runnable at `now` (runAt <= now), priority-first then oldest. */
-  due(now: number, queue?: string): QueuedJobRecord[];
+  enqueue(record: NewJobRecord): Promise<QueuedJobRecord>;
+  /**
+   * Claim up to `limit` runnable records for `leaseMs` (optionally scoped to
+   * `queues`). Claimed records are hidden from other leases until the lease
+   * expires or is settled.
+   */
+  lease(
+    queues: ReadonlyArray<string> | undefined,
+    limit: number,
+    leaseMs: number
+  ): Promise<QueuedJobRecord[]>;
+  /**
+   * Extend a live lease. Returns false when the record is no longer leased
+   * (already settled or the lease expired and was redelivered).
+   */
+  heartbeat(id: string, leaseMs: number): Promise<boolean>;
   /** Drop a record after successful execution. */
-  ack(id: string): void;
-  /** Drop a record after terminal failure (engine keeps the error). */
-  fail(id: string, error: unknown): void;
+  ack(id: string): Promise<void>;
+  /**
+   * Settle a record after failure. Without `retryAfterMs` the record leaves
+   * the queue (the engine keeps the error); with it the record is requeued.
+   */
+  fail(id: string, error: unknown, options?: FailOptions): Promise<void>;
+  /** Runnable, unleased records at `now`, priority-first then oldest. */
+  due(now: number, queue?: string): Promise<QueuedJobRecord[]>;
+  /** Pending count (leased records included), optionally one named queue. */
+  size(queue?: string): Promise<number>;
+  /** Drop everything (tests and runtime shutdown). */
+  clear(): Promise<void>;
   /** True while the record is still pending (unique-key liveness). */
-  has(id: string): boolean;
-  /** Pending count, optionally scoped to one named queue. */
-  size(queue?: string): number;
+  has(id: string): Promise<boolean>;
 }
 
 /** A terminally failed record kept by the memory engine. */
@@ -60,84 +106,4 @@ export interface EngineFailure {
   readonly record: QueuedJobRecord;
   readonly error: unknown;
   readonly failedAt: number;
-}
-
-export interface MemoryQueueOptions {
-  /** Clock for `enqueuedAt`/`failedAt` stamps (injectable for tests). */
-  readonly now?: () => number;
-}
-
-/** In-memory engine: pending map + failure list + test introspection. */
-export interface MemoryQueue extends QueueEngine {
-  /** Pending records (introspection for tests). */
-  pending(): QueuedJobRecord[];
-  /** Terminally failed records (introspection for tests). */
-  failures(): EngineFailure[];
-  /** Drop everything (tests). */
-  clear(): void;
-}
-
-/** Create an isolated in-memory queue engine. */
-export function createMemoryQueue(
-  options: MemoryQueueOptions = {}
-): MemoryQueue {
-  const clock = options.now ?? (() => Date.now());
-  const pending = new Map<string, QueuedJobRecord>();
-  const failed: EngineFailure[] = [];
-
-  return {
-    enqueue(record: NewJobRecord): QueuedJobRecord {
-      const stored: QueuedJobRecord = {
-        ...record,
-        id: record.id ?? crypto.randomUUID(),
-        priority: record.priority ?? 0,
-      };
-      pending.set(stored.id, stored);
-      return stored;
-    },
-    due(now: number, queue?: string): QueuedJobRecord[] {
-      return [...pending.values()]
-        .filter(
-          (record) =>
-            record.runAt <= now &&
-            (queue === undefined || record.queue === queue)
-        )
-        .sort(
-          (a, b) =>
-            b.priority - a.priority ||
-            a.runAt - b.runAt ||
-            a.enqueuedAt - b.enqueuedAt
-        );
-    },
-    ack(id: string): void {
-      pending.delete(id);
-    },
-    fail(id: string, error: unknown): void {
-      const record = pending.get(id);
-      if (record === undefined) return;
-      pending.delete(id);
-      failed.push({ record, error, failedAt: clock() });
-    },
-    has(id: string): boolean {
-      return pending.has(id);
-    },
-    size(queue?: string): number {
-      if (queue === undefined) return pending.size;
-      let count = 0;
-      for (const record of pending.values()) {
-        if (record.queue === queue) count += 1;
-      }
-      return count;
-    },
-    pending(): QueuedJobRecord[] {
-      return [...pending.values()];
-    },
-    failures(): EngineFailure[] {
-      return [...failed];
-    },
-    clear(): void {
-      pending.clear();
-      failed.length = 0;
-    },
-  };
 }

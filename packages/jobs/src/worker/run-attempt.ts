@@ -31,6 +31,8 @@ export interface RetryRunOptions {
   readonly logger?: Logger;
   readonly id?: string;
   readonly queue?: string;
+  /** Boundary context captured at dispatch, handed to the handler. */
+  readonly metadata?: import("@kwiva/core").ExecutionMetadata;
   /** Cancellation signal: aborts the attempt and any backoff sleep. */
   readonly signal?: AbortSignal;
 }
@@ -70,6 +72,7 @@ interface AttemptRef {
   readonly id: string;
   readonly queue: string;
   readonly logger: Logger;
+  readonly metadata?: import("@kwiva/core").ExecutionMetadata;
 }
 
 /** Outcome of one attempt (events emitted; failure not yet terminal). */
@@ -89,6 +92,7 @@ export async function runAttempt(
     queue: string;
     attempt: number;
     logger: Logger;
+    metadata?: import("@kwiva/core").ExecutionMetadata;
     signal?: AbortSignal;
   }
 ): Promise<AttemptOutcome> {
@@ -104,6 +108,7 @@ export async function runAttempt(
       queue: ref.queue,
       attempt: ref.attempt,
       logger: ref.logger,
+      ...(ref.metadata === undefined ? {} : { metadata: ref.metadata }),
       ...(ref.signal === undefined ? {} : { signal: ref.signal }),
     });
     await emitJobEvent("processed", {
@@ -156,6 +161,7 @@ export async function executeAttemptPolicy(
   const id = opts.id ?? crypto.randomUUID();
   const queue = opts.queue ?? job.queue;
   const signal = opts.signal;
+  const metadata = opts.metadata;
   let attempt = opts.startAttempt ?? 1;
   let releases = 0;
 
@@ -166,6 +172,7 @@ export async function executeAttemptPolicy(
       queue,
       attempt,
       logger,
+      ...(metadata === undefined ? {} : { metadata }),
       ...(signal === undefined ? {} : { signal }),
     });
     if (outcome.ok) {

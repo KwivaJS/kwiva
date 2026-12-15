@@ -85,6 +85,7 @@ export async function settleSuccess(
       attempt: attempts,
       input: record.input as never,
       logger,
+      ...(record.metadata === undefined ? {} : { metadata: record.metadata }),
       signal,
       result: value,
     });
@@ -158,6 +159,7 @@ export async function settleFailure(
       attempt: attempts,
       input: record.input as never,
       logger,
+      ...(record.metadata === undefined ? {} : { metadata: record.metadata }),
       error,
       attempts,
       signal,

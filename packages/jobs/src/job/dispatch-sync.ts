@@ -1,6 +1,6 @@
 // dispatchSync — run one attempt inline (tests/simple flows) (M6, 6.1).
 
-import { createLogger } from "@kwiva/core";
+import { captureExecutionMetadata, createLogger } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
 import { emitJobEvent } from "../events/job-events";
@@ -29,11 +29,13 @@ export async function dispatchSync<TInput>(
   const validated = await validateJobInput(job, input);
   const anyJob: AnyJob = job as unknown as AnyJob;
   const signal = new AbortController().signal;
+  const metadata = captureExecutionMetadata();
   const outcome = await runAttempt(anyJob, validated, {
     id,
     queue,
     attempt: 1,
     logger,
+    metadata,
     signal,
   });
   if (outcome.ok) {
@@ -43,6 +45,7 @@ export async function dispatchSync<TInput>(
       attempt: 1,
       input: validated,
       logger,
+      metadata,
       signal,
       result: outcome.value,
     });
@@ -61,6 +64,7 @@ export async function dispatchSync<TInput>(
     attempt: 1,
     input: validated,
     logger,
+    metadata,
     error: outcome.error,
     attempts: 1,
     signal,

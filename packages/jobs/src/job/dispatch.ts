@@ -6,6 +6,7 @@
 
 import {
   afterResponse,
+  captureExecutionMetadata,
   currentTransactionId,
   onTransactionCommit,
   onTransactionRollback,
@@ -13,6 +14,7 @@ import {
 
 import { getConnectionPriority, getDefaultEngine } from "../queue/default";
 import { encryptJobInput, getJobCipher } from "../queue/crypto";
+import type { JobCipher } from "../queue/crypto";
 import type { QueueEngine } from "../queue/engine";
 import {
   claimUnique,
@@ -49,6 +51,8 @@ export interface DispatchOptions {
    * flag). Requires `createJobCipher`/`setJobCipher`.
    */
   readonly encrypt?: boolean;
+  /** Cipher override for this dispatch (defaults to the global cipher). */
+  readonly cipher?: JobCipher;
 }
 
 /** Swappable dispatch implementation (the `fakeQueue` seam). */
@@ -65,7 +69,7 @@ async function realDispatch<TInput>(
 ): Promise<string> {
   const validated = await validateJobInput(job, input);
   const shouldEncrypt = opts.encrypt ?? job.encrypted;
-  const cipher = getJobCipher();
+  const cipher = opts.cipher ?? getJobCipher();
   if (shouldEncrypt && cipher === undefined) {
     throw new Error(
       `job "${job.queue}": encrypted dispatch requires a job cipher`
@@ -77,6 +81,8 @@ async function realDispatch<TInput>(
       : validated;
   const clock = opts.now ?? Date.now;
   const at = clock();
+  // Captured now, from the dispatching boundary: never re-derived in a worker.
+  const metadata = captureExecutionMetadata();
   let runAt = at;
   if (opts.delayMs !== undefined) runAt = Math.max(runAt, at + opts.delayMs);
   if (opts.runAt !== undefined) runAt = Math.max(runAt, opts.runAt);
@@ -90,7 +96,7 @@ async function realDispatch<TInput>(
       : `job:${jobIdentity(job)}:${queue}:${job.unique.key(validated)}`;
   if (uniqueKey !== undefined) {
     const owner = uniqueOwner(uniqueKey, at);
-    if (owner !== undefined && engine.has(owner)) return owner;
+    if (owner !== undefined && (await engine.has(owner))) return owner;
     if (owner !== undefined) {
       // Settled within its ttl hold (or claimed by a deferred dispatch):
       // drop the duplicate and report the owning id.
@@ -111,12 +117,11 @@ async function realDispatch<TInput>(
       attempts: 0,
       enqueuedAt: at,
       id,
+      metadata,
       ...(uniqueKey !== undefined ? { uniqueKey } : {}),
       priority,
     };
-    onTransactionCommit(() => {
-      engine.enqueue(record);
-    });
+    onTransactionCommit(() => engine.enqueue(record));
     if (uniqueKey !== undefined) {
       onTransactionRollback(() => {
         releaseUnique(uniqueKey, id);
@@ -124,13 +129,14 @@ async function realDispatch<TInput>(
     }
     return id;
   }
-  const stored = engine.enqueue({
+  const stored = await engine.enqueue({
     job,
     input: storedInput,
     queue,
     runAt,
     attempts: 0,
     enqueuedAt: at,
+    metadata,
     ...(uniqueKey !== undefined ? { uniqueKey } : {}),
     priority,
   });

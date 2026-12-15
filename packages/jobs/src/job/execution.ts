@@ -6,7 +6,7 @@
 // the memory engine holds job references.
 
 import { createLogger, error, retryDelay } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import type { ExecutionMetadata, Logger } from "@kwiva/core";
 
 import type { AnyJob, Job, JobExecutionContext } from "./definition";
 import { validateJobInput } from "./validation";
@@ -42,6 +42,8 @@ export interface JobRunRef {
   readonly queue: string;
   readonly attempt: number;
   readonly logger?: Logger;
+  /** Boundary context captured at dispatch. */
+  readonly metadata?: ExecutionMetadata;
   /** Outer cancellation (worker shutdown, explicit cancel). */
   readonly signal?: AbortSignal;
 }
@@ -110,6 +112,7 @@ export async function executeJobOnce(
     attempt: ref.attempt,
     input,
     logger,
+    ...(ref.metadata === undefined ? {} : { metadata: ref.metadata }),
     signal,
   };
 
