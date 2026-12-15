@@ -4,6 +4,8 @@
 
 import { afterResponse, createLogger } from "@kwiva/core";
 
+import type { EventEnvelope } from "../event/envelope";
+
 import type {
   BusEnvelope,
   BusEvent,
@@ -34,7 +36,8 @@ export interface BusRuntimeState {
 export async function invokePatterns(
   state: BusRuntimeState,
   name: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  envelope?: EventEnvelope
 ): Promise<void> {
   const matching: BusPatternHandler[] = [];
   for (const [pattern, handlers] of state.patterns) {
@@ -45,7 +48,7 @@ export async function invokePatterns(
   // rethrown.
   const results = await Promise.allSettled(
     matching.map((handler) =>
-      Promise.resolve().then(() => handler(name, payload))
+      Promise.resolve().then(() => handler(name, payload, envelope))
     )
   );
   for (const result of results) {

@@ -11,6 +11,7 @@
 import {
   afterResponse,
   createLogger,
+  retryDelay,
   type AppContext,
   type Logger,
 } from "@kwiva/core";
@@ -18,9 +19,13 @@ import {
 import type { EventBus, MountableListener } from "../bus";
 import { runAfterCommit } from "../bus/transaction";
 import type { KwivaEvent } from "../event/define-event";
+import type { EventEnvelope } from "../event/envelope";
 
-import { getListenerQueueDriver, type ListenerQueue } from "./queue-driver";
-import { runWithRetry } from "./retry";
+import {
+  getListenerQueueDriver,
+  listenerRetryPolicy,
+  type ListenerQueue,
+} from "./queue-driver";
 
 /** Context handed to a listener handler (Kwiva's service-locator seam). */
 export interface ListenerContext<T extends Record<string, unknown>> {
@@ -32,6 +37,8 @@ export interface ListenerContext<T extends Record<string, unknown>> {
   readonly attempt: number;
   /** Catalog name when invoked through a wildcard pattern. */
   readonly source?: string;
+  /** Identity and metadata of the emission, when bus-driven. */
+  readonly envelope?: EventEnvelope<T>;
 }
 
 /** Options accepted by `defineListener`. */
@@ -51,7 +58,11 @@ export interface DefineListenerOptions<T extends Record<string, unknown>> {
     data: T,
     context: ListenerContext<T>
   ) => boolean | Promise<boolean>;
-  /** Defer delivery through the queue driver, or the in-process fallback. */
+  /**
+   * Defer delivery through the injected jobs queue driver. Without a driver
+   * the listener runs once in-process after the response and logs a warning:
+   * retries and durability require the driver.
+   */
   readonly queue?: ListenerQueue;
   /** Higher priority runs first. */
   readonly priority?: number;
@@ -80,6 +91,7 @@ interface ListenerState<T extends Record<string, unknown>> {
   name: string;
   offs: Array<() => void>;
   attached: boolean;
+  warned: boolean;
   context: ListenerContext<T>;
 }
 
@@ -98,6 +110,24 @@ interface Runtime<T extends Record<string, unknown>> {
   readonly targets: ReadonlyArray<KwivaEvent<T> | string>;
   readonly firstEvent: KwivaEvent<T> | undefined;
   readonly state: ListenerState<T>;
+}
+
+const logger = createLogger({ level: "warn" });
+
+/**
+ * Document the degraded fallback once per listener: without a jobs driver the
+ * queued listener runs in-process and is not retried or durable.
+ */
+function warnInProcessFallback(state: {
+  name: string;
+  warned: boolean;
+}): void {
+  if (state.warned) return;
+  state.warned = true;
+  logger.warn(
+    "Queued listener has no queue driver installed; running in-process without retries",
+    { listener: state.name }
+  );
 }
 
 function makeRun<T extends Record<string, unknown>>(rt: Runtime<T>): RunFn<T> {
@@ -123,27 +153,39 @@ function makeDeliver<T extends Record<string, unknown>>(
   return (data, context) => {
     const execute = () => run(data, context);
     const { options, state } = rt;
-    if (options.afterCommit && runAfterCommit(execute)) return;
+    if (
+      options.afterCommit &&
+      runAfterCommit(execute, state.context.bus?.transactionHook)
+    ) {
+      return;
+    }
     const queue = options.queue;
     if (queue === undefined) return execute();
     const driver = getListenerQueueDriver();
     if (driver !== undefined) {
       // Return the driver's promise so the emit pipeline awaits (and surfaces)
       // a failed enqueue instead of leaving an unhandled rejection.
+      const retry = listenerRetryPolicy(queue);
       return Promise.resolve(
         driver({
           name: state.name,
           eventName: context.source ?? state.name,
           payload: data as Record<string, unknown>,
+          ...(context.envelope === undefined
+            ? {}
+            : { envelope: context.envelope as EventEnvelope }),
           queue,
           attempt: 1,
+          retry,
+          delayFor: (attempt: number) => retryDelay(retry, attempt),
           run: execute,
         })
       );
     }
-    afterResponse(() =>
-      runWithRetry(data, queue, (item) => run(item, context))
-    );
+    // No jobs runtime: best-effort in-process delivery, exactly once. The
+    // private retry loop was removed so retries have one owner (jobs).
+    warnInProcessFallback(state);
+    afterResponse(() => run(data, context));
   };
 }
 
@@ -167,9 +209,16 @@ function attachTarget<T extends Record<string, unknown>>(
   const { options, state } = rt;
   if (typeof target === "string") {
     const handle = { off: (): void => {} };
-    handle.off = bus.onPattern(target, (source, payload) => {
-      state.context = { ...state.context, source, attempt: 1 };
-      const result = deliver(payload as T, state.context);
+    handle.off = bus.onPattern(target, (source, payload, envelope) => {
+      const context: ListenerContext<T> = {
+        ...state.context,
+        source,
+        attempt: 1,
+        ...(envelope === undefined
+          ? {}
+          : { envelope: envelope as EventEnvelope<T> }),
+      };
+      const result = deliver(payload as T, context);
       if (options.once === true) handle.off();
       return result;
     });
@@ -180,8 +229,11 @@ function attachTarget<T extends Record<string, unknown>>(
     const handle = { off: (): void => {} };
     handle.off = target.on(
       name,
-      (data) => {
-        const result = deliver(data, state.context);
+      (data, envelope) => {
+        const result = deliver(data, {
+          ...state.context,
+          ...(envelope === undefined ? {} : { envelope }),
+        });
         handle.off();
         return result;
       },
@@ -191,9 +243,15 @@ function attachTarget<T extends Record<string, unknown>>(
     return;
   }
   state.offs.push(
-    target.on(name, (data) => deliver(data, state.context), {
-      priority: options.priority,
-    })
+    target.on(
+      name,
+      (data, envelope) =>
+        deliver(data, {
+          ...state.context,
+          ...(envelope === undefined ? {} : { envelope }),
+        }),
+      { priority: options.priority }
+    )
   );
 }
 
@@ -236,6 +294,7 @@ export function defineListener<T extends Record<string, unknown>>(
     name: "listener",
     offs: [],
     attached: false,
+    warned: false,
     context: {
       name: "listener",
       event: firstEvent,

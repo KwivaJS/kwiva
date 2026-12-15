@@ -16,6 +16,10 @@ import { KwivaError } from "@kwiva/core";
 
 import { getEventsConfig } from "../config";
 import type { EventHandler, KwivaEvent } from "../event";
+import {
+  createEventEnvelope,
+  type EventEnvelope,
+} from "../event/envelope";
 
 import { shouldDefer, type DeferState } from "./defer";
 import {
@@ -31,10 +35,11 @@ import { runAfterCommit, type TransactionHook } from "./transaction";
 /** Delivery strategy applied by a bus to each `emit`. */
 export type EventBusDriver = "sync" | "afterResponse";
 
-/** A pattern listener receives the catalog name plus the payload. */
+/** A pattern listener receives the catalog name, payload and envelope. */
 export type BusPatternHandler = (
   name: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  envelope?: EventEnvelope
 ) => unknown;
 
 /** Heterogeneous event handle used by catalog entries (see `onEvent` casting). */
@@ -43,13 +48,9 @@ export type BusEvent = KwivaEvent<Record<string, unknown>>;
 /** What flows through the middleware chain for one emission. */
 export interface BusEnvelope<
   T extends Record<string, unknown> = Record<string, unknown>,
-> {
-  /** Catalog name the event was resolved under. */
-  readonly name: string;
+> extends EventEnvelope<T> {
   /** The event identity (const reference). */
   readonly event: KwivaEvent<T>;
-  /** The payload being published. */
-  readonly payload: T;
   /** Driver selected for this bus. */
   readonly driver: EventBusDriver;
 }
@@ -260,9 +261,16 @@ async function emit<T extends Record<string, unknown>>(
   assertActive(state);
   const event = resolve(state, ref as BusEvent | string);
   const envelope: BusEnvelope = {
-    name: state.identities.get(event) ?? "",
+    ...createEventEnvelope(
+      {
+        name: state.identities.get(event) ?? "",
+        version: event.version,
+        kind: event.kind,
+        ...(event.source === undefined ? {} : { source: event.source }),
+      },
+      payload
+    ),
     event,
-    payload,
     driver: state.driver,
   };
   if (
@@ -279,8 +287,8 @@ async function emit<T extends Record<string, unknown>>(
       // must never observe an invalid one. `emit` validates again for
       // direct (non-bus) callers.
       await next.event.validate(next.payload);
-      await invokePatterns(state, next.name, next.payload);
-      await next.event.emit(next.payload);
+      await invokePatterns(state, next.name, next.payload, next);
+      await next.event.emit(next.payload, next);
     }
   );
   if (shouldDefer(state.deferState, envelope.name)) {

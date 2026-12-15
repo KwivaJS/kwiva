@@ -4,8 +4,13 @@
 // listener name. Entries carry priority and one-shot metadata, mirroring
 // Laravel's listener ordering without an engine dependency.
 
-/** A handler invoked with an emitted payload (sync or async). */
-export type EventHandlerFn<TData> = (data: TData) => unknown;
+import type { EventEnvelope } from "./envelope";
+
+/** A handler invoked with a payload and, when bus-driven, its envelope. */
+export type EventHandlerFn<TData> = (
+  data: TData,
+  envelope?: EventEnvelope<TData & Record<string, unknown>>
+) => unknown;
 
 /** Optional delivery metadata for one subscription. */
 export interface SubscribeOptions {
@@ -81,13 +86,13 @@ export function createSubscriberRegistry<TData>(): SubscriberRegistry<TData> {
         for (const entry of set) if (entry.active) entries.push(entry);
       }
       entries.sort((a, b) => b.priority - a.priority || a.order - b.order);
-      return entries.map((entry) => (data: TData) => {
+      return entries.map((entry) => (data: TData, envelope) => {
         if (!entry.active) return undefined;
         if (entry.once) {
           entry.active = false;
           detach(entry.name, entry);
         }
-        return entry.handler(data);
+        return entry.handler(data, envelope);
       });
     },
     names() {

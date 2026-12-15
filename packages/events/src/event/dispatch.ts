@@ -3,6 +3,7 @@
 
 import { KwivaError } from "@kwiva/core";
 
+import type { EventEnvelope } from "./envelope";
 import type { EventHandlerFn } from "./subscribers";
 
 /** Re-throw typed framework errors unmodified; wrap anything else. */
@@ -21,10 +22,13 @@ export function wrapFailure(err: unknown): never {
  */
 export async function dispatchAll<TData>(
   handlers: EventHandlerFn<TData>[],
-  data: TData
+  data: TData,
+  envelope?: EventEnvelope<TData & Record<string, unknown>>
 ): Promise<void> {
   const settled = await Promise.allSettled(
-    handlers.map((handler) => Promise.resolve().then(() => handler(data)))
+    handlers.map((handler) =>
+      Promise.resolve().then(() => handler(data, envelope))
+    )
   );
   const failures = settled.flatMap((result) =>
     result.status === "rejected" ? [result.reason as unknown] : []
@@ -45,12 +49,13 @@ export async function dispatchAll<TData>(
  */
 export async function dispatchUntil<TData>(
   handlers: EventHandlerFn<TData>[],
-  data: TData
+  data: TData,
+  envelope?: EventEnvelope<TData & Record<string, unknown>>
 ): Promise<unknown> {
   for (const handler of handlers) {
     let result: unknown;
     try {
-      result = await handler(data);
+      result = await handler(data, envelope);
     } catch (err) {
       wrapFailure(err);
     }

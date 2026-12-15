@@ -24,11 +24,13 @@ import {
 import type { EventBusMiddleware } from "../bus/define-event-bus";
 
 import { dispatchAll, dispatchUntil } from "./dispatch";
+import type { EventEnvelope, EventKind } from "./envelope";
 import { createSubscriberRegistry, type SubscribeOptions } from "./subscribers";
 
-/** Handler invoked with the emitted payload (sync or async). */
+/** Handler invoked with the payload and, through a bus, its envelope. */
 export type EventHandler<T extends Record<string, unknown>> = (
-  data: T
+  data: T,
+  envelope?: EventEnvelope<T>
 ) => unknown;
 
 /** Minimal Standard Schema surface (engine-neutral, no validator import). */
@@ -64,6 +66,12 @@ export interface EventOptions<T extends Record<string, unknown>> {
   schema?: EventPayloadSchema;
   /** Bus catalog name (fallback: the discovered const name). Const stays identity. */
   name?: string;
+  /** Contract version carried in the envelope (default `1`). */
+  version?: number;
+  /** Envelope category (default `'domain'`). */
+  kind?: EventKind;
+  /** Producing package or app recorded in the envelope. */
+  source?: string;
   /** Per-event middleware, run after bus middleware on `bus.emit`. */
   middleware?: ReadonlyArray<EventBusMiddleware>;
   /** Hold delivery until the injected transaction hook reports a commit. */
@@ -78,6 +86,12 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
   readonly queued: boolean;
   /** Bus catalog name, when set explicitly. */
   readonly name: string | undefined;
+  /** Contract version carried in the envelope. */
+  readonly version: number;
+  /** Envelope category. */
+  readonly kind: EventKind;
+  /** Producing package or app, when declared. */
+  readonly source: string | undefined;
   /** Per-event middleware (runs after bus middleware). */
   readonly middleware: ReadonlyArray<EventBusMiddleware> | undefined;
   /** Whether delivery waits for a transaction commit. */
@@ -88,14 +102,17 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
    * wildcard handlers; `emit` validates again for direct callers.
    */
   validate(data: T): Promise<void>;
-  /** Publish: in-process fan-out to every handler registered via `on`. */
-  emit(data: T): Promise<void>;
+  /**
+   * Publish: in-process fan-out to every handler registered via `on`.
+   * A bus passes its envelope so handlers can read identity and metadata.
+   */
+  emit(data: T, envelope?: EventEnvelope<T>): Promise<void>;
   /**
    * Run handlers in registration order until one resolves non-`undefined`;
    * returns that response (or `undefined` when every handler is void).
    * Aborts on the first error (later handlers do not run).
    */
-  emitUntil(data: T): Promise<unknown>;
+  emitUntil(data: T, envelope?: EventEnvelope<T>): Promise<unknown>;
   /** `emit` when `condition` is true, otherwise a no-op. */
   emitIf(condition: boolean, data: T): Promise<void>;
   /** `emit` when `condition` is false, otherwise a no-op. */
@@ -168,6 +185,9 @@ export function defineEvent<T extends Record<string, unknown>>(
     listeners: declared,
     queued,
     name: options.name,
+    version: options.version ?? 1,
+    kind: options.kind ?? "domain",
+    source: options.source,
     middleware: options.middleware,
     afterCommit: options.afterCommit ?? false,
     broadcastOn: options.broadcastOn,
@@ -175,13 +195,13 @@ export function defineEvent<T extends Record<string, unknown>>(
     broadcastWith: options.broadcastWith,
     broadcastWhen: options.broadcastWhen,
     validate,
-    async emit(data: T): Promise<void> {
+    async emit(data: T, envelope?: EventEnvelope<T>): Promise<void> {
       await validate(data);
-      await dispatchAll(registry.handlers(), data);
+      await dispatchAll(registry.handlers(), data, envelope);
     },
-    async emitUntil(data: T): Promise<unknown> {
+    async emitUntil(data: T, envelope?: EventEnvelope<T>): Promise<unknown> {
       await validate(data);
-      return dispatchUntil(registry.handlers(), data);
+      return dispatchUntil(registry.handlers(), data, envelope);
     },
     async emitIf(condition: boolean, data: T): Promise<void> {
       if (condition) await event.emit(data);

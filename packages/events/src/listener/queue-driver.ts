@@ -1,6 +1,14 @@
 // Listener queue contract — the queue backend is injected by the host so
-// `@kwiva/events` never depends on `@kwiva/jobs`. Without a driver, `queue`
-// keeps the in-process `afterResponse` delivery used before discovery.
+// `@kwiva/events` never depends on `@kwiva/jobs`. The driver receives the full
+// job envelope plus the shared retry policy; durable execution (retries,
+// leases, scheduling) belongs to the jobs runtime.
+//
+// Without a driver a queued listener still runs in-process after the response,
+// but only once: retries and durability require the driver.
+
+import { type RetryPolicy } from "@kwiva/core";
+
+import type { EventEnvelope } from "../event/envelope";
 
 /** Deferred-delivery metadata for one listener. */
 export interface ListenerQueue {
@@ -8,8 +16,12 @@ export interface ListenerQueue {
   tries?: number;
   /** Delay strategy between attempts. */
   backoff?: "fixed" | "exponential";
-  /** Defer delivery by this many milliseconds. */
+  /** Base delay between attempts, in milliseconds. */
   delayMs?: number;
+  /** Cap for computed delays, in milliseconds. */
+  maxDelayMs?: number;
+  /** Randomize computed delays. */
+  jitter?: boolean;
   /** Queue name passed to the injected driver. */
   queue?: string;
   /** Connection name passed to the injected driver. */
@@ -23,8 +35,14 @@ export interface QueuedListenerJob {
   readonly name: string;
   readonly eventName: string;
   readonly payload: Record<string, unknown>;
+  /** Envelope of the emission (identity, version, metadata), when available. */
+  readonly envelope?: EventEnvelope;
   readonly queue: ListenerQueue;
   readonly attempt: number;
+  /** Shared retry policy derived from `queue` (jobs owns execution). */
+  readonly retry: RetryPolicy;
+  /** Delay before a 1-based attempt, computed by core's `retryDelay`. */
+  delayFor(attempt: number): number;
   /** Local execution handle (used by in-process drivers and tests). */
   run(): Promise<void>;
 }
@@ -32,6 +50,17 @@ export interface QueuedListenerJob {
 export type ListenerQueueDriver = (
   job: QueuedListenerJob
 ) => void | Promise<void>;
+
+/** Normalize listener queue metadata into the shared retry policy. */
+export function listenerRetryPolicy(queue: ListenerQueue): RetryPolicy {
+  return {
+    maxAttempts: Math.max(1, queue.tries ?? 1),
+    delayMs: queue.delayMs ?? 1_000,
+    backoff: queue.backoff ?? "exponential",
+    maxDelayMs: queue.maxDelayMs,
+    jitter: queue.jitter ?? false,
+  };
+}
 
 let driver: ListenerQueueDriver | undefined;
 
