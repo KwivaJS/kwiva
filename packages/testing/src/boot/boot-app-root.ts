@@ -382,9 +382,7 @@ export async function bootAppFromRoot(
         kernel.modules.length
       ),
       kernel,
-      ...(runtimes.jobsRuntime === undefined
-        ? {}
-        : { jobsRuntime: runtimes.jobsRuntime }),
+      ...(runtimes.jobsRuntime === undefined ? {} : { jobsRuntime: runtimes.jobsRuntime }),
       shutdown: makeShutdown(server, kernel, appCtx, runtimes.disposers),
     };
   } catch (error) {

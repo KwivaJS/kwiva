@@ -70,6 +70,37 @@ function tasksOf(registry: UnitRegistry): Task[] {
   );
 }
 
+/**
+ * Relay the durable outbox on the configured interval. A composed runtime
+ * brings its own store; otherwise the process outbox store is used.
+ */
+function startOutboxRelay(
+  jobs: JobsSection | undefined,
+  jobsRuntime: JobsRuntimeLike | undefined,
+  engine: QueueEngine
+): ReturnType<typeof setInterval> | undefined {
+  const relayMs = jobs?.outboxRelayMs;
+  if (relayMs === undefined) return undefined;
+  const relayLogger = createLogger().child({ scope: "jobs-outbox" });
+  const relay =
+    jobsRuntime ??
+    createJobRuntime({
+      engine,
+      outboxStore: getOutboxStore(),
+      logger: relayLogger,
+    });
+  const timer = setInterval(() => {
+    void relay.drainOutbox().catch((err: unknown) => {
+      relayLogger.error("outbox relay failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+  }, relayMs);
+  const withUnref = timer as unknown as { unref?: () => void };
+  if (typeof withUnref.unref === "function") withUnref.unref();
+  return timer;
+}
+
 /** Start the scheduler and queue worker; returns their stops. */
 function startJobs(
   config: ConfigDefinition,
@@ -120,31 +151,7 @@ function startJobs(
           concurrency: jobs?.concurrency ?? 4,
         });
 
-  // Relay the durable outbox, when configured. A composed runtime brings its
-  // own store; otherwise the process outbox store is used.
-  const relayMs = jobs?.outboxRelayMs;
-  let relayTimer: ReturnType<typeof setInterval> | undefined;
-  if (relayMs !== undefined) {
-    const relayLogger = createLogger().child({ scope: "jobs-outbox" });
-    const relay =
-      jobsRuntime ??
-      createJobRuntime({
-        engine,
-        outboxStore: getOutboxStore(),
-        logger: relayLogger,
-      });
-    relayTimer = setInterval(() => {
-      void relay.drainOutbox().catch((err: unknown) => {
-        relayLogger.error("outbox relay failed", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      });
-    }, relayMs);
-  }
-  const withUnref = relayTimer as unknown as { unref?: () => void } | undefined;
-  if (withUnref !== undefined && typeof withUnref.unref === "function") {
-    withUnref.unref();
-  }
+  const relayTimer = startOutboxRelay(jobs, jobsRuntime, engine);
 
   return [
     () => {

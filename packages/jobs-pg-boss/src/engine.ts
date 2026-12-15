@@ -86,11 +86,7 @@ export interface PgBossQueueOptions {
 export interface PgBossQueue extends DurableQueueEngine {
   /** The underlying pg-boss client (sealed by this package). */
   readonly boss: PgBossLike;
-  /**
-   * Add a job definition to the live envelope registry. Needed when durable
-   * jobs are discovered after the engine was created (for example queued
-   * event listeners mounted during boot).
-   */
+  /** Add a job definition to the live envelope registry. */
   registerJob(key: string, job: AnyJob): void;
 }
 
