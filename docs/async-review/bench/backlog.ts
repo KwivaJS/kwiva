@@ -8,7 +8,7 @@ const NoopJob = defineJob({ handler: () => "ok" });
 const engine = createMemoryQueue();
 const backlog = 100_000;
 for (let index = 0; index < backlog; index += 1) {
-  engine.enqueue({
+  await engine.enqueue({
     job: NoopJob,
     input: undefined,
     queue: "default",
@@ -21,7 +21,7 @@ for (let index = 0; index < backlog; index += 1) {
 const samples: number[] = [];
 for (let pass = 0; pass < 10; pass += 1) {
   const start = performance.now();
-  const due = engine.due(Number.MAX_SAFE_INTEGER);
+  const due = await engine.due(Number.MAX_SAFE_INTEGER);
   samples.push(performance.now() - start);
   if (due.length !== backlog) throw new Error("unexpected due length");
 }

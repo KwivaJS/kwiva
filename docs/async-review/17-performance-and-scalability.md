@@ -2,6 +2,8 @@
 
 Status: Phase 17 output. Measured 2026-12-11 on this machine. Scripts and raw
 output are committed under `docs/async-review/bench/`.
+The 2026-12-15 re-measurement in §7 supersedes the numbers in §2 and the
+severities in §6.
 
 ## 1. Environment
 
@@ -116,3 +118,37 @@ Not executed in this audit. Required scenarios and the reason each matters:
 | PERF-03 | MEDIUM | Workflow latency floor ~1 s per idle poll; throughput 40.7 runs/s at concurrency 10 | engine `worker.js:132`; `bench/workflow-throughput.ts` |
 | PERF-04 | MEDIUM | No serialization/DB/backend benchmarks; production path unmeasured | this audit |
 | PERF-05 | POSITIVE | In-memory framework overhead is microsecond-scale | measured table |
+
+## 7. Re-measured baseline (2026-12-15)
+
+After the async lease-based queue rewrite, retries moved to the backend and the
+event envelope landed. Raw output: `bench/results-2026-12-15.txt`.
+
+| Benchmark | Ops | Ops/s | Avg | p50 | p95 | p99 |
+| --- | --- | --- | --- | --- | --- | --- |
+| event.emit, 1 listener | 5 000 | 309 364 | 0.0032 ms | 0.0016 | 0.0053 | 0.0111 |
+| event.emit, 10 listeners | 5 000 | 188 117 | 0.0053 ms | 0.0033 | 0.0102 | 0.0161 |
+| event.emitUntil, 10 listeners | 5 000 | 327 929 | 0.0030 ms | 0.0022 | 0.0047 | 0.0077 |
+| job.dispatch (memory enqueue + ack) | 5 000 | 302 559 | 0.0033 ms | 0.0021 | 0.0062 | 0.0172 |
+| worker.process 1 000 noop, c=4 | 1 000 | 2 216 | 0.451 ms | n/a | n/a | n/a |
+| outbox.enqueueOutbox | 2 000 | 661 945 | 0.0015 ms | 0.0011 | 0.0024 | 0.0150 |
+| outbox.drainOutbox, 2 000 rows | 2 050 | 776 839 | 0.0013 ms | n/a | n/a | n/a |
+| workflow 3-step, sequential | 25 | 1.0 | 1 000.9 ms | 1 000.9 | 1 001.6 | 1 002.0 |
+| workflow 3-step, 50 concurrent, c=10 | 50 | 49.6 | — | — | — | — |
+| memory `due()` with 100 000 pending | 10 | 153 | 6.52 ms | 6.52 | — | max 16.2 |
+
+Heap delta: 0.5 MB.
+
+Changed conclusions:
+
+- **PERF-02 (worker throughput) is improved, not resolved**: 654 → 2 216
+  noop jobs/s. The poll loop is still cadence-bound; a push/reserve loop or
+  higher concurrency would raise it further.
+- **PERF-01 remains**: `due()` still scans and sorts the whole backlog, now
+  6.52 ms p50 at 100k (down from 18.8 ms). Called every poll, that is still
+  O(n log n) per tick and will not scale to millions of pending records.
+- **PERF-03 remains**: sequential workflow runs are pinned at ~1 s by the
+  engine's poll sleep; concurrent throughput improved to 49.6 runs/s at
+  concurrency 10.
+- **PERF-05 confirmed**: event dispatch and job enqueue are in the hundreds of
+  thousands of operations per second on this machine.
