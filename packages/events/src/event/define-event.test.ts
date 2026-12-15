@@ -187,6 +187,31 @@ describe("defineEvent", () => {
     ).toBe(false);
   });
 
+  test("reports every listener failure, not only the first", async () => {
+    const MessagePostedEvent = defineEvent<MessagePosted>();
+    MessagePostedEvent.on("first", () => {
+      throw new Error("first");
+    });
+    MessagePostedEvent.on("second", async () => {
+      throw new Error("second");
+    });
+    let thirdRan = 0;
+    MessagePostedEvent.on("third", () => {
+      thirdRan += 1;
+    });
+    const err = await MessagePostedEvent.emit({
+      roomId: "r",
+      messageId: "m",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(KwivaError);
+    expect(thirdRan).toBe(1);
+    const cause = (err as KwivaError).cause;
+    expect(cause).toBeInstanceOf(AggregateError);
+    expect(
+      (cause as AggregateError).errors.map((e) => (e as Error).message)
+    ).toEqual(["first", "second"]);
+  });
+
   test("emitIf/emitUnless gate delivery on a boolean", async () => {
     const MessagePostedEvent = defineEvent<MessagePosted>({});
     let calls = 0;

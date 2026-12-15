@@ -3,7 +3,13 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { KwivaError, runWithAfterResponse } from "@kwiva/core";
+import {
+  flushTransactionCommit,
+  flushTransactionRollback,
+  KwivaError,
+  runInTransaction,
+  runWithAfterResponse,
+} from "@kwiva/core";
 
 import { resetEventsConfig, setEventsConfig } from "../config";
 import { defineEvent } from "../event/define-event";
@@ -303,6 +309,17 @@ describe("createEventBus defer", () => {
 });
 
 describe("createEventBus after-commit", () => {
+  test("delivers immediately when no transaction hook is installed", async () => {
+    setTransactionHook(undefined);
+    const Created = defineEvent<Payload>({ afterCommit: true });
+    const bus = createEventBus();
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    await bus.emit(Created, { id: "now" });
+    expect(seen).toEqual(["now"]);
+    bus.dispose();
+  });
+
   test("holds delivery until the injected transaction hook fires", async () => {
     const Created = defineEvent<Payload>({ afterCommit: true });
     const bus = createEventBus();
@@ -322,6 +339,97 @@ describe("createEventBus after-commit", () => {
       setTransactionHook(undefined);
       bus.dispose();
     }
+  });
+
+  test("a bus-local hook wins over the default and can be restored", async () => {
+    const Created = defineEvent<Payload>({ afterCommit: true });
+    const bus = createEventBus();
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+    const globalCallbacks: Array<() => void | Promise<void>> = [];
+    const localCallbacks: Array<() => void | Promise<void>> = [];
+    setTransactionHook((callback) => {
+      globalCallbacks.push(callback);
+    });
+    const restore = bus.installTransactionHook((callback) => {
+      localCallbacks.push(callback);
+    });
+    try {
+      expect(bus.transactionHook).toBeDefined();
+      await bus.emit(Created, { id: "1" });
+      expect(globalCallbacks).toHaveLength(0);
+      expect(localCallbacks).toHaveLength(1);
+      await localCallbacks[0]?.();
+      expect(seen).toEqual(["1"]);
+
+      restore();
+      expect(bus.transactionHook).toBeUndefined();
+      await bus.emit(Created, { id: "2" });
+      expect(globalCallbacks).toHaveLength(1);
+      await globalCallbacks[0]?.();
+      expect(seen).toEqual(["1", "2"]);
+    } finally {
+      setTransactionHook(undefined);
+      bus.dispose();
+    }
+  });
+});
+
+describe("createEventBus transaction scope", () => {
+  test("defers to core commit and drops on rollback without a hook", async () => {
+    setTransactionHook(undefined);
+    const Created = defineEvent<Payload>({ afterCommit: true });
+    const bus = createEventBus();
+    const seen: string[] = [];
+    Created.on("direct", (p: Payload) => seen.push(p.id));
+
+    await runInTransaction("tx-commit", async () => {
+      await bus.emit(Created, { id: "commit" });
+      expect(seen).toEqual([]);
+      await flushTransactionCommit();
+    });
+    expect(seen).toEqual(["commit"]);
+
+    await runInTransaction("tx-rollback", async () => {
+      await bus.emit(Created, { id: "rollback" });
+      expect(seen).toEqual(["commit"]);
+      await flushTransactionRollback();
+    });
+    expect(seen).toEqual(["commit"]);
+    bus.dispose();
+  });
+});
+
+describe("createEventBus validation ordering", () => {
+  test("pattern listeners never see an invalid payload", async () => {
+    const seen: string[] = [];
+    const Created = defineEvent<Payload>({
+      schema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: (value: unknown) => {
+            const record = value as Record<string, unknown>;
+            return typeof record["id"] === "string"
+              ? { value }
+              : { issues: [{ message: "id required", path: ["id"] }] };
+          },
+        },
+      },
+    });
+    const bus = createEventBus();
+    bus.register(Created, "created");
+    bus.onPattern("created", (name, payload) => {
+      seen.push(`${name}:${String((payload as Payload).id)}`);
+    });
+
+    await expect(bus.emit(Created, { id: 42 as never })).rejects.toBeInstanceOf(
+      KwivaError
+    );
+    expect(seen).toEqual([]);
+    await bus.emit(Created, { id: "ok" });
+    expect(seen).toEqual(["created:ok"]);
+    bus.dispose();
   });
 });
 
@@ -366,5 +474,29 @@ describe("createEventBus fakes", () => {
     await bus.emit(Created, { id: "2" });
     expect(seen).toEqual(["2"]);
     bus.dispose();
+  });
+
+  test("faking one bus does not affect another", async () => {
+    const Created = defineEvent<Payload>();
+    const Updated = defineEvent<Payload>();
+    const first = createEventBus();
+    const second = createEventBus();
+    const seen: string[] = [];
+    first.on(Created, () => {
+      seen.push("first");
+    });
+    second.on(Updated, () => {
+      seen.push("second");
+    });
+
+    first.fake();
+    await first.emit(Created, { id: "1" });
+    await second.emit(Updated, { id: "1" });
+
+    expect(first.recorded()).toHaveLength(1);
+    expect(second.recorded()).toHaveLength(0);
+    expect(seen).toEqual(["second"]);
+    first.dispose();
+    second.dispose();
   });
 });

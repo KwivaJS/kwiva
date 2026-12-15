@@ -26,7 +26,7 @@ import {
   onPattern,
   type DeferTask,
 } from "./ops";
-import { runAfterCommit } from "./transaction";
+import { runAfterCommit, type TransactionHook } from "./transaction";
 
 /** Delivery strategy applied by a bus to each `emit`. */
 export type EventBusDriver = "sync" | "afterResponse";
@@ -82,6 +82,11 @@ export interface EventBusOptions {
   readonly driver?: EventBusDriver;
   /** Initial middleware, applied in array order. */
   readonly middleware?: ReadonlyArray<EventBusMiddleware>;
+  /**
+   * After-commit hook for events declared `afterCommit`. Defaults to the
+   * deprecated process-wide hook installed with `setTransactionHook`.
+   */
+  readonly transactionHook?: TransactionHook;
 }
 
 /** A first-class event catalog with subscriptions and an emit pipeline. */
@@ -129,6 +134,10 @@ export interface EventBus {
   use(middleware: EventBusMiddleware): () => void;
   /** Snapshot of catalog entries in registration order. */
   list(): readonly EventBusEntry[];
+  /** The bus-local after-commit hook, when installed. */
+  readonly transactionHook: TransactionHook | undefined;
+  /** Install (or clear) this bus's after-commit hook; returns a restore handle. */
+  installTransactionHook(hook: TransactionHook | undefined): () => void;
   /** Detach every bus subscription and clear the catalog and middleware. */
   dispose(): void;
 }
@@ -144,6 +153,7 @@ interface BusState {
   readonly deferState: DeferState<DeferTask>;
   faked: Set<BusEvent> | undefined;
   readonly recorded: BusEnvelope[];
+  transactionHook: TransactionHook | undefined;
   disposed: boolean;
   autoName: number;
 }
@@ -265,6 +275,10 @@ async function emit<T extends Record<string, unknown>>(
   const run = chain(
     [...state.middleware, ...(event.middleware ?? [])],
     async (next) => {
+      // Validate before wildcard listeners: they receive raw payloads and
+      // must never observe an invalid one. `emit` validates again for
+      // direct (non-bus) callers.
+      await next.event.validate(next.payload);
       await invokePatterns(state, next.name, next.payload);
       await next.event.emit(next.payload);
     }
@@ -275,7 +289,10 @@ async function emit<T extends Record<string, unknown>>(
   }
   if (
     event.afterCommit &&
-    runAfterCommit(() => deliver(state, { envelope, run }))
+    runAfterCommit(
+      () => deliver(state, { envelope, run }),
+      state.transactionHook
+    )
   ) {
     return;
   }
@@ -296,6 +313,19 @@ function use(state: BusState, next: EventBusMiddleware): () => void {
 
 function list(state: BusState): readonly EventBusEntry[] {
   return [...state.entries.entries()].map(([name, event]) => ({ name, event }));
+}
+
+/** Install (or clear) the bus-local hook; the returned handle restores it. */
+function installHook(
+  state: BusState,
+  hook: TransactionHook | undefined
+): () => void {
+  assertActive(state);
+  const previous = state.transactionHook;
+  state.transactionHook = hook;
+  return () => {
+    state.transactionHook = previous;
+  };
 }
 
 function dispose(state: BusState): void {
@@ -328,6 +358,7 @@ export function createEventBus(options: EventBusOptions = {}): EventBus {
     deferState: { deferring: false, deferred: [], names: null },
     faked: undefined,
     recorded: [],
+    transactionHook: options.transactionHook,
     disposed: false,
     autoName: 0,
   };
@@ -358,6 +389,10 @@ export function createEventBus(options: EventBusOptions = {}): EventBus {
     },
     use: (middleware) => use(state, middleware),
     list: () => list(state),
+    get transactionHook() {
+      return state.transactionHook;
+    },
+    installTransactionHook: (hook) => installHook(state, hook),
     dispose: () => dispose(state),
   };
 }

@@ -15,20 +15,27 @@ export function wrapFailure(err: unknown): never {
 
 /**
  * Run every handler concurrently. Deferred invocation normalizes sync throws
- * into rejections, so every handler runs even when an earlier one fails; the
- * first failure still surfaces, wrapped as a typed framework error.
+ * into rejections, so every handler runs even when an earlier one fails.
+ * Every failure is reported: a single failure surfaces as before; multiple
+ * failures surface as one typed error whose `cause` is an `AggregateError`.
  */
 export async function dispatchAll<TData>(
   handlers: EventHandlerFn<TData>[],
   data: TData
 ): Promise<void> {
-  try {
-    await Promise.all(
-      handlers.map((handler) => Promise.resolve().then(() => handler(data)))
-    );
-  } catch (err) {
-    wrapFailure(err);
-  }
+  const settled = await Promise.allSettled(
+    handlers.map((handler) => Promise.resolve().then(() => handler(data)))
+  );
+  const failures = settled.flatMap((result) =>
+    result.status === "rejected" ? [result.reason as unknown] : []
+  );
+  if (failures.length === 0) return;
+  if (failures.length === 1) wrapFailure(failures[0]);
+  throw new KwivaError(
+    "INTERNAL",
+    `Event listener failures (${String(failures.length)})`,
+    { cause: new AggregateError(failures, "Event listener failures") }
+  );
 }
 
 /**

@@ -82,6 +82,12 @@ export interface KwivaEvent<T extends Record<string, unknown>> {
   readonly middleware: ReadonlyArray<EventBusMiddleware> | undefined;
   /** Whether delivery waits for a transaction commit. */
   readonly afterCommit: boolean;
+  /**
+   * Validate `data` against the declared schema (no-op when none). Called by
+   * the bus before pattern listeners so unvalidated payloads never reach
+   * wildcard handlers; `emit` validates again for direct callers.
+   */
+  validate(data: T): Promise<void>;
   /** Publish: in-process fan-out to every handler registered via `on`. */
   emit(data: T): Promise<void>;
   /**
@@ -168,6 +174,7 @@ export function defineEvent<T extends Record<string, unknown>>(
     broadcastAs: options.broadcastAs,
     broadcastWith: options.broadcastWith,
     broadcastWhen: options.broadcastWhen,
+    validate,
     async emit(data: T): Promise<void> {
       await validate(data);
       await dispatchAll(registry.handlers(), data);
