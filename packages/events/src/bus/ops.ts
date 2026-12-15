@@ -10,12 +10,28 @@ import type {
   BusEnvelope,
   BusEvent,
   EventBusDriver,
+  EventBusMiddleware,
   BusPatternHandler,
 } from "./define-event-bus";
 import { runDeferred, type DeferState } from "./defer";
 import { matchesPattern } from "./pattern";
 
 const logger = createLogger({ level: "error" });
+
+/** Compose middleware so index 0 runs first and `terminal` runs last. */
+export function chain(
+  middleware: readonly EventBusMiddleware[],
+  terminal: (envelope: BusEnvelope) => Promise<void>
+): (envelope: BusEnvelope) => Promise<void> {
+  let next = terminal;
+  for (let index = middleware.length - 1; index >= 0; index -= 1) {
+    const current = middleware[index];
+    if (current === undefined) continue;
+    const downstream = next;
+    next = (envelope) => Promise.resolve(current(envelope, downstream));
+  }
+  return next;
+}
 
 /** One buffered emission (deferred until the enclosing block succeeds). */
 export interface DeferTask {

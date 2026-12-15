@@ -26,7 +26,11 @@ import type { EventBusMiddleware } from "../bus/define-event-bus";
 
 import { dispatchAll, dispatchUntil } from "./dispatch";
 import type { EventEnvelope, EventKind } from "./envelope";
-import { createSubscriberRegistry, type SubscribeOptions } from "./subscribers";
+import {
+  createSubscriberRegistry,
+  type SubscriberRegistry,
+  type SubscribeOptions,
+} from "./subscribers";
 
 /** Handler invoked with the payload and, through a bus, its envelope. */
 export type EventHandler<T extends Record<string, unknown>> = (
@@ -168,16 +172,11 @@ export interface EventsConfig {
   bus?: { readonly middleware?: ReadonlyArray<EventBusMiddleware> };
 }
 
-/** Declare a domain event. The const name (ending in `Event`) is its identity. */
-export function defineEvent<T extends Record<string, unknown>>(
-  options: EventOptions<T> = {}
-): KwivaEvent<T> {
-  const declared: readonly string[] = options.listeners ?? [];
-  const queued: boolean = options.queued ?? false;
-  const registry = createSubscriberRegistry<T>();
-
-  async function validate(data: T): Promise<void> {
-    const schema = options.schema;
+/** Schema validation derived from the event's optional contract. */
+function createValidator<T extends Record<string, unknown>>(
+  schema: EventPayloadSchema | undefined
+): (data: T) => Promise<void> {
+  return async (data) => {
     if (schema === undefined) return;
     const result = await validateStandard(schema, data);
     if ("issues" in result) {
@@ -185,52 +184,87 @@ export function defineEvent<T extends Record<string, unknown>>(
         fields: issuesToFields(result.issues),
       });
     }
+  };
+}
+
+/**
+ * Bring an envelope up to the current contract version. The envelope's payload
+ * is authoritative when one is supplied; a newer-than-supported version or a
+ * missing upcaster fails closed.
+ */
+function normalizeEnvelope<T extends Record<string, unknown>>(
+  data: T,
+  envelope: EventEnvelope<T> | undefined,
+  currentVersion: number,
+  upcast: Readonly<Record<number, (payload: unknown) => unknown>> | undefined
+): { data: T; envelope?: EventEnvelope<T> } {
+  if (envelope === undefined || envelope.version === currentVersion) {
+    return envelope === undefined ? { data } : { data, envelope };
   }
-
-  const currentVersion = options.version ?? 1;
-
-  /**
-   * Bring an envelope up to the current contract version. The envelope's
-   * payload is authoritative when one is supplied; a newer-than-supported
-   * version or a missing upcaster fails closed.
-   */
-  function normalize(
-    data: T,
-    envelope?: EventEnvelope<T>
-  ): { data: T; envelope?: EventEnvelope<T> } {
-    if (envelope === undefined || envelope.version === currentVersion) {
-      return envelope === undefined ? { data } : { data, envelope };
-    }
-    if (envelope.version > currentVersion) {
+  if (envelope.version > currentVersion) {
+    throw new KwivaError(
+      "VALIDATION",
+      `Event "${envelope.name}" version ${String(envelope.version)} is newer than supported ${String(currentVersion)}`
+    );
+  }
+  let payload: unknown = envelope.payload;
+  let version = envelope.version;
+  while (version < currentVersion) {
+    const step = upcast?.[version];
+    if (step === undefined) {
       throw new KwivaError(
         "VALIDATION",
-        `Event "${envelope.name}" version ${String(envelope.version)} is newer than supported ${String(currentVersion)}`
+        `No upcaster for "${envelope.name}" version ${String(version)} → ${String(version + 1)}`
       );
     }
-    let payload: unknown = envelope.payload;
-    let version = envelope.version;
-    while (version < currentVersion) {
-      const upcast = options.upcast?.[version];
-      if (upcast === undefined) {
-        throw new KwivaError(
-          "VALIDATION",
-          `No upcaster for "${envelope.name}" version ${String(version)} → ${String(version + 1)}`
-        );
-      }
-      payload = upcast(payload);
-      version += 1;
-    }
-    return {
-      data: payload as T,
-      envelope: Object.freeze({ ...envelope, version, payload: payload as T }),
-    };
+    payload = step(payload);
+    version += 1;
   }
+  return {
+    data: payload as T,
+    envelope: Object.freeze({ ...envelope, version, payload: payload as T }),
+  };
+}
+
+/** Subscription surface (kept out of `defineEvent` for the size budget). */
+function subscriptionOps<T extends Record<string, unknown>>(
+  registry: SubscriberRegistry<T>,
+  queued: boolean
+): Pick<KwivaEvent<T>, "on" | "hasListeners" | "listenersOf" | "forget"> {
+  return {
+    on(listener, handler, subscribe) {
+      if (!queued) return registry.add(listener, handler, subscribe);
+      return registry.add(
+        listener,
+        (data) => {
+          afterResponse(async () => {
+            await handler(data);
+          });
+          return undefined;
+        },
+        subscribe
+      );
+    },
+    hasListeners: () => registry.hasListeners(),
+    listenersOf: () => registry.names(),
+    forget: () => registry.clear(),
+  };
+}
+
+/** Declare a domain event. The const name (ending in `Event`) is its identity. */
+export function defineEvent<T extends Record<string, unknown>>(
+  options: EventOptions<T> = {}
+): KwivaEvent<T> {
+  const registry = createSubscriberRegistry<T>();
+  const queued = options.queued ?? false;
+  const currentVersion = options.version ?? 1;
+  const validate = createValidator<T>(options.schema);
 
   const event: KwivaEvent<T> = {
-    listeners: declared,
+    listeners: options.listeners ?? [],
     queued,
     name: options.name,
-    version: options.version ?? 1,
+    version: currentVersion,
     kind: options.kind ?? "domain",
     source: options.source,
     middleware: options.middleware,
@@ -241,7 +275,12 @@ export function defineEvent<T extends Record<string, unknown>>(
     broadcastWhen: options.broadcastWhen,
     validate,
     async emit(data: T, envelope?: EventEnvelope<T>): Promise<void> {
-      const normalized = normalize(data, envelope);
+      const normalized = normalizeEnvelope(
+        data,
+        envelope,
+        currentVersion,
+        options.upcast
+      );
       await validate(normalized.data);
       await dispatchAll(
         registry.handlers(),
@@ -250,7 +289,12 @@ export function defineEvent<T extends Record<string, unknown>>(
       );
     },
     async emitUntil(data: T, envelope?: EventEnvelope<T>): Promise<unknown> {
-      const normalized = normalize(data, envelope);
+      const normalized = normalizeEnvelope(
+        data,
+        envelope,
+        currentVersion,
+        options.upcast
+      );
       await validate(normalized.data);
       return dispatchUntil(
         registry.handlers(),
@@ -267,35 +311,8 @@ export function defineEvent<T extends Record<string, unknown>>(
     async emitMany(data: readonly T[]): Promise<void> {
       for (const item of data) await event.emit(item);
     },
-    hasListeners(): boolean {
-      return registry.hasListeners();
-    },
-    listenersOf(): readonly string[] {
-      return registry.names();
-    },
-    forget(): void {
-      registry.clear();
-    },
-    on(
-      listener: string,
-      handler: EventHandler<T>,
-      subscribe?: SubscribeOptions
-    ): () => void {
-      if (!queued) return registry.add(listener, handler, subscribe);
-      return registry.add(
-        listener,
-        (data) => {
-          afterResponse(async () => {
-            await handler(data);
-          });
-          return undefined;
-        },
-        subscribe
-      );
-    },
-    channelFor(data: T): string | undefined {
-      return options.broadcast?.(data);
-    },
+    ...subscriptionOps(registry, queued),
+    channelFor: (data) => options.broadcast?.(data),
   };
   return event;
 }

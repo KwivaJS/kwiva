@@ -23,6 +23,7 @@ import {
 
 import { shouldDefer, type DeferState } from "./defer";
 import {
+  chain,
   defer,
   deliver,
   fake,
@@ -167,21 +168,6 @@ function resolveDriver(options: EventBusOptions): EventBusDriver {
     return "afterResponse";
   }
   return "sync";
-}
-
-/** Compose middleware so index 0 runs first and `terminal` runs last. */
-function chain(
-  middleware: readonly EventBusMiddleware[],
-  terminal: (envelope: BusEnvelope) => Promise<void>
-): (envelope: BusEnvelope) => Promise<void> {
-  let next = terminal;
-  for (let index = middleware.length - 1; index >= 0; index -= 1) {
-    const current = middleware[index];
-    if (current === undefined) continue;
-    const downstream = next;
-    next = (envelope) => Promise.resolve(current(envelope, downstream));
-  }
-  return next;
 }
 
 function assertActive(state: BusState): void {
