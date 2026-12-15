@@ -14,6 +14,7 @@ import {
   registerWorkflows,
   resetWorkflows,
   startWorker,
+  tenantOf,
   type WorkflowRuntime,
 } from "@kwiva/workflows";
 
@@ -36,6 +37,8 @@ export interface WorkflowsInspectOptions {
   readonly id?: string;
   readonly name?: string;
   readonly status?: WorkflowRunStatus;
+  /** Filter runs by `input.tenantId` (visibility only, not authorization). */
+  readonly tenant?: string;
   readonly limit?: number;
   readonly json?: boolean;
   readonly io?: CommandIO;
@@ -102,13 +105,19 @@ async function printRunList(
     ...(options.status === undefined ? {} : { status: options.status }),
     limit: options.limit ?? 20,
   });
+  // Tenant lives in the workflow input; the backend cannot filter it, so this
+  // is a best-effort filter over the fetched page (visibility, not a boundary).
+  const runs =
+    options.tenant === undefined
+      ? page.data
+      : page.data.filter((run) => tenantOf(run.input) === options.tenant);
   if (options.json === true) {
-    io.json(page.data);
+    io.json(runs);
     return;
   }
   io.table(
     ["Id", "Workflow", "Version", "Status", "Created"],
-    page.data.map((run) => [
+    runs.map((run) => [
       run.id,
       run.workflowName,
       run.version ?? "-",

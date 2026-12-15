@@ -263,7 +263,7 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
   }),
   defineCommand({
     signature:
-      "workflows:inspect {id?} {--name=} {--status=} {--limit=20} {--json}",
+      "workflows:inspect {id?} {--name=} {--status=} {--tenant=} {--limit=20} {--json}",
     description: "Inspect workflow runs and step history",
     handle: async (ctx) => {
       const limit = Number(ctx.options["limit"] ?? 20);
@@ -273,10 +273,12 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
       const status = ctx.options["status"];
       const id = ctx.args["id"];
       const name = ctx.options["name"];
+      const tenant = ctx.options["tenant"];
       await workflowsInspectCommand(root(), {
         io: ctx.io,
         ...(typeof id === "string" ? { id } : {}),
         ...(typeof name === "string" ? { name } : {}),
+        ...(typeof tenant === "string" ? { tenant } : {}),
         ...(typeof status === "string"
           ? { status: status as WorkflowRunStatus }
           : {}),
