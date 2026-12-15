@@ -31,6 +31,13 @@ export type {
   TransactionScope,
 } from "./transaction-als";
 export { currentContext, hasContextScope, runWithContext } from "./context-als";
+export {
+  captureExecutionMetadata,
+  currentExecutionMetadata,
+  runWithExecutionMetadata,
+  traceIdFromTraceparent,
+} from "./execution-metadata";
+export type { ExecutionActor, ExecutionMetadata } from "./execution-metadata";
 export { createAppContext, createContext } from "./context";
 export type {
   AppContext,
