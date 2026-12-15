@@ -7,6 +7,8 @@ export {
   emitFromStep,
   isWorkflowDefinition,
   setWorkflowEventPublisher,
+  tenantInput,
+  tenantOf,
   useCompensation,
 } from "./definition";
 export type {

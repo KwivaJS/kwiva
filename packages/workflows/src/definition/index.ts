@@ -14,6 +14,7 @@ export {
   setWorkflowEventPublisher,
   unmountWorkflowTriggers,
 } from "./event-bridge";
+export { envelopeTenant, tenantInput, tenantOf } from "./tenant";
 export type {
   NormalizedWorkflowTrigger,
   WorkflowEventPublisher,

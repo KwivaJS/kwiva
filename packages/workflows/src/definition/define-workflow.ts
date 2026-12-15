@@ -49,6 +49,11 @@ export interface DefineWorkflowOptions<Input, RawInput = Input> {
   readonly schedules?: ReadonlyArray<WorkflowScheduleDeclaration<RawInput>>;
   /** Start a run when this event fires (idempotent by envelope id). */
   readonly triggerOn?: WorkflowTrigger<RawInput>;
+  /**
+   * Resolve the tenant from an input for diagnostics. Tenant-scoped workflows
+   * carry `tenantId` in their input (the engine has no tenant metadata).
+   */
+  readonly tenant?: (input: RawInput) => string | undefined;
 }
 
 export interface WorkflowHandle<Output> {
@@ -67,6 +72,8 @@ export interface WorkflowDefinition<
   readonly version?: string;
   /** Normalized event trigger, when declared. */
   readonly triggerOn?: NormalizedWorkflowTrigger<RawInput>;
+  /** Tenant extractor, when declared. */
+  readonly tenant?: (input: RawInput) => string | undefined;
   readonly spec: OwSpec<Input, Output, RawInput>;
   readonly fn: OwFn<Input, Output, RawInput>;
   start(
@@ -128,6 +135,7 @@ export function defineWorkflow<Input, Output, RawInput = Input>(
     name,
     ...(options.version === undefined ? {} : { version: options.version }),
     ...(triggerOn === undefined ? {} : { triggerOn }),
+    ...(options.tenant === undefined ? {} : { tenant: options.tenant }),
     spec,
     fn,
     async start(input, runOptions) {
