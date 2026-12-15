@@ -18,6 +18,7 @@ import type {
 } from "../engine";
 import { adaptWorkflowHandle, createWorkflowSpec } from "../engine";
 import { getWorkflowsRuntime } from "../runtime";
+import { runWithCompensation } from "./compensation";
 
 export interface WorkflowParams<Input> {
   readonly input: Input;
@@ -100,12 +101,14 @@ export function defineWorkflow<Input, Output, RawInput = Input>(
   });
 
   const fn: OwFn<Input, Output, RawInput> = (params: OwParams<Input>) =>
-    handler({
-      input: params.input,
-      step: params.step,
-      version: params.version,
-      run: params.run,
-    });
+    runWithCompensation(() =>
+      handler({
+        input: params.input,
+        step: params.step,
+        version: params.version,
+        run: params.run,
+      })
+    );
 
   return {
     name,

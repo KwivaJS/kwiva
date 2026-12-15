@@ -8,7 +8,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { ValidationError, type Logger } from "@kwiva/core";
+import { ConflictError, ValidationError, type Logger } from "@kwiva/core";
 
 import type { WorkflowsConfig } from "../config";
 import { validateWorkflowsConfig } from "../config";
@@ -22,7 +22,19 @@ import {
   type OwJsonValue,
   type OwRunRecord,
   type OwWorker,
+  type PgliteLike,
 } from "../engine";
+
+/** One registered workflow identity: durable name plus version. */
+export interface WorkflowVersionRegistration {
+  readonly name: string;
+  readonly version: string | null;
+}
+
+export interface RetireWorkflowVersionOptions {
+  /** Retire even while runs of this version are pending, running or sleeping. */
+  readonly force?: boolean;
+}
 
 export interface WorkflowRuntime {
   readonly config: WorkflowsConfig;
@@ -30,6 +42,19 @@ export interface WorkflowRuntime {
   readonly client: OwClient;
   readonly logger?: Logger;
   readonly definitions: Map<string, AnyWorkflowDefinition>;
+  /** Every registered name@version, in registration order. */
+  getRegisteredWorkflowVersions(): WorkflowVersionRegistration[];
+  /** Whether this exact name@version is registered. */
+  isWorkflowVersionRegistered(name: string, version: string | null): boolean;
+  /**
+   * Remove a name@version from the registry. Refuses while runs of that
+   * version are in flight unless `{ force: true }` is passed.
+   */
+  retireWorkflowVersion(
+    name: string,
+    version: string | null,
+    options?: RetireWorkflowVersionOptions
+  ): Promise<boolean>;
 }
 
 export interface WorkerHandle {
@@ -41,6 +66,8 @@ export interface WorkerHandle {
 export interface InitWorkflowsOptions {
   /** Override config validation (tests and custom hosts). */
   readonly backend?: OwBackend;
+  /** Embedded database for the `pglite` backend (host-owned instance). */
+  readonly pglite?: PgliteLike;
   readonly logger?: Logger;
 }
 
@@ -84,12 +111,19 @@ async function createRuntime(
   options: InitWorkflowsOptions
 ): Promise<WorkflowRuntime> {
   const config = validateWorkflowsConfig(section);
-  const backend = options.backend ?? (await createBackend(config));
+  const backend =
+    options.backend ?? (await createBackend(config, options.pglite));
+  const definitions = new Map<string, AnyWorkflowDefinition>();
   return {
     config,
     backend,
     client: createClient(backend, options.logger),
-    definitions: new Map(),
+    definitions,
+    getRegisteredWorkflowVersions: () => registeredVersions(definitions),
+    isWorkflowVersionRegistered: (name, version) =>
+      definitions.has(versionKey(name, version)),
+    retireWorkflowVersion: (name, version, retireOptions = {}) =>
+      retireVersion(backend, definitions, name, version, retireOptions),
     ...(options.logger === undefined ? {} : { logger: options.logger }),
   };
 }
@@ -136,12 +170,17 @@ export async function withWorkflowRuntimeScope<T>(
   }
 }
 
+/** Whether a workflow runtime is initialized in this scope or process. */
+export function hasWorkflowsRuntime(): boolean {
+  return (activeScope()?.runtime ?? current) !== undefined;
+}
+
 /** The initialized runtime; throws instead of silently opening resources. */
 export function getWorkflowsRuntime(): WorkflowRuntime {
   const runtime = activeScope()?.runtime ?? current;
   if (runtime === undefined) {
     throw new ValidationError(
-      "workflows: not initialized — call initWorkflows() or run `kwiva workflows:work`"
+      "workflows: not initialized — boot the app (src/config/workflows.ts) or call initWorkflows()"
     );
   }
   return runtime;
@@ -152,11 +191,84 @@ export function getWorkflowsClient(): OwClient {
   return getWorkflowsRuntime().client;
 }
 
-function definitionKey(definition: AnyWorkflowDefinition): string {
-  return JSON.stringify([definition.name, definition.version ?? null]);
+function versionKey(name: string, version: string | null): string {
+  return JSON.stringify([name, version]);
 }
 
-/** Register discovered workflows with the client; duplicate names are skipped. */
+function definitionKey(definition: AnyWorkflowDefinition): string {
+  return versionKey(definition.name, definition.version ?? null);
+}
+
+function versionLabel(name: string, version: string | null): string {
+  return version === null
+    ? `workflow "${name}" (unversioned)`
+    : `workflow "${name}" version "${version}"`;
+}
+
+function registeredVersions(
+  definitions: ReadonlyMap<string, AnyWorkflowDefinition>
+): WorkflowVersionRegistration[] {
+  return [...definitions.values()].map((definition) => ({
+    name: definition.name,
+    version: definition.version ?? null,
+  }));
+}
+
+const IN_FLIGHT_RUN_STATUSES = ["pending", "running", "sleeping"] as const;
+const RETIREMENT_PAGE_SIZE = 100;
+
+/**
+ * Page every in-flight run of `name` and keep the ones pinned to `version`.
+ * The backend filters by workflow name and status only, so the version match
+ * happens here; retirement therefore stays conservative.
+ */
+async function inFlightRuns(
+  backend: OwBackend,
+  name: string,
+  version: string | null
+): Promise<OwRunRecord[]> {
+  const matches: OwRunRecord[] = [];
+  for (const status of IN_FLIGHT_RUN_STATUSES) {
+    let after: string | undefined;
+    for (;;) {
+      const page = await backend.listWorkflowRuns({
+        workflowName: name,
+        status,
+        limit: RETIREMENT_PAGE_SIZE,
+        ...(after === undefined ? {} : { after }),
+      });
+      matches.push(...page.data.filter((run) => run.version === version));
+      const next = page.pagination.next;
+      if (next === null || next === after) break;
+      after = next;
+    }
+  }
+  return matches;
+}
+
+async function retireVersion(
+  backend: OwBackend,
+  definitions: Map<string, AnyWorkflowDefinition>,
+  name: string,
+  version: string | null,
+  options: RetireWorkflowVersionOptions
+): Promise<boolean> {
+  if (options.force !== true) {
+    const inFlight = await inFlightRuns(backend, name, version);
+    if (inFlight.length > 0) {
+      throw new ConflictError(
+        `workflows: ${versionLabel(name, version)} still has ${inFlight.length} in-flight run(s); drain them or pass { force: true }`
+      );
+    }
+  }
+  return definitions.delete(versionKey(name, version));
+}
+
+/**
+ * Register discovered workflows with the client. Re-registering the identical
+ * definition is idempotent; a different definition for the same name@version
+ * is a conflict.
+ */
 export function registerWorkflows(
   definitions: Iterable<AnyWorkflowDefinition>
 ): number {
@@ -164,12 +276,54 @@ export function registerWorkflows(
   let added = 0;
   for (const definition of definitions) {
     const key = definitionKey(definition);
-    if (runtime.definitions.has(key)) continue;
-    runtime.client.implementWorkflow(definition.spec, definition.fn);
+    const existing = runtime.definitions.get(key);
+    if (existing !== undefined) {
+      if (existing === definition) continue;
+      throw new ConflictError(
+        `workflows: ${versionLabel(definition.name, definition.version ?? null)} is already registered with a different definition`
+      );
+    }
+    try {
+      runtime.client.implementWorkflow(definition.spec, definition.fn);
+    } catch (error) {
+      // The engine registry outlives retirement (it has no unregister API).
+      throw new ConflictError(
+        `workflows: ${versionLabel(definition.name, definition.version ?? null)} is already registered with the engine`,
+        { cause: error }
+      );
+    }
     runtime.definitions.set(key, definition);
     added += 1;
   }
   return added;
+}
+
+/** Every registered workflow name@version, in registration order. */
+export function getRegisteredWorkflowVersions(): WorkflowVersionRegistration[] {
+  return getWorkflowsRuntime().getRegisteredWorkflowVersions();
+}
+
+/** Whether this exact workflow name@version is registered. */
+export function isWorkflowVersionRegistered(
+  name: string,
+  version: string | null
+): boolean {
+  return getWorkflowsRuntime().isWorkflowVersionRegistered(name, version);
+}
+
+/**
+ * Retire a workflow version from the registry. Refuses while runs of that
+ * version could still be in flight (the backend is checked conservatively by
+ * name, status and version); pass `{ force: true }` once the caller has
+ * verified they drained. Existing workers keep their captured definitions, so
+ * force-retiring may strand in-flight replay.
+ */
+export async function retireWorkflowVersion(
+  name: string,
+  version: string | null,
+  options: RetireWorkflowVersionOptions = {}
+): Promise<boolean> {
+  return getWorkflowsRuntime().retireWorkflowVersion(name, version, options);
 }
 
 /** Start polling for workflow runs. Call `stop()` on shutdown. */

@@ -165,6 +165,9 @@ class MemoryBackend implements OwBackend {
     if (run === undefined) return null;
     const claimed: Run = {
       ...run,
+      // Match the Postgres claim: every claim counts as an attempt so the
+      // workflow retry policy can terminate a failing run.
+      attempts: run.attempts + 1,
       status: "running",
       workerId: params.workerId,
       startedAt: run.startedAt ?? now,

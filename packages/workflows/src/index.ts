@@ -1,9 +1,18 @@
 // @kwiva/workflows — durable, resumable workflows built on OpenWorkflow.
 // App code imports only @kwiva/*; the engine is sealed in src/engine/.
 
-export { defineWorkflow, isWorkflowDefinition } from "./definition";
+export {
+  CompensationError,
+  defineWorkflow,
+  isWorkflowDefinition,
+  useCompensation,
+} from "./definition";
 export type {
   AnyWorkflowDefinition,
+  Compensation,
+  CompensationFailure,
+  CompensationOptions,
+  CompensationStepFn,
   DefineWorkflowOptions,
   WorkflowDefinition,
   WorkflowHandler,
@@ -14,17 +23,24 @@ export type {
 
 export { defaultWorkflowsConfig, validateWorkflowsConfig } from "./config";
 export type {
+  PgliteWorkflowConfig,
+  PgliteWorkflowsConfig,
   PostgresWorkflowConfig,
+  PostgresWorkflowsConfig,
   WorkflowWorkerConfig,
   WorkflowsConfig,
 } from "./config";
 
 export {
   cancelWorkflowRun,
+  getRegisteredWorkflowVersions,
   getWorkflowsClient,
   getWorkflowsRuntime,
+  hasWorkflowsRuntime,
   initWorkflows,
+  isWorkflowVersionRegistered,
   registerWorkflows,
+  retireWorkflowVersion,
   rerunWorkflowRun,
   resetWorkflows,
   sendWorkflowSignal,
@@ -32,14 +48,19 @@ export {
 } from "./runtime";
 export type {
   InitWorkflowsOptions,
+  RetireWorkflowVersionOptions,
   SendSignalOptions,
   StartWorkerOptions,
   WorkerHandle,
   WorkflowRuntime,
+  WorkflowVersionRegistration,
 } from "./runtime";
 
 export { tickWorkflows, withWorkflows } from "./testing";
 export type { WithWorkflowsOptions, WorkflowsTestContext } from "./testing";
+
+/** Structural PGLite contract hosts satisfy with their database instance. */
+export type { PgliteLike } from "./engine";
 
 // Re-exported engine types are structural contracts, not engine imports: app
 // code can type steps and handles without importing `openworkflow`.
