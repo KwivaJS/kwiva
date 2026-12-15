@@ -23,7 +23,9 @@
     "verify:scaffold": "bun scripts/verify-scaffold.ts",
     "api:reference": "bun scripts/api-reference.ts",
     "api:reference:check": "bun scripts/api-reference.ts --check",
-    "bench": "bun bench/run.ts"
+    "bench": "bun bench/run.ts",
+    "perf:async": "bun scripts/async-perf.ts",
+    "bench:orm": "bun bench/orm.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
