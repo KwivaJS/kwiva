@@ -26,6 +26,8 @@ import {
   startWorker as startWorkflowWorker,
 } from "@kwiva/workflows";
 
+import { composeListenerJobs } from "./listener-jobs";
+
 /** Which loops to start for this entry point. */
 export interface AppRuntimeOptions {
   /** Cron scheduler + queue worker (default `true`). */
@@ -81,6 +83,8 @@ function startJobs(
     jobsRuntime === undefined
       ? getDefaultEngine()
       : (jobsRuntime.engine as QueueEngine);
+  // Durable listener jobs must exist before the worker leases anything.
+  const listenerJobs = composeListenerJobs(engine);
   const schedulerStore = jobsRuntime?.schedulerStore as
     | SchedulerStore
     | undefined;
@@ -148,6 +152,7 @@ function startJobs(
     },
     () => scheduler?.stop(),
     () => worker.stop(),
+    () => listenerJobs.stop(),
   ];
 }
 
