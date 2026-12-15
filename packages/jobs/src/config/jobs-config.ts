@@ -33,6 +33,8 @@ export interface JobsConfig {
   readonly env?: EnvRefs;
   readonly defaultQueue?: string;
   readonly concurrency?: number;
+  /** Drain the job outbox on this interval in ms (disabled when absent). */
+  readonly outboxRelayMs?: number;
   readonly scheduler?: SchedulerConfig;
   /**
    * Per-queue drain priorities, keyed by queue name. Boot wires these via
@@ -75,6 +77,12 @@ export function validateJobsConfig(section: unknown): void {
       (section["concurrency"] as number) < 1)
   ) {
     throw new TypeError("config.jobs.concurrency must be an integer >= 1");
+  }
+  if (section["outboxRelayMs"] !== undefined) {
+    const relayMs = section["outboxRelayMs"];
+    if (!Number.isInteger(relayMs) || (relayMs as number) < 1) {
+      throw new TypeError("config.jobs.outboxRelayMs must be an integer >= 1");
+    }
   }
   if (section["scheduler"] !== undefined) {
     const scheduler = section["scheduler"];
