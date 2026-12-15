@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { ConfigDefinition, UnitRegistry } from "@kwiva/core";
+import type {
+  ConfigDefinition,
+  JobsRuntimeLike,
+  UnitRegistry,
+} from "@kwiva/core";
 import {
   createMemoryOutboxStore,
   createMemoryQueue,
@@ -60,6 +64,37 @@ describe("startAppRuntime", () => {
       resetOutboxStore();
       resetDefaultEngine();
     }
+  });
+
+  test("uses the app-composed job runtime for worker and relay", async () => {
+    let started = 0;
+    let stopped = 0;
+    let drained = 0;
+    const fake: JobsRuntimeLike = {
+      engine: createMemoryQueue(),
+      startWorker: () => {
+        started += 1;
+        return {
+          stop: async () => {
+            stopped += 1;
+          },
+        };
+      },
+      drainOutbox: async () => {
+        drained += 1;
+      },
+      close: async () => undefined,
+    };
+    const runtime = await startAppRuntime(
+      { jobs: { outboxRelayMs: 5 } } as unknown as ConfigDefinition,
+      emptyRegistry,
+      { jobsRuntime: fake }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    await runtime.stop();
+    expect(started).toBe(1);
+    expect(stopped).toBe(1);
+    expect(drained).toBeGreaterThan(0);
   });
 
   test("starts a workflow worker inside an initialized runtime", async () => {

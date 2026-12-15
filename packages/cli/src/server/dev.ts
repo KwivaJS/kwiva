@@ -18,9 +18,10 @@ import { defineController, type Controller } from "@kwiva/http";
 
 import {
   ASSETS_PREFIX,
-  assetResponse,
   readClientAssetManifest,
+  registerAssetRoutes,
 } from "./assets";
+import { startAppRuntime } from "./app-runtime";
 import { buildClientBundle } from "./build";
 
 /** Options for `bootDevServer`. */
@@ -171,18 +172,7 @@ async function prepareClient(
 function createDevAssetsController(distDir: string): Controller {
   return defineController({
     routes: (api) => {
-      // Backward-compatible alias — keep relative chunk imports resolving
-      // under the canonical `/__kwiva/assets/` directory.
-      api.get("/__kwiva/client.js", {
-        handler: (ctx) =>
-          Response.redirect(
-            new URL(`${ASSETS_PREFIX}client.js`, ctx.request.url),
-            302
-          ),
-      });
-      api.get("/__kwiva/assets/*", {
-        handler: (ctx) => assetResponse(distDir, ctx.request),
-      });
+      registerAssetRoutes(api, distDir);
       api.get("/__kwiva/reload.js", {
         handler: () =>
           new Response(RELOAD_SNIPPET, {
@@ -246,10 +236,21 @@ export async function bootDevServer(
     extraControllers: [{ name: "DevAssetsController", controller: devAssets }],
   });
   await booted.server.start(port);
+  // Development runs one process: queue, cron and workflow workers poll here.
+  // The worker stops before the app-owned database closes.
+  const runtime = await startAppRuntime(booted.config, booted.registry, {
+    workflowWorker: true,
+    ...(booted.jobsRuntime === undefined
+      ? {}
+      : { jobsRuntime: booted.jobsRuntime }),
+  });
   return {
     url: `http://localhost:${String(booted.server.port)}`,
     port: booted.server.port,
     appUnits: booted.appUnits,
-    close: () => booted.shutdown(),
+    close: async () => {
+      await runtime.stop();
+      await booted.shutdown();
+    },
   };
 }

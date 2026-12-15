@@ -7,6 +7,7 @@
 import {
   createLogger,
   type ConfigDefinition,
+  type JobsRuntimeLike,
   type UnitRegistry,
 } from "@kwiva/core";
 import {
@@ -15,8 +16,9 @@ import {
   getOutboxStore,
   startScheduler,
   startWorker as startJobsWorker,
+  type QueueEngine,
+  type SchedulerStore,
   type Task,
-  type WorkerHandle,
 } from "@kwiva/jobs";
 import {
   getWorkflowsRuntime,
@@ -30,6 +32,8 @@ export interface AppRuntimeOptions {
   readonly jobs?: boolean;
   /** Durable workflow worker (default `false`; `kwiva dev` enables it). */
   readonly workflowWorker?: boolean;
+  /** App-composed job runtime (from `defineApp({ jobs: { runtime } })`). */
+  readonly jobsRuntime?: JobsRuntimeLike;
 }
 
 /** Started loops with one stop function (reverse order). */
@@ -67,16 +71,26 @@ function tasksOf(registry: UnitRegistry): Task[] {
 /** Start the scheduler and queue worker; returns their stops. */
 function startJobs(
   config: ConfigDefinition,
-  registry: UnitRegistry
+  registry: UnitRegistry,
+  jobsRuntime?: JobsRuntimeLike
 ): Array<() => Promise<void> | void> {
   const jobs = config["jobs"] as JobsSection | undefined;
   const schedulerConfig = jobs?.scheduler;
   const tasks = tasksOf(registry);
+  const engine =
+    jobsRuntime === undefined
+      ? getDefaultEngine()
+      : (jobsRuntime.engine as QueueEngine);
+  const schedulerStore = jobsRuntime?.schedulerStore as
+    | SchedulerStore
+    | undefined;
   const scheduler =
     schedulerConfig?.enabled === false || tasks.length === 0
       ? undefined
       : startScheduler({
           tasks,
+          engine,
+          ...(schedulerStore === undefined ? {} : { store: schedulerStore }),
           ...(schedulerConfig?.tickMs !== undefined
             ? { tickMs: schedulerConfig.tickMs }
             : {}),
@@ -91,31 +105,38 @@ function startJobs(
       )
     ),
   ];
-  const worker: WorkerHandle = startJobsWorker({
-    queues,
-    concurrency: jobs?.concurrency ?? 4,
-  });
+  const worker: { stop(): Promise<void> } =
+    jobsRuntime === undefined
+      ? startJobsWorker({
+          queues,
+          concurrency: jobs?.concurrency ?? 4,
+        })
+      : jobsRuntime.startWorker({
+          queues,
+          concurrency: jobs?.concurrency ?? 4,
+        });
 
-  // Relay the durable outbox, when configured. The runtime reads the app's
-  // installed outbox store; without one it drains a process-private memory
-  // store, which is why the interval is opt-in.
-  const relayLogger = createLogger().child({ scope: "jobs-outbox" });
-  const relay = createJobRuntime({
-    engine: getDefaultEngine(),
-    outboxStore: getOutboxStore(),
-    logger: relayLogger,
-  });
+  // Relay the durable outbox, when configured. A composed runtime brings its
+  // own store; otherwise the process outbox store is used.
   const relayMs = jobs?.outboxRelayMs;
-  const relayTimer =
-    relayMs === undefined
-      ? undefined
-      : setInterval(() => {
-          void relay.drainOutbox().catch((err: unknown) => {
-            relayLogger.error("outbox relay failed", {
-              error: err instanceof Error ? err.message : String(err),
-            });
-          });
-        }, relayMs);
+  let relayTimer: ReturnType<typeof setInterval> | undefined;
+  if (relayMs !== undefined) {
+    const relayLogger = createLogger().child({ scope: "jobs-outbox" });
+    const relay =
+      jobsRuntime ??
+      createJobRuntime({
+        engine,
+        outboxStore: getOutboxStore(),
+        logger: relayLogger,
+      });
+    relayTimer = setInterval(() => {
+      void relay.drainOutbox().catch((err: unknown) => {
+        relayLogger.error("outbox relay failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }, relayMs);
+  }
   const withUnref = relayTimer as unknown as { unref?: () => void } | undefined;
   if (withUnref !== undefined && typeof withUnref.unref === "function") {
     withUnref.unref();
@@ -148,7 +169,9 @@ export async function startAppRuntime(
   options: AppRuntimeOptions = {}
 ): Promise<AppRuntime> {
   const stops: Array<() => Promise<void> | void> = [];
-  if (options.jobs !== false) stops.push(...startJobs(config, registry));
+  if (options.jobs !== false) {
+    stops.push(...startJobs(config, registry, options.jobsRuntime));
+  }
   if (options.workflowWorker === true) {
     const stopWorkflows = await startWorkflowLoop();
     if (stopWorkflows !== undefined) stops.push(stopWorkflows);
