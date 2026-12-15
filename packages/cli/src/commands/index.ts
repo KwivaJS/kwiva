@@ -21,8 +21,15 @@ export { devCommand } from "./dev";
 export type { DevCommandOptions } from "./dev";
 export { isClientOnlyChange, isIgnorableChange } from "./watch";
 export { testCommand } from "./test";
-export { workflowsWorkCommand } from "./workflows";
-export type { WorkflowsWorkOptions } from "./workflows";
+export {
+  workflowsInspectCommand,
+  workflowsWorkCommand,
+} from "./workflows";
+export type {
+  WorkflowRunStatus,
+  WorkflowsInspectOptions,
+  WorkflowsWorkOptions,
+} from "./workflows";
 export {
   doctorCommand,
   mcpCommand,
@@ -31,6 +38,12 @@ export {
   storageClearCommand,
   storageSyncCommand,
 } from "./platform";
+export {
+  panelBuildCommand,
+  panelDoctorCommand,
+  panelInstallCommand,
+  platformPanelCommands,
+} from "./panel";
 
 /** Parse argv (`kwiva <command> [...]`), dispatch, and exit on failure. */
 export async function main(argv: ReadonlyArray<string>): Promise<void> {

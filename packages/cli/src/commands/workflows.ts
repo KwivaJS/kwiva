@@ -7,6 +7,7 @@ import {
   KwivaError,
   type CommandIO,
 } from "@kwiva/core";
+import { configureDatabase, getPglite } from "@kwiva/data";
 import {
   initWorkflows,
   isWorkflowDefinition,
@@ -21,6 +22,117 @@ import { loadAppConfig } from "../server/config-sections";
 export interface WorkflowsWorkOptions {
   readonly concurrency?: number;
   readonly io?: CommandIO;
+}
+
+export type WorkflowRunStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed"
+  | "canceled";
+
+export interface WorkflowsInspectOptions {
+  readonly id?: string;
+  readonly name?: string;
+  readonly status?: WorkflowRunStatus;
+  readonly limit?: number;
+  readonly json?: boolean;
+  readonly io?: CommandIO;
+}
+
+/** Boot the workflow backend just long enough to read run/step history. */
+export async function workflowsInspectCommand(
+  root: string,
+  options: WorkflowsInspectOptions = {}
+): Promise<void> {
+  const io = options.io ?? createOutput();
+  const config = await loadAppConfig(root);
+  if (config["workflows"] === undefined) {
+    throw new KwivaError(
+      "BAD_REQUEST",
+      "workflows: add src/config/workflows.ts (Postgres URL or the pglite backend)"
+    );
+  }
+  const database = config["database"];
+  if (database !== undefined) configureDatabase(database as never);
+  const pglite = getPglite();
+  const runtime = await initWorkflows(config["workflows"], {
+    logger: createLogger(),
+    ...(pglite === undefined ? {} : { pglite }),
+  });
+  try {
+    if (options.id !== undefined) {
+      const run = await runtime.backend.getWorkflowRun({
+        workflowRunId: options.id,
+      });
+      if (run === null) {
+        throw new KwivaError(
+          "NOT_FOUND",
+          `workflow run ${options.id} not found`
+        );
+      }
+      const steps = await runtime.backend.listStepAttempts({
+        workflowRunId: options.id,
+        limit: 100,
+      });
+      if (options.json === true) {
+        io.json({ run, steps: steps.data });
+        return;
+      }
+      io.table(
+        ["Field", "Value"],
+        [
+          ["id", run.id],
+          ["workflow", run.workflowName],
+          ["version", run.version ?? "-"],
+          ["status", run.status],
+          ["attempts", String(run.attempts)],
+          ["created", run.createdAt.toISOString()],
+          ["started", run.startedAt?.toISOString() ?? "-"],
+          ["finished", run.finishedAt?.toISOString() ?? "-"],
+          [
+            "error",
+            run.error === null || run.error === undefined
+              ? "-"
+              : JSON.stringify(run.error),
+          ],
+        ]
+      );
+      io.table(
+        ["Step", "Kind", "Status", "Started", "Finished"],
+        steps.data.map((step) => [
+          step.stepName,
+          step.kind,
+          step.status,
+          step.startedAt?.toISOString() ?? "-",
+          step.finishedAt?.toISOString() ?? "-",
+        ])
+      );
+      return;
+    }
+
+    const page = await runtime.backend.listWorkflowRuns({
+      ...(options.name === undefined ? {} : { workflowName: options.name }),
+      ...(options.status === undefined ? {} : { status: options.status }),
+      limit: options.limit ?? 20,
+    });
+    if (options.json === true) {
+      io.json(page.data);
+      return;
+    }
+    io.table(
+      ["Id", "Workflow", "Version", "Status", "Created"],
+      page.data.map((run) => [
+        run.id,
+        run.workflowName,
+        run.version ?? "-",
+        run.status,
+        run.createdAt.toISOString(),
+      ])
+    );
+  } finally {
+    await resetWorkflows();
+  }
 }
 
 function waitForStop(): Promise<void> {
@@ -45,11 +157,15 @@ export async function workflowsWorkCommand(
   if (config["workflows"] === undefined) {
     throw new KwivaError(
       "BAD_REQUEST",
-      "workflows: add src/config/workflows.ts with a postgres url"
+      "workflows: add src/config/workflows.ts (Postgres URL or the pglite backend)"
     );
   }
+  const database = config["database"];
+  if (database !== undefined) configureDatabase(database as never);
+  const pglite = getPglite();
   const runtime = await initWorkflows(config["workflows"], {
     logger: createLogger(),
+    ...(pglite === undefined ? {} : { pglite }),
   });
   const units = await discoverAppKind(root, "workflows");
   const definitions = units

@@ -15,6 +15,7 @@ import {
 } from "./app";
 import { buildCommand } from "./build";
 import { devCommand } from "./dev";
+import { startApp } from "../server/serve";
 import {
   doctorCommand,
   mcpCommand,
@@ -23,8 +24,13 @@ import {
   storageClearCommand,
   storageSyncCommand,
 } from "./platform";
+import { platformPanelCommands } from "./panel";
 import { testCommand } from "./test";
-import { workflowsWorkCommand } from "./workflows";
+import {
+  workflowsInspectCommand,
+  workflowsWorkCommand,
+  type WorkflowRunStatus,
+} from "./workflows";
 
 const root = (): string => process.cwd();
 
@@ -39,6 +45,7 @@ function numberOption(value: unknown, name: string): number | undefined {
 }
 
 export const builtinCommands: ReadonlyArray<CommandDefinition> = [
+  ...platformPanelCommands,
   defineCommand({
     signature:
       "dev {--port=3000} {--host=} {--max-body=} {--idle-timeout=} {--reuse-port}",
@@ -63,6 +70,34 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
         ...(idleTimeout === undefined ? {} : { idleTimeout }),
         ...(ctx.options["reuse-port"] === true ? { reusePort: true } : {}),
       });
+    },
+  }),
+  defineCommand({
+    signature: "serve {--port=3000} {--client-dir=}",
+    description: "Start the app server (production entry)",
+    help: "Boots the app with its declared runtimes and runs background workers until SIGINT/SIGTERM.",
+    handle: async (ctx) => {
+      const port = Number(ctx.options["port"] ?? process.env["PORT"] ?? 3000);
+      if (!Number.isInteger(port) || port < 1) {
+        throw new TypeError("serve: --port must be a positive integer");
+      }
+      const clientDir = ctx.options["client-dir"];
+      const server = await startApp({
+        root: root(),
+        port,
+        ...(typeof clientDir === "string" && clientDir !== ""
+          ? { clientDir }
+          : {}),
+      });
+      ctx.io.success(`listening on ${server.url}`);
+      const stopped = new Promise<void>((resolve) => {
+        const stop = (): void => {
+          void server.shutdown().then(resolve, resolve);
+        };
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
+      });
+      await stopped;
     },
   }),
   defineCommand({
@@ -223,6 +258,30 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
       await workflowsWorkCommand(root(), {
         io: ctx.io,
         ...(concurrency === undefined ? {} : { concurrency }),
+      });
+    },
+  }),
+  defineCommand({
+    signature:
+      "workflows:inspect {id?} {--name=} {--status=} {--limit=20} {--json}",
+    description: "Inspect workflow runs and step history",
+    handle: async (ctx) => {
+      const limit = Number(ctx.options["limit"] ?? 20);
+      if (!Number.isInteger(limit) || limit < 1) {
+        throw new TypeError("workflows:inspect: --limit must be positive");
+      }
+      const status = ctx.options["status"];
+      const id = ctx.args["id"];
+      const name = ctx.options["name"];
+      await workflowsInspectCommand(root(), {
+        io: ctx.io,
+        ...(typeof id === "string" ? { id } : {}),
+        ...(typeof name === "string" ? { name } : {}),
+        ...(typeof status === "string"
+          ? { status: status as WorkflowRunStatus }
+          : {}),
+        limit,
+        json: ctx.options["json"] === true,
       });
     },
   }),
