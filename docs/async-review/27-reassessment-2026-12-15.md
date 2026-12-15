@@ -128,13 +128,36 @@ Known gaps in these increments:
 - Workflow event bridging, boot composition of the listener driver/outbox
   relay, distributed throttling and trace/metrics export remain open.
 
-### 2.6 Gates regenerated
+### 2.6 Final wave: accepted architecture decisions
+
+Three previously blocked items were unblocked by explicit decisions:
+
+1. **Tenant-in-input (workflows).** `tenantOf` / `envelopeTenant` /
+   `tenantInput` helpers; `defineWorkflow({ tenant })` extractor;
+   `workflows:inspect --tenant` filters runs by `input.tenantId`. Documented
+   as visibility/routing, not authorization.
+2. **Per-listener job registry.** `@kwiva/events` now registers mounted
+   listeners (`registerMountedListener`, `getMountedListener`,
+   `listMountedListeners`, `MountedListener`). The CLI composes one durable job
+   per queued listener with that listener's tries/backoff/queue, registers it on
+   the pg-boss engine (`registerJob`), and installs the listener driver
+   (`composeListenerJobs`).
+3. **App-composed jobs runtime.** `JobsAppOptions.runtime` returns a
+   `JobsRuntimeLike`; the boot seam constructs and disposes it; `startAppRuntime`
+   uses its worker, relay and scheduler store. `createPgBossJobRuntime` composes
+   the engine with the SQL outbox, failed registry, scheduler and throttle
+   stores on one connection.
+
+Item 4 (OpenTelemetry export) is deferred by decision. Trace/correlation
+metadata is already captured and propagated.
+
+### 2.7 Gates regenerated
 
 - `test/functionality/barrel-surface.snapshot.json`: +21 exports, no removals.
 - `docs/framework/api-reference.md` and `scripts/api-reference.data.ts`:
   regenerated.
 - Functionality suite: 32 pass, 0 fail. Core suite: 280 pass. Events: 93.
-  Jobs: 180. pg-boss: 28. Workflows: 23.
+  Jobs: 191. pg-boss: 32. Workflows: 29. Data: 295.
 
 ## 3. Revised readiness snapshot
 
