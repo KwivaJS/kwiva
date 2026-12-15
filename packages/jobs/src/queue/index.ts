@@ -1,13 +1,14 @@
-// Queue domain — engine seam, default engine, unique tracker, metrics.
-export { createMemoryQueue } from "./engine";
+// Queue domain — async engine contract, memory driver, unique tracker,
+// metrics, outbox and the deprecated process-global seams.
 export type {
   EngineFailure,
-  MemoryQueue,
-  MemoryQueueOptions,
+  FailOptions,
   NewJobRecord,
   QueueEngine,
   QueuedJobRecord,
 } from "./engine";
+export { createMemoryQueue } from "./memory";
+export type { MemoryQueue, MemoryQueueOptions } from "./memory";
 export { isDurableEngine } from "./durable";
 export type { DurableQueueEngine } from "./durable";
 export {
@@ -26,11 +27,13 @@ export {
   uniqueOwner,
 } from "./unique";
 export {
+  queueHealth,
   queueMetrics,
+  queueMetricsAsync,
   registerWorkerStats,
   unregisterWorkerStats,
 } from "./metrics";
-export type { QueueMetrics } from "./metrics";
+export type { QueueHealth, QueueMetrics } from "./metrics";
 export {
   createJobCipher,
   decryptJobInput,

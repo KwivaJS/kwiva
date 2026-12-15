@@ -173,11 +173,12 @@ export {
 export type { JobEvent, JobEventHandler, JobEventPayload } from "./events";
 
 export {
+  queueHealth,
   queueMetrics,
   registerWorkerStats,
   unregisterWorkerStats,
 } from "./queue";
-export type { QueueMetrics } from "./queue";
+export type { QueueHealth, QueueMetrics } from "./queue";
 
 export { fakeQueue } from "./testing";
 export type { QueueFake, DispatchedEntry } from "./testing";
