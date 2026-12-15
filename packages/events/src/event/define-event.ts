@@ -16,6 +16,7 @@
 
 import {
   afterResponse,
+  KwivaError,
   ValidationError,
   issuesToFields,
   validateStandard,
@@ -68,6 +69,11 @@ export interface EventOptions<T extends Record<string, unknown>> {
   name?: string;
   /** Contract version carried in the envelope (default `1`). */
   version?: number;
+  /**
+   * Upcasters from an older version to the next one (`{ 1: v1 => v2 }`).
+   * Applied in order before handlers see an old envelope.
+   */
+  upcast?: Readonly<Record<number, (payload: unknown) => unknown>>;
   /** Envelope category (default `'domain'`). */
   kind?: EventKind;
   /** Producing package or app recorded in the envelope. */
@@ -181,6 +187,45 @@ export function defineEvent<T extends Record<string, unknown>>(
     }
   }
 
+  const currentVersion = options.version ?? 1;
+
+  /**
+   * Bring an envelope up to the current contract version. The envelope's
+   * payload is authoritative when one is supplied; a newer-than-supported
+   * version or a missing upcaster fails closed.
+   */
+  function normalize(
+    data: T,
+    envelope?: EventEnvelope<T>
+  ): { data: T; envelope?: EventEnvelope<T> } {
+    if (envelope === undefined || envelope.version === currentVersion) {
+      return envelope === undefined ? { data } : { data, envelope };
+    }
+    if (envelope.version > currentVersion) {
+      throw new KwivaError(
+        "VALIDATION",
+        `Event "${envelope.name}" version ${String(envelope.version)} is newer than supported ${String(currentVersion)}`
+      );
+    }
+    let payload: unknown = envelope.payload;
+    let version = envelope.version;
+    while (version < currentVersion) {
+      const upcast = options.upcast?.[version];
+      if (upcast === undefined) {
+        throw new KwivaError(
+          "VALIDATION",
+          `No upcaster for "${envelope.name}" version ${String(version)} → ${String(version + 1)}`
+        );
+      }
+      payload = upcast(payload);
+      version += 1;
+    }
+    return {
+      data: payload as T,
+      envelope: Object.freeze({ ...envelope, version, payload: payload as T }),
+    };
+  }
+
   const event: KwivaEvent<T> = {
     listeners: declared,
     queued,
@@ -196,12 +241,22 @@ export function defineEvent<T extends Record<string, unknown>>(
     broadcastWhen: options.broadcastWhen,
     validate,
     async emit(data: T, envelope?: EventEnvelope<T>): Promise<void> {
-      await validate(data);
-      await dispatchAll(registry.handlers(), data, envelope);
+      const normalized = normalize(data, envelope);
+      await validate(normalized.data);
+      await dispatchAll(
+        registry.handlers(),
+        normalized.data,
+        normalized.envelope
+      );
     },
     async emitUntil(data: T, envelope?: EventEnvelope<T>): Promise<unknown> {
-      await validate(data);
-      return dispatchUntil(registry.handlers(), data, envelope);
+      const normalized = normalize(data, envelope);
+      await validate(normalized.data);
+      return dispatchUntil(
+        registry.handlers(),
+        normalized.data,
+        normalized.envelope
+      );
     },
     async emitIf(condition: boolean, data: T): Promise<void> {
       if (condition) await event.emit(data);
