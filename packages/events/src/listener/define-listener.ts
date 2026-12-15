@@ -11,6 +11,7 @@
 import {
   afterResponse,
   createLogger,
+  KwivaError,
   retryDelay,
   type AppContext,
   type Logger,
@@ -40,6 +41,8 @@ export interface ListenerContext<T extends Record<string, unknown>> {
   readonly source?: string;
   /** Identity and metadata of the emission, when bus-driven. */
   readonly envelope?: EventEnvelope<T>;
+  /** Aborted when the listener exceeds its `timeoutMs`. */
+  readonly signal?: AbortSignal;
 }
 
 /** Options accepted by `defineListener`. */
@@ -75,6 +78,12 @@ export interface DefineListenerOptions<T extends Record<string, unknown>> {
   readonly priority?: number;
   /** Handle only the first matching emission. */
   readonly once?: boolean;
+  /**
+   * Maximum time the handler may run. On expiry the context signal aborts and
+   * the delivery rejects; the handler promise is abandoned, not forcibly
+   * stopped.
+   */
+  readonly timeoutMs?: number;
   /** Hold delivery until the injected transaction hook reports a commit. */
   readonly afterCommit?: boolean;
 }
@@ -137,9 +146,43 @@ function warnInProcessFallback(state: {
   );
 }
 
+/** Race `task` against a timer that aborts `controller`. */
+function withTimeout<T>(
+  task: Promise<T>,
+  timeoutMs: number | undefined,
+  controller: AbortController
+): Promise<T> {
+  if (timeoutMs === undefined) return task;
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new KwivaError(
+        "INTERNAL",
+        `listener timed out after ${String(timeoutMs)}ms`
+      );
+      controller.abort(error);
+      reject(error);
+    }, timeoutMs);
+    task.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 function makeRun<T extends Record<string, unknown>>(rt: Runtime<T>): RunFn<T> {
   return async (data, overrides) => {
-    const context = { ...rt.state.context, ...overrides };
+    const controller = new AbortController();
+    const context = {
+      ...rt.state.context,
+      ...overrides,
+      signal: controller.signal,
+    };
     const gate = rt.options.shouldHandle;
     if (gate !== undefined && !(await gate(data, context))) return;
     const inbox =
@@ -152,7 +195,11 @@ function makeRun<T extends Record<string, unknown>>(rt: Runtime<T>): RunFn<T> {
       if (!fresh) return;
     }
     try {
-      await rt.options.handle(data, context);
+      await withTimeout(
+        Promise.resolve().then(() => rt.options.handle(data, context)),
+        rt.options.timeoutMs,
+        controller
+      );
       if (inbox !== undefined && eventId !== undefined) {
         await inbox.complete(context.name, eventId);
       }

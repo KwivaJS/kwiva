@@ -34,6 +34,12 @@ describe("createEventBus catalog", () => {
     expect(listed.map((entry) => entry.name)).toEqual(["created", "updated"]);
     expect((listed[0]?.event as unknown) === Created).toBe(true);
     expect((listed[1]?.event as unknown) === Updated).toBe(true);
+
+    const Other = defineEvent<Payload>();
+    expect(() => bus.register(Other, "created")).toThrow(KwivaError);
+    // Identity wins over a later name: no second catalog entry.
+    expect(bus.register(Created, "renamed")).toBe("created");
+    bus.dispose();
     bus.dispose();
   });
 

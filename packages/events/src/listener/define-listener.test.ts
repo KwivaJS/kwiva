@@ -8,7 +8,7 @@ import { createAppContext, createLogger, KwivaError } from "@kwiva/core";
 import { createEventBus, type EventBus } from "../bus";
 import { defineEvent } from "../event/define-event";
 import { defineListener, type KwivaListener } from "./define-listener";
-import { setListenerQueueDriver } from "./queue-driver";
+import { setListenerQueueDriver, type QueuedListenerJob } from "./queue-driver";
 
 type MessagePosted = {
   roomId: string;
@@ -172,8 +172,12 @@ describe("defineListener context and patterns", () => {
   test("queued listeners hand a job to the injected driver", async () => {
     const MessagePostedEvent = postedEvent();
     const names: string[] = [];
+    const delays: number[] = [];
+    const retries: Array<Record<string, unknown>> = [];
     setListenerQueueDriver((job) => {
       names.push(job.name);
+      delays.push(job.delayFor(2));
+      retries.push({ ...job.retry });
       void job.run();
     });
     try {
@@ -185,6 +189,14 @@ describe("defineListener context and patterns", () => {
       mount(listener, "QueuedListener");
       await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
       expect(names).toEqual(["QueuedListener"]);
+      // The driver gets the shared policy, not a private backoff loop.
+      expect(retries[0]).toMatchObject({
+        maxAttempts: 2,
+        delayMs: 1000,
+        backoff: "exponential",
+        jitter: false,
+      });
+      expect(delays).toEqual([2000]);
     } finally {
       setListenerQueueDriver(undefined);
     }
@@ -208,5 +220,85 @@ describe("defineListener context and patterns", () => {
     } finally {
       setListenerQueueDriver(undefined);
     }
+  });
+
+  test("the job carries a normalized retry policy", async () => {
+    const MessagePostedEvent = postedEvent();
+    let captured: QueuedListenerJob | undefined;
+    setListenerQueueDriver((job) => {
+      captured = job;
+      void job.run();
+    });
+    try {
+      const listener = defineListener({
+        on: MessagePostedEvent,
+        handle: () => {},
+        queue: {
+          tries: 4,
+          backoff: "fixed",
+          delayMs: 250,
+          maxDelayMs: 500,
+          jitter: false,
+        },
+      });
+      mount(listener, "PolicyListener");
+      await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+      expect(captured?.retry).toMatchObject({
+        maxAttempts: 4,
+        delayMs: 250,
+        backoff: "fixed",
+        maxDelayMs: 500,
+        jitter: false,
+      });
+      expect(captured?.delayFor(3)).toBe(250);
+    } finally {
+      setListenerQueueDriver(undefined);
+    }
+  });
+
+  test("afterCommit waits for the bus transaction hook", async () => {
+    const MessagePostedEvent = postedEvent();
+    const bus = createEventBus();
+    const callbacks: Array<() => void | Promise<void>> = [];
+    bus.installTransactionHook((callback) => {
+      callbacks.push(callback);
+    });
+    let calls = 0;
+    const listener = defineListener({
+      on: MessagePostedEvent,
+      afterCommit: true,
+      handle: () => {
+        calls += 1;
+      },
+    });
+    try {
+      listener.attach(bus, {
+        ctx: createAppContext({}, {}, {}, {}, {}, createLogger()),
+        name: "CommitListener",
+      });
+      await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
+      expect(calls).toBe(0);
+      for (const callback of callbacks) await callback();
+      expect(calls).toBe(1);
+    } finally {
+      bus.dispose();
+    }
+  });
+
+  test("times out a hung handler and aborts its signal", async () => {
+    const MessagePostedEvent = postedEvent();
+    let signal: AbortSignal | undefined;
+    const listener = defineListener({
+      on: MessagePostedEvent,
+      timeoutMs: 5,
+      handle: (_data, context) => {
+        signal = context.signal;
+        return new Promise(() => undefined);
+      },
+    });
+    await expect(
+      listener.run({ roomId: "r", messageId: "m" })
+    ).rejects.toThrow("timed out");
+    expect(signal?.aborted).toBe(true);
   });
 });

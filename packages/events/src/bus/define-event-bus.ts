@@ -193,6 +193,13 @@ function catalog(state: BusState, event: BusEvent, name?: string): string {
   const existing = state.identities.get(event);
   if (existing !== undefined) return existing;
   const catalogName = name ?? event.name ?? `event:${(state.autoName += 1)}`;
+  const occupant = state.entries.get(catalogName);
+  if (occupant !== undefined && occupant !== event) {
+    throw new KwivaError(
+      "CONFLICT",
+      `Event name "${catalogName}" is already registered by a different event`
+    );
+  }
   state.entries.set(catalogName, event);
   state.identities = state.identities.set(event, catalogName);
   return catalogName;
