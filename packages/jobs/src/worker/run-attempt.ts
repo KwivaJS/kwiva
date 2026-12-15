@@ -119,6 +119,96 @@ export async function runAttempt(
   }
 }
 
+/** Outcome of one worker attempt under the job's retry policy. */
+export type AttemptPolicyResult =
+  | {
+      readonly kind: "success";
+      readonly value: unknown;
+      readonly attempts: number;
+    }
+  | {
+      readonly kind: "retry";
+      readonly error: unknown;
+      readonly attempts: number;
+      readonly delayMs: number;
+    }
+  | {
+      readonly kind: "terminal";
+      readonly error: unknown;
+      readonly attempts: number;
+      readonly cancelled: boolean;
+    };
+
+/**
+ * Run ONE attempt and classify it for a durable worker: success, a retry that
+ * the caller must persist (backoff delay), or a terminal outcome. Release
+ * errors (throttle/overlap) still sleep in-process because they do not consume
+ * an attempt; all ordinary retries leave the process.
+ */
+export async function executeAttemptPolicy(
+  job: AnyJob,
+  rawInput: unknown,
+  opts: RetryRunOptions = {}
+): Promise<AttemptPolicyResult> {
+  const sleeper = opts.sleeper ?? defaultSleeper;
+  const random = opts.random ?? Math.random;
+  const logger = opts.logger ?? createLogger();
+  const id = opts.id ?? crypto.randomUUID();
+  const queue = opts.queue ?? job.queue;
+  const signal = opts.signal;
+  let attempt = opts.startAttempt ?? 1;
+  let releases = 0;
+
+  for (;;) {
+    if (signal?.aborted) throw signal.reason;
+    const outcome = await runAttempt(job, rawInput, {
+      id,
+      queue,
+      attempt,
+      logger,
+      ...(signal === undefined ? {} : { signal }),
+    });
+    if (outcome.ok) {
+      return { kind: "success", value: outcome.value, attempts: attempt };
+    }
+    if (signal?.aborted) throw signal.reason;
+    const err = outcome.error;
+    if (err instanceof BatchCancelledError) {
+      return { kind: "terminal", error: err, attempts: attempt, cancelled: true };
+    }
+    if (err instanceof JobReleaseError && releases < job.tries) {
+      releases += 1;
+      await emitJobEvent("retrying", {
+        job,
+        id,
+        queue,
+        attempt,
+        delayMs: err.delayMs,
+      });
+      await sleepOrAbort(sleeper, err.delayMs, signal);
+      continue;
+    }
+    if (err instanceof ValidationError || attempt >= job.tries) {
+      await emitJobEvent("failed", { job, id, queue, attempt, error: err });
+      return {
+        kind: "terminal",
+        error: err,
+        attempts: attempt,
+        cancelled: false,
+      };
+    }
+    const delayMs = computeBackoffDelay(job, attempt, random);
+    await emitJobEvent("retrying", {
+      job,
+      id,
+      queue,
+      attempt,
+      delayMs,
+    });
+    return { kind: "retry", error: err, attempts: attempt, delayMs };
+  }
+}
+
 /**
  * Run a job through its full retry policy in-process: up to `tries` total
  * attempts with backoff+jitter sleeps between them. Validation failures are

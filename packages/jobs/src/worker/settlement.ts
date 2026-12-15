@@ -170,6 +170,41 @@ export async function settleFailure(
 }
 
 /**
+ * A retryable failure: put the record back with its backoff delay and the
+ * attempt count that was actually consumed. The worker slot is freed
+ * immediately instead of sleeping through the backoff.
+ */
+export async function settleRetry(
+  state: WorkerState,
+  record: QueuedJobRecord,
+  error: unknown,
+  attempts: number,
+  delayMs: number
+): Promise<void> {
+  const { engine, logger } = state;
+  try {
+    await engine.fail(record.id, error, {
+      retryAfterMs: delayMs,
+      attempts,
+    });
+  } catch (retryErr: unknown) {
+    // The lease remains until it expires and the record is redelivered.
+    logger.error("job retry scheduling failed", {
+      queue: record.queue,
+      id: record.id,
+      error: errorMessage(retryErr),
+    });
+    return;
+  }
+  logger.warn("job retry scheduled", {
+    queue: record.queue,
+    id: record.id,
+    attempt: attempts,
+    delayMs,
+  });
+}
+
+/**
  * Aborted work (shutdown or explicit cancel): requeue the record immediately
  * with its attempt count unchanged. It is neither a failure nor a success:
  * no failed-registry entry, no `onFailure`, and the unique key stays claimed

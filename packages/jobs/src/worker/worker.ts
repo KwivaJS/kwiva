@@ -22,11 +22,12 @@ import { BatchCancelledError } from "../middleware/errors";
 import { getDefaultEngine } from "../queue/default";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
 import { registerWorkerStats, unregisterWorkerStats } from "../queue/metrics";
-import { defaultSleeper, executeWithRetry } from "./run-attempt";
+import { defaultSleeper, executeAttemptPolicy } from "./run-attempt";
 import type { Sleeper } from "./run-attempt";
 import {
   settleAborted,
   settleFailure,
+  settleRetry,
   settleSuccess,
   startHeartbeat,
   stopHeartbeat,
@@ -240,7 +241,7 @@ export async function processRecord(
   let attempts = record.attempts + 1;
   try {
     try {
-      const outcome = await executeWithRetry(record.job, record.input, {
+      const outcome = await executeAttemptPolicy(record.job, record.input, {
         startAttempt: record.attempts + 1,
         sleeper: options.sleeper,
         random: Math.random,
@@ -249,7 +250,6 @@ export async function processRecord(
         queue: record.queue,
         signal: controller.signal,
       });
-      // `outcome.attempts` is already absolute (it starts at `attempts + 1`).
       attempts = outcome.attempts;
       if (state.lostLeases.has(record.id)) {
         logger.warn("lease lost; skipping settlement", {
@@ -258,7 +258,7 @@ export async function processRecord(
         });
         return;
       }
-      if (outcome.ok) {
+      if (outcome.kind === "success") {
         await settleSuccess(
           state,
           record,
@@ -266,13 +266,21 @@ export async function processRecord(
           attempts,
           controller.signal
         );
+      } else if (outcome.kind === "retry") {
+        await settleRetry(
+          state,
+          record,
+          outcome.error,
+          outcome.attempts,
+          outcome.delayMs
+        );
       } else {
         await settleFailure(
           state,
           record,
           outcome.error,
           attempts,
-          false,
+          outcome.cancelled,
           controller.signal
         );
       }
