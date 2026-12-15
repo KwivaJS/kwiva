@@ -17,6 +17,15 @@ export type {
   MacroDefinition,
   Resolver,
   ModuleUnit,
+  PanelUnit,
+  DatabaseAppOptions,
+  AuthAppOptions,
+  JobsAppOptions,
+  JobsDatabaseHandle,
+  JobsQueueInstaller,
+  JobsRuntimeLike,
+  McpAppOptions,
+  EventsAppOptions,
 } from "./define-app";
 export {
   DEFAULT_FOLDERS,
@@ -25,7 +34,12 @@ export {
   discoverPaths,
   discoverUnits,
 } from "./discover";
-export type { UnitKind, UnitRegistry, RegisteredUnit } from "./discover";
+export type {
+  UnitKind,
+  UnitRegistry,
+  RegisteredUnit,
+  DiscoverOptions,
+} from "./discover";
 export { assembleApp, assembleModules } from "./assemble";
 export { joinRoutePath } from "./route-path";
 export { loadAppDefinition } from "./load-app-definition";
