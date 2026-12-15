@@ -1,20 +1,30 @@
-// @kwiva/jobs-pg-boss — opt-in durable queue engine for @kwiva/jobs.
+// @kwiva/jobs-pg-boss — durable queue engine, outbox and failed registry for
+// @kwiva/jobs, all sharing pg-boss's Postgres connection.
 
 import { getDefaultEngine, setDefaultEngine } from "@kwiva/jobs";
 
 import { createPgBossQueue } from "./engine";
 
+export { createPgBossQueue } from "./engine";
 export type {
   PgBossLike,
   PgBossQueue,
   PgBossQueueOptions,
   PGliteLike,
 } from "./engine";
+export { createPgBossOutboxStore } from "./outbox";
+export type { PgBossOutboxOptions } from "./outbox";
+export { createPgBossFailedRegistry } from "./failed-registry";
+export type { PgBossFailedRegistryOptions } from "./failed-registry";
+export { createPgBossSchedulerStore } from "./scheduler-store";
+export type { PgBossSchedulerStoreOptions } from "./scheduler-store";
+export type { DatabaseLike } from "./sql";
 
 /**
  * Install pg-boss as the default queue engine, starting it eagerly so it is
- * usable right after install. The returned disposer stops the engine,
- * restores the previous default engine, and rethrows a failed start.
+ * usable right after install. Deprecated: prefer a `createJobRuntime` with
+ * this engine. The returned disposer stops the engine, restores the previous
+ * default engine, and rethrows a failed start.
  */
 export function installPgBossQueue(
   options: Parameters<typeof createPgBossQueue>[0] = {}
