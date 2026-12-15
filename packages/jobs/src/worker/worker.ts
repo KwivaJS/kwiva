@@ -1,20 +1,23 @@
-// Worker: poll the queue, execute jobs, retry with backoff (M6, 6.1).
+// Worker: lease jobs, heartbeat, execute, settle (M6, 6.1; leases in Wave 4).
 //
-// `startWorker` polls `due(now)` and runs jobs up to `concurrency` in
-// parallel. Each record runs `executeWithRetry` in-process (backoff sleeps
-// use the injectable `sleeper`, so tests stay fast), then `ack`s on success
-// or `fail`s + records into the failed registry on exhaustion. Input that
-// fails schema validation fails fast with no retries. `stop()` halts polling
-// and drains in-flight work.
+// `startWorker` polls `lease(queues, slots, leaseMs)` instead of `due` +
+// process-local claims: a leased record is hidden from every other worker
+// until it is acked/failed or the lease expires. A heartbeat extends the
+// lease while the job runs, so a crashed worker's lease lapses and the record
+// is redelivered (its attempt is recorded by the engine).
 //
-// Crash-recovery redelivery (visibility timeouts, re-queue on worker death)
-// is DEFERRED — the memory engine is single-process and in-flight records
-// are tracked, not leased. A durable driver will add leases later.
+// Each record runs `executeWithRetry` in-process (backoff sleeps use the
+// injectable `sleeper`, so tests stay fast), then `ack`s on success or
+// `fail`s + records into the failed registry on exhaustion. Input that fails
+// schema validation fails fast with no retries. `stop()` halts polling and
+// drains in-flight work.
 
-import { createLogger } from "@kwiva/core";
+import { createLogger, KwivaError } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
 import { assertIntegerAtLeast } from "../config/assert";
+import { getFailedRegistry } from "../failed/registry";
+import type { FailedRegistry } from "../failed/registry";
 import { BatchCancelledError } from "../middleware/errors";
 import { getDefaultEngine } from "../queue/default";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
@@ -22,11 +25,11 @@ import { registerWorkerStats, unregisterWorkerStats } from "../queue/metrics";
 import { defaultSleeper, executeWithRetry } from "./run-attempt";
 import type { Sleeper } from "./run-attempt";
 import {
-  claimRecord,
-  isClaimed,
-  releaseRecord,
+  settleAborted,
   settleFailure,
   settleSuccess,
+  startHeartbeat,
+  stopHeartbeat,
 } from "./settlement";
 
 export interface WorkerOptions {
@@ -46,8 +49,23 @@ export interface WorkerOptions {
    * In-flight jobs drain; the count may overshoot while they settle.
    */
   readonly maxJobs?: number;
+  /**
+   * On `stop()`, how long in-flight work may drain before its abort signal
+   * fires (default `10_000`; `Infinity` waits forever). Aborted records are
+   * requeued, not failed.
+   */
+  readonly shutdownGraceMs?: number;
+  /** Lease duration for a claimed record in ms (default `30_000`). */
+  readonly leaseMs?: number;
+  /**
+   * Heartbeat interval in ms (default `leaseMs / 3`, minimum `1`).
+   * `0` disables heartbeats (a long job may then be redelivered).
+   */
+  readonly heartbeatMs?: number;
   readonly sleeper?: Sleeper;
   readonly engine?: QueueEngine;
+  /** Failed-job driver (default: the process-global memory registry). */
+  readonly failedRegistry?: FailedRegistry;
   readonly logger?: Logger;
   readonly now?: () => number;
 }
@@ -78,6 +96,9 @@ interface NormalizedWorkerOptions {
   readonly pollMs: number;
   readonly maxPollMs: number;
   readonly maxJobs: number | undefined;
+  readonly shutdownGraceMs: number;
+  readonly leaseMs: number;
+  readonly heartbeatMs: number;
   readonly sleeper: Sleeper;
   readonly now: () => number;
 }
@@ -86,9 +107,16 @@ interface NormalizedWorkerOptions {
 export interface WorkerState {
   readonly options: NormalizedWorkerOptions;
   readonly engine: QueueEngine;
+  readonly failedRegistry: FailedRegistry;
   readonly logger: Logger;
   readonly inFlight: Set<string>;
   readonly tasks: Set<Promise<void>>;
+  /** Per-record heartbeat timers (cleared when the record settles). */
+  readonly heartbeats: Map<string, ReturnType<typeof setInterval>>;
+  /** Per-record cancellation controllers (aborted on shutdown). */
+  readonly aborts: Map<string, AbortController>;
+  /** Records whose lease lapsed mid-run (settlement must not touch them). */
+  readonly lostLeases: Set<string>;
   readonly counts: { processed: number; succeeded: number; failed: number };
   stopped: boolean;
   emptyStop: boolean;
@@ -114,12 +142,28 @@ export function validateWorkerOptions(
   if (maxJobs !== undefined) {
     assertIntegerAtLeast(maxJobs, 1, "startWorker `maxJobs`");
   }
+  const shutdownGraceMs = options.shutdownGraceMs ?? 10_000;
+  if (shutdownGraceMs !== Number.POSITIVE_INFINITY) {
+    assertIntegerAtLeast(
+      shutdownGraceMs,
+      0,
+      "startWorker `shutdownGraceMs`"
+    );
+  }
+  const leaseMs = options.leaseMs ?? 30_000;
+  assertIntegerAtLeast(leaseMs, 1, "startWorker `leaseMs`");
+  const heartbeatMs =
+    options.heartbeatMs ?? Math.max(1, Math.floor(leaseMs / 3));
+  assertIntegerAtLeast(heartbeatMs, 0, "startWorker `heartbeatMs`");
   return {
     queues: options.queues,
     concurrency,
     pollMs,
     maxPollMs,
     maxJobs,
+    shutdownGraceMs,
+    leaseMs,
+    heartbeatMs,
     sleeper: options.sleeper ?? defaultSleeper,
     now: options.now ?? (() => Date.now()),
   };
@@ -129,18 +173,26 @@ export function validateWorkerOptions(
 export function createWorkerState(
   options: NormalizedWorkerOptions,
   engine: QueueEngine,
-  logger: Logger
+  logger: Logger,
+  failedRegistry: FailedRegistry
 ): WorkerState {
   const inFlight = new Set<string>();
   const tasks = new Set<Promise<void>>();
+  const heartbeats = new Map<string, ReturnType<typeof setInterval>>();
+  const aborts = new Map<string, AbortController>();
+  const lostLeases = new Set<string>();
   const counts = { processed: 0, succeeded: 0, failed: 0 };
 
   const state: WorkerState = {
     options,
     engine,
+    failedRegistry,
     logger,
     inFlight,
     tasks,
+    heartbeats,
+    aborts,
+    lostLeases,
     counts,
     stopped: false,
     emptyStop: false,
@@ -172,16 +224,19 @@ export function createWorkerState(
 }
 
 /**
- * Run one record through its retry policy, settle it (ack or fail), and fire
- * hooks. A thrown control-flow/completion error still settles the record, so
- * no poison record is re-selected forever.
+ * Run one leased record through its retry policy, settle it (ack or fail),
+ * and fire hooks. A thrown control-flow/completion error still settles the
+ * record, so no poison record is re-selected forever.
  */
 export async function processRecord(
   state: WorkerState,
   record: QueuedJobRecord
 ): Promise<void> {
-  const { engine, options, logger } = state;
+  const { options, logger } = state;
+  const controller = new AbortController();
+  state.aborts.set(record.id, controller);
   state.inFlight.add(record.id);
+  startHeartbeat(state, record.id);
   let attempts = record.attempts + 1;
   try {
     try {
@@ -192,30 +247,58 @@ export async function processRecord(
         logger,
         id: record.id,
         queue: record.queue,
+        signal: controller.signal,
       });
-      // `outcome.attempts` is already absolute (it starts at `record.attempts + 1`).
+      // `outcome.attempts` is already absolute (it starts at `attempts + 1`).
       attempts = outcome.attempts;
+      if (state.lostLeases.has(record.id)) {
+        logger.warn("lease lost; skipping settlement", {
+          queue: record.queue,
+          id: record.id,
+        });
+        return;
+      }
       if (outcome.ok) {
-        await settleSuccess(state, record, outcome.value, attempts);
+        await settleSuccess(
+          state,
+          record,
+          outcome.value,
+          attempts,
+          controller.signal
+        );
       } else {
-        await settleFailure(state, record, outcome.error, attempts, false);
+        await settleFailure(
+          state,
+          record,
+          outcome.error,
+          attempts,
+          false,
+          controller.signal
+        );
       }
     } catch (error: unknown) {
+      if (controller.signal.aborted) {
+        await settleAborted(state, record, controller.signal.reason);
+        return;
+      }
       await settleFailure(
         state,
         record,
         error,
         attempts,
-        error instanceof BatchCancelledError
+        error instanceof BatchCancelledError,
+        controller.signal
       );
     }
   } finally {
+    state.aborts.delete(record.id);
+    stopHeartbeat(state, record.id);
     state.inFlight.delete(record.id);
-    releaseRecord(engine, record.id);
+    state.lostLeases.delete(record.id);
   }
 }
 
-/** One poll: admit due records into the in-flight set. True when work ran. */
+/** One poll: lease runnable records into the in-flight set. True when work ran. */
 export async function pollOnce(state: WorkerState): Promise<boolean> {
   const { options, engine, counts } = state;
   if (state.stopped) return false;
@@ -225,46 +308,41 @@ export async function pollOnce(state: WorkerState): Promise<boolean> {
   }
   const slots = options.concurrency - state.inFlight.size;
   if (slots <= 0) return true;
-  const candidates = engine
-    .due(options.now())
-    .filter(
-      (record) =>
-        !state.inFlight.has(record.id) &&
-        !isClaimed(engine, record.id) &&
-        (options.queues === undefined || options.queues.includes(record.queue))
-    )
-    .slice(0, slots);
-  for (const record of candidates) {
-    if (state.stopped) return false;
-    if (!claimRecord(engine, record.id)) continue;
+  const records = await engine.lease(options.queues, slots, options.leaseMs);
+  for (const record of records) {
     state.inFlight.add(record.id);
     state.track(processRecord(state, record));
   }
-  if (state.emptyStop && candidates.length === 0 && state.inFlight.size === 0) {
+  if (state.emptyStop && records.length === 0 && state.inFlight.size === 0) {
     state.stopped = true;
     return false;
   }
-  return candidates.length > 0 || state.inFlight.size > 0;
+  return records.length > 0 || state.inFlight.size > 0;
+}
+
+/** One poll cycle: poll, adapt the interval, and schedule the next poll. */
+function runPoll(state: WorkerState): Promise<void> {
+  const { options, logger } = state;
+  return pollOnce(state)
+    .then((worked) => {
+      state.interval = worked
+        ? options.pollMs
+        : Math.min(state.interval * 2, options.maxPollMs);
+      scheduleNext(state);
+    })
+    .catch((err: unknown) => {
+      logger.error("worker poll failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      scheduleNext(state);
+    });
 }
 
 /** Schedule the next poll, with idle backoff, honoring `stopped`. */
 export function scheduleNext(state: WorkerState): void {
   if (state.stopped) return;
-  const { options, logger } = state;
   state.timer = setTimeout(() => {
-    void pollOnce(state)
-      .then((worked) => {
-        state.interval = worked
-          ? options.pollMs
-          : Math.min(state.interval * 2, options.maxPollMs);
-        scheduleNext(state);
-      })
-      .catch((err: unknown) => {
-        logger.error("worker poll failed", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-        scheduleNext(state);
-      });
+    void state.track(runPoll(state));
   }, state.interval);
   const withUnref = state.timer as unknown as { unref?: () => void };
   if (typeof withUnref.unref === "function") withUnref.unref();
@@ -274,24 +352,40 @@ export function scheduleNext(state: WorkerState): void {
 export function startWorker(options: WorkerOptions = {}): WorkerHandle {
   const normalized = validateWorkerOptions(options);
   const engine = options.engine ?? getDefaultEngine();
+  const failedRegistry = options.failedRegistry ?? getFailedRegistry();
   const baseLogger = options.logger ?? createLogger();
   const logger = baseLogger.child({ scope: "jobs-worker" });
-  const state = createWorkerState(normalized, engine, logger);
+  const state = createWorkerState(normalized, engine, logger, failedRegistry);
   registerWorkerStats(state.readStats);
 
-  void pollOnce(state).then((worked) => {
-    state.interval = worked
-      ? normalized.pollMs
-      : Math.min(state.interval * 2, normalized.maxPollMs);
-    scheduleNext(state);
-  });
+  void state.track(runPoll(state));
 
   return {
     stop: async (): Promise<void> => {
       state.stopped = true;
       if (state.timer !== undefined) clearTimeout(state.timer);
       unregisterWorkerStats(state.readStats);
-      await Promise.allSettled(state.tasks);
+      const grace = normalized.shutdownGraceMs;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      if (grace !== Number.POSITIVE_INFINITY) {
+        timer = setTimeout(() => {
+          for (const controller of state.aborts.values()) {
+            controller.abort(
+              new KwivaError("INTERNAL", "worker shutting down")
+            );
+          }
+        }, grace);
+        const withUnref = timer as unknown as { unref?: () => void };
+        if (typeof withUnref.unref === "function") withUnref.unref();
+      }
+      try {
+        // Polls can admit new tasks while draining: await until none remain.
+        while (state.tasks.size > 0) {
+          await Promise.allSettled([...state.tasks]);
+        }
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
     },
     stats: state.readStats,
     stopWhenEmpty: (): void => {

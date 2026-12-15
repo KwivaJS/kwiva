@@ -28,11 +28,13 @@ export async function dispatchSync<TInput>(
   const id = crypto.randomUUID();
   const validated = await validateJobInput(job, input);
   const anyJob: AnyJob = job as unknown as AnyJob;
+  const signal = new AbortController().signal;
   const outcome = await runAttempt(anyJob, validated, {
     id,
     queue,
     attempt: 1,
     logger,
+    signal,
   });
   if (outcome.ok) {
     await job.onSuccess?.({
@@ -41,6 +43,7 @@ export async function dispatchSync<TInput>(
       attempt: 1,
       input: validated,
       logger,
+      signal,
       result: outcome.value,
     });
     return outcome.value;
@@ -60,6 +63,7 @@ export async function dispatchSync<TInput>(
     logger,
     error: outcome.error,
     attempts: 1,
+    signal,
   });
   throw outcome.error;
 }

@@ -1,74 +1,58 @@
-// Worker settlement helpers: per-engine claims plus the terminal ack/fail
-// paths (unique-key settlement, failed registry, hooks). Split from worker.ts
-// to stay inside the file budget; nothing here is exported from the barrel.
+// Worker settlement helpers: lease heartbeats plus the terminal ack/fail
+// paths (unique-key settlement, failed registry driver, hooks). Split from
+// worker.ts to stay inside the file budget; nothing here is exported from the
+// package barrel.
 
-import { describeFailure, recordFailed } from "../failed/registry";
-import { isDurableEngine } from "../queue/durable";
+import { describeFailure } from "../failed/registry";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
 import { settleUnique } from "../queue/unique";
 import type { WorkerState } from "./worker";
-
-/**
- * Per-engine in-process claims. Two workers sharing one engine must never run
- * the same record: the first claims it, the second skips it until settlement
- * releases the claim (a durable engine's `lease()` covers cross-process).
- */
-const claims = new WeakMap<QueueEngine, Set<string>>();
-
-export function claimRecord(engine: QueueEngine, id: string): boolean {
-  let claimed = claims.get(engine);
-  if (claimed === undefined) {
-    claimed = new Set();
-    claims.set(engine, claimed);
-  }
-  if (claimed.has(id)) return false;
-  claimed.add(id);
-  return true;
-}
-
-export function isClaimed(engine: QueueEngine, id: string): boolean {
-  return claims.get(engine)?.has(id) === true;
-}
-
-export function releaseRecord(engine: QueueEngine, id: string): void {
-  claims.get(engine)?.delete(id);
-}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** True for promise-like values (durable settlement returns one). */
-function isThenable(value: unknown): value is PromiseLike<unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { then?: unknown }).then === "function"
-  );
+/** Keep a leased record alive while it runs (timer unref'd, cleared on settle). */
+export function startHeartbeat(state: WorkerState, id: string): void {
+  const { options, engine, logger } = state;
+  if (options.heartbeatMs <= 0) return;
+  const timer = setInterval(() => {
+    void engine
+      .heartbeat(id, options.leaseMs)
+      .then((alive) => {
+        if (!alive) state.lostLeases.add(id);
+      })
+      .catch((error: unknown) => {
+        logger.error("job heartbeat failed", {
+          id,
+          error: errorMessage(error),
+        });
+      });
+  }, options.heartbeatMs);
+  const withUnref = timer as unknown as { unref?: () => void };
+  if (typeof withUnref.unref === "function") withUnref.unref();
+  state.heartbeats.set(id, timer);
 }
 
-/** Ack a record, awaiting durable (or unexpectedly thenable) settlement. */
+/** Stop the heartbeat for `id` (called from the processing `finally`). */
+export function stopHeartbeat(state: WorkerState, id: string): void {
+  const timer = state.heartbeats.get(id);
+  if (timer !== undefined) clearInterval(timer);
+  state.heartbeats.delete(id);
+}
+
+/** Ack a record through the async contract. */
 async function settleAck(engine: QueueEngine, id: string): Promise<void> {
-  if (isDurableEngine(engine)) {
-    await engine.complete(id);
-    return;
-  }
-  const pending: unknown = engine.ack(id);
-  if (isThenable(pending)) await pending;
+  await engine.ack(id);
 }
 
-/** Fail a record, awaiting durable (or unexpectedly thenable) settlement. */
+/** Fail a record through the async contract. */
 async function settleFail(
   engine: QueueEngine,
   id: string,
   error: unknown
 ): Promise<void> {
-  if (isDurableEngine(engine)) {
-    await engine.fail(id, error);
-    return;
-  }
-  const pending: unknown = engine.fail(id, error);
-  if (isThenable(pending)) await pending;
+  await engine.fail(id, error);
 }
 
 /** Ack, settle the unique key, count, and fire `onSuccess`. */
@@ -76,7 +60,8 @@ export async function settleSuccess(
   state: WorkerState,
   record: QueuedJobRecord,
   value: unknown,
-  attempts: number
+  attempts: number,
+  signal: AbortSignal
 ): Promise<void> {
   const { engine, logger, counts } = state;
   try {
@@ -100,6 +85,7 @@ export async function settleSuccess(
       attempt: attempts,
       input: record.input as never,
       logger,
+      signal,
       result: value,
     });
   } catch (hookErr: unknown) {
@@ -118,7 +104,8 @@ export async function settleFailure(
   record: QueuedJobRecord,
   error: unknown,
   attempts: number,
-  cancelled: boolean
+  cancelled: boolean,
+  signal: AbortSignal
 ): Promise<void> {
   const { engine, options, logger, counts } = state;
   try {
@@ -140,18 +127,25 @@ export async function settleFailure(
   }
   counts.failed += 1;
   const failure = describeFailure(error);
-  recordFailed({
-    id: record.id,
-    queue: record.queue,
-    attempts,
-    input: record.input,
-    job: record.job,
-    error: failure.error,
-    ...(failure.errorCode !== undefined
-      ? { errorCode: failure.errorCode }
-      : {}),
-    failedAt: options.now(),
-  });
+  try {
+    await state.failedRegistry.record({
+      id: record.id,
+      queue: record.queue,
+      attempts,
+      input: record.input,
+      job: record.job,
+      error: failure.error,
+      ...(failure.errorCode !== undefined
+        ? { errorCode: failure.errorCode }
+        : {}),
+      failedAt: options.now(),
+    });
+  } catch (registryErr: unknown) {
+    logger.error("failed registry write failed", {
+      queue: record.queue,
+      error: errorMessage(registryErr),
+    });
+  }
   logger.error("job failed", {
     queue: record.queue,
     attempts,
@@ -166,10 +160,40 @@ export async function settleFailure(
       logger,
       error,
       attempts,
+      signal,
     });
   } catch (hookErr: unknown) {
     logger.error("job onFailure hook failed", {
       error: errorMessage(hookErr),
     });
   }
+}
+
+/**
+ * Aborted work (shutdown or explicit cancel): requeue the record immediately
+ * with its attempt count unchanged. It is neither a failure nor a success:
+ * no failed-registry entry, no `onFailure`, and the unique key stays claimed
+ * because the record is still pending.
+ */
+export async function settleAborted(
+  state: WorkerState,
+  record: QueuedJobRecord,
+  reason: unknown
+): Promise<void> {
+  const { engine, logger } = state;
+  try {
+    await engine.fail(record.id, reason, {
+      retryAfterMs: 0,
+      attempts: record.attempts,
+    });
+  } catch (error: unknown) {
+    logger.error("aborted job requeue failed", {
+      queue: record.queue,
+      error: errorMessage(error),
+    });
+  }
+  logger.warn("job aborted; requeued", {
+    queue: record.queue,
+    id: record.id,
+  });
 }

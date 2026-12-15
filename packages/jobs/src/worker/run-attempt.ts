@@ -31,6 +31,33 @@ export interface RetryRunOptions {
   readonly logger?: Logger;
   readonly id?: string;
   readonly queue?: string;
+  /** Cancellation signal: aborts the attempt and any backoff sleep. */
+  readonly signal?: AbortSignal;
+}
+
+/** Sleep, but reject as soon as `signal` aborts. */
+async function sleepOrAbort(
+  sleeper: Sleeper,
+  ms: number,
+  signal?: AbortSignal
+): Promise<void> {
+  if (signal === undefined) {
+    await sleeper(ms);
+    return;
+  }
+  if (signal.aborted) throw signal.reason;
+  let onAbort: (() => void) | undefined;
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => {
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    await Promise.race([sleeper(ms), aborted]);
+  } finally {
+    if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
+  }
 }
 
 /** Terminal outcome of `executeWithRetry` (never throws for job failure). */
@@ -57,7 +84,13 @@ export type AttemptOutcome =
 export async function runAttempt(
   job: AnyJob,
   rawInput: unknown,
-  ref: { id: string; queue: string; attempt: number; logger: Logger }
+  ref: {
+    id: string;
+    queue: string;
+    attempt: number;
+    logger: Logger;
+    signal?: AbortSignal;
+  }
 ): Promise<AttemptOutcome> {
   await emitJobEvent("processing", {
     job,
@@ -71,6 +104,7 @@ export async function runAttempt(
       queue: ref.queue,
       attempt: ref.attempt,
       logger: ref.logger,
+      ...(ref.signal === undefined ? {} : { signal: ref.signal }),
     });
     await emitJobEvent("processed", {
       job,
@@ -117,13 +151,20 @@ export async function executeWithRetry(
   const queue = opts.queue ?? job.queue;
   const start = opts.startAttempt ?? 1;
 
+  const signal = opts.signal;
   const base: AttemptRef = { job, id, queue, logger };
   let attempt = start;
   let releases = 0;
   for (;;) {
-    const outcome = await runAttempt(job, rawInput, { ...base, attempt });
+    if (signal?.aborted) throw signal.reason;
+    const outcome = await runAttempt(job, rawInput, {
+      ...base,
+      attempt,
+      ...(signal === undefined ? {} : { signal }),
+    });
     if (outcome.ok)
       return { ok: true, value: outcome.value, attempts: attempt };
+    if (signal?.aborted) throw signal.reason;
     const err = outcome.error;
     if (err instanceof BatchCancelledError) throw err;
     if (err instanceof JobReleaseError && releases < job.tries) {
@@ -135,7 +176,7 @@ export async function executeWithRetry(
         attempt,
         delayMs: err.delayMs,
       });
-      await sleeper(err.delayMs);
+      await sleepOrAbort(sleeper, err.delayMs, signal);
       continue;
     }
     const last = attempt >= start + job.tries - 1;
@@ -151,7 +192,7 @@ export async function executeWithRetry(
       attempt,
       delayMs: delay,
     });
-    await sleeper(delay);
+    await sleepOrAbort(sleeper, delay, signal);
     attempt += 1;
   }
 }

@@ -30,6 +30,12 @@ export interface JobExecutionContext<TInput = unknown> {
   readonly attempt: number;
   readonly input: TInput;
   readonly logger: Logger;
+  /**
+   * Aborted on per-attempt timeout, worker shutdown after the grace period,
+   * or an explicit cancellation. Handlers should check it and pass it to
+   * cancellable I/O.
+   */
+  readonly signal: AbortSignal;
 }
 
 /** The `next` step of the job middleware chain. */

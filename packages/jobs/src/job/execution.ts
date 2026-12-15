@@ -5,7 +5,7 @@
 // sleep between attempts. No serialization keys are needed at this scope —
 // the memory engine holds job references.
 
-import { createLogger, error } from "@kwiva/core";
+import { createLogger, error, retryDelay } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
 import type { AnyJob, Job, JobExecutionContext } from "./definition";
@@ -14,21 +14,26 @@ import { decryptJobInput } from "../queue/crypto";
 
 /**
  * Delay in ms before the retry following `failedAttempt` (1-based).
- * Exponential: `base * 2^(failedAttempt-1)`, capped at `maxBackoffMs`.
- * Jitter (default on): `capped * (0.5 + random()*0.5)`.
+ * Delegates to `@kwiva/core`'s `retryDelay` so the framework has ONE retry
+ * policy: exponential doubles per attempt, capped at `maxBackoffMs`, with
+ * optional jitter in `[0.5x, 1x]`.
  */
 export function computeBackoffDelay(
   job: AnyJob,
   failedAttempt: number,
   random: () => number = Math.random
 ): number {
-  const base =
-    job.backoff === "fixed"
-      ? job.baseDelayMs
-      : job.baseDelayMs * 2 ** (failedAttempt - 1);
-  const capped = Math.min(base, job.maxBackoffMs);
-  if (!job.jitter) return capped;
-  return Math.floor(capped * (0.5 + random() * 0.5));
+  return retryDelay(
+    {
+      maxAttempts: job.tries,
+      delayMs: job.baseDelayMs,
+      backoff: job.backoff,
+      maxDelayMs: job.maxBackoffMs,
+      jitter: job.jitter,
+    },
+    failedAttempt,
+    random
+  );
 }
 
 /** Reference to one execution attempt (input resolved separately). */
@@ -37,31 +42,40 @@ export interface JobRunRef {
   readonly queue: string;
   readonly attempt: number;
   readonly logger?: Logger;
+  /** Outer cancellation (worker shutdown, explicit cancel). */
+  readonly signal?: AbortSignal;
 }
 
-function timeoutAfter(ms: number): {
+/** Rejection that follows an abort signal, with listener cleanup. */
+function abortGuard(signal: AbortSignal): {
   promise: Promise<never>;
   cancel: () => void;
 } {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
   const promise = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(error("INTERNAL", `job timed out after ${String(ms)}ms`));
-    }, ms);
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    onAbort = () => {
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
   });
   return {
     promise,
     cancel: () => {
-      if (timer !== undefined) clearTimeout(timer);
+      if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
     },
   };
 }
 
 /**
  * Run ONE attempt: validate input, run the middleware chain around the
- * handler, enforce `timeoutMs` (race — the handler promise is abandoned, not
- * cancelled, on timeout). Throws on validation, middleware, handler, or
- * timeout failure.
+ * handler, enforce `timeoutMs`. Timeout and outer cancellation abort the
+ * signal handed to the handler; the attempt settles on the abort even if the
+ * handler ignores it (the handler promise is then abandoned, not forcibly
+ * stopped). Throws on validation, middleware, handler, timeout or abort.
  */
 export async function executeJobOnce<TInput>(
   job: Job<TInput>,
@@ -81,19 +95,39 @@ export async function executeJobOnce(
   const logger = ref.logger ?? createLogger();
   const resolved = decryptJobInput(rawInput);
   const input = (await validateJobInput(job, resolved)) as never;
+
+  const timeoutController = new AbortController();
+  const outer = ref.signal;
+  const signal =
+    outer === undefined
+      ? timeoutController.signal
+      : AbortSignal.any([outer, timeoutController.signal]);
+  if (signal.aborted) throw signal.reason;
+
   const ctx: JobExecutionContext<never> = {
     id: ref.id,
     queue: ref.queue,
     attempt: ref.attempt,
     input,
     logger,
+    signal,
   };
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (job.timeoutMs !== undefined) {
+    timer = setTimeout(() => {
+      timeoutController.abort(
+        error("INTERNAL", `job timed out after ${String(job.timeoutMs)}ms`)
+      );
+    }, job.timeoutMs);
+  }
+
   const invoke = async (index: number): Promise<unknown> => {
     const middleware = job.middleware[index];
     if (middleware === undefined) {
+      if (signal.aborted) throw signal.reason;
       const pending = Promise.resolve().then(() => job.handler(input, ctx));
-      if (job.timeoutMs === undefined) return pending;
-      const guard = timeoutAfter(job.timeoutMs);
+      const guard = abortGuard(signal);
       try {
         return await Promise.race([pending, guard.promise]);
       } finally {
@@ -104,5 +138,10 @@ export async function executeJobOnce(
       invoke(index + 1)
     )) as unknown;
   };
-  return invoke(0);
+
+  try {
+    return await invoke(0);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
