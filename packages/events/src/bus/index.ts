@@ -13,12 +13,21 @@ export type {
   EventBusOptions,
 } from "./define-event-bus";
 export {
+  createEventsRuntime,
   disposeEventBus,
   getEventBus,
+  getMountedListener,
   installEventBus,
+  listMountedListeners,
   mountEventUnits,
+  registerMountedListener,
 } from "./install";
-export type { MountableListener } from "./install";
+export type {
+  EventsRuntime,
+  EventsRuntimeOptions,
+  MountableListener,
+  MountedListener,
+} from "./install";
 export { matchesPattern } from "./pattern";
 export { getTransactionHook, setTransactionHook } from "./transaction";
 export type { TransactionHook } from "./transaction";
