@@ -80,6 +80,17 @@ class MemoryBackend implements OwBackend {
   }
   async createWorkflowRun(params: Param<"createWorkflowRun">): Promise<Run> {
     const now = new Date();
+    // Harness fidelity: the Postgres backend dedupes by idempotency key for
+    // 24h; the memory backend must do the same or idempotency tests lie.
+    if (params.idempotencyKey !== null && params.idempotencyKey !== undefined) {
+      const existing = [...this.runs.values()].find(
+        (candidate) =>
+          candidate.workflowName === params.workflowName &&
+          candidate.idempotencyKey === params.idempotencyKey &&
+          now.getTime() - candidate.createdAt.getTime() < 24 * 60 * 60 * 1000
+      );
+      if (existing !== undefined) return existing;
+    }
     const run: Run = {
       workflowScheduleId: null,
       namespaceId: NAMESPACE,

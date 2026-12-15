@@ -7,6 +7,20 @@ export type {
   CompensationStepFn,
 } from "./compensation";
 export { defineWorkflow, isWorkflowDefinition } from "./define-workflow";
+export {
+  emitFromStep,
+  mountWorkflowTriggers,
+  normalizeWorkflowTrigger,
+  setWorkflowEventPublisher,
+  unmountWorkflowTriggers,
+} from "./event-bridge";
+export type {
+  NormalizedWorkflowTrigger,
+  WorkflowEventPublisher,
+  WorkflowEventSource,
+  WorkflowTrigger,
+  WorkflowTriggerOptions,
+} from "./event-bridge";
 export type {
   AnyWorkflowDefinition,
   DefineWorkflowOptions,

@@ -13,6 +13,7 @@ import { ConflictError, ValidationError, type Logger } from "@kwiva/core";
 import type { WorkflowsConfig } from "../config";
 import { validateWorkflowsConfig } from "../config";
 import type { AnyWorkflowDefinition } from "../definition";
+import { mountWorkflowTriggers, unmountWorkflowTriggers } from "../definition/event-bridge";
 import {
   createBackend,
   createClient,
@@ -131,6 +132,7 @@ async function createRuntime(
 async function disposeScope(scope: RuntimeScope): Promise<void> {
   if (scope.stopped) return;
   scope.stopped = true;
+  unmountWorkflowTriggers(scope.runtime);
   await stopWorkers(scope.workers);
   await scope.runtime.backend.stop();
 }
@@ -139,7 +141,10 @@ async function disposeProcessRuntime(): Promise<void> {
   await stopWorkers(processWorkers);
   const previous = current;
   current = undefined;
-  if (previous !== undefined) await previous.backend.stop();
+  if (previous !== undefined) {
+    unmountWorkflowTriggers(previous);
+    await previous.backend.stop();
+  }
 }
 
 /** Initialize the durable backend and workflow client. */
@@ -293,6 +298,7 @@ export function registerWorkflows(
       );
     }
     runtime.definitions.set(key, definition);
+    mountWorkflowTriggers(runtime, definition);
     added += 1;
   }
   return added;

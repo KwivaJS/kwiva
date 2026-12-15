@@ -18,6 +18,11 @@ import type {
 } from "../engine";
 import { adaptWorkflowHandle, createWorkflowSpec } from "../engine";
 import { getWorkflowsRuntime } from "../runtime";
+import {
+  normalizeWorkflowTrigger,
+  type NormalizedWorkflowTrigger,
+  type WorkflowTrigger,
+} from "./event-bridge";
 import { runWithCompensation } from "./compensation";
 
 export interface WorkflowParams<Input> {
@@ -42,6 +47,8 @@ export interface DefineWorkflowOptions<Input, RawInput = Input> {
   readonly schema?: StandardSchema<Input>;
   readonly retryPolicy?: Partial<RetryPolicy>;
   readonly schedules?: ReadonlyArray<WorkflowScheduleDeclaration<RawInput>>;
+  /** Start a run when this event fires (idempotent by envelope id). */
+  readonly triggerOn?: WorkflowTrigger<RawInput>;
 }
 
 export interface WorkflowHandle<Output> {
@@ -58,6 +65,8 @@ export interface WorkflowDefinition<
   /** Kwiva identity: the exported const name (ADR-0009). */
   readonly name: string;
   readonly version?: string;
+  /** Normalized event trigger, when declared. */
+  readonly triggerOn?: NormalizedWorkflowTrigger<RawInput>;
   readonly spec: OwSpec<Input, Output, RawInput>;
   readonly fn: OwFn<Input, Output, RawInput>;
   start(
@@ -110,9 +119,15 @@ export function defineWorkflow<Input, Output, RawInput = Input>(
       })
     );
 
+  const triggerOn =
+    options.triggerOn === undefined
+      ? undefined
+      : normalizeWorkflowTrigger(options.triggerOn);
+
   return {
     name,
     ...(options.version === undefined ? {} : { version: options.version }),
+    ...(triggerOn === undefined ? {} : { triggerOn }),
     spec,
     fn,
     async start(input, runOptions) {

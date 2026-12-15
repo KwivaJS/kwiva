@@ -4,7 +4,9 @@
 export {
   CompensationError,
   defineWorkflow,
+  emitFromStep,
   isWorkflowDefinition,
+  setWorkflowEventPublisher,
   useCompensation,
 } from "./definition";
 export type {
@@ -14,11 +16,16 @@ export type {
   CompensationOptions,
   CompensationStepFn,
   DefineWorkflowOptions,
+  NormalizedWorkflowTrigger,
   WorkflowDefinition,
+  WorkflowEventPublisher,
+  WorkflowEventSource,
   WorkflowHandler,
   WorkflowHandle,
   WorkflowParams,
   WorkflowScheduleDeclaration,
+  WorkflowTrigger,
+  WorkflowTriggerOptions,
 } from "./definition";
 
 export { defaultWorkflowsConfig, validateWorkflowsConfig } from "./config";
