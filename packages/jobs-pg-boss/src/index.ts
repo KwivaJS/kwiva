@@ -18,6 +18,8 @@ export { createPgBossFailedRegistry } from "./failed-registry";
 export type { PgBossFailedRegistryOptions } from "./failed-registry";
 export { createPgBossSchedulerStore } from "./scheduler-store";
 export type { PgBossSchedulerStoreOptions } from "./scheduler-store";
+export { createPgBossThrottleStore } from "./throttle-store";
+export type { PgBossThrottleStoreOptions } from "./throttle-store";
 export type { DatabaseLike } from "./sql";
 
 /**
