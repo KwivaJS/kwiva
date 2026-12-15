@@ -70,6 +70,10 @@ export interface JobFailureContext<
 
 /** Options accepted by `defineJob`. */
 export interface DefineJobOptions<TInput = unknown> {
+  /** Stable durable identity used by queue envelopes (default: derived key). */
+  readonly name?: string;
+  /** Contract version recorded in the envelope (default `1`). */
+  readonly version?: number;
   /** Standard Schema contract, validated on dispatch and before execution. */
   readonly input?: StandardSchema<unknown, TInput>;
   /** Named queue (default `'default'`). Overridable per dispatch. */
@@ -142,6 +146,10 @@ export interface Job<TInput = unknown> extends JobCore {
 /** Non-generic job core (engine-facing fields shared by every `Job<T>`). */
 export interface JobCore {
   readonly kind: "job";
+  /** Stable durable identity, when declared. */
+  readonly name: string | undefined;
+  /** Contract version recorded in queue envelopes. */
+  readonly version: number;
   readonly inputSchema: StandardSchema<unknown, unknown> | undefined;
   readonly queue: string;
   readonly tries: number;
@@ -184,6 +192,11 @@ export function defineJob<TInput = unknown>(
   assertFunction(options.handler, "defineJob requires a `handler` function");
   const queue = options.queue ?? "default";
   assertNonEmptyString(queue, "defineJob `queue`");
+  if (options.name !== undefined) {
+    assertNonEmptyString(options.name, "defineJob `name`");
+  }
+  const version = options.version ?? 1;
+  assertPositiveInteger(version, "defineJob `version`");
   const tries = options.tries ?? 1;
   assertIntegerAtLeast(tries, 1, "defineJob `tries`");
   const baseDelayMs = options.backoffMs ?? options.baseMs ?? 1000;
@@ -209,6 +222,8 @@ export function defineJob<TInput = unknown>(
   }
   return Object.freeze({
     kind: "job" as const,
+    name: options.name,
+    version,
     inputSchema: options.input,
     queue,
     tries,
