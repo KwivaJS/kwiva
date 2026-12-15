@@ -140,6 +140,18 @@ export function isDue(expr: string, date: Date, timeZone?: string): boolean {
   return cronFor(expr, timeZone).match(date);
 }
 
+/**
+ * Previous run before `from` (a run in the same second is included).
+ * Returns `undefined` when the schedule has no earlier run.
+ */
+export function previousRun(
+  expr: string,
+  from: Date = new Date(),
+  timeZone?: string
+): Date | undefined {
+  return cronFor(expr, timeZone).previousRuns(1, from)[0];
+}
+
 /** Next run strictly after `from`. Throws when no run exists. */
 export function nextRun(
   expr: string,

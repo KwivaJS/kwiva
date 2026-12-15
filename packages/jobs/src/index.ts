@@ -64,6 +64,7 @@ export {
   setOutboxStore,
   getDefaultEngine,
   isDurableEngine,
+  queueMetricsAsync,
   resetConnectionPriorities,
   resetDefaultEngine,
   setConnectionPriorities,
@@ -71,6 +72,7 @@ export {
 } from "./queue";
 export type {
   DurableQueueEngine,
+  FailOptions,
   QueueEngine,
   QueuedJobRecord,
   NewJobRecord,
@@ -145,8 +147,15 @@ export {
   pruneFailed,
   clearFailed,
   describeFailure,
+  createMemoryFailedRegistry,
+  getFailedRegistry,
+  resetFailedRegistry,
 } from "./failed";
-export type { FailedJob } from "./failed";
+export type {
+  FailedJob,
+  FailedRegistry,
+  MemoryFailedRegistry,
+} from "./failed";
 
 export {
   emitJobEvent,
@@ -184,8 +193,19 @@ export {
 } from "./schedule";
 export type { CronSchedule, CronWallClock } from "./schedule";
 
-export { startScheduler, withoutOverlapping } from "./schedule";
-export type { SchedulerOptions, SchedulerHandle, TickResult } from "./schedule";
+export {
+  createMemorySchedulerStore,
+  startScheduler,
+  withoutOverlapping,
+} from "./schedule";
+export type {
+  MemorySchedulerStore,
+  MissedRunPolicy,
+  SchedulerOptions,
+  SchedulerHandle,
+  SchedulerStore,
+  TickResult,
+} from "./schedule";
 
 export { validateJobsConfig, defaultJobsConfig } from "./config";
 export type { ConnectionConfig, JobsConfig, SchedulerConfig } from "./config";

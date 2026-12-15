@@ -19,6 +19,8 @@ function settle(ms = 50): Promise<void> {
 
 // Monday 2026-10-12 09:00 local.
 const NOW = new Date(2026, 9, 12, 9, 0, 0);
+// Next minute: a fresh scheduler slot (claims are per minute).
+const LATER = new Date(NOW.getTime() + 60_000);
 
 beforeEach(() => {
   clearFailed();
@@ -39,13 +41,13 @@ describe("startScheduler tick", () => {
       const result = await scheduler.tick(NOW);
       expect(result.dispatched).toEqual([MorningTask]);
       expect(result.skipped).toEqual([]);
-      expect(engine.size()).toBe(1);
+      expect(await engine.size()).toBe(1);
 
       const worker = startWorker({ engine, pollMs: 5 });
       await settle();
       await worker.stop();
       expect(runs).toEqual(["morning"]);
-      expect(engine.size()).toBe(0);
+      expect(await engine.size()).toBe(0);
     } finally {
       scheduler.stop();
     }
@@ -66,7 +68,7 @@ describe("startScheduler tick", () => {
       const result = await scheduler.tick(NOW);
       expect(result.dispatched).toEqual([]);
       expect(result.skipped).toEqual([EveningTask, ManualTask]);
-      expect(engine.size()).toBe(0);
+      expect(await engine.size()).toBe(0);
     } finally {
       scheduler.stop();
     }
@@ -109,7 +111,7 @@ describe("startScheduler tick", () => {
     const engine = createMemoryQueue();
     const ProbeJob = defineJob({ handler: async () => "probe" });
     await dispatch(ProbeJob, undefined, { engine });
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
   });
 
   test("fires onSuccess after the worker runs the task", async () => {
@@ -195,7 +197,7 @@ describe("withoutOverlapping", () => {
       const second = await scheduler.tick(NOW);
       expect(second.dispatched).toEqual([]);
       expect(second.skipped).toEqual([SlowTask]);
-      expect(engine.size()).toBe(1);
+      expect(await engine.size()).toBe(1);
 
       const worker = startWorker({ engine, pollMs: 5 });
       await settle();
@@ -204,7 +206,7 @@ describe("withoutOverlapping", () => {
       await settle();
       await worker.stop();
 
-      const third = await scheduler.tick(NOW);
+      const third = await scheduler.tick(LATER);
       expect(third.dispatched).toEqual([SlowTask]);
     } finally {
       release?.();
@@ -212,7 +214,7 @@ describe("withoutOverlapping", () => {
     }
   });
 
-  test("plain tasks dispatch on every tick (no lock)", async () => {
+  test("plain tasks dispatch once per minute slot (no lock)", async () => {
     const engine = createMemoryQueue();
     const PlainTask = defineTask({
       schedule: "* * * * *",
@@ -222,7 +224,9 @@ describe("withoutOverlapping", () => {
     try {
       await scheduler.tick(NOW);
       await scheduler.tick(NOW);
-      expect(engine.size()).toBe(2);
+      expect(await engine.size()).toBe(1);
+      await scheduler.tick(LATER);
+      expect(await engine.size()).toBe(2);
     } finally {
       scheduler.stop();
     }
@@ -247,8 +251,8 @@ describe("withoutOverlapping", () => {
     const scheduler = startScheduler({ tasks: [LockedTask], engine: broken });
     try {
       expect((await scheduler.tick(NOW)).dispatched).toEqual([]);
-      expect((await scheduler.tick(NOW)).dispatched).toEqual([]);
-      // The second tick retried: the failed dispatch did not keep the lock.
+      expect((await scheduler.tick(LATER)).dispatched).toEqual([]);
+      // The second slot retried: the failed dispatch did not keep the lock.
       expect(enqueues).toBe(2);
     } finally {
       scheduler.stop();
