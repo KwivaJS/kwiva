@@ -15,14 +15,14 @@
 import { createLogger } from "@kwiva/core";
 import type { Logger } from "@kwiva/core";
 
-import { assertIntegerAtLeast } from "../config/assert";
+import { validateWorkerOptions, type NormalizedWorkerOptions } from "./options";
 import { getFailedRegistry } from "../failed/registry";
 import type { FailedRegistry } from "../failed/registry";
 import { BatchCancelledError } from "../middleware/errors";
 import { getDefaultEngine } from "../queue/default";
 import type { QueueEngine, QueuedJobRecord } from "../queue/engine";
 import { registerWorkerStats } from "../queue/metrics";
-import { defaultSleeper, executeAttemptPolicy } from "./run-attempt";
+import { executeAttemptPolicy } from "./run-attempt";
 import { stopWorker } from "./shutdown";
 import type { Sleeper } from "./run-attempt";
 import {
@@ -37,6 +37,12 @@ import {
 export interface WorkerOptions {
   /** Queues to drain (default: all). */
   readonly queues?: ReadonlyArray<string>;
+  /**
+   * Per-queue concurrency caps within this worker (a queue absent from the
+   * map uses the global `concurrency`). When set, `queues` should list every
+   * queue the worker must drain; unlisted queues are not polled.
+   */
+  readonly queueConcurrency?: Readonly<Record<string, number>>;
   /** Max parallel in-flight jobs (default `4`). */
   readonly concurrency?: number;
   /** Base poll interval in ms (default `100`). */
@@ -91,20 +97,6 @@ export interface WorkerHandle {
   readonly stopWhenEmpty: () => void;
 }
 
-/** Fully-resolved worker options (defaults applied; validated). */
-interface NormalizedWorkerOptions {
-  readonly queues: ReadonlyArray<string> | undefined;
-  readonly concurrency: number;
-  readonly pollMs: number;
-  readonly maxPollMs: number;
-  readonly maxJobs: number | undefined;
-  readonly shutdownGraceMs: number;
-  readonly leaseMs: number;
-  readonly heartbeatMs: number;
-  readonly sleeper: Sleeper;
-  readonly now: () => number;
-}
-
 /** Mutable worker runtime shared by the poll/process/schedule steps. */
 export interface WorkerState {
   readonly options: NormalizedWorkerOptions;
@@ -112,6 +104,8 @@ export interface WorkerState {
   readonly failedRegistry: FailedRegistry;
   readonly logger: Logger;
   readonly inFlight: Set<string>;
+  /** Record id → queue, for per-queue slot accounting. */
+  readonly inFlightQueues: Map<string, string>;
   readonly tasks: Set<Promise<void>>;
   /** Per-record heartbeat timers (cleared when the record settles). */
   readonly heartbeats: Map<string, ReturnType<typeof setInterval>>;
@@ -128,49 +122,6 @@ export interface WorkerState {
   readStats(): WorkerStats;
 }
 
-/** Apply defaults and validate `startWorker` options (throws `TypeError`). */
-export function validateWorkerOptions(
-  options: WorkerOptions
-): NormalizedWorkerOptions {
-  const concurrency = options.concurrency ?? 4;
-  assertIntegerAtLeast(concurrency, 1, "startWorker `concurrency`");
-  const pollMs = options.pollMs ?? 100;
-  assertIntegerAtLeast(pollMs, 1, "startWorker `pollMs`");
-  const maxPollMs = options.maxPollMs ?? pollMs;
-  assertIntegerAtLeast(maxPollMs, pollMs, "startWorker `maxPollMs`", {
-    minText: "pollMs",
-  });
-  const maxJobs = options.maxJobs;
-  if (maxJobs !== undefined) {
-    assertIntegerAtLeast(maxJobs, 1, "startWorker `maxJobs`");
-  }
-  const shutdownGraceMs = options.shutdownGraceMs ?? 10_000;
-  if (shutdownGraceMs !== Number.POSITIVE_INFINITY) {
-    assertIntegerAtLeast(
-      shutdownGraceMs,
-      0,
-      "startWorker `shutdownGraceMs`"
-    );
-  }
-  const leaseMs = options.leaseMs ?? 30_000;
-  assertIntegerAtLeast(leaseMs, 1, "startWorker `leaseMs`");
-  const heartbeatMs =
-    options.heartbeatMs ?? Math.max(1, Math.floor(leaseMs / 3));
-  assertIntegerAtLeast(heartbeatMs, 0, "startWorker `heartbeatMs`");
-  return {
-    queues: options.queues,
-    concurrency,
-    pollMs,
-    maxPollMs,
-    maxJobs,
-    shutdownGraceMs,
-    leaseMs,
-    heartbeatMs,
-    sleeper: options.sleeper ?? defaultSleeper,
-    now: options.now ?? (() => Date.now()),
-  };
-}
-
 /** Build the mutable worker runtime (sets, counters, tracking helpers). */
 export function createWorkerState(
   options: NormalizedWorkerOptions,
@@ -179,6 +130,7 @@ export function createWorkerState(
   failedRegistry: FailedRegistry
 ): WorkerState {
   const inFlight = new Set<string>();
+  const inFlightQueues = new Map<string, string>();
   const tasks = new Set<Promise<void>>();
   const heartbeats = new Map<string, ReturnType<typeof setInterval>>();
   const aborts = new Map<string, AbortController>();
@@ -191,6 +143,7 @@ export function createWorkerState(
     failedRegistry,
     logger,
     inFlight,
+    inFlightQueues,
     tasks,
     heartbeats,
     aborts,
@@ -306,13 +259,43 @@ export async function processRecord(
     state.aborts.delete(record.id);
     stopHeartbeat(state, record.id);
     state.inFlight.delete(record.id);
+    state.inFlightQueues.delete(record.id);
     state.lostLeases.delete(record.id);
   }
 }
 
+/** Lease up to `slots`, honoring per-queue caps when configured. */
+async function leaseRecords(
+  state: WorkerState,
+  slots: number
+): Promise<QueuedJobRecord[]> {
+  const { options, engine, inFlightQueues } = state;
+  const limits = options.queueConcurrency;
+  if (limits === undefined) {
+    return engine.lease(options.queues, slots, options.leaseMs);
+  }
+  const queues = options.queues ?? Object.keys(limits);
+  const leased: QueuedJobRecord[] = [];
+  let remaining = slots;
+  for (const queue of queues) {
+    if (remaining <= 0) break;
+    const limit = limits[queue] ?? options.concurrency;
+    let used = 0;
+    for (const active of inFlightQueues.values()) {
+      if (active === queue) used += 1;
+    }
+    const take = Math.min(limit - used, remaining);
+    if (take <= 0) continue;
+    const batch = await engine.lease([queue], take, options.leaseMs);
+    leased.push(...batch);
+    remaining -= batch.length;
+  }
+  return leased;
+}
+
 /** One poll: lease runnable records into the in-flight set. True when work ran. */
 export async function pollOnce(state: WorkerState): Promise<boolean> {
-  const { options, engine, counts } = state;
+  const { options, counts } = state;
   if (state.stopped) return false;
   if (options.maxJobs !== undefined && counts.processed >= options.maxJobs) {
     state.stopped = true;
@@ -320,9 +303,10 @@ export async function pollOnce(state: WorkerState): Promise<boolean> {
   }
   const slots = options.concurrency - state.inFlight.size;
   if (slots <= 0) return true;
-  const records = await engine.lease(options.queues, slots, options.leaseMs);
+  const records = await leaseRecords(state, slots);
   for (const record of records) {
     state.inFlight.add(record.id);
+    state.inFlightQueues.set(record.id, record.queue);
     state.track(processRecord(state, record));
   }
   if (state.emptyStop && records.length === 0 && state.inFlight.size === 0) {

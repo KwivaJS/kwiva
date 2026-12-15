@@ -7,6 +7,6 @@ export {
   processRecord,
   scheduleNext,
   startWorker,
-  validateWorkerOptions,
 } from "./worker";
+export { validateWorkerOptions } from "./options";
 export type { WorkerHandle, WorkerOptions, WorkerStats } from "./worker";
