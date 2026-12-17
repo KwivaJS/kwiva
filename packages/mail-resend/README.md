@@ -1,10 +1,13 @@
 # @kwivajs/mail-resend
 
-Opt-in [Resend](https://resend.com) transport for [`@kwivajs/mail`](../mail).
-The `resend` SDK is sealed inside this package.
+Opt-in hosted mail transport for [`@kwivajs/mail`](../mail). The provider's SDK
+is sealed inside this package.
 
 `@kwivajs/mail` ships memory and console transports and built-in SMTP. Add this
-adapter to deliver through Resend.
+adapter to deliver through a hosted mail API.
+
+> **Maturity:** pre-1.0 adapter (`0.1.0`). It is optional; the framework's
+> default transports work without it.
 
 ## Install
 
@@ -12,9 +15,7 @@ adapter to deliver through Resend.
 bun add @kwivajs/mail-resend
 ```
 
-## Usage
-
-### Select it in config
+## Quick start
 
 Importing the package registers the `"resend"` transport; `src/config/mail.ts`
 selects it by name and names the env key — never the secret:
@@ -34,9 +35,10 @@ export default defineConfig({
 The adapter reads its API key from the env var named by `mail.env.apiKey`
 (falling back to `RESEND_API_KEY`) and its default sender from `mail.from`.
 Boot resolves the configured transport, so no bootstrap installer is needed.
-The memory transport stays the hermetic default when Resend is not configured.
+The memory transport stays the hermetic default when the hosted transport is
+not configured.
 
-### Direct construction
+## Direct construction
 
 `ResendTransport` is public for cases config cannot express (a proxy base URL
 in tests, a per-message transport):
@@ -51,27 +53,19 @@ const transport = new ResendTransport({
 });
 ```
 
-### Options
+Options: `apiKey` (required), `from` (default sender when a mailable omits
+one) and `baseUrl` (API base URL for tests or proxies).
 
-```ts
-interface ResendTransportOptions {
-  /** Resend API key. Prefer an environment-provided value. */
-  apiKey: string;
-  /** Default From address when a mailable does not set one. */
-  from?: string;
-  /** Optional Resend API base URL (tests/proxies). */
-  baseUrl?: string;
-}
-```
+## Attachments
 
-### Attachments
+The hosted API requires in-memory attachments: use `Attachment.fromData(...)`,
+not `Attachment.fromPath(...)`. A path attachment fails with a clear error.
 
-Resend requires in-memory attachments: use `Attachment.fromData(...)`, not
-`Attachment.fromPath(...)`. A path attachment fails with a clear error.
+## How it fits
 
-## Main exports
-
-`ResendTransport` and the `ResendTransportOptions` type.
+`@kwivajs/mail-resend` depends on `@kwivajs/mail`. It registers itself with the
+transport registry on import, so selection stays in config and application
+code never imports the provider SDK.
 
 ## Documentation
 

@@ -3,9 +3,9 @@
 Translations for Kwiva: file-based catalogs, a locale config section, an
 ambient locale scope, pluralization, and request locale resolution.
 
-**Engine:** native `Intl` (`Intl.PluralRules`, `Intl.getCanonicalLocales`).
 The package has no third-party runtime dependencies; catalogs are plain
-TypeScript records loaded with Bun's glob and TS import support.
+TypeScript records loaded with Bun's glob and TS import support, and locale
+matching uses the platform's built-in `Intl` APIs.
 
 ## Install
 
@@ -13,7 +13,7 @@ TypeScript records loaded with Bun's glob and TS import support.
 bun add @kwivajs/i18n
 ```
 
-## Catalogs
+## Quick start
 
 Catalogs live in the app under `src/lang/<locale>/<namespace>.ts` and
 default-export a nested record:
@@ -29,9 +29,9 @@ export default {
 ```
 
 Dot keys are flattened (`messages.welcome`). A leaf is a string, or a record
-keyed by CLDR plural category (`{ zero, one, two, few, many, other }`) with
-`other` present. Namespace files are merged per locale in sorted path order;
-a missing catalog folder yields empty catalogs.
+keyed by plural category (`{ zero, one, two, few, many, other }`) with `other`
+present. Namespace files are merged per locale in sorted path order; a missing
+catalog folder yields empty catalogs.
 
 ```ts
 import { loadCatalogs } from "@kwivajs/i18n";
@@ -105,23 +105,35 @@ const middleware = localeMiddleware(config);
 
 `resolve` decides the order (default `header`, `cookie`, `query`).
 `Accept-Language` is parsed locally (q-values, ties by header order) and each
-candidate is matched against `supported`: exact tag, same base language,
-then a regional variant. The middleware is structurally typed
-(`{ step(ctx, next) }`) and does not import `@kwivajs/http`.
+candidate is matched against `supported`: exact tag, same base language, then a
+regional variant. The middleware is structurally typed (`{ step(ctx, next) }`)
+and does not import `@kwivajs/http`.
 
-## Main exports
+## What you get
 
-`loadCatalogs`, `flattenCatalog`, `isPluralForms`, `Catalog`, `CatalogEntry`,
-`CatalogNode`, `Catalogs`, `PluralCategory`, `PluralForms`,
-`validateLocaleConfig`, `LocaleConfig`, `LocaleResolver`,
-`initI18n`, `getI18n`, `resetI18n`, `setLocale`, `currentLocale`,
-`runWithLocale`, `ambientLocale`, `matchLocale`, `supportedLocales`,
-`localeChain`, `normalizeLocale`, `translate`, `trans`, `__`, `choice`,
-`hasTranslation`, `translator`, `interpolate`, `pluralCategory`,
-`pluralRules`, `selectPlural`, `parseAcceptLanguage`, `localeFromRequest`,
-`localeMiddleware`, and their option/context types.
+- File-based catalog loading and flattening (`loadCatalogs`, `flattenCatalog`,
+  `isPluralForms`).
+- Locale config validation and normalization (`validateLocaleConfig`,
+  `normalizeLocale`, `supportedLocales`, `matchLocale`, `localeChain`).
+- Ambient locale scope (`initI18n`, `getI18n`, `resetI18n`, `setLocale`,
+  `currentLocale`, `runWithLocale`, `ambientLocale`).
+- Translation (`translate`, `trans`, `__`, `choice`, `translator`,
+  `interpolate`, `hasTranslation`).
+- Pluralization (`pluralCategory`, `pluralRules`, `selectPlural`) and request
+  resolution (`parseAcceptLanguage`, `localeFromRequest`, `localeMiddleware`).
+
+## How it fits
+
+`@kwivajs/i18n` has no `@kwivajs/*` dependencies, so it can be used standalone.
+`@kwivajs/ui` resolves the request locale while rendering, `@kwivajs/cli`
+exposes locale config, and `@kwivajs/testing` boots it for in-process tests.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 
 - <https://kwiva.js.org>
+- [Internationalization](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/15-i18n.md)
 - [Package map](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/06-package-map.md)

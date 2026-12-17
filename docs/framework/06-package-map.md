@@ -34,7 +34,8 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   the shared single-home helpers `escapeHtml`
   (HTML escaping) and the Standard Schema reader (`validateStandard`,
   `issuesToFields`, `StandardSchema`/`StandardIssue`/`StandardResult`).
-  Laravel-shaped helpers (ADR-0023) live in `@kwivajs/core/helpers` and
+  The helper and collection surface (ADR-0023) lives in
+  `@kwivajs/core/helpers` and
   `@kwivajs/core/collection`: `blank`, `filled`, `value`, `withValue`, `tap`,
   `transform`, `when`, `retry`, `rescue`, `throwIf`, `throwUnless`, `abort*`,
   `env`, `config` (+ `provideConfig`), `auth`, `request`, `now`, `today`,
@@ -53,9 +54,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 
 ## @kwivajs/http — HTTP, routing, pipeline, WebSocket
 
-- **Owns**: the Elysia server and route engine (ADR-0011) — route compilation
+- **Owns**: the sealed HTTP engine and route engine (ADR-0011) — route compilation
   from the `api` builder (including WebSocket via `api.ws()` on the controller
-  builder, served by Elysia `.ws()`), the request pipeline, session transport,
+  builder, served by the engine), the request pipeline, session transport,
   and the production/dev server lifecycle. Owns `defineController` (unified
   signature, ADR-0007), `defineMiddleware`, and route contracts (Standard
   Schema, Valibot by default). Engine seal: `elysia` is imported only here.
@@ -112,7 +113,7 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
 ## @kwivajs/auth — identity, sessions, policies
 
 - **Owns**: the Better Auth engine (sealed), its config normalization and
-  validation, Elysia mounting, session → `AuthScope` mapping, `requireAuth`,
+  validation, handler mounting, session → `AuthScope` mapping, `requireAuth`,
   `guestOnly`, `definePolicy` authorization (+ `before` hooks, guest-aware
   rules, the policy registry, optional BA mapping), `defineGate` + `authorize`
   / `authorizeGate` / `whereCan` enforcement, the BA admin/organization
@@ -487,24 +488,24 @@ secret store. None exports an app-facing `defineX` factory or `make:` target.
 - **Public surface**: `ResendTransport` and its option type. No
   `defineResendTransport` or `defineMailTransport`.
 
-## Proposed M12 product packages
+## M12 product packages (pre-1.0)
 
-These packages do not exist yet. They follow the Panel and UI-kit ADRs
+These packages exist at `0.x` and follow the Panel and UI-kit ADRs
 (ADR-0066–ADR-0079, ADR-0120–ADR-0131); the superseded Studio and Admin plans
 are not separate packages.
 
 | Package                 | Owns                                                                                                                                  | Depends on                                                      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `@kwivajs/ui-kit`       | shadcn-derived Base UI component source, Tailwind tokens, Phosphor registry, motion, tables, views, charts, auth patterns, CSS source | none; React/React DOM are peer dependencies                     |
-| `@kwivajs/panel`        | `definePanel*` factories, manifests, generated screens, dashboards, actions, ops screens, audit explorer                              | core, ui, ui-kit, client, auth, http, data, events, jobs, audit |
-| `@kwivajs/panel/server` | Panel controller, config validation, runners, adapters, policies, tenant scope, audit explorer over `@kwivajs/audit`                  | core, http, data, auth, events, jobs, storage, mcp, mail, audit |
+| `@kwivajs/ui-kit`       | component source, design tokens, icon registry, animation, tables, views, charts, auth patterns, CSS source | none; the rendering library and its DOM package are peer dependencies                     |
+| `@kwivajs/panel`        | `definePanel*` factories, manifests, generated screens, dashboards, actions, ops screens, audit explorer                              | core, ui, ui-kit, client, http, data, jobs, audit |
+| `@kwivajs/panel/server` | Panel controller, config validation, runners, adapters, policies, tenant scope, audit explorer over `@kwivajs/audit`                  | the panel package's dependencies |
 
 `@kwivajs/ui-kit` public subpaths: `.`, `/tokens`, `/forms`, `/table`, `/charts`,
 `/views`, `/icons`, `/auth`, `/build`, and `styles.css`. It has **no
-`@kwivajs/*` dependency**: `@kwivajs/panel`, `@kwivajs/cms`, `@kwivajs/auth` and app code
-depend on it; `@kwivajs/ui` does not. Tailwind is compiled by the app's local
-`@tailwindcss/cli`, not by the CLI package. UI components are plain React
-exports, not `defineX` constructs.
+`@kwivajs/*` dependency**: `@kwivajs/panel` and app code
+depend on it; `@kwivajs/ui` does not. The stylesheet is compiled by the app's
+local stylesheet toolchain, not by the CLI package. UI components are plain
+component exports, not `defineX` constructs.
 
 `@kwivajs/panel` public subpaths: `.`, `/manifest`, `/server`, `/ops`, and
 `/build`. Default base path is `/panel`; one manifest and one route tree per

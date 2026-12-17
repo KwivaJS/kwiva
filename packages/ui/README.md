@@ -1,10 +1,10 @@
 # @kwivajs/ui
 
 Server-rendered UI for Kwiva: pages with file-based routing, path-scoped
-layouts, document/head rendering, islands and hydration, client navigation,
-and hashed build assets.
+layouts, document and head rendering, islands and hydration, client
+navigation, and hashed build assets.
 
-The router is owned by Kwiva; React is the renderer and is sealed behind this
+The router is owned by Kwiva, and the rendering engine is sealed behind this
 package's rendering surface.
 
 ## Install
@@ -13,27 +13,7 @@ package's rendering surface.
 bun add @kwivajs/ui
 ```
 
-## What it owns
-
-- `definePage` — `load`, `render`, `head`, middleware, `validateSearch`,
-  `beforeLoad`, and error/pending/not-found boundaries.
-- File-based routing (ADR-0014): a page's file path **is** its route.
-- Layout resolution by path (ADR-0013): `root.tsx` wraps every page,
-  `admin.tsx` wraps `/admin/**`, and ancestors compose outward.
-- Document rendering: `renderDocument`, `renderPage`, `renderHead`,
-  `renderErrorPage`, `renderNotFound`, `streamPage`.
-- Islands and hydration: `defineIsland`, `renderIsland`, `hydrateIslands`,
-  `serializeSeed`, `hydrateApp`.
-- Client navigation: `createRouterTimeline`, `createVisit`, `Link`,
-  `useNavigate`, `useLocation`, `useParams`, `useSearch`, `useMatch`,
-  `useNavigation`, `useBlocker`, `prefetchRoute`, route cache helpers.
-- Assets: `assetUrl`, `assetTags`, `parseAssetManifest`,
-  `documentPrologue`/`documentEpilogue`.
-- Route matching primitives used by the server and the CLI route tree.
-
-## Usage
-
-### Page
+## Quick start
 
 ```tsx
 // src/ui/pages/posts/index.tsx
@@ -49,11 +29,10 @@ export const postsIndexPage = definePage({
 });
 ```
 
-`load` prefetches on the server (and over the envelope on soft navigation);
-its result feeds `render`. Pages are typed by their derived path params and
-load result. Page middleware runs before `load` (auth, policies);
-`redirect(path)` and `notFound()` throw control flow the renderer maps to 302
-and 404 responses.
+`load` prefetches on the server (and over the envelope on soft navigation); its
+result feeds `render`. Pages are typed by their derived path params and load
+result. Page middleware runs before `load` (auth, policies); `redirect(path)`
+and `notFound()` throw control flow the renderer maps to 302 and 404 responses.
 
 Out-of-tree pages use the explicit form:
 
@@ -63,7 +42,9 @@ export const healthPage = definePage("/health", {
 });
 ```
 
-### File-based routing
+## File-based routing
+
+The file path **is** the route:
 
 ```text
 src/ui/pages/
@@ -77,9 +58,10 @@ src/ui/pages/
 `kwiva dev` and `kwiva build` emit the route tree and types into
 `src/.kwiva/types/route-tree.gen.ts`.
 
-### Layouts
+## Layouts
 
-Layouts are plain components — no factory:
+Layouts are plain components — no factory. The deepest path match wraps the
+page first; ancestors compose outward:
 
 ```text
 src/ui/layouts/
@@ -88,11 +70,10 @@ src/ui/layouts/
     └── users.tsx      # wraps /admin/users/**
 ```
 
-The deepest path match wraps the page first; ancestors compose outward. The
-renderer injects the render context (including `session`) as props alongside
-`children`.
+The renderer injects the render context (including `session`) as props
+alongside `children`.
 
-### Islands and hydration
+## Islands and hydration
 
 ```tsx
 import { defineIsland } from "@kwivajs/ui";
@@ -103,7 +84,7 @@ export const Counter = defineIsland(CounterComponent, { name: "counter" });
 `renderIsland` serializes props safely; `hydrateIslands` attaches them on the
 client. `serializeSeed` and `hydrateApp` carry the initial router/query state.
 
-### Navigation
+## Navigation
 
 ```tsx
 import { Link, useNavigate } from "@kwivajs/ui";
@@ -118,15 +99,38 @@ navigate("/posts", { search: { page: 2 } });
 
 `prefetch` on `Link` warms the route and its data on hover/focus.
 
-## Main exports
+## What you get
 
-`definePage`, `defineIsland`, `renderPage`, `renderDocument`, `renderHead`,
-`renderErrorPage`, `renderNotFound`, `streamPage`, `pageTree`, `matchRoute`,
-`matchPath`, `redirect`, `notFound`, `assetUrl`, `assetTags`, `Link`,
-`useNavigate`, `useLocation`, `useParams`, `useSearch`, `useMatch`,
-`useNavigation`, `useBlocker`, `createVisit`, `createRouterTimeline`,
-`prefetchRoute`, `hydrateIslands`, `renderIsland`, `serializeSeed`,
-`hydrateApp`, and their exported types.
+- `definePage` with `load`, `render`, `head`, middleware, `validateSearch`,
+  `beforeLoad`, and error/pending/not-found boundaries.
+- Document rendering: `renderDocument`, `renderPage`, `renderHead`,
+  `renderErrorPage`, `renderNotFound`, `streamPage`.
+- Islands and hydration: `defineIsland`, `renderIsland`, `hydrateIslands`,
+  `serializeSeed`, `hydrateApp`.
+- Client navigation: `createRouterTimeline`, `createVisit`, `Link`,
+  `useNavigate`, `useLocation`, `useParams`, `useSearch`, `useMatch`,
+  `useNavigation`, `useBlocker`, `prefetchRoute`, route cache helpers.
+- Assets: `assetUrl`, `assetTags`, `parseAssetManifest`,
+  `documentPrologue`/`documentEpilogue`.
+- Route matching primitives used by the server and the CLI route tree.
+
+## Configuration
+
+Page middleware can be declared in `src/config/pages.ts` (server-only
+middleware attached to discovered page patterns) so page modules stay
+isomorphic. `validatePagesConfig` checks the section at boot; a middleware
+declared on `defineApp` overrides it.
+
+## How it fits
+
+`@kwivajs/ui` depends on `@kwivajs/core` and `@kwivajs/http`. It interoperates
+with the rest of the framework through the app context: pages read sessions from
+`@kwivajs/auth`, translations from `@kwivajs/i18n`, data from `@kwivajs/data`
+services, and render components from `@kwivajs/ui-kit`.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

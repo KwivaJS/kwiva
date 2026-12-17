@@ -1,11 +1,14 @@
 # @kwivajs/jobs-pg-boss
 
-Opt-in durable queue engine for [`@kwivajs/jobs`](../jobs), backed by
-[pg-boss](https://github.com/timgit/pg-boss). Jobs survive restarts and are
-shared across processes through Postgres.
+Opt-in durable queue adapter for [`@kwivajs/jobs`](../jobs), backed by
+Postgres. Jobs survive restarts and are shared across processes through the
+database.
 
 `@kwivajs/jobs` ships an in-process memory driver. Install this adapter when
 queued work must be durable or drained by separate workers.
+
+> **Maturity:** pre-1.0 adapter (`0.1.0`). It is optional; the framework's
+> default queue is in-memory.
 
 ## Install
 
@@ -13,9 +16,7 @@ queued work must be durable or drained by separate workers.
 bun add @kwivajs/jobs-pg-boss
 ```
 
-## Usage
-
-### Install the engine
+## Quick start
 
 ```ts
 import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
@@ -29,32 +30,16 @@ const dispose = installPgBossQueue({
 await dispose();
 ```
 
-`installPgBossQueue` sets pg-boss as the default engine, starts it eagerly and
-returns an async disposer that stops the engine, restores the previous default
-and rethrows a failed start.
+`installPgBossQueue` sets this adapter as the default queue engine, starts it
+eagerly and returns an async disposer that stops the engine, restores the
+previous default and rethrows a failed start.
 
-### Options
+Options: a connection string (defaults to `DATABASE_URL`), the queues created
+on start (`default` by default), the registered jobs by stable key, a batch size
+for hydration, and an injected client for tests (injected clients are not
+stopped by the disposer).
 
-```ts
-interface PgBossQueueOptions {
-  /** Postgres connection string (defaults to DATABASE_URL). */
-  connectionString?: string;
-  /** Embedded PGLite instance; selects pg-boss's in-process adapter. */
-  pglite?: PGliteLike;
-  /** Inject a boss client (tests); injected clients are not stopped. */
-  boss?: PgBossLike;
-  /** Queues created on start and scanned by hydrate (default `default`). */
-  queues?: readonly string[];
-  /** Jobs by stable key, needed to rebuild records on hydrate/lease. */
-  jobs?: Readonly<Record<string, AnyJob>>;
-  /** Fetch batch size per queue during hydration (default 50). */
-  batchSize?: number;
-}
-```
-
-A durable engine needs `pglite`, `connectionString`, or `DATABASE_URL`.
-
-### Select it in config
+## Select it in config
 
 `src/config/jobs.ts` names the driver; secrets stay in env:
 
@@ -75,7 +60,6 @@ entry (production and dev server), like `examples/helpdesk-app`:
 
 ```ts
 // bootstrap/server.ts
-import { getPglite } from "@kwivajs/data";
 import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
 
 const url = process.env.DATABASE_URL;
@@ -83,26 +67,20 @@ const disposeQueue =
   url === undefined ? undefined : installPgBossQueue({ connectionString: url });
 ```
 
-For tests, `pglite` keeps the queue hermetic and in-process:
-
-```ts
-import { PGlite } from "@electric-sql/pglite";
-import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
-
-const dispose = installPgBossQueue({ pglite: new PGlite() });
-```
-
 ## Requirements
 
-- Postgres (or PGLite) reachable from the worker.
-- pg-boss owns its schema; create the database before first start.
-- Run a worker (`kwiva queue:work` or `startWorker` from `@kwivajs/jobs`) to
-  drain queues.
+- Postgres reachable from the worker (the adapter also accepts an in-process
+  embedded Postgres handle for hermetic tests).
+- A database created before first start; the adapter owns its schema.
+- A worker to drain queues (`kwiva queue:work` or `startWorker` from
+  `@kwivajs/jobs`).
 
-## Main exports
+## How it fits
 
-`installPgBossQueue`, `createPgBossQueue`, and the `PgBossLike`,
-`PgBossQueue`, `PgBossQueueOptions`, `PGliteLike` types.
+`@kwivajs/jobs-pg-boss` depends on `@kwivajs/jobs`. It plugs into the same
+`dispatch`, worker and scheduler APIs as the memory driver; only the engine
+changes. `@kwivajs/cli` exposes the queue commands, and
+`@kwivajs/testing` can boot it against an embedded database.
 
 ## Documentation
 

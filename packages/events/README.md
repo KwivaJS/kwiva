@@ -1,7 +1,8 @@
 # @kwivajs/events
 
 Domain events for Kwiva: typed events, listeners, subscribers, wildcard
-patterns, priority ordering, deferred/after-commit delivery and test fakes.
+patterns, priority ordering, deferred and after-commit delivery, and test
+fakes.
 
 The events package is transport-agnostic. Broadcasting is declared on the event
 and mapped onto `@kwivajs/http` channels by `broadcastEvent`.
@@ -12,27 +13,9 @@ and mapped onto `@kwivajs/http` channels by `broadcastEvent`.
 bun add @kwivajs/events
 ```
 
-## What it owns
+## Quick start
 
-- `defineEvent<T>` — a named event with an optional Standard Schema payload
-  contract and `emit`, `emitMany`, `emitUntil`, `emitIf`, `emitUnless`, `on`.
-- `defineListener` — named listener units discovered from
-  `src/app/listeners/` and mounted by the kernel.
-- `defineSubscriber` — a subscriber that binds several event handlers.
-- The internal event bus installed from `src/config/events.ts`, with wildcard
-  `listenPattern`, priority ordering, `once`, deferred and after-commit
-  delivery, and an injected queue driver.
-- Broadcast declarations: `broadcastOn`, `broadcastAs`, `broadcastWith`,
-  `broadcastWhen`, and `channelFor`.
-- Event fakes: `fakeEvents`, `fakeFor`, `emittedEvents`, `assertEmitted`,
-  `assertEmittedTimes`, `assertListening`, `assertNotEmitted`,
-  `assertNothingEmitted`, `restoreEvents`, `resetEvents`.
-
-## Usage
-
-### Define and emit
-
-**Const names end with `Event`:**
+Const names end with `Event`:
 
 ```ts
 import { defineEvent } from "@kwivajs/events";
@@ -60,9 +43,9 @@ An optional `schema` validates payloads before fan-out. `emit` delivers
 in-process; `emitUntil` resolves the first non-`undefined` response in
 registration order; `emitMany` emits an array in order.
 
-### Listener
+## Listeners
 
-**Const names end with `Listener`:**
+Const names end with `Listener`:
 
 ```ts
 import { defineListener } from "@kwivajs/events";
@@ -84,10 +67,10 @@ export const SendWebhookListener = defineListener({
 ```
 
 Defining a listener is inert; `defineApp` discovery mounts it after the app
-context is ready. `handle` receives the payload and a `ListenerContext` with
-the const name, `AppContext`, logger, bus and attempt.
+context is ready. `handle` receives the payload and a context with the const
+name, app context, logger, bus and attempt.
 
-### Subscriber
+## Subscribers
 
 ```ts
 import { defineSubscriber, onEvent } from "@kwivajs/events";
@@ -101,7 +84,7 @@ export const BillingSubscriber = defineSubscriber({
 });
 ```
 
-### Broadcast
+## Broadcasting
 
 ```ts
 import { emitAndBroadcast } from "@kwivajs/http";
@@ -114,7 +97,22 @@ await emitAndBroadcast(MessagePostedEvent, {
 
 `@kwivajs/events` stays transport-agnostic; `@kwivajs/http` owns the channels.
 
-### Testing
+## What you get
+
+- `defineEvent<T>` with an optional Standard Schema payload contract and
+  `emit`, `emitMany`, `emitUntil`, `emitIf`, `emitUnless`, `on`.
+- `defineListener` and `defineSubscriber`, discovered and mounted by the
+  kernel.
+- An event bus installed from `src/config/events.ts`, with wildcard patterns,
+  priority ordering, `once`, deferred and after-commit delivery, and an
+  injected queue driver.
+- Broadcast declarations: `broadcastOn`, `broadcastAs`, `broadcastWith`,
+  `broadcastWhen`, `channelFor`.
+- Event fakes for tests: `fakeEvents`, `fakeFor`, `emittedEvents`,
+  `assertEmitted`, `assertEmittedTimes`, `assertListening`,
+  `assertNotEmitted`, `assertNothingEmitted`, `restoreEvents`, `resetEvents`.
+
+## Testing
 
 ```ts
 import { fakeEvents, assertEmitted } from "@kwivajs/events";
@@ -127,13 +125,15 @@ bus.restore();
 
 `@kwivajs/testing` re-exports the same fakes for the in-process harness.
 
-## Main exports
+## How it fits
 
-`defineEvent`, `defineListener`, `defineSubscriber`, `emit`, `emitIf`,
-`emitUnless`, `emitUntil`, `listen`, `listenPattern`, `eventBus`, `eventList`,
-`defer`, `installEventBus`, `getEventBus`, `disposeEventBus`,
-`mountEventUnits`, `setTransactionHook`, `setListenerQueueDriver`, the event
-fakes, and `validateEventsConfig` / `EventsConfig`.
+`@kwivajs/events` depends on `@kwivajs/core`. `@kwivajs/http` bridges events to WebSocket channels,
+`@kwivajs/notifications` emits registered events, and `@kwivajs/testing`
+re-exports the fakes.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

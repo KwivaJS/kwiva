@@ -781,7 +781,7 @@ const batch = await dispatchBatch({
 });
 batch.handle.cancel(); // unstarted members skip; in-retry aborts via skipIfBatchCancelled
 batch.handle.progress(); // { total, pending, completed, failed, skipped, cancelled }
-await retryFailed(failedId); // re-enqueue a failed record (Laravel queue:retry)
+await retryFailed(failedId); // re-enqueue a failed record
 await retryAllFailed(); // re-enqueue every retryable failure
 startWorker({ queues: ["default"], concurrency: 4 }); // → { stop(), stopWhenEmpty() } (drains)
 failedJobs(); // terminally failed records
@@ -1257,9 +1257,10 @@ The M11 wave adds commands beyond the generators:
 
 ## Helpers (plain functions, not factories)
 
-Laravel-style helpers are ordinary exported functions — never `globalThis`.
+The helper functions are ordinary exported functions — never `globalThis`.
 They live in the package that owns the concern and are imported explicitly
-(ADR-0023). Strings are **not** ported: use `lodash-es` and `pluralize` instead.
+(ADR-0023). String helpers are intentionally not included: use small utility
+packages instead.
 
 ```ts
 import { blank, collect, config, dataGet, now } from "@kwivajs/core";
@@ -1284,38 +1285,7 @@ await breaker.execute(() => gate.execute(() => chargeCard(order)));
 atomic `add`/`compareAndSet` primitives (best-effort, not a distributed
 guarantee); drivers without them throw `KwivaError("CAPABILITY")`.
 
-### Laravel → Kwiva mapping
-
-| Laravel                                                                           | Kwiva / alternative                                               | Status                                 |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
-| `blank`, `filled`                                                                 | `blank`, `filled`                                                 | implemented                            |
-| `value`, `with`, `tap`, `transform`, `when`                                       | `value`, `withValue`, `tap`, `transform`, `when`                  | implemented (`with` reserved in JS)    |
-| `retry`, `rescue`, `throw_if`, `throw_unless`                                     | `retry`, `rescue`, `throwIf`, `throwUnless`                       | implemented                            |
-| `abort`, `abort_if`, `abort_unless`                                               | `abort`, `abortIf`, `abortUnless` → `KwivaError` codes            | implemented                            |
-| `env`, `config`                                                                   | `env`, `config` (+ `provideConfig` ALS scope)                     | implemented                            |
-| `auth`                                                                            | `auth` (reads `auth-als.ts`)                                      | implemented                            |
-| `request`                                                                         | `request` (reads `request-als.ts`)                                | implemented                            |
-| `now`, `today`                                                                    | `now`, `today`                                                    | implemented                            |
-| `dump`, `dd`, `info`, `logger`                                                    | `dump`, `dd` (throws `DumpError`), `info`, `logger` → core logger | implemented                            |
-| `data_get`, `data_set`, `data_fill`, `data_forget`, `data_has`                    | `dataGet`, `dataSet`, `dataFill`, `dataForget`, `dataHas`         | implemented                            |
-| `head`, `last`                                                                    | `head`, `last` (empty → `false`)                                  | implemented                            |
-| `collect`, `Collection` (curated)                                                 | `collect`, `Collection`, `Collection.of/fromJson/times/range`     | implemented (value-oriented, ADR-0023) |
-| `Arr::get/set/has/pluck/dot/undot/…`                                              | `dataGet/dataSet/dataHas/…` + native `Object`/`Array`             | covered by data helpers + JS           |
-| `Str::*`, `str()`, `Stringable`                                                   | `lodash-es` (casing/truncate/deburr) + `pluralize` (inflection)   | deferred to npm                        |
-| `view`, `route`, `asset`, `csrf_field`, `old`                                     | app code / existing ctx helpers                                   | deferred                               |
-| `back`, `redirect`                                                                | `redirect`, `back`, `away` from `@kwivajs/http`                   | implemented                            |
-| `cache`, `session` sugar                                                          | `ctx`-level APIs                                                  | deferred                               |
-| `bcrypt`, `encrypt`, `decrypt`                                                    | auth/crypto packages                                              | deferred                               |
-| `broadcast*`, `event`, `dispatch*`, `fake`, `report*`                             | domain packages                                                   | deferred                               |
-| `optional`, `once`, `literal`, `resolve`, `policy`, `validator`, `response`       | native JS / existing factories                                    | deferred                               |
-| `app`, `context`, `logger()` container                                            | `AppContext` / `ctx.context`                                      | deferred                               |
-| `class_uses_recursive`, `trait_uses_recursive`, `class_basename`                  | native JS reflection                                              | n/a                                    |
-| `e`, `htmlspecialchars`                                                           | `escapeHtml` from `@kwivajs/core`                                 | implemented                            |
-| `Benchmark`, `Lottery`, `Pipeline`, `Sleep`, `Timebox`, `URI`, deferred functions | —                                                                 | deferred                               |
-
-All 162 Collection methods, 24 higher-order messages and 128 fluent string
-methods are individually classified as implemented / native-JS / deferred in
-ADR-0023 §D4–D7.
+Helper coverage (implemented / covered by native JavaScript / deferred) is classified in ADR-0023 §D4–D7.
 
 ## Audit trail (config section)
 

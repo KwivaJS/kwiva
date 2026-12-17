@@ -1,5 +1,7 @@
 # Kwiva framework docset
 
+**Ship full-stack Bun apps with less plumbing.**
+
 This directory is the specification of the Kwiva framework. It is the contract
 that application code builds against and the reference that the implementation
 plan satisfies. Every change to the framework begins here: a new construct is a
@@ -30,7 +32,7 @@ change is documented before it is built.
 | `dependency-injection.md`     | Boot singletons, overrides, and per-request resolvers    |
 | `deployment.md`               | Bun-first topology, env, health endpoint and shutdown    |
 | `cli-reference.md`            | `kwiva` CLI, `defineCommand`, signatures, I/O, catalog   |
-| `project-structure.md`        | The Laravel-shaped application layout                    |
+| `project-structure.md`        | The opinionated application layout                       |
 | `adr/`                        | Accepted through ADR-0141; see ADR-0025 for allocations  |
 
 Canonical auth reference: [`../auth.md`](../auth.md) (Better Auth engine,
@@ -59,12 +61,13 @@ and pages with `definePage` — while configuration, layouts, and the typed
 client live as plain sections and folders (`src/config/`, `src/ui/layouts/`,
 the `client` singleton; ADR-0013).
 The framework's seal (ADR-0009) keeps engines private inside their wrapper
-packages: Elysia handles HTTP and routes (ADR-0011), Eden and TanStack Query
-back the typed client (ADR-0012), Kysely
-compiles the SQL (PGLite in dev, Bun.SQL against Postgres in production),
-evlog provides the logger. The data-platform wave adds files-sdk behind
-`@kwivajs/storage`'s disk API, Keyv behind `@kwivajs/core`'s cache/KV facades,
-Postgres full-text search declared on models, and MCP v2 tools behind
+packages: the sealed HTTP engine handles HTTP and routes (ADR-0011), the sealed
+client transport and query layer back the typed client (ADR-0012), the sealed
+SQL layer compiles the SQL (embedded Postgres in dev, Postgres in production),
+and the sealed logger provides logging. The data-platform wave adds a sealed
+files engine behind `@kwivajs/storage`'s disk API, a sealed key-value engine
+behind `@kwivajs/core`'s cache/KV facades,
+Postgres full-text search declared on models, and MCP tools behind
 `@kwivajs/mcp`.
 
 ## Release planning

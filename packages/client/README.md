@@ -3,8 +3,8 @@
 The typed client for Kwiva: a single RPC singleton built from configuration,
 plus data hooks, forms, SSR query hydration and WebSocket subscriptions.
 
-Eden Treaty and TanStack Query are sealed inside this package. Application code
-imports `@kwivajs/client` — never Eden or TanStack directly.
+The RPC transport and query layer are sealed inside this package. Application
+code imports `@kwivajs/client`, never the underlying libraries.
 
 ## Install
 
@@ -12,23 +12,7 @@ imports `@kwivajs/client` — never Eden or TanStack directly.
 bun add @kwivajs/client
 ```
 
-## What it owns
-
-- The `client` singleton: a proxy over the app's route map, typed by generated
-  route-tree contracts.
-- `initClient` / `resetClient` / `getClientSnapshot` for the boot seam.
-- Query infrastructure around TanStack Query: `createQueryClient`,
-  `ClientProvider`, `prefetchRoute`, `dehydrateClient`, `flushQueryClient`.
-- Read hooks: `useResource`, `useList`, plus infinite lists and optimistic
-  mutations.
-- Transport-level error normalization: `toClientError`, `ClientErrorShape`,
-  `onError`.
-- Form state via `useForm`, and WebSocket subscriptions with reconnect
-  backoff (`connectRoute`, `resolveReconnect`, `reconnectDelayMs`).
-
-## Usage
-
-### Configure
+## Quick start
 
 The client is a plain section in `src/config/client.ts` — there is no
 `defineClient` factory:
@@ -44,7 +28,7 @@ export default defineConfig({
 });
 ```
 
-### Call routes
+Then call routes by their ids:
 
 ```ts
 import { client } from "@kwivajs/client";
@@ -64,7 +48,7 @@ Method names are route ids (`Controller.action`); `params`, `query` and `body`
 are present only when the route contract declares them. A contract change
 becomes a compile error at the call site.
 
-### Hooks
+## Hooks
 
 ```tsx
 import { useList, useResource } from "@kwivajs/client";
@@ -80,7 +64,7 @@ const { data: post } = useResource("PostsController.get", {
 Wrap the app in `ClientProvider` to share the query client, and use
 `prefetchRoute` plus `dehydrateClient` during SSR.
 
-### Forms
+## Forms
 
 ```tsx
 import { useForm } from "@kwivajs/client";
@@ -91,7 +75,7 @@ await form.post("PostsController.create");
 // form.processing, form.errors, form.data.title
 ```
 
-### WebSocket
+## WebSocket
 
 ```ts
 import { connectRoute, getClientSnapshot } from "@kwivajs/client";
@@ -111,14 +95,28 @@ sub.close();
 Reconnect uses exponential backoff with the exported `DEFAULT_RECONNECT`
 policy, configurable per app through `WebSocketConfig`.
 
-## Main exports
+## What you get
 
-`client`, `callRoute`, `initClient`, `resetClient`, `getClientSnapshot`,
-`substitutePath`, `toClientError`, `ClientProvider`, `createQueryClient`,
-`getQueryClient`, `resetQueryClient`, `clearQueryCache`, `prefetchRoute`,
-`dehydrateClient`, `flushQueryClient`, `useResource`, `useList`, `useForm`,
-`connectRoute`, `onAggregateStatus`, `resolveReconnect`,
-`reconnectDelayMs`, `DEFAULT_RECONNECT`, and their exported types.
+- The `client` singleton: a typed proxy over the app's route map.
+- Boot-seam functions: `initClient`, `resetClient`, `getClientSnapshot`.
+- Query infrastructure: `createQueryClient`, `ClientProvider`,
+  `prefetchRoute`, `dehydrateClient`, `flushQueryClient`.
+- Read hooks (`useResource`, `useList`), infinite lists and optimistic
+  mutations.
+- Transport-level error normalization: `toClientError`, `ClientErrorShape`,
+  `onError`.
+- Form state via `useForm`, and WebSocket subscriptions with reconnect
+  backoff.
+
+## How it fits
+
+`@kwivajs/client` depends on `@kwivajs/core` and is fed route types by
+`@kwivajs/http`. `@kwivajs/ui` hydrates it during SSR, `@kwivajs/auth` extends it
+with session hooks, and `@kwivajs/testing` points it at an in-process server.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

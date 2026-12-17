@@ -92,7 +92,38 @@ bidirectional communication.
 - `channel('posts').policy(...)` and `broadcast()` provide pub/sub patterns
   for server-side event emission.
 - The typed client connects over WebSocket; `useWsSubscription` and
-  `useConnectionState` hooks handle reconnection and error surfacing in React.
+  `useConnectionState` hooks handle reconnection and error surfacing in the UI
+  layer.
 
 Measured by: time from route declaration to a working multi-client subscription
 with presence.
+
+## 9. A solo builder or small team (indie hacker)
+
+One developer, or two or three, wants to ship a real product without becoming
+an integrator: no weeks spent choosing and gluing an HTTP layer, an ORM, an
+auth system, a UI renderer, a job runner, a mailer and a test harness.
+
+- One `kwiva new` scaffold is immediately runnable, and `defineApp` is the only
+  wiring file.
+- Convention-based discovery means new features are new files in known
+  folders, not edits across a registration graph.
+- Typed contracts keep the server and the client honest as one person
+  refactors quickly.
+- Background jobs, mail, storage, notifications, audit and MCP are already in
+  the box, so scope grows without adding infrastructure.
+- Defaults are hermetic (in-memory database and queue in tests), so a laptop
+  runs the same suite as CI.
+- The architecture is built to scale past the founder: modules, policies,
+  durable workflows and sealed engines mean the product does not need a rewrite
+  when the team grows.
+
+Measured by: time from an idea to a deployed product with tests, and how little
+infrastructure the first version needs.
+
+## Priorities revisited for small teams
+
+Use cases 1, 2, 5 and 9 anchor the product promise: a small team gets the full
+stack (API, client, UI, auth, jobs, workflows) with one toolchain and one
+consistent shape, while cases 3, 4, 6, 7 and 8 shape the details that matter as
+the codebase grows.

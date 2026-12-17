@@ -3,8 +3,8 @@
 Background work for Kwiva: queued jobs, chains and batches, retries with
 backoff, throttling and overlap locks, a worker pool, and a cron scheduler.
 
-The in-process memory driver ships in this package; the durable `pg-boss`
-driver is the opt-in `@kwivajs/jobs-pg-boss` adapter.
+An in-process memory queue ships in this package; durable Postgres-backed
+queues come from the opt-in `@kwivajs/jobs-pg-boss` adapter.
 
 ## Install
 
@@ -12,29 +12,9 @@ driver is the opt-in `@kwivajs/jobs-pg-boss` adapter.
 bun add @kwivajs/jobs
 ```
 
-## What it owns
+## Quick start
 
-- `defineJob` — a queued job with a Standard Schema input contract, queue
-  name, tries, backoff, timeout, middleware, uniqueness and lifecycle hooks.
-- Dispatch: `dispatch`, `dispatchSync`, `dispatchAfterResponse`,
-  `dispatchChain`, `dispatchBatch`, `cancelBatch`, `batchProgress`.
-- Retry and failure handling: `computeBackoffDelay`, `executeJobOnce`,
-  failed-job records (`failedJobs`, `retryFailed`, `pruneFailed`).
-- Middleware: `throttle(key, …)`, `withoutOverlap(key, …)`,
-  `skipIfBatchCancelled()`.
-- The worker: `startWorker({ queues, concurrency, pollMs })`.
-- `defineTask` plus the cron scheduler: `startScheduler`, `nextRun`, `isDue`,
-  `parseCron`, `withoutOverlapping`, `runTask`.
-- Observability: `onJobEvent`, `queueMetrics`, worker stats.
-- `fakeQueue()` for tests: `assertDispatched`, `assertNotDispatched`,
-  `assertNothingDispatched`, `assertDispatchedCount`.
-- `validateJobsConfig` / `JobsConfig` for `src/config/jobs.ts`.
-
-## Usage
-
-### Job
-
-**Const names end with `Job`:**
+Const names end with `Job`:
 
 ```ts
 import { defineJob, throttle } from "@kwivajs/jobs";
@@ -64,9 +44,7 @@ An optional `input` Standard Schema validates payloads at dispatch time.
 `unique: { key, ttlMs }` keeps at most one pending job per key;
 `afterCommit: true` enqueues after the surrounding transaction commits.
 
-### Chains and batches
-
-### Chains and batches
+## Chains and batches
 
 ```ts
 import { dispatchBatch, dispatchChain } from "@kwivajs/jobs";
@@ -86,7 +64,7 @@ batch.results; // per-entry results in input order
 batch.handle.cancel();
 ```
 
-### Worker
+## Worker
 
 ```ts
 import { startWorker } from "@kwivajs/jobs";
@@ -95,9 +73,9 @@ const worker = startWorker({ queues: ["default", "mail"], concurrency: 4 });
 worker.stop();
 ```
 
-### Task and scheduler
+## Tasks and scheduling
 
-**Const names end with `Task`:**
+Const names end with `Task`:
 
 ```ts
 import { defineTask, runTask, startScheduler } from "@kwivajs/jobs";
@@ -122,7 +100,39 @@ Ticks wrap each due task as an ad-hoc job and dispatch it through the queue;
 `kwiva queue:work` and `kwiva schedule:work` drive the same machinery from the
 CLI.
 
-### Testing
+## What you get
+
+- `defineJob` with input contracts, queues, tries, backoff, timeouts,
+  middleware, uniqueness and lifecycle hooks.
+- Dispatch: `dispatch`, `dispatchSync`, `dispatchAfterResponse`,
+  `dispatchChain`, `dispatchBatch`, `cancelBatch`, `batchProgress`.
+- Retry and failure handling: backoff computation, single execution, failed
+  records (`failedJobs`, `retryFailed`, `pruneFailed`).
+- Middleware: `throttle`, `withoutOverlap`, `skipIfBatchCancelled`.
+- A worker pool (`startWorker`) and the cron scheduler (`startScheduler`,
+  `nextRun`, `isDue`, `parseCron`, `withoutOverlapping`, `runTask`).
+- Observability: `onJobEvent`, `queueMetrics`, worker stats.
+- `fakeQueue()` for tests with `assertDispatched`, `assertNotDispatched`,
+  `assertNothingDispatched`, `assertDispatchedCount`.
+
+## Configuration
+
+```ts
+// src/config/jobs.ts
+import { defineConfig, env } from "@kwivajs/core";
+
+export default defineConfig({
+  driver: env("JOBS_DRIVER", "memory"), // or the durable adapter
+  connections: {
+    default: { queue: "default" },
+  },
+  scheduler: { timezone: env("JOBS_TIMEZONE", "UTC") },
+});
+```
+
+Durable queues come from `@kwivajs/jobs-pg-boss`; credentials stay in env.
+
+## Testing
 
 ```ts
 import { fakeQueue } from "@kwivajs/jobs";
@@ -133,32 +143,16 @@ queue.assertDispatched(SendEmailJob);
 queue.restore();
 ```
 
-## Configuration
+## How it fits
 
-```ts
-// src/config/jobs.ts
-import { defineConfig, env } from "@kwivajs/core";
+`@kwivajs/jobs` depends on `@kwivajs/core`. `@kwivajs/events` can queue listener
+work, `@kwivajs/mail` and `@kwivajs/notifications` queue deliveries,
+`@kwivajs/audit` and `@kwivajs/workflows` dispatch their own background units,
+and `@kwivajs/testing` re-exports the queue fake.
 
-export default defineConfig({
-  driver: env("JOBS_DRIVER", "memory"), // or "pg-boss"
-  connections: {
-    default: { queue: "default" },
-  },
-  scheduler: { timezone: env("JOBS_TIMEZONE", "UTC") },
-});
-```
+## Maturity
 
-Durable queues come from `@kwivajs/jobs-pg-boss`; credentials stay in env.
-
-## Main exports
-
-`defineJob`, `defineTask`, `dispatch`, `dispatchSync`,
-`dispatchAfterResponse`, `dispatchChain`, `dispatchBatch`, `startWorker`,
-`startScheduler`, `runTask`, `nextRun`, `isDue`, `parseCron`, `throttle`,
-`withoutOverlap`, `skipIfBatchCancelled`, `onJobEvent`, `queueMetrics`,
-`fakeQueue`, `failedJobs`, `retryFailed`, `pruneFailed`, `computeBackoffDelay`,
-`setDefaultEngine`, `getDefaultEngine`, `validateJobsConfig`, and the exported
-types (`JobsConfig`, `ConnectionConfig`, `QueueEngine`, `WorkerOptions`, …).
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

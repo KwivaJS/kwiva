@@ -1,11 +1,11 @@
 # @kwivajs/core
 
-The Kwiva kernel: application definition, configuration loading, context,
-logging, typed errors, cache/KV facades, the model IR, and the shared helpers
-every other `@kwivajs/*` package builds on.
+The Kwiva kernel: application definition, typed configuration loading, request
+context, logging, errors, cache and key-value facades, the model IR, and the
+shared helpers every other `@kwivajs/*` package builds on.
 
-`@kwivajs/core` has **zero framework dependencies** — it is the root of the
-acyclic package graph.
+`@kwivajs/core` has zero framework dependencies. It is the root of the acyclic
+package graph, so anything shared by two packages lives here.
 
 ## Install
 
@@ -13,28 +13,10 @@ acyclic package graph.
 bun add @kwivajs/core
 ```
 
-## What it owns
+Every Kwiva app already depends on it. Install it directly when you use the
+kernel outside a full app or in a library.
 
-- `defineApp` and unit discovery from default folders.
-- `defineConfig`, `loadConfig`, `ConfigDefinition`, env merge/override and
-  section validation for `src/config/*.ts`.
-- The request/application context, tenant scope, auth scope and lifecycle
-  records.
-- `KwivaError` and the typed error hierarchy used across the framework.
-- The logger (evlog-backed) and the `logger` wrapper.
-- Cache and KV facades over the sealed Keyv v6 engine.
-- The model IR consumed by `@kwivajs/data`, `@kwivajs/ui`, `@kwivajs/mcp` and the
-  CLI.
-- Framework primitives: `defineModule`, `defineService`, `defineCommand`,
-  `Collection`, `env`, `retry`, `tap`, `dataGet`/`dataSet`, `escapeHtml`, and
-  the Standard Schema reader.
-
-Engines are sealed here too: `keyv` and `@keyv/*` are imported only by the
-store adapter inside this package.
-
-## Usage
-
-### Define the application
+## Quick start
 
 ```ts
 // src/bootstrap/app.ts
@@ -43,11 +25,14 @@ import { defineApp } from "@kwivajs/core";
 export const app = defineApp({ name: "my-app" });
 ```
 
-`defineApp` returns the application record; discovery scans the default folders
-(models, controllers, middleware, policies, jobs, events, mail, pages, MCP
-tools, workflows, commands, modules) when the app boots.
+`defineApp` loads `src/config/*.ts`, scans the default folders for units and
+returns the application record. Discovery is folder-based: models in
+`src/app/models`, controllers in `src/app/http/controllers`, pages in
+`src/ui/pages`, and so on.
 
-### Declare a config section
+## What you get
+
+### Typed configuration
 
 Each file in `src/config/` is one section, keyed by its file name:
 
@@ -62,10 +47,24 @@ export default defineConfig({
 ```
 
 Precedence at boot is **environment > `src/config/<section>.ts` > built-in
-defaults**. Env overrides follow `SECTION_KEY`: `app.port` → `APP_PORT`.
-Secrets are named by env key, never stored in config files.
+defaults**. Env overrides follow `SECTION_KEY`: `app.port` reads `APP_PORT`.
+Sections are validated at boot, and config files name env keys instead of
+holding secrets.
 
-### Cache and KV
+### Context, scopes and lifecycle
+
+The request/application context carries services, the typed logger, tenant
+scope, auth scope and lifecycle records. Tenant and auth scopes are ambient via
+async-local storage only — there are no globals.
+
+### Errors and logging
+
+`KwivaError` and its typed hierarchy (`ValidationError`, `NotFoundError`,
+`ForbiddenError`, `UnauthorizedError`, `ConflictError`, `RateLimitedError`, …)
+are shared by every package and mapped to HTTP statuses by `@kwivajs/http`. The
+logger is structured, context-aware and available on the context.
+
+### Cache and key-value facades
 
 ```ts
 import { getCache, getKv } from "@kwivajs/core";
@@ -77,11 +76,12 @@ const kv = getKv();
 await kv.set("feature:beta", true);
 ```
 
-Both facades are process-wide singletons configured from `src/config/cache.ts`
-and `src/config/kv.ts` and initialized by the boot seam. Drivers are selected
-by name (`memory`, `sqlite`, `redis`, `postgres`); credentials come from env.
+Both facades are process-wide singletons configured from
+`src/config/cache.ts` and `src/config/kv.ts` and initialized by the boot seam.
+Drivers are selected by name (`memory`, `sqlite`, `redis`, `postgres`);
+credentials come from env.
 
-### Services and modules
+### Services, modules and commands
 
 ```ts
 import { defineModule, defineService } from "@kwivajs/core";
@@ -93,11 +93,9 @@ export const InvoiceService = defineService(({ context }) => ({
 }));
 ```
 
-Feature modules mirror the app tree under `src/modules/<scope>/` and keep
-model, policy, gate and event names globally unique while scoping controller
-route ids and service keys.
-
-### Commands
+Feature modules mirror the app tree under `src/modules/<scope>/` and keep model,
+policy, gate and event names globally unique while scoping controller route ids
+and service keys.
 
 ```ts
 import { defineCommand } from "@kwivajs/core";
@@ -114,23 +112,31 @@ export const SendInvoiceCommand = defineCommand({
 
 Commands live in `src/app/commands/` and are discovered by `defineApp`.
 
-## Main exports
+## Configuration
 
-`defineApp`, `defineConfig`, `loadConfig`, `createKernel`, `createContext`,
-`createLogger`, `logger`, `KwivaError`, `ValidationError`, `NotFoundError`,
-`ForbiddenError`, `UnauthorizedError`, `ConflictError`, `RateLimitedError`,
-`getCache`/`initCache`/`resetCache`, `getKv`/`initKv`/`resetKv`,
-`defineModule`, `defineService`, `defineCommand`, `Collection`, `collect`,
-`env`, `blank`, `filled`, `retry`, `tap`, `dataGet`/`dataSet`, `escapeHtml`,
-`validateStandard`, and the context/tenant/auth scope helpers.
+Core owns the configuration loader itself: discovery of `src/config/*.ts`,
+environment merge/override, section validation and typed access. Cache and KV
+each have their own section (`cache`, `kv`), with driver names and env keys.
+
+## How it fits
+
+Everything depends on the kernel: `@kwivajs/http` registers the HTTP provider,
+`@kwivajs/data` the database provider, `@kwivajs/auth` the sessions provider,
+and the boot seam assembles them from config sections. Application code imports
+`@kwivajs/core` for `defineApp`, `defineConfig`, `defineModule`,
+`defineService`, `defineCommand`, `env` and the shared helpers.
 
 Subpath exports: `@kwivajs/core/helpers`, `@kwivajs/core/collection`,
 `@kwivajs/core/guards`, `@kwivajs/core/bun-native`, `@kwivajs/core/errors`,
 `@kwivajs/core/html`, `@kwivajs/core/standard-schema`.
 
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
+
 ## Documentation
 
 - <https://kwiva.js.org>
 - [Package map](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/06-package-map.md#kwivacore--kernel)
-- [Configuration and discovery](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/03-architecture-overview.md)
+- [Architecture overview](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/03-architecture-overview.md)
 - [Feature catalog](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/07-feature-catalog.md)

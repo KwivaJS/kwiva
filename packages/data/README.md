@@ -3,9 +3,9 @@
 Persistence for Kwiva: models, a fluent typed query builder, migrations,
 seeders, factories and Postgres full-text search.
 
-Kysely, PGLite and Bun's `SQL` are sealed inside this package — it is the only
-package that writes SQL. Application code talks to models and the query
-builder, never to a driver.
+This is the only package that writes SQL, and its database engine is sealed
+inside it. Application code talks to models and the query builder, never to a
+driver.
 
 ## Install
 
@@ -13,26 +13,14 @@ builder, never to a driver.
 bun add @kwivajs/data
 ```
 
-## What it owns
+## Requirements
 
-- `defineModel` and the model IR runtime, including relations, hooks, scopes
-  and the additive `search` block.
-- The fluent query builder (`where`, `orderBy`, `limit`, `get`, `first`,
-  `find`, `pluck`, aggregates, relations).
-- Auto-exposed REST routes for models at `/api/{plural}`.
-- `defineMigration`, `migrate`, `migrateStatus`, `migrateDown`,
-  `migrateGenerate`, capability probes and migration phases.
-- `defineSeeder`, `seed`, `defineFactory`.
-- Postgres full-text search: `.search(term, options)`, `db.searchable(...)`,
-  `reindexSearch`, `searchAcross`.
-- `DatabaseConfig` for `src/config/database.ts`, with PGLite as the hermetic
-  default and real Postgres via `DATABASE_URL`.
-- Transactions: `transaction`, `runInTransaction`, `onTransactionCommit`,
-  `onTransactionRollback`.
+- Bun `>= 1.4.0`.
+- Postgres for production data. Without `DATABASE_URL`, an embedded
+  Postgres-compatible engine runs in memory — the hermetic default for dev and
+  tests.
 
-## Usage
-
-### Model
+## Quick start
 
 ```ts
 import { defineModel } from "@kwivajs/data";
@@ -46,9 +34,9 @@ export const Post = defineModel((f) => ({
 ```
 
 Field references in callbacks use camelCase and are translated to snake_case
-columns; raw snake_case column strings pass through typed by Kysely.
+columns; raw snake_case column strings pass through typed.
 
-### Queries
+## Query
 
 ```ts
 import { Post } from "../app/models/post";
@@ -60,17 +48,28 @@ const recent = await Post.where((f) => f.published, true)
 
 const post = await Post.find(id);
 const titles = await Post.pluck((f) => f.title);
-
-// Same query with raw column names:
-const alsoRecent = await Post.where("published", true)
-  .orderBy("created_at", "desc")
-  .limit(10)
-  .get();
 ```
 
-Queries are the only data-access surface application code touches.
+The builder covers `where`, `orderBy`, `limit`, `get`, `first`, `find`,
+`pluck`, aggregates and relations. Queries are the only data-access surface
+application code touches.
 
-### Search
+## What you get
+
+- **Models**: `defineModel` with the model IR runtime, relations, hooks, scopes
+  and an additive `search` block.
+- **Auto-exposed REST** for models at `/api/{plural}`, with per-model query
+  allowlists (`allowedFilters`, `allowedSorts`, `allowedIncludes`,
+  `allowedFields`, `maxPerPage`) enforced by the query parser.
+- **Migrations**: `defineMigration`, `migrate`, `migrateStatus`, `migrateDown`,
+  `migrateGenerate`, capability probes and migration phases.
+- **Seeders and factories**: `defineSeeder`, `seed`, `defineFactory`.
+- **Full-text search**: `.search(term, options)`, the `db.searchable(...)`
+  migration op, `reindexSearch` and `searchAcross`.
+- **Transactions**: `transaction`, `runInTransaction`, `onTransactionCommit`,
+  `onTransactionRollback`.
+
+## Search
 
 ```ts
 const hits = await Post.search("bun typescript", {
@@ -80,13 +79,13 @@ const hits = await Post.search("bun typescript", {
 ```
 
 `db.searchable("posts", ["title", "body"], { language })` adds the stored
-generated `search_vector` column and GIN index in a migration;
+generated `search_vector` column and a GIN index in a migration;
 `reindexSearch` rebuilds it.
 
-### Migrations, seeders, factories
+## Migrations, seeders and factories
 
 ```ts
-import { defineMigration, defineSeeder, migrate, seed } from "@kwivajs/data";
+import { defineMigration, migrate } from "@kwivajs/data";
 
 export const CreatePosts = defineMigration("create_posts", (db) => {
   db.createTable("posts", (t) => {
@@ -103,10 +102,10 @@ Migrations live in `src/database/migrations/`, seeders in
 `src/database/seeders/`, factories in `src/database/factories/`. The `kwiva`
 CLI drives them (`kwiva migrate`, `kwiva migrate:status`, `kwiva db:seed`).
 
-### Transactions
+## Transactions
 
 ```ts
-import { runInTransaction, transaction } from "@kwivajs/data";
+import { transaction } from "@kwivajs/data";
 
 await transaction(async (trx) => {
   await trx.insertInto("posts").values({ title: "Hello" }).execute();
@@ -120,37 +119,38 @@ await transaction(async (trx) => {
 import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
-  driver: env("DATABASE_DRIVER", "pglite"),
   dataDir: env("DATABASE_DATA_DIR"),
   url: env("DATABASE_URL"),
   pool: { max: env("DATABASE_POOL_MAX", 10) },
 });
 ```
 
-Unset `DATABASE_URL` keeps PGLite in memory, which is what tests use: fresh and
-hermetic per test file.
+Unset `DATABASE_URL` keeps the embedded engine in memory, which is what tests
+use: fresh and hermetic per test file.
 
-The same suite can run against a real PostgreSQL server through the production
-Bun SQL driver:
+The same suite can run against a real PostgreSQL server:
 
 ```sh
 KWIVA_TEST_DATABASE_URL=postgres://user@localhost:5432/kwiva_test bun test
 ```
 
 The URL must point at a **disposable** database: each test file resets the
-`public` schema. CI runs both lanes (PGlite and the Postgres service).
+`public` schema.
 
-## Main exports
+## How it fits
 
-`defineModel`, `defineMigration`, `defineSeeder`, `defineFactory`, `migrate`,
-`migrateStatus`, `migrateDown`, `migrateGenerate`, `seed`, `searchAcross`,
-`reindexSearch`, `db`, `getDb`, `getKysely`, `getPglite`, `transaction`,
-`upsert`, `createRepository`, `QueryBuilder`, `restRoutes`, `restBasePath`,
-`validateSearchConfig`, `configureDatabase`, `closeDatabase`,
-`registeredModels`, `probeCapabilities`, `requireCapability`.
+`@kwivajs/data` depends on `@kwivajs/core` and `@kwivajs/events`.
+`@kwivajs/http` serves its REST
+routes, `@kwivajs/testing` re-exports its test lifecycle, and
+`@kwivajs/workflows`, `@kwivajs/jobs` and `@kwivajs/notifications` use it for
+durable state.
 
 Subpath export: `@kwivajs/data/testing` (`setupTestDb`, `teardownTestDb`,
 `truncateAll`, `registerFixtures`, `syncSchema`).
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

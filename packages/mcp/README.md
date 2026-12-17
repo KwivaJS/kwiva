@@ -1,11 +1,10 @@
 # @kwivajs/mcp
 
 Model Context Protocol for Kwiva: expose models, controllers and custom tools
-to AI agents over MCP v2, with the same auth, tenant and validation rules as
-HTTP.
+to AI agents over MCP, with the same auth, tenant and validation rules as HTTP.
 
-The `@modelcontextprotocol/server` engine is sealed inside this package.
-Application code imports `@kwivajs/mcp` and `@kwivajs/mcp/server` only.
+The MCP engine is sealed inside this package. Application code imports
+`@kwivajs/mcp` and `@kwivajs/mcp/server` only.
 
 ## Install
 
@@ -13,35 +12,16 @@ Application code imports `@kwivajs/mcp` and `@kwivajs/mcp/server` only.
 bun add @kwivajs/mcp
 ```
 
-## What it owns
+## Quick start
 
-- `defineMcpTool` — a custom agent tool with a description, Standard Schema
-  input, optional ability and handler.
-- Generated tools: `{model}_list/_get/_create/_update/_delete` and
-  `{controller}_{action}` for opted-in models and controllers.
-- The `@kwivajs/mcp/server` subpath: `createMcpServer`,
-  `createMcpServerHandler`, `runStdio`, `executeToolCall`, JSON Schema
-  conversion and tool-result helpers.
-- HTTP mounting through `McpConfig.route` (default `/mcp`), plus stdio for
-  `kwiva mcp`.
-- Auth and tenancy: every call re-enters the ambient auth/tenant scope, checks
-  `{resource}.{action}` abilities, and returns `{ isError: true }` results
-  instead of HTTP 500s.
-- `McpConfig` / `validateMcpConfig` for `src/config/mcp.ts`.
-
-## Usage
-
-### Custom tool
-
-**Const names end with `Tool`:**
+Const names end with `Tool`:
 
 ```ts
 import { defineMcpTool } from "@kwivajs/mcp";
-import * as v from "valibot";
 
 export const DraftInvoiceEmailTool = defineMcpTool({
   description: "Draft a collection email",
-  input: v.object({ invoiceId: v.string() }),
+  input: { invoiceId: { type: "string", required: true } },
   ability: "invoices.read",
   handler: async ({ input, session }) => draftEmail(input.invoiceId, session),
 });
@@ -50,7 +30,7 @@ export const DraftInvoiceEmailTool = defineMcpTool({
 Tools are discovered from `src/app/mcp/tools/` (or passed in an explicit
 `tools` array) and bound with their const name.
 
-### Generated tools
+## Generated tools
 
 Opt models and controllers into the MCP surface through configuration:
 
@@ -71,7 +51,7 @@ export default defineConfig({
 
 `readOnly: true` keeps only `list` and `get`.
 
-### Server and stdio
+## Server and stdio
 
 ```ts
 import { createMcpServerHandler } from "@kwivajs/mcp/server";
@@ -82,22 +62,46 @@ const handler = createMcpServerHandler({ tools });
 `kwiva mcp` serves the same tools over stdio; `kwiva mcp:print-config` prints
 an agent-side client configuration.
 
+## What you get
+
+- `defineMcpTool` — a custom agent tool with a description, Standard Schema
+  input, optional ability and handler.
+- Generated tools: `{model}_list/_get/_create/_update/_delete` and
+  `{controller}_{action}` for opted-in models and controllers.
+- The `@kwivajs/mcp/server` subpath: `createMcpServer`,
+  `createMcpServerHandler`, `runStdio`, `executeToolCall`, JSON Schema
+  conversion and tool-result helpers.
+- HTTP mounting through `McpConfig.route` (default `/mcp`), plus stdio for
+  `kwiva mcp`.
+- Auth and tenancy: every call re-enters the ambient auth/tenant scope, checks
+  `{resource}.{action}` abilities, and returns `{ isError: true }` results
+  instead of HTTP 500s.
+
 ## Configuration
 
 `McpConfig` fields: `enabled`, `route`, `transport` (`streamable` | `stdio`),
 `auth` (`session` | `bearer` | `none`), `models`, `controllers`, `readOnly`,
-`scopes`, `requireTenant`. Config names abilities and env keys, never secrets.
+`scopes`, `requireTenant`, `resolveScope` and `responseMode`.
 
-## Main exports
+`responseMode` is `auto` (default), `sse` or `json`. `auto` lets the HTTP
+transport upgrade to a streaming response only when an exchange needs it, so
+mid-call notifications are preserved; `json` is an explicit opt-in that drops
+them. A `resolveScope` function in config satisfies the authenticated-HTTP
+requirement, with the `defineApp` declaration taking precedence.
 
-`defineMcpTool`, `registerMcpTool`, `registerMcpTools`, `toolName`,
-`toolError`, `toolErrorFromException`, `executeToolCall`, `generateModelTools`,
-`generateControllerTools`, `mountMcpController`, `createMcpFetch`,
-`createMcpServer`, `createMcpServerHandler`, `runStdio`, `inputToJsonSchema`,
-`normalizeHandlerResult`, `validateToolInput`, `validateMcpConfig`,
-`DEFAULT_MCP_CONFIG`, and their types.
+Config names abilities and env keys, never secrets.
+
+## How it fits
+
+`@kwivajs/mcp` depends on `@kwivajs/core`, `@kwivajs/http`, `@kwivajs/data` and
+`@kwivajs/auth`. It reuses the app's route pipeline, model IR, session scope and
+tenant context, and the CLI runs it over stdio.
 
 Subpath export: `@kwivajs/mcp/server`.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

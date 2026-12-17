@@ -4,8 +4,9 @@ Durable, resumable workflows for Kwiva. A workflow survives a crash or deploy,
 can pause for hours or months, waits for signals, and replays its steps
 deterministically.
 
-OpenWorkflow and Postgres are sealed inside this package. Use `defineWorkflow`
-when work must be durable; use `@kwivajs/jobs` for ordinary queued work.
+The workflow engine and Postgres are sealed inside this package. Use
+`defineWorkflow` when work must be durable; use `@kwivajs/jobs` for ordinary
+queued work.
 
 ## Install
 
@@ -13,25 +14,15 @@ when work must be durable; use `@kwivajs/jobs` for ordinary queued work.
 bun add @kwivajs/workflows
 ```
 
-## What it owns
+## Requirements
 
-- `defineWorkflow(options, handler)` — a durable workflow with steps, sleeps,
-  child workflows and signals.
-- The runtime: `initWorkflows`, `resetWorkflows`, `getWorkflowsRuntime`,
-  `getWorkflowsClient`, `registerWorkflows`.
-- Control: `startWorker`, `sendWorkflowSignal`, `cancelWorkflowRun`,
-  `rerunWorkflowRun`.
-- The test harness: `withWorkflows`, `tickWorkflows` (in-memory backend, real
-  worker).
-- `WorkflowsConfig` / `validateWorkflowsConfig` for `src/config/workflows.ts`.
-- Replay helpers: `adaptWorkflowHandle`, `createWorkflowSpec`,
-  `createBackend`, `createClient`, `createWorker`.
+- Postgres reachable through `DATABASE_URL` for workflow state. There is no
+  SQLite option.
+- A worker process draining workflows (`kwiva workflows:work`).
 
-## Usage
+## Quick start
 
-### Workflow
-
-**Const names end with `Workflow`:**
+Const names end with `Workflow`:
 
 ```ts
 // src/app/workflows/send-welcome-email.ts
@@ -56,10 +47,9 @@ non-deterministic values belong inside `step.run`; step names are stable and
 step outputs must be JSON-serializable. `version` plus conditional handler code
 preserves replay of in-flight runs across deployments.
 
-`step` is OpenWorkflow's API: `run`, `sleep`, `runWorkflow`, `sendSignal`,
-`waitForSignal`.
+`step` exposes `run`, `sleep`, `runWorkflow`, `sendSignal` and `waitForSignal`.
 
-### Start and control runs
+## Start and control runs
 
 ```ts
 const handle = await SendWelcomeEmailWorkflow.start({ userId: "1" });
@@ -79,11 +69,10 @@ await sendWorkflowSignal({
 });
 ```
 
-`start` accepts OpenWorkflow run options (`availableAt`, `deadlineAt`,
-`idempotencyKey`). `schedule(input, { cron, id?, timezone? })` persists a
-recurring schedule.
+`start` accepts run options (`availableAt`, `deadlineAt`, `idempotencyKey`).
+`schedule(input, { cron, id?, timezone? })` persists a recurring schedule.
 
-### Worker
+## Worker
 
 ```bash
 kwiva workflows:work
@@ -95,7 +84,35 @@ SIGINT/SIGTERM. It does not auto-start in `kwiva dev` because a polling worker
 has side effects; run it as a separate process against the same Postgres
 database.
 
-### Testing
+## What you get
+
+- `defineWorkflow(options, handler)` with steps, sleeps, child workflows and
+  signals.
+- A runtime: `initWorkflows`, `resetWorkflows`, `getWorkflowsRuntime`,
+  `getWorkflowsClient`, `registerWorkflows`.
+- Control: `startWorker`, `sendWorkflowSignal`, `cancelWorkflowRun`,
+  `rerunWorkflowRun`.
+- A test harness: `withWorkflows`, `tickWorkflows` (in-memory backend, real
+  worker).
+- Replay helpers: `adaptWorkflowHandle`, `createWorkflowSpec`, `createBackend`,
+  `createClient`, `createWorker`.
+
+## Configuration
+
+```ts
+// src/config/workflows.ts
+import { defineConfig, env } from "@kwivajs/core";
+
+export default defineConfig({
+  postgres: { url: env("DATABASE_URL") },
+  worker: { concurrency: 10, leaseDurationMs: 30_000 },
+});
+```
+
+`postgres.url` is required at runtime. Workflow tables are migrated on connect
+unless `runMigrations: false`.
+
+## Testing
 
 ```ts
 import { withWorkflows } from "@kwivajs/workflows";
@@ -114,31 +131,15 @@ test("send welcome email", async () => {
 `withWorkflows` installs an in-memory backend and a real worker, then disposes
 both. Production state is always Postgres.
 
-## Configuration
+## How it fits
 
-```ts
-// src/config/workflows.ts
-import { defineConfig, env } from "@kwivajs/core";
+`@kwivajs/workflows` depends on `@kwivajs/core`. The `kwiva` CLI registers and
+drains workflows, `@kwivajs/testing` boots the harness, and `@kwivajs/jobs`
+remains the right tool for non-durable work.
 
-export default defineConfig({
-  backend: "postgres",
-  postgres: { url: env("DATABASE_URL"), schema: "openworkflow" },
-  worker: { concurrency: 10, leaseDurationMs: 30_000 },
-});
-```
+## Maturity
 
-`postgres.url` is required at runtime. Workflow tables are migrated on connect
-unless `runMigrations: false`. There is no SQLite option — workflow state lives
-in Postgres.
-
-## Main exports
-
-`defineWorkflow`, `initWorkflows`, `resetWorkflows`, `getWorkflowsRuntime`,
-`getWorkflowsClient`, `registerWorkflows`, `startWorker`,
-`sendWorkflowSignal`, `cancelWorkflowRun`, `rerunWorkflowRun`, `withWorkflows`,
-`tickWorkflows`, `adaptWorkflowHandle`, `createWorkflowSpec`,
-`validateWorkflowsConfig`, and the `WorkflowDefinition`, `WorkflowHandle`,
-`WorkflowsConfig`, `OwStep`, `OwRunRecord` types.
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

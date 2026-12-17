@@ -3,8 +3,8 @@
 Mailables for Kwiva: typed templates, a transport seam, Markdown and HTML
 rendering, attachments, and background delivery.
 
-The default memory and console transports ship here. SMTP is built in;
-Resend is the opt-in `@kwivajs/mail-resend` adapter.
+Memory and console transports ship here, and SMTP is built in. A hosted API
+transport is available as the opt-in `@kwivajs/mail-resend` adapter.
 
 ## Install
 
@@ -12,28 +12,9 @@ Resend is the opt-in `@kwivajs/mail-resend` adapter.
 bun add @kwivajs/mail
 ```
 
-## What it owns
+## Quick start
 
-- `defineMail` — a mailable with a typed recipient, subject and renderer.
-- The envelope: `from`, `to`, `cc`, `bcc`, `replyTo`, `tags`, `metadata` and
-  `attachments` (`Attachment.fromPath` / `Attachment.fromData`).
-- Content: `render` (text), `html`, `text`, or a `markdown` source rendered
-  with the string components `mailButton`, `mailPanel` and `mailTable` — no
-  JSX required.
-- Delivery: `Mail.to(recipient).send(data)`, `.queue(data)` and
-  `.later(ms, data)`.
-- The transport seam: `Transport`, `registerMailTransport`, `setTransport`,
-  `peekTransport`, `resetTransport`, `MemoryTransport`, `ConsoleTransport`,
-  `SmtpTransport`.
-- Rendering helpers: `renderMarkdown`, `renderString`, `markdownToHtml`,
-  `escapeHtml`, `sanitizeHtml`.
-- `MailConfig` / `validateMailConfig` for `src/config/mail.ts`.
-
-## Usage
-
-### Mailable
-
-**Const names end with `Mail`:**
+Const names end with `Mail`:
 
 ```ts
 import { defineMail } from "@kwivajs/mail";
@@ -47,10 +28,10 @@ export const WelcomeMail = defineMail({
 await WelcomeMail.to({ email: "ada@example.com" }).send({ name: "Ada" });
 ```
 
-### HTML and Markdown
+## HTML, Markdown and attachments
 
 ```ts
-import { Attachment, mailButton, defineMail } from "@kwivajs/mail";
+import { Attachment, defineMail } from "@kwivajs/mail";
 
 export const ReportMail = defineMail({
   to: (user: { email: string }) => user.email,
@@ -66,10 +47,11 @@ await ReportMail.to(user).queue({ title: "Q3" });
 await ReportMail.to(user).later(60_000, { title: "Q3" });
 ```
 
-Empty recipients throw `ValidationError`; transport failures surface as typed
-`KwivaError`s.
+Markdown mailables render with the string components `mailButton`, `mailPanel`
+and `mailTable` — no JSX required. Empty recipients throw `ValidationError`;
+transport failures surface as typed `KwivaError`s.
 
-### Transports
+## Transports
 
 ```ts
 import { MemoryTransport, setTransport } from "@kwivajs/mail";
@@ -77,10 +59,24 @@ import { MemoryTransport, setTransport } from "@kwivajs/mail";
 setTransport(new MemoryTransport());
 ```
 
-`SmtpTransport` is built in. Resend comes from `@kwivajs/mail-resend`:
-importing the package registers the `"resend"` transport, and
-`mail.transport: "resend"` selects it (the adapter reads the API key from
-`mail.env.apiKey`, or `RESEND_API_KEY`, and the sender from `mail.from`).
+`SmtpTransport` is built in. The hosted API adapter registers the `"resend"`
+transport on import, and `mail.transport: "resend"` selects it (the adapter
+reads the API key from `mail.env.apiKey`, or its conventional env key, and the
+sender from `mail.from`).
+
+## What you get
+
+- `defineMail` — a mailable with a typed recipient, subject and renderer.
+- The envelope: `from`, `to`, `cc`, `bcc`, `replyTo`, `tags`, `metadata` and
+  `attachments` (`Attachment.fromPath` / `Attachment.fromData`).
+- Content: `render` (text), `html`, `text`, or a `markdown` source.
+- Delivery: `Mail.to(recipient).send(data)`, `.queue(data)` and
+  `.later(ms, data)`.
+- The transport seam: `Transport`, `registerMailTransport`, `setTransport`,
+  `peekTransport`, `resetTransport`, `MemoryTransport`, `ConsoleTransport`,
+  `SmtpTransport`.
+- Rendering helpers: `renderMarkdown`, `renderString`, `markdownToHtml`,
+  `escapeHtml`, `sanitizeHtml`.
 
 ## Configuration
 
@@ -97,14 +93,15 @@ export default defineConfig({
 
 Config names the transport and env keys; credentials stay in the environment.
 
-## Main exports
+## How it fits
 
-`defineMail`, `Attachment`, `deliver`, `deliverLater`, `getTransport`,
-`setTransport`, `registerMailTransport`, `unregisterMailTransport`,
-`createTransportFromConfig`, `MemoryTransport`, `ConsoleTransport`,
-`SmtpTransport`, `renderMarkdown`, `renderString`, `markdownToHtml`,
-`escapeHtml`, `sanitizeHtml`, `mailButton`, `mailPanel`, `mailTable`,
-`formatAddress`, `formatAddresses`, `validateMailConfig`, `MailConfig`.
+`@kwivajs/mail` depends on `@kwivajs/core`. `@kwivajs/notifications` delivers
+its mail channel through it, `@kwivajs/jobs` drains queued deliveries,
+`@kwivajs/cli` provisions mailables, and `@kwivajs/testing` provides doubles.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

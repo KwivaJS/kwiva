@@ -3,23 +3,15 @@
 Multi-channel notifications for Kwiva: declare one notification, deliver it
 over mail, database, broadcast and webhook.
 
-**Const names end with `Notification`.**
+Const names end with `Notification`.
 
-## What it owns
+## Install
 
-- `defineNotification` — a notification with its channel list and one content
-  builder per channel.
-- `notify(notifiable, Notification, data)` — channel selection, ordered
-  delivery, `queue` and `afterCommit` handling.
-- The delivery context seam: `setNotificationDeliveryContext`,
-  `getNotificationDeliveryContext`, `resetNotificationDeliveryContext`.
-- Channels: mail (through `@kwivajs/mail`), database (through `@kwivajs/data`),
-  broadcast (`@kwivajs/events` + `@kwivajs/http`), webhook (HMAC-SHA256 signed,
-  retried through `@kwivajs/jobs` when a dispatcher is wired).
-- Testing: `fakeNotifications`, `assertSent`, `assertSentOn`,
-  `assertNothingSent`, `restoreNotifications`.
+```bash
+bun add @kwivajs/notifications
+```
 
-## Usage
+## Quick start
 
 ```ts
 import { defineNotification, notify } from "@kwivajs/notifications";
@@ -55,13 +47,13 @@ await notify(user, InvoicePaidNotification, {
 });
 ```
 
-A notifiable is anything with an `id` and/or `email`; a model instance or
-plain record satisfies it structurally.
+A notifiable is anything with an `id` and/or `email`; a model instance or plain
+record satisfies it structurally.
 
 ## Wiring delivery
 
-The context is empty by default. App boot wires the real pieces; each field is
-optional and falls back to the ambient package state:
+The delivery context is empty by default. App boot wires the real pieces; each
+field is optional and falls back to the ambient package state:
 
 ```ts
 import { dispatch } from "@kwivajs/jobs";
@@ -80,8 +72,8 @@ setNotificationDeliveryContext({
   (`NOTIFICATIONS_TABLE`) through a `DatabaseHandle`, or hands the row to a
   custom writer. No database anywhere throws a typed
   `NotificationDeliveryError` (`reason: "missing-context"`).
-- **broadcast** publishes to the `@kwivajs/http` WS hub and emits a registered
-  `@kwivajs/events` event when the content names one.
+- **broadcast** publishes to the `@kwivajs/http` WebSocket hub and emits a
+  registered `@kwivajs/events` event when the content names one.
 - **webhook** POSTs the JSON body with
   `x-kwiva-signature: sha256=<hex>` (HMAC-SHA256 via `crypto.subtle`). It
   requires `webhookSecret`; with `jobs` wired the POST is dispatched as
@@ -106,12 +98,21 @@ fakeNotifications();
 await notify(user, InvoicePaidNotification, data);
 assertSent(InvoicePaidNotification);
 assertSentOn("mail", (record) => record.notifiable.id === user.id);
-assertNothingSent(); // only before notify
 restoreNotifications();
 ```
 
 The fake records channel selection, notifiable and data without touching the
 real backends; restore it in `afterEach`.
+
+## What you get
+
+- `defineNotification` with a channel list and one content builder per channel.
+- `notify(notifiable, Notification, data)` with channel selection, ordered
+  delivery, `queue` and `afterCommit` handling.
+- The delivery context seam: `setNotificationDeliveryContext`,
+  `getNotificationDeliveryContext`, `resetNotificationDeliveryContext`.
+- Testing: `fakeNotifications`, `assertSent`, `assertSentOn`,
+  `assertNothingSent`, `restoreNotifications`.
 
 ## Integration notes
 
@@ -122,5 +123,20 @@ real backends; restore it in `afterEach`.
 - Queued delivery carries the notification object (`notification.deliver`), so
   it needs an in-process queue/worker; a durable engine should receive a
   serializable notification.
-- `defineNotification` is this package's factory; Panel's
-  `definePanelNotification` is a separate UI descriptor.
+
+## How it fits
+
+`@kwivajs/notifications` depends on `@kwivajs/mail`, `@kwivajs/data`,
+`@kwivajs/events`, `@kwivajs/http`, `@kwivajs/jobs` and `@kwivajs/core`. Its
+`defineNotification` factory is separate from the Panel's
+`definePanelNotification` UI descriptor.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
+
+## Documentation
+
+- [Notifications](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/14-notifications.md)
+- [Package map](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/06-package-map.md)
+- <https://kwiva.js.org>

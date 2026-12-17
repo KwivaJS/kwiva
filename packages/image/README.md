@@ -1,18 +1,15 @@
 # @kwivajs/image
 
 Image processing for Kwiva: one chainable pipeline over a sealed engine, plus
-storage-backed conversions (ADR-0143).
+storage-backed conversions.
 
-## What it owns
+## Install
 
-- `image(source)` with `resize`, `crop`, `cover`, `contain`, `format`,
-  `quality`, `toBuffer`, `store(diskOrName, key)` and `metadata()`.
-- The conversion registry (`defineConversions`) with `convert` and
-  `storeConversion` helpers.
-- The engine seal: `sharp` is imported only by
-  `src/engine/sharp-adapter.ts`.
+```bash
+bun add @kwivajs/image
+```
 
-## Usage
+## Quick start
 
 ```ts
 import { image } from "@kwivajs/image";
@@ -27,6 +24,9 @@ await image(await request.blob())
   .contain(640, 480)
   .store("uploads", "avatars/user-1.png");
 ```
+
+The pipeline covers `resize`, `crop`, `cover`, `contain`, `format`, `quality`,
+`toBuffer`, `store(diskOrName, key)` and `metadata()`.
 
 ## Conversions
 
@@ -58,3 +58,27 @@ await storeConversion("./photo.jpg", "thumb", "uploads", "thumb.webp");
 Untrusted input is capped at 20 MiB and 40 megapixels by default. Override per
 pipeline with `image(source, { limits: { maxBytes, maxPixels } })`. Inputs are
 decoded single-frame, with the pixel cap enforced by the engine as well.
+
+## What you get
+
+- A chainable pipeline with format conversion, resizing, cropping and quality
+  control.
+- Storage-backed writes and a conversion registry (`defineConversions`) with
+  `convert` and `storeConversion` helpers.
+- An engine seal: the native image engine is imported by exactly one adapter
+  file inside this package.
+
+## How it fits
+
+`@kwivajs/image` depends on `@kwivajs/core` and `@kwivajs/storage`, so a
+conversion can be written straight to a disk or a tenant-scoped key.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
+
+## Documentation
+
+- <https://kwiva.js.org>
+- [Image processing ADR](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/adr/ADR-0143-image-processing-engine.md)
+- [Package map](https://github.com/KwivaJS/kwiva/blob/main/docs/framework/06-package-map.md)

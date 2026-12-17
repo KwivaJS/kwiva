@@ -1,11 +1,11 @@
 # @kwivajs/http
 
-HTTP for Kwiva: the Elysia-backed server, the route engine, the request
-pipeline, WebSocket channels, and Scalar OpenAPI docs.
+HTTP for Kwiva: the server, the route engine, the request pipeline, WebSocket
+channels and OpenAPI docs.
 
-Elysia is sealed inside this package. Application code imports
-`@kwivajs/http` (or only its own `@kwivajs/*` packages) and never touches Elysia
-directly.
+The HTTP engine is sealed inside this package. Application code imports
+`@kwivajs/http` (or only its own `@kwivajs/*` packages) and never touches the
+engine directly.
 
 ## Install
 
@@ -13,23 +13,9 @@ directly.
 bun add @kwivajs/http
 ```
 
-## What it owns
+## Quick start
 
-- The server and route engine (`defineController`, `defineRoute`,
-  `defineContract`).
-- The request pipeline: middleware, validation, error normalization and
-  response shaping.
-- Session transport and route ids used by the typed client.
-- WebSocket channels, presence and broadcasting.
-- OpenAPI manifest generation and the Scalar docs mount.
-- Built-in middleware: `cors()`, `csrf()`, `rateLimit()`, `guard()`.
-
-## Usage
-
-### Controller
-
-Controllers group routes under one prefix. **Const names end with
-`Controller`:**
+Controllers group routes under one prefix. Const names end with `Controller`:
 
 ```ts
 import { requireAuth } from "@kwivajs/auth";
@@ -53,7 +39,23 @@ Routes are declared with `api.get`, `api.post`, `api.put`, `api.patch`,
 `api.delete` and `api.ws`. A route is either a handler or an options object
 with `input`, `output`, `middleware` and `handler`.
 
-### Contract-bound routes
+## What you get
+
+- **The server and route engine** behind `defineController`, `defineRoute` and
+  `defineContract`.
+- **A request pipeline** with middleware, validation, error normalization and
+  response shaping.
+- **Contracts** that bind request/response schemas and feed both the typed
+  client and OpenAPI output.
+- **Session transport** and route ids used by `@kwivajs/client`.
+- **WebSocket support**: typed routes, channels, presence and broadcasting.
+- **OpenAPI manifests** and a docs mount.
+- **Built-in middleware**: `cors()`, `csrf()`, `rateLimit()`, `guard()`, plus
+  request-safety helpers (signed URLs, idempotency, webhooks, maintenance mode,
+  API versioning, HTTP caching).
+- **Model REST endpoints** with per-model query allowlists from `@kwivajs/data`.
+
+## Contract-bound routes
 
 ```ts
 import { defineContract, defineRoute, v } from "@kwivajs/http";
@@ -68,10 +70,10 @@ export const createPost = defineRoute(createPostContract, async (ctx) => ({
 }));
 ```
 
-Contracts carry Standard Schema request/response sections and feed the typed
-client and OpenAPI output.
+Contracts carry Standard Schema request/response sections. `v` re-exports the
+schema builders so app code imports only `@kwivajs/*`.
 
-### Middleware
+## Middleware
 
 ```ts
 import { defineMiddleware } from "@kwivajs/http";
@@ -85,7 +87,7 @@ export const RequestIdMiddleware = defineMiddleware(async (ctx, next) => {
 Middleware receives the HTTP context and `next`; it can short-circuit, set
 headers, redirect, or throw typed errors.
 
-### WebSocket
+## WebSocket
 
 ```ts
 import { channel, broadcast } from "@kwivajs/http";
@@ -97,27 +99,25 @@ broadcast(chat, "message", { id: "m1" });
 `channel`, `broadcast`, `presence`, `broadcastEvent` and `emitAndBroadcast`
 cover pub/sub, presence rooms and the bridge from domain events to channels.
 
-### OpenAPI
+## Configuration
 
-`bootApp` mounts Scalar docs when `src/config/openapi.ts` enables them;
-`mountOpenAPI`, `manifestReferences` and `modelSchemas` are available for
-custom wiring.
+`src/config/server.ts` is validated at boot and controls host, port, body
+limits, timeouts, CORS/CSRF defaults and rate limits. OpenAPI docs mount when
+`src/config/openapi.ts` enables them.
 
-## Main exports
+## How it fits
 
-`defineController`, `defineMiddleware`, `defineRoute`, `defineContract`,
-`createServer`, `bootApp`, `channel`, `broadcast`, `presence`,
-`broadcastEvent`, `emitAndBroadcast`, `cors`, `csrf`, `guard`, `rateLimit`,
-`redirect`, `back`, `away`, `mountOpenAPI`, `manifestReferences`,
-`modelSchemas`, `resolveServerLimits`, `validateServerConfig`, and `v`
-(Valibot builders re-exported so app code imports only `@kwivajs/*`).
+`@kwivajs/http` depends on `@kwivajs/core`, `@kwivajs/data` and
+`@kwivajs/events`. `@kwivajs/auth`
+adds auth middleware to its pipeline, `@kwivajs/ui` serves pages through it,
+`@kwivajs/events` broadcasts over its channels, and `@kwivajs/client` consumes
+the route contracts it declares.
 
 Subpath export: `@kwivajs/http/shared`.
 
-## Configuration
+## Maturity
 
-`src/config/server.ts` is validated by `validateServerConfig` and controls
-host, port, body limits, timeouts, CORS/CSRF defaults and rate limits.
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

@@ -1,9 +1,9 @@
 # @kwivajs/storage
 
-Object storage for Kwiva: one disk API over local, memory, S3, GCS, Azure and
-Vercel Blob, with tenant scoping, signed URLs and a fake for tests.
+Object storage for Kwiva: one disk API over local, memory and cloud drivers,
+with tenant scoping, signed URLs and a fake for tests.
 
-The Files SDK is sealed inside this package. Application code imports
+The files engine is sealed inside this package. Application code imports
 `@kwivajs/storage` and never a cloud SDK.
 
 ## Install
@@ -22,27 +22,11 @@ bun add @azure/storage-blob
 bun add @vercel/blob
 ```
 
-## What it owns
-
-- The `storage` singleton and `initStorage` / `getStorage` / `resetStorage`.
-- `storage.disk(name)` with `put`, `get`, `download`, `head`, `exists`,
-  `delete`, `list`, `listAll`, `search`, `copy`, `move`, `url`, `signedUrl`,
-  `signedUploadUrl` and `file(key)`.
-- Tenant scoping: keys are prefixed `{prefix}/{tenantId}/…` and fail closed
-  when a tenant is required but missing.
-- Typed errors: `StorageError` with `STORAGE_NOT_FOUND`, `STORAGE_CONFLICT`,
-  `STORAGE_INVALID`, `STORAGE_UNAVAILABLE`, `STORAGE_TENANT_REQUIRED`.
-- Test doubles: `storage.fake()`, `FakeDisk`, `MemoryDisk`, `RecordingDisk`.
-- Build asset URLs: `assetUrl(key)` reads the hashed asset manifest.
-- `StorageConfig` / `validateStorageConfig` for `src/config/storage.ts`.
-
-## Usage
-
-### Configure
+## Quick start
 
 ```ts
 // src/config/storage.ts
-import { defineConfig, env } from "@kwivajs/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   default: "uploads",
@@ -57,7 +41,7 @@ export default defineConfig({
 Drivers: `local`, `memory`, `s3`, `gcs`, `azure`, `vercel-blob`. Credentials
 come from env or the cloud secret store — config never holds literals.
 
-### Read and write
+## Read and write
 
 ```ts
 import { assetUrl, storage } from "@kwivajs/storage";
@@ -78,7 +62,7 @@ const src = assetUrl("logo.svg"); // hashed build asset
 The facade proxies the same methods on the default disk, so
 `storage.put(...)` works when only one disk is configured.
 
-### Uploads
+## Uploads
 
 ```ts
 const upload = await storage
@@ -87,7 +71,20 @@ const upload = await storage
 // hand `upload.url` and `upload.fields` to the browser
 ```
 
-### Tests
+## What you get
+
+- The `storage` singleton and `initStorage` / `getStorage` / `resetStorage`.
+- `storage.disk(name)` with `put`, `get`, `download`, `head`, `exists`,
+  `delete`, `list`, `listAll`, `search`, `copy`, `move`, `url`, `signedUrl`,
+  `signedUploadUrl` and `file(key)`.
+- Tenant scoping: keys are prefixed `{prefix}/{tenantId}/…` and fail closed
+  when a tenant is required but missing.
+- Typed errors: `StorageError` with `STORAGE_NOT_FOUND`, `STORAGE_CONFLICT`,
+  `STORAGE_INVALID`, `STORAGE_UNAVAILABLE`, `STORAGE_TENANT_REQUIRED`.
+- Test doubles: `storage.fake()`, `FakeDisk`, `MemoryDisk`, `RecordingDisk`.
+- Build asset URLs: `assetUrl(key)` reads the hashed asset manifest.
+
+## Tests
 
 ```ts
 import { initStorage, storage } from "@kwivajs/storage";
@@ -96,15 +93,15 @@ initStorage({ disks: { uploads: { driver: "memory" } } });
 storage.fake(); // recording disk: assertUploaded / assertMissing / …
 ```
 
-## Main exports
+## How it fits
 
-`storage`, `initStorage`, `getStorage`, `resetStorage`, `Storage`,
-`StorageError`, `isStorageError`, `storageCodeOf`, `assetUrl`, `Disk`,
-`ScopedDisk`, `FakeDisk`, `MemoryDisk`, `RecordingDisk`,
-`createFilesAdapter`, `createMemoryAdapter`, `createRecordingView`,
-`assertUploaded`, `assertExists`, `assertMissing`, `assertDeleted`,
-`assertWithinScope`, `validateStorageConfig`, `STORAGE_DRIVERS`,
-`DEFAULT_LOCAL_ROOT`, and the exported value types.
+`@kwivajs/storage` depends on `@kwivajs/core`. `@kwivajs/image` stores
+conversions through its disks, `@kwivajs/ui` serves hashed assets, the CLI runs
+`storage:sync`/`storage:clear`, and `@kwivajs/testing` boots memory disks.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 

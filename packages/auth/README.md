@@ -1,8 +1,10 @@
 # @kwivajs/auth
 
-Authentication and authorization for Kwiva. Better Auth is the sole auth
-engine and is sealed inside this package: application code imports only
-`@kwivajs/*`, never `better-auth` or `@better-auth/*`.
+Authentication and authorization for Kwiva: sessions, route protection,
+row-aware policies, gates and client hooks.
+
+The session engine is sealed inside this package. Application code imports only
+`@kwivajs/*`, never the engine.
 
 ## Install
 
@@ -10,24 +12,7 @@ engine and is sealed inside this package: application code imports only
 bun add @kwivajs/auth
 ```
 
-## What it owns
-
-- Config normalization and validation for `src/config/auth.ts`.
-- Mounting the Better Auth handler at `basePath` (default `/api/auth`).
-- Mapping Better Auth `{ user, session }` to Kwiva `User` / `Session` and
-  `AuthScope`.
-- Middleware: `requireAuth` and `guestOnly`.
-- Row-aware policies (`definePolicy`) and gates (`defineGate`, `authorize`,
-  `authorizeGate`, `whereCan`), composed over Better Auth admin/organization
-  permissions.
-- The ambient auth scope (`runWithAuth`, `currentAuth`).
-- A KV-backed Better Auth secondary storage.
-- Client hooks: `useSession`, `useCan`, `useClientSession`, plus
-  `createKwivaAuthClient`.
-
-## Usage
-
-### Configuration
+## Quick start
 
 ```ts
 // src/config/auth.ts
@@ -51,11 +36,11 @@ export default defineConfig<AuthConfig>({
 
 Config names the env keys; secret values stay in the environment. Login,
 registration, logout, password reset, magic links, email verification, 2FA,
-OAuth, API tokens and admin/organization management are served by Better Auth
-at the mount. `basePath` defaults to `/api/auth`; the engine reads its public
-URL from `BETTER_AUTH_URL` (the browser client takes `client.baseURL`).
+OAuth, API tokens and admin/organization management are served by the engine at
+the mount. `basePath` defaults to `/api/auth`; the engine reads its public URL
+from `BETTER_AUTH_URL`.
 
-### Protect routes
+## Protect routes
 
 ```ts
 import { guestOnly, requireAuth } from "@kwivajs/auth";
@@ -78,9 +63,9 @@ export const LoginController = defineController({
 });
 ```
 
-### Policies
+## Policies
 
-**Const names end with `Policy`:**
+Const names end with `Policy`:
 
 ```ts
 import { definePolicy } from "@kwivajs/auth";
@@ -100,7 +85,7 @@ Abilities are named `{resource}.{action}` (`posts.update`). Check them with
 `await authorize("posts.update", post)` (throws `ForbiddenError`). `before`
 short-circuits with `true`/`false` and falls through on `null`.
 
-### Gates
+## Gates
 
 ```ts
 import { defineGate } from "@kwivajs/auth";
@@ -110,7 +95,7 @@ export const BillingGate = defineGate({
 });
 ```
 
-### Client
+## Client hooks
 
 ```tsx
 import { useCan, useSession } from "@kwivajs/auth";
@@ -119,25 +104,27 @@ const { user, isPending } = useSession();
 const canEdit = useCan("posts.update");
 ```
 
-## Configuration reference
+## What you get
 
-`AuthConfig` covers providers, session/cookie policy, trusted origins, rate
-limits, plugins, admin/organization permissions and secondary storage. See
-[`docs/auth.md`](https://github.com/KwivaJS/kwiva/blob/main/docs/auth.md) for
-the full contract.
+- Config normalization and validation for `src/config/auth.ts`.
+- Session middleware (`requireAuth`, `guestOnly`) and the ambient auth scope
+  (`runWithAuth`, `currentAuth`).
+- Policies and gates composed with the engine's admin/organization
+  permissions.
+- Secondary session storage backed by the KV facade.
+- Client session and ability hooks.
 
-## Main exports
+## How it fits
 
-`definePolicy`, `allow`, `deny`, `can`, `cannot`, `authorize`, `whereCan`,
-`defineGate`, `checkGate`, `authorizeGate`, `requireAuth`, `guestOnly`,
-`resolveSession`, `resolveAuthScope`, `createAuthRuntime`, `mountBetterAuth`,
-`createBetterAuthInstance`, `createKvSecondaryStorage`, `buildPlugins`,
-`emailPassword`, `magicLink`, `emailOtp`, `oauth`, `passkey`, `username`,
-`phoneNumber`, `anonymous`, `oneTap`, `siwe`, `oneTimeToken`, `genericOAuth`,
-`apiKey`, `bearer`, `jwt`, `multiSession`, `plugin`, `resolveAuthDefaults`,
-`permissionView`, `checkServerPermission`, `useSession`, `useCan`,
-`useClientSession`, `createKwivaAuthClient`, `validateAuthConfig`,
-`normalizeAuthConfig`.
+`@kwivajs/auth` depends on `@kwivajs/core`, `@kwivajs/data` and
+`@kwivajs/http`. The client hooks integrate with `@kwivajs/client`;
+`@kwivajs/ui` reads the session during rendering, `@kwivajs/mcp` re-enters the
+auth scope per tool call, and `@kwivajs/panel` consumes the
+admin/organization permissions.
+
+## Maturity
+
+Stable framework package (`1.0.0`), part of the `1.0.0` release train.
 
 ## Documentation
 
