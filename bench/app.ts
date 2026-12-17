@@ -19,16 +19,32 @@ import {
   defineController,
   defineMiddleware,
 } from "../packages/http/src/index.ts";
+import { ensureVideo, videoResponse } from "./shared.ts";
 
 const PORT = Number(process.argv[2] ?? 3000);
-const VIDEO = `${import.meta.dir}/public/benchmark.bin`;
+await ensureVideo();
 
-if (!(await Bun.file(VIDEO).exists())) {
-  const chunk = Buffer.alloc(1024 * 1024, 7);
-  const parts: Buffer[] = [];
-  for (let i = 0; i < 14; i++) parts.push(chunk);
-  await Bun.write(VIDEO, Buffer.concat(parts));
-}
+const PROFILE = process.env["BENCH_PROFILE"] ?? "minimal";
+
+// `full` profile: a service plus real @kwivajs packages, so the driver can
+// measure what they add to startup and request handling.
+const extras =
+  PROFILE === "full"
+    ? await (async () => {
+        const { createEventBus, defineEvent } = await import(
+          "../packages/events/src/index.ts"
+        );
+        const { createStorage } = await import(
+          "../packages/storage/src/index.ts"
+        );
+        const bus = createEventBus();
+        const tick = defineEvent<{ n: number }>({ name: "bench.tick" });
+        bus.register(tick);
+        bus.on(tick, () => undefined);
+        const storage = createStorage();
+        return { bus, storage, tick };
+      })()
+    : undefined;
 
 const noop = defineMiddleware(async (_ctx, next) => {
   await next();
@@ -83,13 +99,7 @@ const controller = defineController({
     });
     api.get("/video", {
       name: "video",
-      handler: () =>
-        new Response(Bun.file(VIDEO).stream(), {
-          headers: {
-            "content-type": "video/mp4",
-            "cache-control": "no-store",
-          },
-        }),
+      handler: () => videoResponse(),
     });
 
     // --- Kwiva application-level cases (disabled for raw-fair route matching) -
@@ -124,7 +134,14 @@ const controller = defineController({
       });
       api.get("/service", {
         name: "service",
-        handler: (ctx) => ctx.text(loadService(BenchService).value()),
+        handler: async (ctx) => {
+          if (extras !== undefined) {
+            await extras.bus.emit(extras.tick, { n: 1 });
+            await extras.storage.disk().put("bench/service.txt", "ok");
+            await extras.storage.disk().get("bench/service.txt");
+          }
+          return ctx.text(loadService(BenchService).value());
+        },
       });
     }
 

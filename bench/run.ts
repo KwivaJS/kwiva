@@ -1,10 +1,14 @@
-// Kwiva-only benchmark driver following the SaltyAom/bun-http-framework-benchmark
-// methodology: bombardier as load generator, three core routes, streamed video,
-// bundle size, startup, plus Kwiva application-level cases.
+// Multi-target benchmark driver following the SaltyAom/bun-http-framework-benchmark
+// methodology: bombardier (--fasthttp) as load generator, the three core routes,
+// streamed video, bundle size, startup and RSS, plus Kwiva application-level cases.
+//
+// Targets: kwiva (minimal), kwiva-full (service + @kwivajs packages), and the
+// Bun-runtime baselines bun, elysia, hono when their dependencies resolve.
 //
 // This is an analysis artifact. It does not modify production source.
 // `BENCH_RUNS=N` repeats the whole suite and reports per-case medians/ranges;
-// `BENCH_OUT=name.json` writes a named artifact instead of results.json.
+// `BENCH_OUT=name.json` writes a named artifact instead of results.json;
+// `BENCH_TARGETS=kwiva,bun` limits the targets.
 
 import { mkdir, rm } from "node:fs/promises";
 
@@ -32,7 +36,7 @@ interface Scenario {
   header?: string;
 }
 
-const scenarios: Scenario[] = [
+const coreScenarios: Scenario[] = [
   { name: "ping", path: "/" },
   { name: "query", path: "/id/1?name=bun" },
   {
@@ -49,12 +53,44 @@ const scenarios: Scenario[] = [
     duration: VIDEO_DURATION,
     timeout: "10s",
   },
+];
+
+const appScenarios: Scenario[] = [
   { name: "middleware-1", path: "/middleware/1" },
   { name: "middleware-3", path: "/middleware/3" },
   { name: "validation", path: "/validated?name=bun" },
   { name: "headers", path: "/headers", header: "Cookie: theme=dark" },
   { name: "error", path: "/error" },
   { name: "service", path: "/service" },
+];
+
+interface Target {
+  name: string;
+  file: string;
+  env?: Record<string, string>;
+  appLevel?: boolean;
+  external?: string[];
+  /** Dependency that must resolve before the target can run. */
+  module?: string;
+}
+
+const allTargets: Target[] = [
+  {
+    name: "kwiva",
+    file: APP,
+    appLevel: true,
+    external: ["@kwivajs/*", "files-sdk", "files-sdk/*"],
+  },
+  {
+    name: "kwiva-full",
+    file: APP,
+    env: { BENCH_PROFILE: "full" },
+    appLevel: true,
+    external: ["@kwivajs/*", "files-sdk", "files-sdk/*"],
+  },
+  { name: "bun", file: `${import.meta.dir}/targets/bun.ts` },
+  { name: "elysia", file: `${import.meta.dir}/targets/elysia.ts`, module: "elysia" },
+  { name: "hono", file: `${import.meta.dir}/targets/hono.ts`, module: "hono" },
 ];
 
 interface Result {
@@ -151,24 +187,35 @@ async function waitForServer(deadlineMs: number): Promise<number> {
   throw new Error("server did not become ready");
 }
 
-async function bundleSize(): Promise<string> {
+/** Server RSS in MB, read from procfs (null off Linux or on failure). */
+async function memoryMb(pid: number): Promise<number | null> {
+  try {
+    const status = await Bun.file(`/proc/${pid}/status`).text();
+    const match = /VmRSS:\s+(\d+) kB/.exec(status);
+    return match ? Number((Number(match[1]) / 1024).toFixed(1)) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function bundleSize(entry: string, external: string[]): Promise<string> {
   const outdir = `${import.meta.dir}/.build`;
   await rm(outdir, { recursive: true, force: true });
   await mkdir(outdir, { recursive: true });
   try {
     const result = await Bun.build({
-      entrypoints: [APP],
+      entrypoints: [entry],
       outdir,
       minify: true,
       target: "bun",
-      external: ["@kwivajs/*"],
+      external,
     });
     if (!result.success) return "build failed";
     let total = 0;
     for (const output of result.outputs) {
       total += (await Bun.file(output.path).arrayBuffer()).byteLength;
     }
-    return `${(total / 1024).toFixed(1)} KB (entry only; @kwivajs/* external)`;
+    return `${(total / 1024).toFixed(1)} KB`;
   } catch (error) {
     return `not measured: ${error instanceof Error ? error.message : String(error)}`;
   } finally {
@@ -176,32 +223,39 @@ async function bundleSize(): Promise<string> {
   }
 }
 
-interface Suite {
+interface TargetRun {
   startupMs: number;
+  memoryBeforeMb: number | null;
+  memoryAfterMb: number | null;
   results: Result[];
 }
 
-/** A fresh server per scenario, as in the reference benchmark. */
-async function runSuite(run: number): Promise<Suite> {
-  let startup = 0;
-  const results: Result[] = [];
-  for (const scenario of scenarios) {
-    const child = Bun.spawn(["bun", APP, String(PORT)], {
-      cwd: ROOT,
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    try {
-      const readyMs = await waitForServer(15000);
-      if (startup === 0) startup = Number(readyMs.toFixed(1));
-      process.stdout.write(`run ${run}/${RUNS}: ${scenario.name}...\n`);
+/** One server per target per run, as in the reference benchmark. */
+async function runTarget(
+  target: Target,
+  run: number,
+  scenarios: Scenario[]
+): Promise<TargetRun> {
+  const child = Bun.spawn(["bun", target.file, String(PORT)], {
+    cwd: ROOT,
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, ...target.env },
+  });
+  try {
+    const startupMs = Number((await waitForServer(15000)).toFixed(1));
+    const memoryBeforeMb = child.pid ? await memoryMb(child.pid) : null;
+    const results: Result[] = [];
+    for (const scenario of scenarios) {
+      process.stdout.write(`run ${run}/${RUNS} ${target.name}: ${scenario.name}...\n`);
       results.push(await runScenario(scenario));
-    } finally {
-      child.kill();
-      await Bun.sleep(250);
     }
+    const memoryAfterMb = child.pid ? await memoryMb(child.pid) : null;
+    return { startupMs, memoryBeforeMb, memoryAfterMb, results };
+  } finally {
+    child.kill();
+    await Bun.sleep(250);
   }
-  return { startupMs: startup, results };
 }
 
 function median(values: number[]): number {
@@ -212,30 +266,76 @@ function median(values: number[]): number {
     : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
 
-const runs: Suite[] = [];
-for (let run = 1; run <= RUNS; run++) runs.push(await runSuite(run));
+const requested = (process.env["BENCH_TARGETS"] ?? "")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
 
-const bundle = await bundleSize();
-const versionProcess = Bun.spawn([BOMBARDIER, "--version"], {
-  stdout: "pipe",
-});
+const targets: Target[] = [];
+for (const target of allTargets) {
+  if (requested.length > 0 && !requested.includes(target.name)) continue;
+  if (target.module !== undefined) {
+    try {
+      await import(target.module);
+    } catch {
+      process.stderr.write(
+        `skipping ${target.name}: ${target.module} is not installed\n`
+      );
+      continue;
+    }
+  }
+  targets.push(target);
+}
+
+const runs: Record<string, TargetRun[]> = {};
+for (let run = 1; run <= RUNS; run++) {
+  for (const target of targets) {
+    const scenarios =
+      target.appLevel === true && process.env["BENCH_APP_LEVEL"] !== "0"
+        ? [...coreScenarios, ...appScenarios]
+        : coreScenarios;
+    try {
+      (runs[target.name] ??= []).push(await runTarget(target, run, scenarios));
+    } catch (error) {
+      process.stderr.write(
+        `${target.name} failed: ${error instanceof Error ? error.message : String(error)}\n`
+      );
+    }
+  }
+}
+
+const bundles: Record<string, string> = {};
+for (const target of targets) {
+  bundles[target.name] = await bundleSize(target.file, target.external ?? []);
+}
+
+const versionProcess = Bun.spawn([BOMBARDIER, "--version"], { stdout: "pipe" });
 const bombardierVersion = await new Response(versionProcess.stdout).text();
 
-const summary = Object.fromEntries(
-  scenarios.map((scenario) => {
-    const values = runs.map(
-      (run) => run.results.find((r) => r.name === scenario.name)?.rps ?? 0
-    );
-    return [
-      scenario.name,
-      {
-        medianRps: Number(median(values).toFixed(1)),
-        minRps: Math.min(...values),
-        maxRps: Math.max(...values),
-      },
-    ];
-  })
-);
+const summary: Record<
+  string,
+  Record<string, { medianRps: number; minRps: number; maxRps: number }>
+> = {};
+for (const target of targets) {
+  const targetRuns = runs[target.name] ?? [];
+  const names = [...new Set(targetRuns.flatMap((r) => r.results.map((x) => x.name)))];
+  summary[target.name] = Object.fromEntries(
+    names.map((name) => {
+      const values = targetRuns.map(
+        (r) => r.results.find((x) => x.name === name)?.rps ?? 0
+      );
+      return [
+        name,
+        {
+          medianRps: Number(median(values).toFixed(1)),
+          minRps: Math.min(...values),
+          maxRps: Math.max(...values),
+        },
+      ];
+    })
+  );
+}
+
 const report = {
   generatedAt: new Date().toISOString(),
   bun: Bun.version,
@@ -244,31 +344,71 @@ const report = {
   arch: process.arch,
   duration: DURATION,
   connections: CONNECTIONS,
+  video: { connections: VIDEO_CONNECTIONS, duration: VIDEO_DURATION },
   runs: RUNS,
-  bundle,
+  targets: Object.fromEntries(
+    targets.map((target) => [
+      target.name,
+      { bundle: bundles[target.name], runs: runs[target.name] ?? [] },
+    ])
+  ),
   summary,
-  runsData: runs,
-  results: runs.at(-1)?.results ?? [],
 };
 await Bun.write(
   `${import.meta.dir}/${OUT}`,
   JSON.stringify(report, null, 2) + "\n"
 );
 
+const number = (value: number) => value.toLocaleString();
+const coreNames = coreScenarios.map((scenario) => scenario.name);
+const row = (target: Target): string => {
+  const last = (runs[target.name] ?? []).at(-1);
+  const cells = summary[target.name] ?? {};
+  const average =
+    coreNames.reduce((total, name) => total + (cells[name]?.medianRps ?? 0), 0) /
+    coreNames.length;
+  const memory =
+    last?.memoryBeforeMb == null || last.memoryAfterMb == null
+      ? "n/a"
+      : `${last.memoryBeforeMb} / ${last.memoryAfterMb} MB`;
+  return `| ${target.name} | ${number(Number(average.toFixed(1)))} | ${coreNames
+    .map((name) => number(cells[name]?.medianRps ?? 0))
+    .join(" | ")} | ${bundles[target.name]} | ${last?.startupMs ?? 0} ms | ${memory} |`;
+};
+
+const appNames = appScenarios.map((scenario) => scenario.name);
+const appRows = targets
+  .filter((target) => target.appLevel === true)
+  .flatMap((target) =>
+    ((runs[target.name] ?? []).at(-1)?.results ?? [])
+      .filter((result) => appNames.includes(result.name))
+      .map(
+        (result) =>
+          `| ${target.name} | ${result.name} | ${number(result.rps)} | ${result.meanLatencyMs} | ${result.p50} | ${result.p95} | ${result.p99} |`
+      )
+  );
+
 const lines = [
   "# Kwiva benchmark results (measured with bombardier)",
   "",
   `Generated: ${report.generatedAt}`,
   `Bun: ${report.bun} · bombardier: ${report.bombardier} · Platform: ${report.platform}/${report.arch}`,
-  `${DURATION} per case, ${CONNECTIONS} connections unless noted. ${RUNS} run(s). Bundle: ${bundle}.`,
+  `${DURATION} per case, ${CONNECTIONS} connections unless noted (video: ${VIDEO_CONNECTIONS} connections, ${VIDEO_DURATION}). ${RUNS} run(s).`,
   "",
-  "| Case | RPS | Median | Min | Max | Mean ms | P50 | P95 | P99 | 2xx | 4xx | 5xx |",
-  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
-  ...report.results.map((r) => {
-    const s = summary[r.name] ?? { medianRps: 0, minRps: 0, maxRps: 0 };
-    return `| ${r.name} | ${r.rps.toLocaleString()} | ${s.medianRps.toLocaleString()} | ${s.minRps.toLocaleString()} | ${s.maxRps.toLocaleString()} | ${r.meanLatencyMs} | ${r.p50} | ${r.p95} | ${r.p99} | ${r.req2xx} | ${r.req4xx} | ${r.req5xx} |`;
-  }),
+  "| Target | Average | Ping | Query | Body | Video | Bundle | Startup | Memory before/after |",
+  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+  ...targets.map(row),
   "",
 ];
+if (appRows.length > 0) {
+  lines.push(
+    "## Kwiva application-level cases",
+    "",
+    "| Target | Case | RPS | Mean ms | P50 | P95 | P99 |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ...appRows,
+    ""
+  );
+}
 await Bun.write(`${import.meta.dir}/${MD_OUT}`, lines.join("\n"));
 process.stdout.write(lines.join("\n"));

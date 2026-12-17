@@ -1,0 +1,43 @@
+# EasyPanel benchmark container for the Kwiva HTTP benchmark.
+#
+# Runs the multi-target harness (kwiva, kwiva-full, bun, elysia, hono) with the
+# SaltyAom/bun-http-framework-benchmark methodology: bombardier --fasthttp,
+# 500 connections, 10s per case, video at 10 connections.
+#
+# Resource limits are set to the maximum the host provides (4 vCPU / ~15 GB):
+# limits cap at the full machine, reservations keep the stack schedulable next
+# to the other running services.
+
+services:
+  bench:
+    image: oven/bun:1-debian
+    restart: "no"
+    command:
+      - bash
+      - -lc
+      - |
+        set -e
+        apt-get update
+        apt-get install -y --no-install-recommends git curl ca-certificates procps
+        curl -fsSL -o /usr/local/bin/bombardier https://github.com/codesenberg/bombardier/releases/download/v2.0.2/bombardier-linux-amd64
+        chmod +x /usr/local/bin/bombardier
+        bombardier --version
+        git clone --depth 1 https://github.com/KwivaJS/kwiva /kwiva
+        cd /kwiva
+        bun install
+        bun add elysia hono
+        BENCH_CONNECTIONS=500 BENCH_DURATION=10s BENCH_VIDEO_CONNECTIONS=10 BENCH_VIDEO_DURATION=10s BENCH_OUT=results-easypanel.json bun run bench 2>&1 | tee /results/kwiva.txt
+        echo BENCH_DONE
+    volumes:
+      - bench-results:/results
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 14G
+        reservations:
+          cpus: "2.0"
+          memory: 6G
+
+volumes:
+  bench-results:
