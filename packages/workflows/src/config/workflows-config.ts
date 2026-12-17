@@ -1,5 +1,6 @@
-// Workflows config section — `src/config/workflows.ts` (ADR-0013). Postgres
-// is the only durable backend; engine clients stay sealed.
+// Workflows config section — `src/config/workflows.ts` (ADR-0013). Two
+// durable backends exist: a standalone Postgres URL, or the app's embedded
+// PGLite instance (injected at init). Engine clients stay sealed.
 
 import { ValidationError } from "@kwiva/core";
 
@@ -10,21 +11,42 @@ export interface PostgresWorkflowConfig {
   readonly runMigrations?: boolean;
 }
 
+/** Embedded PGLite settings; the instance itself is injected at init. */
+export interface PgliteWorkflowConfig {
+  readonly namespaceId?: string;
+  readonly schema?: string;
+  readonly runMigrations?: boolean;
+}
+
 export interface WorkflowWorkerConfig {
   readonly concurrency: number;
   readonly leaseDurationMs: number;
 }
 
-export interface WorkflowsConfig {
+export interface PostgresWorkflowsConfig {
   readonly backend: "postgres";
   readonly postgres: PostgresWorkflowConfig;
   readonly worker: WorkflowWorkerConfig;
 }
 
-export const defaultWorkflowsConfig: WorkflowsConfig = Object.freeze({
+export interface PgliteWorkflowsConfig {
+  readonly backend: "pglite";
+  readonly pglite: PgliteWorkflowConfig;
+  readonly worker: WorkflowWorkerConfig;
+}
+
+export type WorkflowsConfig = PostgresWorkflowsConfig | PgliteWorkflowsConfig;
+
+export const defaultWorkflowWorkerConfig: WorkflowWorkerConfig = Object.freeze({
+  concurrency: 10,
+  leaseDurationMs: 30_000,
+});
+
+/** Postgres-shaped default; PGLite configs share the worker defaults. */
+export const defaultWorkflowsConfig: PostgresWorkflowsConfig = Object.freeze({
   backend: "postgres",
   postgres: Object.freeze({ url: "" }),
-  worker: Object.freeze({ concurrency: 10, leaseDurationMs: 30_000 }),
+  worker: defaultWorkflowWorkerConfig,
 });
 
 function record(value: unknown, field: string): Record<string, unknown> {
@@ -77,15 +99,54 @@ function optionalBoolean(value: unknown, field: string): boolean | undefined {
   return value;
 }
 
+function workerConfig(raw: unknown): WorkflowWorkerConfig {
+  const worker = record(raw, "worker");
+  return {
+    concurrency: positiveInteger(
+      worker["concurrency"],
+      "worker.concurrency",
+      defaultWorkflowWorkerConfig.concurrency
+    ),
+    leaseDurationMs: positive(
+      worker["leaseDurationMs"],
+      "worker.leaseDurationMs",
+      defaultWorkflowWorkerConfig.leaseDurationMs
+    ),
+  };
+}
+
 /** Validate and fill defaults for the `workflows` config section. */
 export function validateWorkflowsConfig(raw: unknown): WorkflowsConfig {
   const input = record(raw, "section");
   const backend = input["backend"] ?? defaultWorkflowsConfig.backend;
+  const worker = workerConfig(input["worker"] ?? {});
+  if (backend === "pglite") {
+    const pglite = record(input["pglite"] ?? {}, "pglite");
+    const namespaceId = optionalText(
+      pglite["namespaceId"],
+      "pglite.namespaceId"
+    );
+    const schema = optionalText(pglite["schema"], "pglite.schema");
+    const runMigrations = optionalBoolean(
+      pglite["runMigrations"],
+      "pglite.runMigrations"
+    );
+    return {
+      backend: "pglite",
+      pglite: {
+        ...(namespaceId === undefined ? {} : { namespaceId }),
+        ...(schema === undefined ? {} : { schema }),
+        ...(runMigrations === undefined ? {} : { runMigrations }),
+      },
+      worker,
+    };
+  }
   if (backend !== "postgres") {
-    throw new ValidationError('workflows.backend must be "postgres"');
+    throw new ValidationError(
+      'workflows.backend must be "postgres" or "pglite"'
+    );
   }
   const postgres = record(input["postgres"] ?? {}, "postgres");
-  const worker = record(input["worker"] ?? {}, "worker");
   const url = requiredText(postgres["url"], "postgres.url");
   const namespaceId = optionalText(
     postgres["namespaceId"],
@@ -104,17 +165,6 @@ export function validateWorkflowsConfig(raw: unknown): WorkflowsConfig {
       ...(schema === undefined ? {} : { schema }),
       ...(runMigrations === undefined ? {} : { runMigrations }),
     },
-    worker: {
-      concurrency: positiveInteger(
-        worker["concurrency"],
-        "worker.concurrency",
-        defaultWorkflowsConfig.worker.concurrency
-      ),
-      leaseDurationMs: positive(
-        worker["leaseDurationMs"],
-        "worker.leaseDurationMs",
-        defaultWorkflowsConfig.worker.leaseDurationMs
-      ),
-    },
+    worker,
   };
 }

@@ -45,3 +45,41 @@ export { guard } from "./guard";
 export { expandMacros } from "./macros";
 export type { MacroDefinition, MacroExpansion, MacroHooks } from "./macros";
 export { deriveRouteId } from "./route-ids";
+export {
+  isContract,
+  merge,
+  mergeOf,
+  omit,
+  omitOf,
+  partial,
+  partialOf,
+  pick,
+  pickOf,
+  SECTION_KEYS,
+} from "./derivation";
+export type {
+  ContractPatch,
+  ContractSelection,
+  DeepOmit,
+  DeepPartial,
+  DeepPick,
+  DeriveContractOptions,
+  DerivableField,
+  DerivableSchema,
+  DerivedContract,
+  DerivedSchema,
+  InferField,
+  InferShape,
+  MergeContract,
+  MergeOutput,
+  OmitContract,
+  OutputOf,
+  PartialContract,
+  PartialOutput,
+  PickContract,
+  PlainShape,
+  SectionKey,
+  SectionSelection,
+} from "./derivation";
+export { file, files, formFile, formFiles } from "./file-schema";
+export type { FileOptions, FilesOptions } from "./file-schema";

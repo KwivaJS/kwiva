@@ -1,0 +1,36 @@
+{
+  "name": "@kwiva/i18n",
+  "version": "1.0.0",
+  "description": "Kwiva — locale catalogs, translation, pluralization and request locale resolution.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run ../../build.ts",
+    "test": "bun test src --pass-with-no-tests",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "oxlint": "^1.97.0",
+    "typescript": "^6.0.3"
+  }
+}

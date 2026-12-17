@@ -19,14 +19,11 @@ import {
   type Resolver,
   type UnitRegistry,
 } from "@kwiva/core";
-import {
-  closeDatabase,
-  createDatabase,
-  installDatabase,
-} from "@kwiva/data";
+import { closeDatabase, createDatabase, installDatabase } from "@kwiva/data";
 import { disposeEventBus, mountEventUnits } from "@kwiva/events";
 import {
   bootApp,
+  resetServerFetch,
   createServer,
   type AppServer,
   type Controller,
@@ -43,7 +40,13 @@ import { policiesFromModules, registerPolicies } from "@kwiva/auth";
 import type { AuthInstance } from "@kwiva/auth";
 import type { AssetManifest } from "@kwiva/ui";
 
-import { bootServer, controllersFor } from "./boot-mount";
+import {
+  bootControllers,
+  bootServer,
+  initLocale,
+  installServerFetchFor,
+} from "./boot-mount";
+import { cleanupFailedBoot } from "./boot-cleanup";
 import { applyConfigSections } from "./config-sections";
 import { resetBootGlobals } from "./global-resets";
 import { pagesControllerFor } from "./pages";
@@ -144,7 +147,9 @@ function configureDatabaseFromConfig(
   if (options.configureDb === false) return undefined;
   const section = config["database"];
   if (typeof section !== "object" || section === null) return undefined;
-  const handle = createDatabase(section as Parameters<typeof createDatabase>[0]);
+  const handle = createDatabase(
+    section as Parameters<typeof createDatabase>[0]
+  );
   installDatabase(handle);
   return handle;
 }
@@ -329,13 +334,14 @@ export async function bootAppFromRoot(
     const app = prepared.app;
     kernel = await createAppKernel(app, root, env, options, logger);
     const { config, registry, appCtx } = kernel;
+    const disposeLocale = await initLocale(config, root);
     Object.assign(appCtx.services, options.services ?? {});
     const configured = configureDatabaseFromConfig(config, options);
-    if (configured !== undefined) {
+    if (configured !== undefined)
       (appCtx as { database?: unknown }).database = configured;
-    }
-    const controllers = controllersFor(
+    const controllers = bootControllers(
       registry,
+      kernel.config,
       panelControllerFor(prepared.config, undefined, prepared.stores)
     );
     controllers.push(...mcpControllersFor(app, config));
@@ -351,6 +357,7 @@ export async function bootAppFromRoot(
           (app.pageMiddleware as BootAppRootOptions["pageMiddleware"]),
       });
     server = bootServer(config, port, options);
+    installServerFetchFor(server);
     const models = modelsFor(options, registry, panelEnabledIn(kernel.config));
     const manifest = mountApp(
       server,
@@ -382,17 +389,17 @@ export async function bootAppFromRoot(
         kernel.modules.length
       ),
       kernel,
-      ...(runtimes.jobsRuntime === undefined ? {} : { jobsRuntime: runtimes.jobsRuntime }),
-      shutdown: makeShutdown(server, kernel, appCtx, runtimes.disposers),
+      ...(runtimes.jobsRuntime === undefined
+        ? {}
+        : { jobsRuntime: runtimes.jobsRuntime }),
+      shutdown: makeShutdown(server, kernel, appCtx, [
+        ...runtimes.disposers,
+        resetServerFetch,
+        disposeLocale,
+      ]),
     };
   } catch (error) {
-    if (server !== undefined) await server.shutdown().catch(() => undefined);
-    if (kernel !== undefined) await kernel.dispose().catch(() => undefined);
-    // A throw during config application can precede the kernel: reset any
-    // process-global that was already installed, then release the database
-    // (unconditionally: `configureDatabase` may have thrown halfway through).
-    await resetBootGlobals().catch(() => undefined);
-    await closeDatabase().catch(() => undefined);
+    await cleanupFailedBoot(server, kernel);
     throw error;
   }
 }

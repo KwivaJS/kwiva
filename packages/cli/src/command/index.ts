@@ -13,16 +13,10 @@ export type {
   ParsedOptionValue,
   ParsedOptions,
 } from "./define-command";
-export {
-  formatCommandHelp,
-  formatCommandList,
-  parseCommandArgs,
-} from "./parse";
-export type {
-  CommandHelpOptions,
-  CommandListOptions,
-  ParsedArgs,
-} from "./parse";
+export { formatCommandHelp, parseCommandArgs } from "./parse";
+export { formatCommandList } from "./list";
+export type { CommandHelpOptions, ParsedArgs } from "./parse";
+export type { CommandListOptions } from "./list";
 export { parseSignature } from "./signature";
 export type { ArgumentSpec, OptionSpec, SignatureSpec } from "./signature";
 export {

@@ -20,18 +20,23 @@ are explicitly rejected. Run Bun, run the app, put a proxy in front.
 
 ```bash
 bun install --frozen-lockfile
-bun run build      # client bundle under src/.kwiva/dist
+bun run build      # client bundle under dist/client
 bun run typecheck
 bun test
-PORT=3000 bun bootstrap/server.ts
+PORT=3000 bun run start   # kwiva serve
 ```
 
-The scaffold's `bootstrap/server.ts` calls `startApp()` from `@kwiva/cli`,
-which assembles the kernel, installs config sections, mounts discovered units,
-listens on `PORT`, and returns a handle whose `close()` drains pending work,
-stops the server, disposes the kernel and closes the app-owned database
-(ADR-0137). Page-bearing apps must run `bun run build` before starting the
-server so the client manifest exists; controller-only APIs need no bundle.
+`kwiva serve` calls `startApp()` from `@kwiva/cli`, which assembles the
+kernel, installs config sections and the app's declared boot runtimes, mounts
+discovered units, serves the built client bundle from `dist/client` under
+`/__kwiva/assets/*`, starts the scheduler and queue worker, listens on `PORT`,
+and returns a handle whose `close()` drains pending work, stops the runtime,
+disposes the kernel and closes the app-owned database (ADR-0137). Durable
+workflow workers can run beside the server in development (`kwiva dev`) or as
+a separate process (`kwiva workflows:work`). Page-bearing apps must run
+`bun run build` before starting the server so the client manifest exists;
+controller-only APIs need no bundle. Pass `--client-dir` when `kwiva build
+--out` wrote the bundle somewhere other than `dist/client`.
 
 `kwiva dev` is for development only: it adds the dev-assets controller, a
 reload script and a watch supervisor. Do not deploy through it.
@@ -46,7 +51,7 @@ variables, never in source or committed `.env` files. The scaffold writes an
 
 | Variable       | Purpose                                                      |
 | -------------- | ------------------------------------------------------------ |
-| `PORT`         | Listen port for `bootstrap/server.ts` (default 3000)         |
+| `PORT`         | Listen port for `kwiva serve` (default 3000)                 |
 | `APP_KEY`      | Session/cookie signing key                                   |
 | `DATABASE_URL` | Production Postgres connection (dev uses PGLite from config) |
 | `NODE_ENV`     | Build-time `process.env.NODE_ENV` for the client bundle      |
@@ -57,8 +62,10 @@ startup rather than silently defaulting.
 
 ## Reverse proxy
 
-Terminate TLS, serve `src/.kwiva/dist` assets with long cache headers, and
-proxy dynamic requests to the Bun server. Kwiva derives the client address from
+Terminate TLS, optionally serve `dist/client` assets with long cache headers
+(the Bun server serves the same files under `/__kwiva/assets/*`, so a proxy is
+an optimization, not a requirement), and proxy dynamic requests to the Bun
+server. Kwiva derives the client address from
 `X-Forwarded-For` / `X-Real-IP`; only trust those headers when the proxy is the
 sole ingress — otherwise spoofing is possible. Rate limiting and CSRF use
 `ctx.ip`, so an untrusted proxy header weakens both. Preserve the `Upgrade`

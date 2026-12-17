@@ -1,16 +1,20 @@
 // Cache — tag-aware, TTL, single-flight stampede protection (ADR-0019).
 //
 // Query-result caching for route-rule handling, model writes and app code.
-// Values live inside the shared StoreDriver; tags are backed by one index
-// entry per tag. One process-wide singleflight removes cache stampedes.
+// Values live inside an instance-owned StoreDriver; tags are backed by one
+// index entry per tag (see ./tags). Each Cache has its own singleflight map,
+// so two instances in one process never share state.
 
 import { afterResponse, hasAfterResponseScope } from "../async";
 import { currentTenant, tenantKeyToken } from "../context/tenant-als";
 import { createLogger } from "../logger/logger";
-import { deserializeValue, serializeValue } from "../store/encoding";
 import { createStore, disconnectStore } from "../store/driver";
-import type { StoreDriver, CacheConfig } from "../store/types";
+import type { StoreDriver } from "../store/store-contract";
+import type { CacheConfig } from "../store/types";
 import { DEFAULT_CACHE_CONFIG } from "../store/types";
+import { createLock } from "./lock";
+import type { Lock, LockOptions } from "./lock";
+import { TagIndex } from "./tags";
 
 export interface CacheSetOptions {
   /** Milliseconds; `0` = no expiry; omitted = config.defaultTtl. */
@@ -40,11 +44,6 @@ function resolveExpiresAt(
   return effective === undefined ? undefined : Date.now() + effective;
 }
 
-/** Tag record shape (small) from reads/writes. */
-interface TagRecord {
-  keys: string[];
-}
-
 /** SWR payload: logical expiry lives inside the value, hard TTL on the entry. */
 interface SwrEnvelope {
   __kwivaSwr: 1;
@@ -61,19 +60,11 @@ function isSwrEnvelope(value: unknown): value is SwrEnvelope {
   );
 }
 
-/** `undefined` expiry means "never" and therefore wins over any timestamp. */
-function laterExpiry(
-  a: number | undefined,
-  b: number | undefined
-): number | undefined {
-  if (a === undefined || b === undefined) return undefined;
-  return Math.max(a, b);
-}
-
 export class Cache {
   private readonly config: {
     driver: string;
     prefix: string;
+    tenant?: string;
     defaultTtl: number;
     tags: boolean;
     fileDir: string;
@@ -81,6 +72,7 @@ export class Cache {
     url?: string;
     waitUntil?: (task: Promise<unknown>) => void;
   };
+  private readonly index: TagIndex;
   private readonly inflight = new Map<string, Promise<unknown>>();
 
   constructor(
@@ -94,17 +86,19 @@ export class Cache {
       tags: config.tags ?? DEFAULT_CACHE_CONFIG.tags,
       fileDir: config.file?.dir ?? DEFAULT_CACHE_CONFIG.file.dir,
       swrGraceMs: config.swrGraceMs ?? DEFAULT_CACHE_CONFIG.swrGraceMs,
+      ...(config.tenant === undefined ? {} : { tenant: config.tenant }),
       ...(config.url === undefined ? {} : { url: config.url }),
       ...(config.waitUntil === undefined
         ? {}
         : { waitUntil: config.waitUntil }),
     };
+    this.index = new TagIndex(driver, (tag) => this.tagKey(tag));
   }
 
   async get(key: string): Promise<unknown | undefined> {
     const entry = await this.driver.get(this.qualify(key));
     if (entry === undefined) return undefined;
-    const value = deserializeValue(entry.value);
+    const value = entry.value;
     if (isSwrEnvelope(value)) {
       // Stale values are reserved for wrap(); get() honours the logical TTL.
       return value.staleAt > Date.now() ? value.value : undefined;
@@ -143,14 +137,28 @@ export class Cache {
       logicalExpiresAt === undefined
         ? undefined
         : logicalExpiresAt + (swr ? this.config.swrGraceMs : 0);
-    await this.driver.set(qualified, serializeValue(payload), hardExpiresAt);
+    await this.driver.set(qualified, payload, hardExpiresAt);
     if (this.config.tags && opts?.tags?.length) {
-      await this.appendTagKeys(qualified, opts.tags, hardExpiresAt);
+      await this.index.add(qualified, opts.tags, hardExpiresAt);
     }
   }
 
   async delete(key: string): Promise<void> {
     await this.driver.delete(this.qualify(key));
+  }
+
+  /**
+   * Lease lock in this cache's tenant-qualified key space (ADR-0019 D8).
+   * `acquire` rejects drivers without atomic primitives with a CAPABILITY
+   * error; it never falls back to a process-local pretend lock.
+   */
+  lock(key: string, options: LockOptions = {}): Lock {
+    return createLock(this.driver, {
+      key: this.lockKey(key, "cache-lock"),
+      fencingKey: this.lockKey(key, "cache-lock-fencing"),
+      ttl: options.ttl ?? this.config.defaultTtl,
+      ...(options.owner === undefined ? {} : { owner: options.owner }),
+    });
   }
 
   async wrap(
@@ -164,7 +172,7 @@ export class Cache {
 
     const entry = await this.driver.get(qualified);
     if (entry !== undefined) {
-      const cached = deserializeValue(entry.value);
+      const cached = entry.value;
       if (isSwrEnvelope(cached)) {
         if (cached.staleAt > Date.now()) return cached.value;
         if (opts?.swr === true)
@@ -215,22 +223,10 @@ export class Cache {
     return this.wrap(key, factory, opts);
   }
 
-  /** Purge every tagged key; returns how many were deleted. */
+  /** Purge every tagged key; returns how many live keys were deleted. */
   async invalidateTags(tags: string[]): Promise<number> {
     if (!this.config.tags) return 0;
-    let deleted = 0;
-    for (const tag of tags) {
-      const tagEntry = await this.driver.get(this.tagKey(tag));
-      if (tagEntry === undefined) continue;
-      const record = deserializeValue(tagEntry.value) as TagRecord | undefined;
-      const keys = Array.isArray(record?.keys) ? record.keys : [];
-      for (const key of new Set(keys)) {
-        await this.driver.delete(key);
-        deleted += 1;
-      }
-      await this.driver.delete(this.tagKey(tag));
-    }
-    return deleted;
+    return this.index.invalidate(tags);
   }
 
   private async rebuild(
@@ -254,45 +250,50 @@ export class Cache {
     }
   }
 
+  private tenantToken(): string | undefined {
+    if (this.config.tenant !== undefined) {
+      return tenantKeyToken(this.config.tenant);
+    }
+    const tenant = currentTenant();
+    return tenant === undefined ? undefined : tenantKeyToken(tenant.tenantId);
+  }
+
   private qualify(key: string): string {
     const parts = [this.config.prefix];
-    const tenant = currentTenant();
-    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    const tenant = this.tenantToken();
+    if (tenant !== undefined) parts.push(tenant);
     parts.push("cache", key);
     return parts.join(":");
   }
 
   private tagKey(tag: string): string {
     const parts = [this.config.prefix];
-    const tenant = currentTenant();
-    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    const tenant = this.tenantToken();
+    if (tenant !== undefined) parts.push(tenant);
     parts.push("cache", "tags", tag);
     return parts.join(":");
   }
 
-  private async appendTagKeys(
-    qualifiedKey: string,
-    tags: string[],
-    expiresAt: number | undefined
-  ): Promise<void> {
-    for (const tag of tags) {
-      const key = this.tagKey(tag);
-      const tagEntry = await this.driver.get(key);
-      const record =
-        tagEntry === undefined
-          ? { keys: [] }
-          : ((deserializeValue(tagEntry.value) as TagRecord | undefined) ?? {
-              keys: [],
-            });
-      const keys = Array.isArray(record.keys) ? [...record.keys] : [];
-      if (!keys.includes(qualifiedKey)) keys.push(qualifiedKey);
-      await this.driver.set(
-        key,
-        serializeValue({ keys } satisfies TagRecord),
-        laterExpiry(tagEntry?.expiresAt, expiresAt)
-      );
-    }
+  /**
+   * Locks share the cache's prefix and tenant token but use sibling segments:
+   * a cache payload key can be any string, so nesting under `cache:` would
+   * let a key named `locks:x` shadow lock `x`.
+   */
+  private lockKey(
+    key: string,
+    segment: "cache-lock" | "cache-lock-fencing"
+  ): string {
+    const parts = [this.config.prefix];
+    const tenant = this.tenantToken();
+    if (tenant !== undefined) parts.push(tenant);
+    parts.push(segment, key);
+    return parts.join(":");
   }
+}
+
+/** Build an independent Cache (and its driver) from a config section. */
+export function createCache(config: CacheConfig = {}): Cache {
+  return new Cache(createStore(config, "cache"), config);
 }
 
 let defaultCache: Cache | undefined;
@@ -301,19 +302,22 @@ let cacheStore: StoreDriver | undefined;
 /** Build a Cache from `src/config/cache.ts` (called by the app kernel). */
 export function initCache(config: CacheConfig = {}): Cache {
   disconnectStore(cacheStore);
-  const driver = createStore(config, "cache");
-  cacheStore = driver;
-  defaultCache = new Cache(driver, config);
-  return defaultCache;
+  const cache = createCache(config);
+  cacheStore = cache.driver;
+  defaultCache = cache;
+  return cache;
 }
 
-/** The process cache, initialized on first call if the app kernel did not. */
+/**
+ * The process cache, initialized on first call if the app kernel did not.
+ * @deprecated Prefer an app-owned instance (`createCache` / `app.cache`).
+ */
 export function getCache(): Cache {
   if (defaultCache === undefined) initCache();
   return defaultCache!;
 }
 
-/** Reset the singleton (tests only). */
+/** Reset the ambient instance (tests only). */
 export function resetCache(): void {
   disconnectStore(cacheStore);
   cacheStore = undefined;

@@ -20,15 +20,18 @@ import {
   enableRowLevelSecurity,
   forceRowLevelSecurity,
 } from "./rls";
+import { extension, vectorIndex } from "./vector";
 import { createView, dropView, refreshMaterializedView } from "./views";
 
 /** Advanced op subset layered onto `MigrationSchema`. */
 export type AdvancedApi = Pick<
   MigrationSchema,
   | "createExtension"
+  | "extension"
   | "dropExtension"
   | "alterColumn"
   | "createIndex"
+  | "vectorIndex"
   | "createView"
   | "refreshMaterializedView"
   | "dropView"
@@ -47,11 +50,14 @@ export type AdvancedApi = Pick<
 export function makeAdvancedApi(ctx: OpBuildContext): AdvancedApi {
   return {
     createExtension: (name, options) => createExtension(ctx, name, options),
+    extension: (name, options) => extension(ctx, name, options),
     dropExtension: (name, options) => dropExtension(ctx, name, options),
     alterColumn: (table, column, build) =>
       alterColumn(ctx, table, column, build),
     createIndex: (table, columns, options) =>
       createIndex(ctx, table, columns, options),
+    vectorIndex: (table, column, options) =>
+      vectorIndex(ctx, table, column, options),
     createView: (name, query, options) => createView(ctx, name, query, options),
     refreshMaterializedView: (name, options) =>
       refreshMaterializedView(ctx, name, options),

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { defineMiddleware } from "../middleware/define-middleware";
-import { runMiddleware } from "./before-handle";
+import { runMiddleware } from "../engine/middleware";
 import type { HttpContext } from "./context";
 
 const ctx = {} as HttpContext;

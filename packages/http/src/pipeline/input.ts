@@ -11,7 +11,7 @@ import {
   headersOf,
   paramsOf,
   splitInput,
-  type ElysiaContextSource,
+  type EngineContextSource,
   type InputParts,
 } from "./context";
 import type { RouteDefinition } from "../controller/define-controller";
@@ -27,7 +27,7 @@ interface PartResult {
 
 /** Validate each declared part; returns parsed values (throws VALIDATION). */
 export async function validateInput(
-  context: ElysiaContextSource,
+  context: EngineContextSource,
   route: RouteDefinition,
   overrides?: Partial<ContractRawInput>,
   /** Boot-compiled sections; callers without one fall back to introspection. */
@@ -103,7 +103,7 @@ export async function parsePart(
   return (result as { value: unknown }).value;
 }
 
-/** Parse the raw JSON body when Elysia hasn't (no declared body schema). */
+/** Parse the raw JSON body when the engine hasn't (no declared body schema). */
 export async function resolveBody(source: {
   request: Request;
   body: unknown;

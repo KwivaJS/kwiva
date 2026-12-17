@@ -3,13 +3,51 @@
 import type { BoundModel } from "../types";
 import { dataKeys } from "./internals";
 
+/**
+ * Detached copy of one attribute value. Objects/arrays are cloned so that
+ * mutating a JSON attribute in place is visible against the original
+ * snapshot; immutable scalars pass through.
+ */
+export function snapshotValue(value: unknown, deep = true): unknown {
+  if (value instanceof Date) return new Date(value.getTime());
+  if (Array.isArray(value))
+    return deep ? value.map((item) => snapshotValue(item)) : [...value];
+  if (value instanceof Uint8Array) return value.slice();
+  if (typeof value === "object" && value !== null) {
+    if (!deep) return value;
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value))
+      out[key] = snapshotValue(item);
+    return out;
+  }
+  return value;
+}
+
+/** Deep-copy a snapshot record (keeps original immutable from callers). */
+export function cloneSnapshot(
+  values: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values))
+    out[key] = snapshotValue(value);
+  return out;
+}
+
 export function snapshot(
   instance: object,
   bound: BoundModel
 ): Record<string, unknown> {
   const snap: Record<string, unknown> = {};
   for (const key of dataKeys(bound)) {
-    if (key in instance) snap[key] = (instance as Record<string, unknown>)[key];
+    if (!(key in instance)) continue;
+    const value = (instance as Record<string, unknown>)[key];
+    // Only JSON-ish attributes can hold mutable nested data; scalars, dates
+    // and bigints are copied cheaply or are immutable.
+    const deep =
+      bound.ir.fields[key]?.kind === "json" ||
+      bound.casts?.[key] === "json" ||
+      bound.casts?.[key] === "array";
+    snap[key] = snapshotValue(value, deep);
   }
   return snap;
 }

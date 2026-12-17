@@ -3,6 +3,7 @@
 
 import { KwivaError } from "../errors";
 import { createLogger } from "../logger";
+import { sleep as wait } from "./time";
 
 /**
  * Laravel's `blank`: null/undefined, false, empty strings and empty arrays.
@@ -71,10 +72,6 @@ export function when<T, R>(
   return otherwise?.(condition);
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /** Retry an async callback up to `times` attempts with `sleep` between tries. */
 export async function retry<T>(
   times: number,
@@ -88,7 +85,7 @@ export async function retry<T>(
       return await callback(attempt);
     } catch (error) {
       lastError = error;
-      if (attempt < attempts && sleep > 0) await delay(sleep);
+      if (attempt < attempts && sleep > 0) await wait(sleep);
     }
   }
   throw lastError;

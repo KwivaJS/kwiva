@@ -1,6 +1,7 @@
 // @kwiva/client — typed client singleton, data hooks, WebSocket hooks
-// (M4). Engines sealed here: `@elysia/eden` (transport) and
-// `@tanstack/react-query` (hook cache) are imported only inside this package.
+// (M4). The route transport is native fetch (no HTTP client engine is
+// sealed); `@tanstack/react-query` (hook cache) is imported only inside this
+// package.
 
 export { validateClientConfig } from "./config";
 export type {
@@ -12,6 +13,8 @@ export type {
 export {
   callRoute,
   client,
+  clientLocale,
+  createClient,
   getClientSnapshot,
   initClient,
   resetClient,

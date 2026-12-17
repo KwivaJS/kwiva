@@ -1,4 +1,4 @@
-// OpenAPI — Scalar docs via the Elysia plugin: valibot contracts surface as
+// OpenAPI — Scalar docs from the manifest: valibot contracts surface as
 // request/response schemas, route metadata as operations, models as
 // components, WS routes stay hidden, and Kwiva validation stays authoritative.
 
@@ -118,9 +118,26 @@ describe("openapi", () => {
     expect(html.includes("scalar") || html.includes("api-reference")).toBe(
       true
     );
+    // The npm package is a devDependency here, so the UI is self-hosted.
+    expect(html).toContain('src="/docs/assets/scalar.js"');
+    const asset = await server.handle(
+      new Request("http://localhost/docs/assets/scalar.js")
+    );
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("content-type")).toContain("text/javascript");
+    expect(asset.headers.get("cache-control")).toContain("immutable");
+    expect((await asset.text()).length).toBeGreaterThan(1000);
   });
 
-  test("Kwiva validation stays authoritative (422, not Elysia's error)", async () => {
+  test("/docs uses a self-hosted UI bundle when configured", async () => {
+    const server = bootTodos({ docsScriptUrl: "/assets/scalar.js" });
+    const docs = await server.handle(new Request("http://localhost/docs"));
+    const html = await docs.text();
+    expect(html).toContain('src="/assets/scalar.js"');
+    expect(html).not.toContain("cdn.jsdelivr.net");
+  });
+
+  test("Kwiva validation stays authoritative (422, not an engine error)", async () => {
     const server = bootTodos();
     const res = await server.handle(
       new Request("http://localhost/todos", {

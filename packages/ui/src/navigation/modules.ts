@@ -1,6 +1,7 @@
 // Lazy route module resolution for client-side code splitting.
 
 import type { DiscoveredLayout } from "../pages/layout-resolution";
+import { layoutPathOf } from "../pages/layout-resolution";
 import type { BundledPage } from "./navigation";
 import type { RouteMatchResult } from "../routing";
 
@@ -40,10 +41,7 @@ function layoutComponent(
 }
 
 function layoutPath(source: string): string {
-  const marker = "ui/layouts/";
-  const index = source.indexOf(marker);
-  if (index >= 0) return source.slice(index + marker.length);
-  return source.replace(/^layouts\//, "");
+  return layoutPathOf(source);
 }
 
 /** Load a page and every layout in a match chain via generated import maps. */

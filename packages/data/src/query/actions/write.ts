@@ -41,7 +41,8 @@ export const writeMethods: WriteMethods<any> = {
       const set: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(filtered)) {
         const column = binding.columns.get(key);
-        if (column !== undefined) set[column] = toDriver(value);
+        if (column !== undefined)
+          set[column] = toDriver(value, binding.kinds.get(column));
       }
       if (Object.keys(set).length === 0) return 0;
       // Count via RETURNING (driver affected-row counts are unreliable).
@@ -63,10 +64,7 @@ export const writeMethods: WriteMethods<any> = {
     const state = stateOf(this);
     const binding = resolveBinding(bound);
     return executeMapped(async () => {
-      if (
-        binding.softDeleteColumn !== undefined &&
-        state.onlyTrashedFlag !== true
-      ) {
+      if (binding.softDeleteColumn !== undefined) {
         const rows = (await compileWriteBase(
           getDb(),
           binding,

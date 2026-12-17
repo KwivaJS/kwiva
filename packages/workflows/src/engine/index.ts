@@ -1,5 +1,12 @@
 // Engine domain — the only module allowed to import OpenWorkflow engines.
 export { createMemoryBackend } from "./memory-backend";
+export { createPgliteBackend } from "./pglite-backend";
+export type { PgliteBackendOptions } from "./pglite-backend";
+export type {
+  PgliteLike,
+  PgliteQueryResult,
+  PgliteTransactionLike,
+} from "./pglite-sql";
 export {
   adaptWorkflowHandle,
   createBackend,

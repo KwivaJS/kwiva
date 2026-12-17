@@ -3,6 +3,7 @@
 import { checkEnvRefs, readEnvRef, type EnvRefs } from "../config/env";
 import { createLogger } from "../logger/logger";
 import { createKeyvDriver } from "./keyv-adapter";
+import { MemoryStore } from "./memory-driver";
 import type { StoreDriver } from "./store-contract";
 import type { StorePurpose } from "./types";
 
@@ -34,7 +35,10 @@ export function unregisterStoreDriver(name: string): void {
   externalDrivers.delete(name);
 }
 
-/** Create the configured store driver. Defaults to memory. */
+/**
+ * Create the configured store driver. Defaults to the native memory driver;
+ * registered external drivers win over the built-in names.
+ */
 export function createStore(
   config: StoreSectionConfig = {},
   purpose: StorePurpose = "kv"
@@ -45,6 +49,7 @@ export function createStore(
   const resolved = { ...config, url };
   const external = externalDrivers.get(name);
   if (external !== undefined) return external(resolved, purpose);
+  if (name === "memory") return new MemoryStore();
   return createKeyvDriver(
     {
       driver: name,
@@ -57,9 +62,7 @@ export function createStore(
 
 /** Best-effort disconnect of a store driver (no-op when it has none). */
 export function disconnectStore(store: StoreDriver | undefined): void {
-  const disconnect = (
-    store as { disconnect?: () => void | Promise<void> } | undefined
-  )?.disconnect;
+  const disconnect = store?.disconnect;
   if (disconnect === undefined || store === undefined) return;
   const report = (error: unknown): void => {
     createLogger().error("store disconnect failed", {

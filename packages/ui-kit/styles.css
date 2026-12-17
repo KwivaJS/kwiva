@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Class names in this package's source must be discovered by the app's
+   Tailwind compiler. Apps add their own @source lines beside this import. */
+@source "./src/**/*.{ts,tsx}";
+
+/* Kwiva semantic tokens — reference-derived neutral oklch ramp. */
+:root {
+  --kwiva-font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --kwiva-font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --kwiva-bg: oklch(1 0 0);
+  --kwiva-fg: oklch(0.145 0 0);
+  --kwiva-card: oklch(1 0 0);
+  --kwiva-muted: oklch(0.97 0 0);
+  --kwiva-muted-fg: oklch(0.556 0 0);
+  --kwiva-border: oklch(0.922 0 0);
+  --kwiva-input: oklch(0.922 0 0);
+  --kwiva-ring: oklch(0.708 0 0);
+  --kwiva-accent: oklch(0.97 0 0);
+  --kwiva-accent-fg: oklch(0.205 0 0);
+  --kwiva-primary: oklch(0.205 0 0);
+  --kwiva-primary-fg: oklch(0.985 0 0);
+  --kwiva-secondary: oklch(0.97 0 0);
+  --kwiva-secondary-fg: oklch(0.205 0 0);
+  --kwiva-destructive: oklch(0.577 0.245 27.325);
+
+  --kwiva-success: oklch(0.65 0.15 155);
+  --kwiva-warning: oklch(0.75 0.15 75);
+  --kwiva-danger: oklch(0.577 0.245 27.325);
+  --kwiva-info: oklch(0.62 0.15 250);
+
+  --kwiva-chart-1: oklch(0.87 0 0);
+  --kwiva-chart-2: oklch(0.556 0 0);
+  --kwiva-chart-3: oklch(0.439 0 0);
+  --kwiva-chart-4: oklch(0.371 0 0);
+  --kwiva-chart-5: oklch(0.269 0 0);
+
+  --kwiva-accent-blue: oklch(0.62 0.18 255);
+  --kwiva-accent-violet: oklch(0.6 0.2 300);
+  --kwiva-accent-emerald: oklch(0.65 0.15 155);
+  --kwiva-accent-amber: oklch(0.75 0.15 75);
+  --kwiva-accent-rose: oklch(0.65 0.2 15);
+  --kwiva-accent-cyan: oklch(0.7 0.13 210);
+
+  --kwiva-sidebar: oklch(0.985 0 0);
+  --kwiva-sidebar-fg: oklch(0.145 0 0);
+  --kwiva-sidebar-accent: oklch(0.97 0 0);
+  --kwiva-sidebar-accent-fg: oklch(0.205 0 0);
+  --kwiva-sidebar-border: oklch(0.922 0 0);
+  --kwiva-sidebar-ring: oklch(0.708 0 0);
+
+  --kwiva-radius: 0.625rem;
+  --kwiva-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kwiva-duration-fast: 150ms;
+  --kwiva-duration: 200ms;
+  --kwiva-duration-slow: 250ms;
+
+  --kwiva-shadow-xs: 0 1px 2px oklch(0 0 0 / 0.04);
+  --kwiva-shadow-sm: 0 1px 3px oklch(0 0 0 / 0.08);
+  --kwiva-shadow-md: 0 4px 12px oklch(0 0 0 / 0.1);
+  --kwiva-shadow-lg: 0 12px 32px oklch(0 0 0 / 0.14);
+
+  --kwiva-control-height: 2rem;
+  --kwiva-row-height: 2.5rem;
+  --kwiva-card-spacing: 1rem;
+  --kwiva-font-size: 0.875rem;
+}
+
+@theme inline {
+  --font-sans: var(--kwiva-font-sans);
+  --font-heading: var(--kwiva-font-sans);
+  --color-background: var(--kwiva-bg);
+  --color-foreground: var(--kwiva-fg);
+  --color-card: var(--kwiva-card);
+  --color-muted: var(--kwiva-muted);
+  --color-muted-foreground: var(--kwiva-muted-fg);
+  --color-border: var(--kwiva-border);
+  --color-input: var(--kwiva-input);
+  --color-ring: var(--kwiva-ring);
+  --color-accent: var(--kwiva-accent);
+  --color-accent-foreground: var(--kwiva-accent-fg);
+  --color-primary: var(--kwiva-primary);
+  --color-primary-foreground: var(--kwiva-primary-fg);
+  --color-secondary: var(--kwiva-secondary);
+  --color-secondary-foreground: var(--kwiva-secondary-fg);
+  --color-destructive: var(--kwiva-destructive);
+  --color-success: var(--kwiva-success);
+  --color-warning: var(--kwiva-warning);
+  --color-danger: var(--kwiva-danger);
+  --color-info: var(--kwiva-info);
+  --color-sidebar: var(--kwiva-sidebar);
+  --color-sidebar-foreground: var(--kwiva-sidebar-fg);
+  --color-sidebar-accent: var(--kwiva-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--kwiva-sidebar-accent-fg);
+  --color-sidebar-border: var(--kwiva-sidebar-border);
+  --color-sidebar-ring: var(--kwiva-sidebar-ring);
+  --color-chart-1: var(--kwiva-chart-1);
+  --color-chart-2: var(--kwiva-chart-2);
+  --color-chart-3: var(--kwiva-chart-3);
+  --color-chart-4: var(--kwiva-chart-4);
+  --color-chart-5: var(--kwiva-chart-5);
+  --radius-sm: calc(var(--kwiva-radius) * 0.6);
+  --radius-md: calc(var(--kwiva-radius) * 0.8);
+  --radius-lg: var(--kwiva-radius);
+  --radius-xl: calc(var(--kwiva-radius) * 1.4);
+  --radius-2xl: calc(var(--kwiva-radius) * 1.8);
+  --radius-3xl: calc(var(--kwiva-radius) * 2.2);
+  --radius-4xl: calc(var(--kwiva-radius) * 2.6);
+}
+
+.dark {
+  --kwiva-bg: oklch(0.145 0 0);
+  --kwiva-fg: oklch(0.985 0 0);
+  --kwiva-card: oklch(0.205 0 0);
+  --kwiva-muted: oklch(0.269 0 0);
+  --kwiva-muted-fg: oklch(0.708 0 0);
+  --kwiva-border: oklch(1 0 0 / 10%);
+  --kwiva-input: oklch(1 0 0 / 15%);
+  --kwiva-ring: oklch(0.556 0 0);
+  --kwiva-primary: oklch(0.922 0 0);
+  --kwiva-primary-fg: oklch(0.205 0 0);
+  --kwiva-sidebar: oklch(0.205 0 0);
+  --kwiva-sidebar-fg: oklch(0.985 0 0);
+  --kwiva-sidebar-accent: oklch(0.269 0 0);
+  --kwiva-sidebar-border: oklch(1 0 0 / 10%);
+}
+
+[data-density="compact"] {
+  --kwiva-control-height: 1.75rem;
+  --kwiva-row-height: 2.5rem;
+  --kwiva-card-spacing: 0.75rem;
+  --kwiva-font-size: 0.8125rem;
+}
+
+[data-density="dense"] {
+  --kwiva-control-height: 1.5rem;
+  --kwiva-row-height: 2rem;
+  --kwiva-card-spacing: 0.5rem;
+  --kwiva-font-size: 0.75rem;
+}
+
+.kwiva-high-contrast {
+  --kwiva-border: var(--kwiva-fg);
+  --kwiva-muted-fg: var(--kwiva-fg);
+}
+
+@layer base {
+  * {
+    border-color: var(--kwiva-border);
+    outline-color: color-mix(in oklch, var(--kwiva-ring) 50%, transparent);
+  }
+  body {
+    background: var(--kwiva-bg);
+    color: var(--kwiva-fg);
+    font-family: var(--kwiva-font-sans);
+    font-size: var(--kwiva-font-size);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

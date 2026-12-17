@@ -14,7 +14,16 @@ export interface CorsOptions {
   maxAge?: number;
 }
 
-const DEFAULT_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+const DEFAULT_METHODS = [
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "QUERY",
+  "OPTIONS",
+];
 const DEFAULT_HEADERS = ["content-type", "authorization", "x-csrf-token"];
 
 function resolveOrigin(

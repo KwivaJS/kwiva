@@ -102,14 +102,13 @@ Deliver these outcomes:
 
 ### 3.1 Packages
 
-The active repo has 19 packages:
+The active repo has 16 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
-@kwiva/mail-smtp, @kwiva/store-redis
+@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
+@kwiva/jobs-pg-boss, @kwiva/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and
@@ -146,16 +145,13 @@ The builder must not open Neon or Cloudflare clients itself. It calls `@kwiva/de
 
 ### 3.5 Panel, UI kit, and CMS integration seam
 
-`docs/features/panel.md` defines generated artifacts under `src/.kwiva/`:
+`docs/features/panel.md` defines generated artifacts:
 
 ```text
-panel.manifest.gen.ts
-panel.server.gen.ts
-panel-pages.gen.ts
-panel.assets.gen.ts
-entry.panel.tsx
-dist/panel.js
-dist/panel.css
+src/.kwiva/types/panel.manifest.gen.ts
+src/.kwiva/types/panel.server.gen.ts
+src/.kwiva/pages/panel/**              # generated page modules
+src/ui/layouts/panel/root.tsx      # app-owned shell layout
 ```
 
 The builder may read these as context and may generate `src/config/panel.ts` and `definePanel*` descriptors as reviewed patches. It must not write into `dist/`, hand-edit generated source, or bypass the Panel conflict policy. Generated screens import components and icon names from `@kwiva/ui-kit`; the builder never patches UI-kit internals or introduces a second icon set.

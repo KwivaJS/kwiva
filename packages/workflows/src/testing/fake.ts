@@ -1,7 +1,10 @@
 // Test harness — in-memory backend, no real infrastructure. Client and worker
 // share one backend instance. Production state always lives in Postgres.
 
-import { defaultWorkflowsConfig, type WorkflowsConfig } from "../config";
+import {
+  defaultWorkflowsConfig,
+  type PostgresWorkflowsConfig,
+} from "../config";
 import type { AnyWorkflowDefinition } from "../definition";
 import { createMemoryBackend } from "../engine";
 import {
@@ -13,7 +16,7 @@ import {
 } from "../runtime";
 
 export interface WithWorkflowsOptions {
-  readonly config?: Partial<WorkflowsConfig>;
+  readonly config?: Partial<PostgresWorkflowsConfig>;
   readonly autostart?: boolean;
 }
 
@@ -28,9 +31,10 @@ export async function withWorkflows<T>(
   fn: (context: WorkflowsTestContext) => Promise<T>,
   options: WithWorkflowsOptions = {}
 ): Promise<T> {
-  const config: WorkflowsConfig = {
-    ...defaultWorkflowsConfig,
-    ...options.config,
+  // The harness always uses the in-memory backend; the config only supplies
+  // worker tuning, so a Postgres-shaped default keeps callers type-compatible.
+  const config: PostgresWorkflowsConfig = {
+    backend: "postgres",
     postgres: {
       ...defaultWorkflowsConfig.postgres,
       url: "postgres://memory",

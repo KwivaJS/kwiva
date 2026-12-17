@@ -95,10 +95,11 @@ services })`.
 - `kwiva -h` now works globally before the command word; after a command,
   `-h`/`--help` still reaches that command's generated help.
 - `kwiva new` (alias `create`) writes a complete runnable app: dependencies,
-  strict standalone `tsconfig.json`, `bootstrap/app.ts`, `bootstrap/server.ts`
-  using `startApp()`, config sections, a welcome controller, a first test,
-  README and `.gitignore`. Existing apps are unaffected; new apps need no
-  manual edits to install, typecheck, test or serve.
+  strict standalone `tsconfig.json`, `bootstrap/app.ts`, config sections, a
+  welcome controller, a first test, README and `.gitignore`. `kwiva dev` and
+  `kwiva serve` are the entries; there is no app-owned server file. Existing
+  apps are unaffected; new apps need no manual edits to install, typecheck,
+  test or serve.
 - There are 19 `make:*` generators plus `make:crud`. Generated tests now
   import the generated module instead of asserting `expect(true)`.
 
@@ -125,12 +126,14 @@ tables and sessions are not migrated.
 
 - `@kwiva/auth-better-auth` is gone; `@kwiva/auth` now contains the Better Auth
   adapter. Remove the old package from `package.json`.
-- `auth.driver: "core"` is invalid. Use `driver: "better-auth"` (or omit it).
+- `auth.driver` is removed: Better Auth is the only engine. `auth.baseURL` is
+  removed too; use `BETTER_AUTH_URL` (or `client.baseURL`).
+- Top-level `auth.emailAndPassword` / `auth.socialProviders` are removed. Use
+  `providers: [emailPassword({ ... })]` and `oauth("github", { ... })`.
 - `session.secret` (HMAC) is replaced by the `BETTER_AUTH_SECRET` env var
   referenced through `auth.env.secret`.
 - `register.createUser` is removed; sign-up goes through Better Auth.
-- `emailPassword()` maps to `emailAndPassword`, `magicLink()` to the plugin
-  descriptor and `oauth(name)` to `socialProviders`.
+- `magicLink()` stays a provider (plugin-backed).
 - Native login/register/logout controllers, `sessionController`, session/user
   stores and `hashPassword`/`verifyPassword` are removed. Mount the BA handler
   with `createAuthRuntime(...).install(appCtx, server)`.
@@ -139,6 +142,28 @@ tables and sessions are not migrated.
   `BETTER_AUTH_SECRET` before deploying.
 - See [docs/auth.md](../auth.md) for the config reference and examples.
 
+## 11. Panel internal tables
+
+Enabling Panel (`src/config/panel.ts` with `enabled: true`) registers Panel's
+internal models in the app definition, so `kwiva migrate` creates their tables
+alongside the app's own. With Panel disabled or unconfigured, nothing is
+registered.
+
+`@kwiva/audit` owns `audit_events` (Panel's explorer reads it; the old
+`panel_audit_events` table is gone). Panel owns `panel_preferences`, `panel_saved_views`,
+`panel_notifications`, `panel_action_requests`, `panel_dashboards`,
+`panel_settings`, `panel_revisions`, `panel_comments`, `panel_attachments`,
+`panel_subscriptions`, `panel_shares`, and `panel_imports` / `panel_exports`
+when the import feature (`resources.import`) is enabled.
+
+- The models are registered only when Panel is enabled, so `kwiva migrate`
+  includes them.
+- Every table carries an optional `tenant_id` column plus timestamps.
+- A queued prune job deletes rows older than `audit.retentionDays` (audit,
+  notifications, exports, imports, revisions and action requests).
+- The models are not app-facing REST routes; Panel reads and writes them
+  through its own persistence and RPC layer.
+
 ## Upgrade checklist
 
 - [ ] Framework dependencies updated to `1.0.0`; adapters left at 0.x.
@@ -146,8 +171,9 @@ tables and sessions are not migrated.
 - [ ] Custom `AppDefinition` unit seams no longer pass primitives.
 - [ ] `ctx.services` replaced with `loadService()` or `ctx.context.services`.
 - [ ] Optional `ctx.html` helper adopted where it simplifies handlers.
+- [ ] Panel enabled: `kwiva migrate` applied the internal Panel tables and `audit.retentionDays` is set.
 - [ ] `bun run typecheck`, `bun test`, `bun run ci` green.
-- [ ] Deployment uses `bootstrap/server.ts`, `/health`, and `SIGTERM` drain.
+- [ ] Deployment uses `kwiva serve` (or `startApp()`), `/health`, and `SIGTERM` drain.
 
 Cross-references: [api-reference.md](api-reference.md),
 [dependency-injection.md](dependency-injection.md),

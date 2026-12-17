@@ -1,11 +1,9 @@
 // Auto-exposed model CRUD routes — mounts `@kwiva/data`'s `restRoutes()`
-// specs onto Elysia (`11-server.md#model-crud-auto-routes`). Each spec becomes
-// one Kwiva RouteDefinition so it travels the same pipeline as controller
-// routes: context, middleware, bindings, authorization and the shared error
-// envelope. Model-declared permissions are always enforced when present;
-// identity and tenant come from the request.
-
-import { Elysia } from "elysia";
+// specs on the Kwiva HTTP engine (`11-server.md#model-crud-auto-routes`). Each
+// spec becomes one Kwiva RouteDefinition so it travels the same pipeline as
+// controller routes: context, middleware, bindings, authorization and the
+// shared error envelope. Model-declared permissions are always enforced when
+// present; identity and tenant come from the request.
 
 import { currentTenant, type AppContext, type Resolver } from "@kwiva/core";
 import {
@@ -19,13 +17,29 @@ import {
 
 type RestAccess = NonNullable<RestRequest["access"]>;
 
-import {
-  routeDetail,
-  type HttpMethod,
-  type RouteDefinition,
+import type {
+  HttpMethod,
+  RouteDefinition,
 } from "../controller/define-controller";
 import { mountRoutes } from "./mount";
-import { callRoute } from "./dispatch";
+import type { AppServer } from "./server";
+
+export interface RestAccessInput {
+  /** The bound model whose REST routes are being served. */
+  readonly model: object;
+  /** The per-request context (actor, tenant, abilities). */
+  readonly ctx: unknown;
+  /** Access already resolved from identity, tenant and permissions. */
+  readonly access: RestAccess;
+}
+
+/**
+ * Contributes extra access for a model without teaching `@kwiva/http` about
+ * the contributor's package (Panel supplies field policy and row scoping).
+ */
+export type RestAccessContributor = (
+  input: RestAccessInput
+) => Partial<RestAccess> | Promise<Partial<RestAccess>>;
 
 export interface AutoRouteOptions {
   /** App kernel — required for the shared pipeline. */
@@ -34,6 +48,8 @@ export interface AutoRouteOptions {
   readonly resolvers?: Array<[string, Resolver]>;
   /** @deprecated model permissions are enforced whenever a model declares one. */
   readonly enforcePermissions?: boolean;
+  /** Optional per-model access contribution (field policy, row scope). */
+  readonly access?: RestAccessContributor;
 }
 
 interface RestCtx {
@@ -65,11 +81,26 @@ function toResponse(res: RestResponse): Response {
     : Response.json(res.body, { status: res.status });
 }
 
+/** Merge a contribution without letting an explicit `undefined` erase base. */
+function mergeAccess(
+  base: RestAccess,
+  extra: Partial<RestAccess> | undefined
+): RestAccess {
+  if (extra === undefined) return base;
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(extra)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged as RestAccess;
+}
+
 /** Wrap one data REST spec as a Kwiva RouteDefinition. */
 function syntheticRoute(
   modelName: string | undefined,
+  model: object,
   spec: RestRouteSpec,
-  appCtx?: AppContext
+  appCtx?: AppContext,
+  contribute?: RestAccessContributor
 ): RouteDefinition {
   const tag = spec.path
     .replace(/\/:[^/]+$/, "")
@@ -88,17 +119,24 @@ function syntheticRoute(
     middleware: [],
     beforeHandle: [],
     afterHandle: [],
+    ...(spec.input !== undefined ? { input: spec.input as never } : {}),
+    ...(spec.output !== undefined ? { output: spec.output as never } : {}),
     ...(tag !== undefined
       ? { summary: `${spec.action} ${tag}`, tags: [tag] }
       : {}),
     ...(permission !== undefined ? { permission } : {}),
     handler: async (ctx) => {
       const restCtx = ctx as unknown as RestCtx;
+      const base = accessOf(restCtx, appCtx);
+      const extra =
+        contribute === undefined
+          ? undefined
+          : await contribute({ model, ctx: restCtx, access: base });
       const res = await spec.handler({
         params: restCtx.params,
         query: restCtx.query,
         body: restCtx.body,
-        access: accessOf(restCtx, appCtx),
+        access: mergeAccess(base, extra),
       });
       return toResponse(res);
     },
@@ -107,7 +145,7 @@ function syntheticRoute(
 
 /** Mount data's REST specs for the given models (default: all registered). */
 export function mountAutoRoutes(
-  app: Elysia,
+  server: AppServer,
   models?: object[],
   options: AutoRouteOptions = {}
 ): RouteDefinition[] {
@@ -116,20 +154,17 @@ export function mountAutoRoutes(
   for (const model of targets) {
     const bound = boundOf(model) as { name?: string } | undefined;
     for (const spec of restRoutes(model as never)) {
-      const route = syntheticRoute(bound?.name, spec, options.appCtx);
-      if (options.appCtx === undefined) {
-        callRoute(
-          app,
-          spec.method,
-          spec.path,
-          { detail: routeDetail(route) },
-          route.handler
-        );
-      } else {
-        mountRoutes(app, [route], options.appCtx, options.resolvers);
-      }
-      mounted.push(route);
+      mounted.push(
+        syntheticRoute(bound?.name, model, spec, options.appCtx, options.access)
+      );
     }
   }
+  if (mounted.length === 0) return mounted;
+  if (options.appCtx === undefined) {
+    throw new Error(
+      "mountAutoRoutes requires appCtx: the Kwiva HTTP engine always runs the request pipeline"
+    );
+  }
+  mountRoutes(server, mounted, options.appCtx, options.resolvers);
   return mounted;
 }

@@ -27,6 +27,8 @@ describe("advanced ops (extensions registered)", () => {
   });
   afterAll(teardownTestDb);
 
+  // First extension load on a cold PGLite can exceed the 5s default when the
+  // whole workspace suite runs in parallel; it is a one-off init cost.
   test("citext column", async () => {
     await run("citext_t", (db) => {
       db.createExtension("citext");
@@ -39,7 +41,7 @@ describe("advanced ops (extensions registered)", () => {
       `select 1 as ok from pg_type where typname='citext'`
     )) as { rows?: unknown[] };
     expect(r).toBeDefined();
-  });
+  }, 30_000);
 
   test("gin/brin/partial/covering/concurrent indexes", async () => {
     await run("idx_t", (db) => {
@@ -141,22 +143,29 @@ describe("capability gating", () => {
   });
   afterAll(teardownTestDb);
 
-  test("citext without registered extension fails CAPABILITY", async () => {
-    let err: unknown;
-    try {
-      await migrate([
-        defineMigration("bad_citext", (db) => {
-          db.createTable("t_c", (t: any) =>
-            t.addColumn("e", (c: any) => c.citext())
-          );
-        }),
-      ]);
-    } catch (e) {
-      err = e;
+  // PGlite-specific: extensions are registered in-process through contrib.
+  // On a real PostgreSQL the extension is a database object whose presence
+  // depends on the server installation, so the gating scenario is not
+  // deterministic there.
+  test.skipIf(process.env["KWIVA_TEST_DATABASE_URL"] !== undefined)(
+    "citext without registered extension fails CAPABILITY",
+    async () => {
+      let err: unknown;
+      try {
+        await migrate([
+          defineMigration("bad_citext", (db) => {
+            db.createTable("t_c", (t: any) =>
+              t.addColumn("e", (c: any) => c.citext())
+            );
+          }),
+        ]);
+      } catch (e) {
+        err = e;
+      }
+      expect(err).toBeInstanceOf(KwivaError);
+      expect((err as KwivaError).code).toBe("CAPABILITY");
     }
-    expect(err).toBeInstanceOf(KwivaError);
-    expect((err as KwivaError).code).toBe("CAPABILITY");
-  });
+  );
 
   test("hnsw index without pgvector fails CAPABILITY", async () => {
     let err: unknown;

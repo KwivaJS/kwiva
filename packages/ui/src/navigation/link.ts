@@ -127,11 +127,12 @@ export function Link<P extends RoutePath = RoutePath>({
     }
     if (resolved.origin !== window.location.origin) return;
     event.preventDefault();
+    const target = resolved.pathname + resolved.search + resolved.hash;
     if (value === null) {
-      window.location.assign(resolved.pathname + resolved.search);
+      window.location.assign(target);
       return;
     }
-    void value.router.visit(resolved.pathname + resolved.search);
+    void value.router.visit(target);
   };
   const runPrefetch = (): void => {
     if (typeof window === "undefined" || prefetch === false) return;

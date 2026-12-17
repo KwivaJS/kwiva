@@ -83,10 +83,20 @@ export async function applySearchable(
       `searchable("${table}") requires at least one field to index`
     );
   const expression = searchVectorExpression(fields, opts.language);
-  await sql`alter table ${sql.table(table)} add column ${sql.ref(
+  await sql`alter table ${sql.table(table)} add column if not exists ${sql.ref(
     SEARCH_VECTOR_COLUMN
   )} tsvector generated always as (${expression}) stored`.execute(db);
-  await sql`create index ${sql.ref(searchIndexName(table))} on ${sql.table(
+  await sql`create index if not exists ${sql.ref(searchIndexName(table))} on ${sql.table(
     table
   )} using gin (${sql.ref(SEARCH_VECTOR_COLUMN)})`.execute(db);
+}
+
+/** Drop the generated search vector column and its GIN index. */
+export async function dropSearchable(db: AnyDb, table: string): Promise<void> {
+  await sql`drop index if exists ${sql.ref(searchIndexName(table))}`.execute(
+    db
+  );
+  await sql`alter table ${sql.table(table)} drop column if exists ${sql.ref(
+    SEARCH_VECTOR_COLUMN
+  )}`.execute(db);
 }

@@ -8,11 +8,10 @@ import { runWithAuth, stashAuthScope } from "@kwiva/core";
 import { error, type Middleware } from "@kwiva/http";
 
 import { permissionView } from "../authorization/bridge";
-import type { Policy } from "../policy/define-policy";
-import { normalizeRegistry, type PolicyRegistryLike } from "../policy/registry";
 import { resolveSession } from "../server/session";
 import {
   resolveAuthInstance,
+  resolveAuthRegistry,
   type AuthMiddlewareOptions,
 } from "./require-auth";
 
@@ -26,11 +25,12 @@ export interface GuestOnlyOptions extends AuthMiddlewareOptions {
 }
 
 function anonymousScope(
-  policies: PolicyRegistryLike | Record<string, Policy<never>> | undefined
+  ctx: Parameters<typeof resolveAuthRegistry>[0],
+  options: GuestOnlyOptions
 ) {
   return {
     user: null,
-    policies: normalizeRegistry(policies),
+    policies: resolveAuthRegistry(ctx, options),
     permissions: permissionView(undefined, { roles: [] }),
   };
 }
@@ -42,7 +42,7 @@ export function guestOnly(options: GuestOnlyOptions = {}): Middleware {
       const instance = resolveAuthInstance(ctx, options);
       const resolved = await resolveSession(instance, ctx.request);
       if (resolved.session === null || resolved.user === null) {
-        const scope = anonymousScope(options.policies);
+        const scope = anonymousScope(ctx, options);
         stashAuthScope(ctx, scope);
         return runWithAuth(scope, () =>
           next({ session: null, user: null, can: () => false })

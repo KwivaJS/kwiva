@@ -43,15 +43,19 @@ export const SendWelcomeEmailWorkflow = defineWorkflow(
 import { defineConfig, env } from "@kwiva/core";
 
 export default defineConfig({
-  backend: "postgres",
+  backend: "postgres", // or "pglite"
   postgres: { url: env("DATABASE_URL"), schema: "openworkflow" },
   worker: { concurrency: 10, leaseDurationMs: 30_000 },
 });
 ```
 
-`postgres.url` is required at runtime. Migrations for the workflow tables run
-on connect unless `runMigrations: false`. There is no SQLite option and no
-SQLite file: workflow state lives in Postgres.
+Two durable backends exist. `postgres` connects to a standalone server
+(`postgres.url` is required). `pglite` reuses the app's embedded database:
+the PGLite instance is injected at init (`initWorkflows(section, { pglite })`),
+so no URL is needed and `kwiva dev`/tests run workflows hermetically. In both
+cases migrations run unless `runMigrations: false`; the `pglite` schema is the
+same upstream OpenWorkflow schema, so a database can move between the two.
+There is no SQLite option: workflow state always lives in Postgres semantics.
 
 ## Starting and controlling runs
 
@@ -80,9 +84,13 @@ kwiva workflows:work --concurrency=4
 ```
 
 The command loads app config, registers discovered workflows, starts polling,
-and stops the worker and backend on SIGINT/SIGTERM. It does not auto-start in
-`kwiva dev` because a polling worker has side effects. Run it as a separate
-process (or container) against the same Postgres database.
+and stops the worker and backend on SIGINT/SIGTERM.
+
+`kwiva dev` also runs one in-process worker (on the `pglite` backend by
+default), so a developer sees workflows execute without a second terminal.
+Production keeps the worker separate: run `kwiva workflows:work` as its own
+process (or container) against the same database so web replicas do not each
+poll.
 
 ## Testing
 
@@ -98,7 +106,8 @@ test("send welcome email", async () => {
 ```
 
 `withWorkflows` installs an in-memory backend and a real worker, then disposes
-both. The backend is a test-only fake — production state is always Postgres.
+both. The backend is a test-only fake; durable state lives in Postgres or the
+embedded PGLite, which the helpdesk example exercises directly.
 Use `autostart: false` plus `tickWorkflows(handle)` when a test needs explicit
 control over polling.
 

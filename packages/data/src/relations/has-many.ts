@@ -4,6 +4,8 @@ import { getDb } from "../runtime";
 import type { BoundModel } from "../model/define-model";
 import type { ResolvedBinding } from "../query/compiler";
 import { emptyState, runSelect } from "../query/compiler";
+import { applyLoadFilter } from "./constraints";
+import type { SubFilter } from "./plans";
 import { inverseFkColumn, pkFieldOf } from "./shared";
 
 export async function loadHasMany(
@@ -13,7 +15,8 @@ export async function loadHasMany(
   relName: string,
   type: "hasMany" | "hasOne",
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<number, unknown>> {
   const rows = new Map<number, unknown>();
   const fkCol = inverseFkColumn(bound, target, relName);
@@ -34,6 +37,7 @@ export async function loadHasMany(
       { kind: "in", field: fkCol, values: pks, negate: false, raw: true },
     ];
     if (tenantId !== undefined) state.tenantId = tenantId;
+    applyLoadFilter(state, filter);
     for (const row of await runSelect(getDb(), binding, state)) {
       const key = row[groupKey];
       const list = grouped.get(key);

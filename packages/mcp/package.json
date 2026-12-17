@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/mcp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Kwiva — MCP v2 tools derived from models and controllers.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,7 +29,7 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },

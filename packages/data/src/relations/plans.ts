@@ -10,18 +10,21 @@ import pluralize from "pluralize";
 import type { RelationDefinition } from "@kwiva/core";
 
 import { boundOf, type BoundModel } from "../model/define-model";
+import { tenantFieldOf } from "../model/concerns/partition";
 import { resolveModel } from "../model/register";
 import { resolveBinding, type AggregateSpec } from "../query/compiler";
-import type { SubSelect, WhereNode } from "../query/compiler";
-import { columnName, fkColumn, pivotTable } from "../query/naming";
-import { inverseFkColumn, pkFieldOf, tableOf, targetBinding } from "./shared";
+import type { SubSelect, WhereNode, WithFilter } from "../query/compiler";
+import { columnName, fkColumn } from "../query/naming";
+import {
+  inverseFkColumn,
+  pivotOf,
+  pkFieldOf,
+  tableOf,
+  targetBinding,
+} from "./shared";
 
-/** Raw predicates + scope flags captured from a `whereHas` sub-builder. */
-export interface SubFilter {
-  nodes: WhereNode[];
-  withTrashed?: boolean;
-  tenantId?: string;
-}
+/** Raw predicates + scope flags captured from a relation sub-builder. */
+export type SubFilter = WithFilter;
 
 export type AggregateFn = "count" | "sum" | "avg" | "min" | "max";
 
@@ -60,17 +63,21 @@ function scopeWheres(
       raw: true,
     });
   }
-  if (
-    filter.tenantId !== undefined &&
-    target.ir.options.tenantField !== undefined
-  )
-    wheres.push({
-      kind: "basic",
-      field: columnName(target.ir.options.tenantField),
-      op: "=",
-      value: filter.tenantId,
-      raw: true,
-    });
+  if (filter.tenantId !== undefined) {
+    const tenantField = tenantFieldOf(target.ir);
+    if (tenantField !== undefined) {
+      const column =
+        resolveBinding(target).columns.get(tenantField) ??
+        columnName(tenantField);
+      wheres.push({
+        kind: "basic",
+        field: column,
+        op: "=",
+        value: filter.tenantId,
+        raw: true,
+      });
+    }
+  }
   return [...wheres, ...filter.nodes];
 }
 
@@ -120,12 +127,12 @@ function directPlan(
       ]),
     };
   }
-  assertNoFilter(filter, relName, rel.type);
+  const pivot = pivotOf(bound, target, rel, relName);
   if (rel.type === "morphToMany") {
     const morphName = rel.morphName ?? relName;
     return {
-      table: rel.through ?? pluralize(morphName),
-      innerCol: fkColumn(morphName),
+      table: pivot.table,
+      innerCol: pivot.parentCol,
       outerCol: parent.column,
       outerField: parent.field,
       wheres: [
@@ -136,28 +143,40 @@ function directPlan(
           value: bound.name ?? tableOf(bound),
           raw: true,
         },
+        targetInSubquery(target, pivot.targetCol, filter),
       ],
     };
   }
   return {
-    table: rel.through ?? pivotTable(tableOf(bound), tableOf(target)),
-    innerCol: fkColumn(pluralize.singular(tableOf(bound))),
+    table: pivot.table,
+    innerCol: pivot.parentCol,
     outerCol: parent.column,
     outerField: parent.field,
-    wheres: [],
+    wheres: [targetInSubquery(target, pivot.targetCol, filter)],
   };
 }
 
-function assertNoFilter(
-  filter: SubFilter,
-  relName: string,
-  type: RelationDefinition["type"]
-): void {
-  if (filter.nodes.length > 0) {
-    throw new Error(
-      `whereHas on ${type} relation "${relName}" cannot filter the target — filter the pivot-free side instead`
-    );
-  }
+/**
+ * Pivot target scoping: only pivot rows whose target survives the target's
+ * soft-delete/tenant scope (and any `whereHas`/`.with()` constraints) count.
+ */
+function targetInSubquery(
+  target: BoundModel,
+  targetCol: string,
+  filter: SubFilter
+): WhereNode {
+  return {
+    kind: "inSubquery",
+    field: targetCol,
+    sub: {
+      table: tableOf(target),
+      selects: [{ field: columnName(pkFieldOf(target)), raw: true }],
+      wheres: scopeWheres(target, filter),
+      orderBys: [],
+    },
+    negate: false,
+    raw: true,
+  };
 }
 
 /** IN sub-select + the parent-side field it filters (`has`/`whereHas`). */

@@ -32,6 +32,8 @@ export interface TableColumnBuilder {
   nullable(): TableColumnBuilder;
   unique(): TableColumnBuilder;
   default(value: unknown): TableColumnBuilder;
+  /** Raw SQL default expression (e.g. `gen_random_uuid()`). */
+  defaultRaw(expression: string): TableColumnBuilder;
   references(table: string, column?: string): TableColumnBuilder;
   comment(text: string): TableColumnBuilder;
   constrained(table?: string, column?: string): TableColumnBuilder;
@@ -71,6 +73,8 @@ export interface TableSpec {
   columns: ColumnSpec[];
   foreignKeys?: ForeignKeySpec[];
   indexes?: IndexSpec[];
+  /** Composite primary key (pivot tables); names columns in order. */
+  primaryKey?: string[];
 }
 
 /** Options for `alterColumn` (type/null/default/identity). */

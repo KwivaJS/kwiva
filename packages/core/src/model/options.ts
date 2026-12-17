@@ -68,6 +68,26 @@ export interface ModelOptions {
   routes: boolean;
   /** Primary-key field name (default `"id"`). */
   primaryKey?: string;
+  /** Version field for optimistic locking on updates/deletes (additive). */
+  optimisticLock?: string;
   /** Declarative Postgres full-text index (ADR-0020/ADR-0022, additive). */
   search?: ModelSearchOptions;
+  /**
+   * Per-model REST query allowlists (ADR-0072, additive). Absent means every
+   * declared queryable field/relation is accepted; an empty list allows none.
+   * Vector, hidden, non-visible and policy-denied fields are never queryable
+   * regardless of these lists.
+   */
+  rest?: {
+    /** Field paths accepted in `filter.*` (`relation.field` for relation filters). */
+    allowedFilters?: string[];
+    /** Field names accepted in `sort`. */
+    allowedSorts?: string[];
+    /** Relation names accepted in `include`. */
+    allowedIncludes?: string[];
+    /** Field names accepted in `fields`/`select`. */
+    allowedFields?: string[];
+    /** Hard cap for `perPage` (default 100). */
+    maxPerPage?: number;
+  };
 }

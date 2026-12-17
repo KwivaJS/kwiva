@@ -51,7 +51,7 @@ describe("maxJobs", () => {
     }
     await worker.stop();
     expect(worker.stats().processed).toBe(2);
-    expect(engine.size()).toBe(3);
+    expect(await engine.size()).toBe(3);
   });
 
   test("rejects invalid maxJobs and maxPollMs", () => {
@@ -71,18 +71,18 @@ describe("stopWhenEmpty", () => {
     worker.stopWhenEmpty();
     const deadline = Date.now() + 2_000;
     while (
-      (engine.size() > 0 || worker.stats().inFlight > 0) &&
+      ((await engine.size()) > 0 || worker.stats().inFlight > 0) &&
       Date.now() < deadline
     ) {
       await sleep(5);
     }
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
     // Let quiescence polls latch (1ms cadence), then prove the halt:
     // later dispatches sit unprocessed.
     await sleep(30);
     await dispatch(job, 3, { engine });
     await sleep(20);
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
     expect(worker.stats().processed).toBe(2);
     await worker.stop();
   });
@@ -96,10 +96,10 @@ describe("idle backoff", () => {
     const job = defineJob({ handler: async () => "ok" });
     await dispatch(job, 1, { engine });
     const deadline = Date.now() + 2_000;
-    while (engine.size() > 0 && Date.now() < deadline) {
+    while ((await engine.size()) > 0 && Date.now() < deadline) {
       await sleep(5);
     }
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
     await worker.stop();
   });
 });
@@ -131,7 +131,7 @@ describe("retryFailed", () => {
     const id = await retryFailed(failed?.id ?? "", { engine });
     expect(typeof id).toBe("string");
     expect(failedJobs().length).toBe(0);
-    expect(engine.has(id ?? "")).toBe(true);
+    expect(await engine.has(id ?? "")).toBe(true);
     const [record] = engine.pending();
     expect(record?.queue).toBe("default");
     expect(record?.input).toBe("input-1");
@@ -161,7 +161,7 @@ describe("retryFailed", () => {
     const ids = await retryAllFailed({ engine });
     expect(ids.length).toBe(2);
     expect(failedJobs().length).toBe(0);
-    expect(engine.size()).toBe(2);
+    expect(await engine.size()).toBe(2);
   });
 
   test("keeps the failed record when re-dispatch fails", async () => {

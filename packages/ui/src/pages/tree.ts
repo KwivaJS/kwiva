@@ -4,7 +4,11 @@
 import { buildTree } from "../routing";
 import type { RouteDescriptor } from "../routing";
 
-import { layoutSegments, type DiscoveredLayout } from "./layout-resolution";
+import {
+  layoutPatternSegments,
+  layoutSegments,
+  type DiscoveredLayout,
+} from "./layout-resolution";
 import type { DiscoveredPage } from "./pages";
 
 /** Build route descriptors for discovered pages and layouts. */
@@ -27,7 +31,7 @@ export function pageDescriptors(
     descriptors.push({
       id: `layouts/${segments.join("/")}`,
       kind: "layout",
-      path: `/${segments.join("/")}`,
+      path: `/${layoutPatternSegments(segments).join("/")}`,
       mode: "prefix",
       source: `layouts/${layout.path}`,
     });
@@ -44,13 +48,6 @@ export function pageDescriptors(
       source: page.source,
     });
   }
-  descriptors.push({
-    id: "not-found",
-    kind: "notFound",
-    path: "/404",
-    mode: "exact",
-    source: "generated",
-  });
   return descriptors;
 }
 

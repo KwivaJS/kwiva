@@ -1,6 +1,6 @@
 // loadAppDefinition — read the app's wiring file (ADR-0008, ADR-0108).
 //
-// `bootstrap/app.ts` is the documented `defineApp` point. Boot and the CLI
+// `src/bootstrap/app.ts` is the documented `defineApp` point. Boot and the CLI
 // use this helper so additive registrations (including `modules`) actually
 // reach assembly; a missing file falls back to a name-only definition.
 
@@ -15,12 +15,13 @@ function isAppDefinition(value: unknown): value is AppDefinition {
   );
 }
 
-/** Import `bootstrap/app.ts` under `root` when present. */
+/** Import `src/bootstrap/app.ts` under `root` when present. */
 export async function loadAppDefinition(
   root: string = process.cwd(),
   fallbackName = "app"
 ): Promise<AppDefinition> {
-  const file = bunJoinPath(root, "bootstrap", "app.ts");
+  // The only layout is `<root>/src/bootstrap/app.ts`.
+  const file = bunJoinPath(root, "src", "bootstrap", "app.ts");
   if (!(await bunExists(file))) return { name: fallbackName };
   const mod = (await import(bunFileUrl(file))) as {
     app?: unknown;
@@ -29,7 +30,7 @@ export async function loadAppDefinition(
   const app = mod.app ?? mod.default;
   if (!isAppDefinition(app)) {
     throw new TypeError(
-      `bootstrap/app.ts must export \`app\` (the defineApp record)`
+      `the bootstrap app file must export \`app\` (the defineApp record)`
     );
   }
   return app;

@@ -1,8 +1,8 @@
 // Boot — compose a server from an app definition (the M8 CLI seam).
 //
-// Binds route ids, mounts controllers + model auto-routes, registers the
-// pipeline hooks, and returns the route manifest. Discovery (which units)
-// stays in M1's `assembleApp` / the CLI; boot takes explicit units.
+// Binds route ids, mounts controllers + model auto-routes on the Kwiva HTTP
+// engine, and returns the route manifest. Discovery (which units) stays in
+// M1's `assembleApp` / the CLI; boot takes explicit units.
 
 import type { AppContext, Resolver } from "@kwiva/core";
 
@@ -14,11 +14,9 @@ import {
 import type { Middleware } from "../middleware/define-middleware";
 import { expandMacros, type MacroDefinition } from "../controller/macros";
 import { assembleManifest, type ManifestEntry } from "../manifest";
-import { mountRoutes, registerPipeline } from "./mount";
-import { mountAutoRoutes } from "./rest";
+import { mountAutoRoutes, type RestAccessContributor } from "./rest";
 import { mountOpenAPI, type OpenAPIOptions } from "./openapi";
-import { mountWsRoutes } from "../websocket/websocket";
-import { getElysia, type AppServer } from "./server";
+import { engineOf, type AppServer } from "./server";
 
 export interface BootOptions {
   controllers?: Array<{ name: string; controller: Controller }>;
@@ -30,17 +28,24 @@ export interface BootOptions {
   appCtx: AppContext;
   /** Add `{plural}.{action}` abilities to generated model routes. */
   enforceAutoRestPermissions?: boolean;
+  /** Optional per-model access contribution (Panel field policy, row scope). */
+  autoRestAccess?: RestAccessContributor;
   /** OpenAPI docs. `false` or `{ enabled: false }` disables mounting. */
   openAPI?: boolean | OpenAPIOptions;
+  /**
+   * Runs when no route matches (before the default 404); never for a 405.
+   * The dev server uses it for the upstream proxy (PAR-057).
+   */
+  fallback?: (request: Request) => Response | Promise<Response>;
 }
 
-/** Boot an AppServer: pipeline hooks, controllers, auto-routes → manifest. */
+/** Boot an AppServer: controllers + auto-routes → engine → manifest. */
 export function bootApp(
   server: AppServer,
   options: BootOptions
 ): ManifestEntry[] {
-  const elysia = getElysia(server);
-  registerPipeline(elysia);
+  if (options.fallback !== undefined) server.setFallback(options.fallback);
+  const engine = engineOf(server);
   const bound: ManifestEntry[][] = [];
   for (const { name, controller } of options.controllers ?? []) {
     const routes = bindRouteIds(name, controller);
@@ -55,22 +60,28 @@ export function bootApp(
       route.beforeHandle.push(...expanded.beforeHandle);
       route.afterHandle.push(...expanded.afterHandle);
     }
-    mountRoutes(elysia, routes, options.appCtx, options.resolvers);
-    mountWsRoutes(elysia, routes, options.appCtx, options.resolvers);
+    engine.addRoutes(routes, options.appCtx, options.resolvers);
     bound.push(routes);
   }
   if (options.models !== undefined) {
-    const autoRoutes = mountAutoRoutes(elysia, options.models, {
+    const autoRoutes = mountAutoRoutes(server, options.models, {
       appCtx: options.appCtx,
-      resolvers: options.resolvers,
-      enforcePermissions: options.enforceAutoRestPermissions,
+      ...(options.resolvers !== undefined
+        ? { resolvers: options.resolvers }
+        : {}),
+      ...(options.enforceAutoRestPermissions !== undefined
+        ? { enforcePermissions: options.enforceAutoRestPermissions }
+        : {}),
+      ...(options.autoRestAccess !== undefined
+        ? { access: options.autoRestAccess }
+        : {}),
     });
     bound.push(autoRoutes);
   }
   const manifest = assembleManifest(bound);
   if (openApiEnabled(options.openAPI ?? true)) {
     const seed = typeof options.openAPI === "object" ? options.openAPI : {};
-    mountOpenAPI(elysia, manifest, { ...seed, models: options.models });
+    mountOpenAPI(server, manifest, { ...seed, models: options.models });
   }
   return manifest;
 }

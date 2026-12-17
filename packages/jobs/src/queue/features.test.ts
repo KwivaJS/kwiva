@@ -7,7 +7,7 @@ import { dispatch, dispatchAfterResponse } from "../job/dispatch";
 import { executeJobOnce } from "../job/execution";
 import { createJobCipher, setJobCipher } from "./crypto";
 import { getDefaultEngine, resetDefaultEngine } from "./default";
-import { createMemoryQueue } from "./engine";
+import { createMemoryQueue } from "./memory";
 import {
   createMemoryOutboxStore,
   drainOutbox,
@@ -44,7 +44,7 @@ describe("job payload encryption", () => {
       { email: "a@example.com" },
       { engine }
     );
-    const record = engine.due(Date.now())[0];
+    const record = (await engine.due(Date.now()))[0];
     expect(record?.id).toBe(id);
     expect(JSON.stringify(record?.input)).not.toContain("a@example.com");
     await executeJobOnce(SecretJob, record?.input, {
@@ -67,9 +67,9 @@ describe("dispatchAfterResponse", () => {
     const Job = defineJob({ handler: () => {} });
     await runWithAfterResponse(async () => {
       dispatchAfterResponse(Job, {}, { engine });
-      expect(engine.size()).toBe(0);
+      expect(await engine.size()).toBe(0);
     });
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
   });
 });
 
@@ -84,8 +84,10 @@ describe("transactional outbox", () => {
 
     const result = await drainOutbox({ store, engine });
     expect(result).toEqual({ published: 2, remaining: 0 });
-    expect(engine.size()).toBe(2);
-    expect(engine.due(Date.now()).map((record) => record.id)).toContain(id);
+    expect(await engine.size()).toBe(2);
+    expect((await engine.due(Date.now())).map((record) => record.id)).toContain(
+      id
+    );
     expect(store.size()).toBe(0);
   });
 

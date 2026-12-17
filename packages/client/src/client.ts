@@ -2,33 +2,26 @@
 //
 // Config-built, no factory (ADR-0013): `import { client } from
 // "@kwiva/client"` after boot wires it via `initClient` (config section +
-// generated route map). Transport is Eden Treaty (ADR-0012), sealed here:
-// the proxy walks treaty paths from route templates (`client.
-// PostsController.get({ params })`), so app code never touches Eden.
-// Eden's static types target Elysia 1.x — Kwiva supplies its own
-// route-tree types over the untyped runtime proxy (ADR-0016).
+// generated route map). Transport is native `fetch` over the generated route
+// map (ADR-0012), sealed here: the proxy resolves a route id to its method
+// and path template (`client.PostsController.get({ params })`), so app code
+// never touches the transport.
 
-import { treaty } from "@elysia/eden";
-import {
-  codeForStatus,
-  normalizeError,
-  type ErrorCode,
-} from "@kwiva/core/errors";
+import { type ErrorCode } from "@kwiva/core/errors";
 import { isRecord } from "@kwiva/core/guards";
 
-import { ClientRequestError, substitutePath } from "./route-codec";
-import {
-  validateClientConfig,
-  type ClientConfig,
-  type ClientErrorShape,
-} from "./config";
+import { toClientError } from "./client-errors";
+import { buildRouteUrl, ClientRequestError } from "./route-codec";
+import { validateClientConfig, type ClientConfig } from "./config";
 import {
   createTokenRefreshFetch,
+  type FetchLike,
   type TokenRefreshOptions,
 } from "./auth/token-refresh";
 import type { CallOptions, TypedClient } from "./route-types";
 
 export { substitutePath } from "./route-codec";
+export { toClientError } from "./client-errors";
 export type { CallOptions } from "./route-types";
 
 /** Runtime route map (generated `routePaths` + method per route id). */
@@ -55,73 +48,91 @@ export interface InitClientOptions extends ClientConfig {
   tokenRefresh?: Omit<TokenRefreshOptions, "fetch">;
 }
 
-type AnyTreaty = Record<string, any>;
-
-/** Shape Eden resolves a treaty call to (data or a normalized error). */
-interface TreatyResponse {
-  data: unknown;
-  error: { status: number; value: unknown } | null;
-  status: number;
-}
-
 interface BuiltClient {
-  treaty: AnyTreaty;
   routes: RouteMap;
-  config: ClientConfig;
+  config: InitClientOptions;
+  fetcher: FetchLike;
 }
 
-let built: BuiltClient | undefined;
+/** One client's private state: transport, route map, config, proxy cache. */
+interface ClientScope {
+  built: BuiltClient | undefined;
+  controllers: Map<string, unknown>;
+}
+
+/** A route call bound to one scope. */
+type RouteCall = (
+  routeId: string,
+  args?: Record<string, unknown>,
+  opts?: CallOptions
+) => Promise<unknown>;
+
+/** Resolve the outgoing fetch: custom adapter, then token refresh on top. */
+function resolveFetcher(options: InitClientOptions): FetchLike {
+  if (options.tokenRefresh !== undefined) {
+    return createTokenRefreshFetch({
+      ...options.tokenRefresh,
+      ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
+    });
+  }
+  return options.fetch ?? ((input, init) => globalThis.fetch(input, init));
+}
+
+/** Point a scope at a config section + generated route map. */
+function configureScope(scope: ClientScope, options: InitClientOptions): void {
+  validateClientConfig(options);
+  scope.built = {
+    routes: options.routes ?? {},
+    config: options,
+    fetcher: resolveFetcher(options),
+  };
+  scope.controllers.clear();
+}
+
+/** The process singleton's scope (the deprecated facade reads it). */
+const defaultScope: ClientScope = { built: undefined, controllers: new Map() };
 
 /**
  * Build (or rebuild) the singleton from config + routes. Boot calls this
  * once; tests re-call per case; `resetClient()` unconfigures.
+ *
+ * @deprecated The singleton is a facade for boot and the hooks; use
+ * `createClient()` for an instance-scoped client.
  */
 export function initClient(options: InitClientOptions): TypedClient {
-  validateClientConfig(options);
-  const headers =
-    typeof options.headers === "function"
-      ? options.headers
-      : options.headers !== undefined
-        ? { ...options.headers }
-        : undefined;
-  const fetcher =
-    options.tokenRefresh === undefined
-      ? options.fetch
-      : createTokenRefreshFetch({
-          ...options.tokenRefresh,
-          ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
-        });
-  const treatyConfig: Record<string, unknown> = {
-    ...(headers !== undefined ? { headers } : {}),
-    ...(options.credentials !== undefined
-      ? { fetch: { credentials: options.credentials } }
-      : {}),
-    ...(fetcher !== undefined ? { fetcher } : {}),
-  };
-  const raw =
-    options.instance !== undefined
-      ? treaty(options.instance as never, treatyConfig as never)
-      : treaty(options.baseUrl, treatyConfig as never);
-  built = {
-    treaty: raw as unknown as AnyTreaty,
-    routes: options.routes ?? {},
-    config: options,
-  };
+  configureScope(defaultScope, options);
   return client;
 }
 
-/** Forget the built client (tests). */
-export function resetClient(): void {
-  built = undefined;
+/**
+ * Create an isolated client instance from config + routes. Each instance
+ * owns its transport, route map, config, and proxy cache: calls never
+ * observe another instance's state.
+ */
+export function createClient(options: InitClientOptions): TypedClient {
+  const scope: ClientScope = { built: undefined, controllers: new Map() };
+  configureScope(scope, options);
+  return scopeProxy(scope);
 }
 
-function requireBuilt(): BuiltClient {
-  if (built === undefined) {
+/** Forget the singleton's built client (tests). */
+export function resetClient(): void {
+  defaultScope.built = undefined;
+  defaultScope.controllers.clear();
+}
+
+/** Locale configured for the singleton client (BCP 47), when set. */
+export function clientLocale(): string | undefined {
+  return defaultScope.built?.config.locale;
+}
+
+function requireBuilt(scope: ClientScope): BuiltClient {
+  if (scope.built === undefined) {
     throw new Error(
       "client is not configured — boot must call initClient() (config `client` section + generated routes)"
     );
   }
-  return built;
+  return scope.built;
 }
 
 /** Snapshot of the built client for hooks (WS url, routes, reconnect). */
@@ -134,37 +145,14 @@ export interface ClientSnapshot {
     | undefined;
 }
 
-/** Read the built client's snapshot (throws when unconfigured). */
+/** Read the singleton's snapshot (throws when unconfigured). */
 export function getClientSnapshot(): ClientSnapshot {
-  const { config, routes } = requireBuilt();
+  const { config, routes } = requireBuilt(defaultScope);
   return {
     baseUrl: config.baseUrl,
     wsUrl: config.websocket?.url,
     routes,
     reconnect: config.websocket?.reconnect,
-  };
-}
-
-/** Normalize an Eden failure into the framework error shape (then throw). */
-export function toClientError(
-  status: number,
-  value: unknown
-): ClientErrorShape {
-  const normalized = normalizeError(value, status);
-  return {
-    code:
-      isRecord(value) && normalized.code === "INTERNAL"
-        ? codeForStatus(status)
-        : normalized.code,
-    message:
-      normalized.message === "Internal error"
-        ? `Request failed with status ${String(status)}`
-        : normalized.message,
-    status: normalized.status,
-    ...(normalized.requestId !== undefined
-      ? { requestId: normalized.requestId }
-      : {}),
-    ...(normalized.fields !== undefined ? { fields: normalized.fields } : {}),
   };
 }
 
@@ -187,48 +175,99 @@ function mergeQuery(
   return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
-// Only GET/HEAD put their options in the first treaty argument. Eden treats
-// DELETE's first argument as a body, so it must use the (body, options) form.
-const QUERY_METHODS = new Set(["GET", "HEAD"]);
-
-function treatyDrift(routeId: string, segment: string): ClientRequestError {
-  return new ClientRequestError(
-    "NOT_FOUND",
-    `route "${routeId}" does not match the treaty tree at "${segment}" (regenerate the route tree?)`,
-    0
-  );
+/** Config headers (object or function), then per-call overrides. */
+function resolveHeaders(
+  config: ClientConfig,
+  overrides: Record<string, string> | undefined
+): Record<string, string> {
+  const base =
+    typeof config.headers === "function" ? config.headers() : config.headers;
+  return { ...base, ...overrides };
 }
 
-/**
- * Walk a treaty node along already-encoded path segments. Treaty proxies are
- * functions, so both functions and plain objects are valid nodes; anything
- * else means the route map and the treaty tree have drifted.
- */
-export function walkTreaty(
-  root: AnyTreaty,
-  segments: readonly string[],
-  routeId: string
-): AnyTreaty {
-  let node: unknown = root;
-  for (const segment of segments) {
-    if (typeof node !== "function" && !isRecord(node)) {
-      throw treatyDrift(routeId, segment);
+function hasHeader(headers: Record<string, string>, name: string): boolean {
+  const wanted = name.toLowerCase();
+  return Object.keys(headers).some((key) => key.toLowerCase() === wanted);
+}
+
+/** Build the request init: method, merged headers, credentials, body. */
+function buildRequestInit(
+  method: string,
+  body: unknown,
+  headers: Record<string, string>,
+  credentials: RequestCredentials | undefined,
+  extra: CallOptions["fetch"]
+): RequestInit {
+  const upper = method.toUpperCase();
+  const sendsBody = body !== undefined && upper !== "GET" && upper !== "HEAD";
+  const merged = { ...headers };
+  if (sendsBody && !hasHeader(merged, "content-type")) {
+    merged["content-type"] = "application/json";
+  }
+  return {
+    method: upper,
+    headers: merged,
+    ...(credentials !== undefined ? { credentials } : {}),
+    ...(sendsBody ? { body: JSON.stringify(body) } : {}),
+    ...extra,
+  };
+}
+
+/** Decode a response: 204/empty is `undefined`, JSON stays structured. */
+async function parseResponse(response: Response): Promise<unknown> {
+  if (response.status === 204) return undefined;
+  const text = await response.text();
+  if (text === "") return undefined;
+  const contentType = (
+    response.headers.get("content-type") ?? ""
+  ).toLowerCase();
+  return contentType.includes("application/json") ? JSON.parse(text) : text;
+}
+
+/** Normalize a failed response, observe it, and return the thrown error. */
+function requestFailure(
+  status: number,
+  value: unknown,
+  config: ClientConfig
+): ClientRequestError {
+  const normalized = toClientError(status, value);
+  const failure = new ClientRequestError(
+    normalized.code as ErrorCode,
+    normalized.message,
+    normalized.status,
+    {
+      ...(normalized.requestId !== undefined
+        ? { requestId: normalized.requestId }
+        : {}),
+      ...(normalized.fields !== undefined ? { fields: normalized.fields } : {}),
     }
-    node = (node as AnyTreaty)[segment];
+  );
+  // An observer must never replace the failure it is observing.
+  try {
+    config.onError?.(failure);
+  } catch {
+    // Observer failures are intentionally ignored; the normalized error wins.
   }
-  if (typeof node !== "function" && !isRecord(node)) {
-    throw treatyDrift(routeId, segments.at(-1) ?? "");
-  }
-  return node as AnyTreaty;
+  return failure;
 }
 
-/** Execute one route call through the treaty transport. */
+/** Execute one route call on the singleton through the fetch transport. */
 export async function callRoute(
   routeId: string,
   args?: Record<string, unknown>,
   opts: CallOptions = {}
 ): Promise<unknown> {
-  const { treaty: root, routes, config } = requireBuilt();
+  return callRouteIn(defaultScope, routeId, args, opts);
+}
+
+/** Execute one route call against a scope's own transport. */
+async function callRouteIn(
+  scope: ClientScope,
+  routeId: string,
+  args?: Record<string, unknown>,
+  opts: CallOptions = {}
+): Promise<unknown> {
+  const { routes, config, fetcher } = requireBuilt(scope);
   const entry = routes[routeId];
   if (entry === undefined) {
     throw new ClientRequestError(
@@ -240,76 +279,33 @@ export async function callRoute(
   const params = isRecord(args?.["params"])
     ? (args?.["params"] as Record<string, string>)
     : undefined;
-  const segments = substitutePath(entry.path, params, routeId);
-  const node = walkTreaty(root, segments, routeId);
-  const method = entry.method.toUpperCase();
-  const call = node[method.toLowerCase()] as unknown;
-  if (typeof call !== "function") {
-    throw new ClientRequestError(
-      "NOT_FOUND",
-      `route "${routeId}" has no "${method}" method in the treaty tree (regenerate the route tree?)`,
-      0
-    );
-  }
   const query = mergeQuery(args?.["query"], opts.query);
-  const headers = opts.headers;
-  const fetchInit = opts.fetch;
-  const callMethod = call as (
-    ...callArgs: unknown[]
-  ) => Promise<TreatyResponse>;
-  let response: TreatyResponse;
-  if (QUERY_METHODS.has(method)) {
-    const first: Record<string, unknown> = {};
-    if (query !== undefined) first["query"] = query;
-    if (headers !== undefined) first["headers"] = headers;
-    if (fetchInit !== undefined) first["fetch"] = fetchInit;
-    response = await callMethod(first);
-  } else {
-    const body = args?.["body"];
-    const second: Record<string, unknown> = {};
-    if (query !== undefined) second["query"] = query;
-    if (headers !== undefined) second["headers"] = headers;
-    if (fetchInit !== undefined) second["fetch"] = fetchInit;
-    response = await callMethod(body, second);
+  const url = buildRouteUrl(config.baseUrl, entry.path, params, routeId, query);
+  const init = buildRequestInit(
+    entry.method,
+    args?.["body"],
+    resolveHeaders(config, opts.headers),
+    config.credentials,
+    opts.fetch
+  );
+  const response =
+    config.instance !== undefined
+      ? await config.instance.handle(new Request(url, init))
+      : await fetcher(url, init);
+  const parsed = await parseResponse(response);
+  if (!response.ok) {
+    throw requestFailure(response.status, parsed, config);
   }
-  if (response.error !== null && response.error !== undefined) {
-    const normalized = toClientError(
-      response.error.status,
-      response.error.value
-    );
-    const failure = new ClientRequestError(
-      normalized.code as ErrorCode,
-      normalized.message,
-      normalized.status,
-      {
-        ...(normalized.requestId !== undefined
-          ? { requestId: normalized.requestId }
-          : {}),
-        ...(normalized.fields !== undefined
-          ? { fields: normalized.fields }
-          : {}),
-      }
-    );
-    // An observer must never replace the failure it is observing.
-    try {
-      config.onError?.(failure);
-    } catch {
-      // Observer failures are intentionally ignored; the normalized error wins.
-    }
-    throw failure;
-  }
-  return response.data;
+  return parsed;
 }
 
-/**
- * The singleton: `client.PostsController.get({ params })`. Types arrive via
- * `ClientRegister` augmentation (emitted by codegen); calls run through
- * Eden against the generated route map.
- */
-const controllers = new Map<string, unknown>();
-
-function controllerProxy(controller: string): unknown {
-  const cached = controllers.get(controller);
+/** Cache one controller proxy per scope, bound to that scope's route call. */
+function controllerProxy(
+  controller: string,
+  cache: Map<string, unknown>,
+  call: RouteCall
+): unknown {
+  const cached = cache.get(controller);
   if (cached !== undefined) return cached;
   const methods = new Map<string, unknown>();
   const proxy = new Proxy(
@@ -321,23 +317,42 @@ function controllerProxy(controller: string): unknown {
         const cachedMethod = methods.get(method);
         if (cachedMethod !== undefined) return cachedMethod;
         const routeId = `${controller}.${method}`;
-        const call = (args?: Record<string, unknown>, opts?: CallOptions) =>
-          callRoute(routeId, args, opts ?? {});
-        methods.set(method, call);
-        return call;
+        const callMethod = (
+          args?: Record<string, unknown>,
+          opts?: CallOptions
+        ) => call(routeId, args, opts ?? {});
+        methods.set(method, callMethod);
+        return callMethod;
       },
     }
   );
-  controllers.set(controller, proxy);
+  cache.set(controller, proxy);
   return proxy;
 }
 
-export const client: TypedClient = new Proxy(
-  {},
-  {
-    get(_target, controller: string | symbol): unknown {
-      if (typeof controller !== "string") return undefined;
-      return controllerProxy(controller);
-    },
-  }
-) as TypedClient;
+/** The typed proxy over one scope's route map. */
+function scopeProxy(scope: ClientScope): TypedClient {
+  return new Proxy(
+    {},
+    {
+      get(_target, controller: string | symbol): unknown {
+        if (typeof controller !== "string") return undefined;
+        return controllerProxy(
+          controller,
+          scope.controllers,
+          (routeId, args, opts) => callRouteIn(scope, routeId, args, opts)
+        );
+      },
+    }
+  ) as TypedClient;
+}
+
+/**
+ * The singleton: `client.PostsController.get({ params })`. Types arrive via
+ * `ClientRegister` augmentation (emitted by codegen); calls run through the
+ * native fetch transport against the generated route map.
+ *
+ * @deprecated Use `createClient()` for an instance-scoped client; the
+ * singleton remains for boot and the hooks.
+ */
+export const client: TypedClient = scopeProxy(defaultScope);

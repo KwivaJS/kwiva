@@ -97,10 +97,10 @@ describe("dispatch unique", () => {
     const first = await dispatch(job, "u1", { engine });
     const second = await dispatch(job, "u1", { engine });
     expect(second).toBe(first);
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
     const other = await dispatch(job, "u2", { engine });
     expect(other).not.toBe(first);
-    expect(engine.size()).toBe(2);
+    expect(await engine.size()).toBe(2);
   });
 
   test("keys are namespaced by job identity", async () => {
@@ -117,7 +117,7 @@ describe("dispatch unique", () => {
     const a = await dispatch(JobA, undefined, { engine });
     const b = await dispatch(JobB, undefined, { engine });
     expect(b).not.toBe(a);
-    expect(engine.size()).toBe(2);
+    expect(await engine.size()).toBe(2);
   });
 
   test("the key releases when the worker settles the record", async () => {
@@ -131,10 +131,10 @@ describe("dispatch unique", () => {
       sleeper: async () => undefined,
     });
     await worker.stop();
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
     const second = await dispatch(job, "a", { engine });
     expect(second).not.toBe(first);
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
   });
 
   test("ttl holds the key past completion", async () => {
@@ -150,7 +150,7 @@ describe("dispatch unique", () => {
     await worker.stop();
     const second = await dispatch(job, "a", { engine });
     expect(second).toBe(first);
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
   });
 
   test("defineJob validates unique options", () => {
@@ -181,7 +181,7 @@ describe("dispatch afterCommit", () => {
     setDefaultEngine(engine);
     const job = jobWith({ afterCommit: true });
     const id = await dispatch(job, "x", { engine });
-    expect(engine.has(id)).toBe(true);
+    expect(await engine.has(id)).toBe(true);
   });
 
   test("defers to commit inside a transaction; drops on rollback", async () => {
@@ -190,18 +190,18 @@ describe("dispatch afterCommit", () => {
     const job = jobWith();
     const committed = await runInTransaction("tx-commit", async () => {
       const id = await dispatch(job, "a", { engine, afterCommit: true });
-      expect(engine.has(id)).toBe(false);
+      expect(await engine.has(id)).toBe(false);
       await flushTransactionCommit();
       return id;
     });
-    expect(engine.has(committed)).toBe(true);
+    expect(await engine.has(committed)).toBe(true);
 
     const dropped = await runInTransaction("tx-drop", async () => {
       const id = await dispatch(job, "b", { engine, afterCommit: true });
       await flushTransactionRollback();
       return id;
     });
-    expect(engine.has(dropped)).toBe(false);
+    expect(await engine.has(dropped)).toBe(false);
   });
 
   test("per-dispatch afterCommit overrides the job default", async () => {
@@ -213,10 +213,10 @@ describe("dispatch afterCommit", () => {
         engine,
         afterCommit: false,
       });
-      expect(engine.has(immediate)).toBe(true);
+      expect(await engine.has(immediate)).toBe(true);
       return immediate;
     });
-    expect(engine.has(id)).toBe(true);
+    expect(await engine.has(id)).toBe(true);
   });
 });
 
@@ -228,7 +228,7 @@ describe("priorities", () => {
     await dispatch(job, "low", { engine, priority: 1 });
     await dispatch(job, "high", { engine, priority: 10 });
     await dispatch(job, "mid", { engine, priority: 5 });
-    const order = engine.due(Date.now()).map((record) => record.input);
+    const order = (await engine.due(Date.now())).map((record) => record.input);
     expect(order).toEqual(["high", "mid", "low"]);
   });
 
@@ -243,7 +243,7 @@ describe("priorities", () => {
     await dispatch(plain, "a", { engine, queue: "urgent" });
     await dispatch(boosted, "b", { engine, queue: "default" });
     await dispatch(plain, "c", { engine, queue: "default" });
-    const order = engine.due(Date.now()).map((record) => record.input);
+    const order = (await engine.due(Date.now())).map((record) => record.input);
     // urgent/connection(100) > boosted/job(5) > default(0).
     expect(order).toEqual(["a", "b", "c"]);
   });

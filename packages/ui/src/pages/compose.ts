@@ -11,12 +11,15 @@ import {
   resolveLayouts,
   type DiscoveredLayout,
   type LayoutProps,
+  type ResolvedLayout,
 } from "./layout-resolution";
 
 /** Inputs for {@link composeTree}. */
 export interface ComposeTreeOptions {
   /** Discovered layouts; resolution is scoped to `pathname`. */
   readonly layouts: ReadonlyArray<DiscoveredLayout>;
+  /** Pre-resolved chain for this request (resolved once, shared). */
+  readonly resolvedLayouts?: ReadonlyArray<ResolvedLayout>;
   /** URL used to select the matching layout chain. */
   readonly pathname: string;
   /** URL injected into layout props (may carry search on the client). */
@@ -69,7 +72,9 @@ export function composeTree(
         errorComponent?.(error, reset) ?? errorFallback(),
     });
   }
-  for (const layout of [...resolveLayouts(pathname, layouts)].reverse()) {
+  for (const layout of [
+    ...(options.resolvedLayouts ?? resolveLayouts(pathname, layouts)),
+  ].reverse()) {
     const layoutProps: LayoutProps = {
       children: tree,
       session,

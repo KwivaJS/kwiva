@@ -16,12 +16,32 @@ export type MakeKind =
   | "event"
   | "listener"
   | "mail"
+  | "health-check"
+  | "notification"
   | "factory"
   | "migration"
   | "seeder"
   | "page"
   | "mcp-tool"
-  | "command";
+  | "command"
+  | "panel"
+  | "panel-resource"
+  | "panel-relation-manager"
+  | "panel-page"
+  | "panel-widget"
+  | "panel-action"
+  | "panel-field"
+  | "panel-filter"
+  | "panel-lens"
+  | "panel-metric"
+  | "panel-notification"
+  | "panel-tool"
+  | "panel-view"
+  | "panel-chart"
+  | "panel-stat"
+  | "panel-import"
+  | "panel-export"
+  | "panel-command";
 
 export interface MakeTarget {
   /** Folder relative to the app root. */
@@ -32,6 +52,12 @@ export interface MakeTarget {
   /** Prefix the file name with a timestamp (migrations). */
   readonly dated?: boolean;
 }
+
+const panelTarget = (folder: string, suffix: string): MakeTarget => ({
+  folder: `src/app/panel/${folder}`,
+  extension: "ts",
+  suffix,
+});
 
 export const MAKE_TARGETS: Record<MakeKind, MakeTarget> = {
   config: { folder: "src/config", extension: "ts", suffix: "" },
@@ -68,6 +94,16 @@ export const MAKE_TARGETS: Record<MakeKind, MakeTarget> = {
     suffix: "Listener",
   },
   mail: { folder: "src/app/mail", extension: "ts", suffix: "Mail" },
+  "health-check": {
+    folder: "src/app/health",
+    extension: "ts",
+    suffix: "Check",
+  },
+  notification: {
+    folder: "src/app/notifications",
+    extension: "ts",
+    suffix: "Notification",
+  },
   factory: {
     folder: "src/database/factories",
     extension: "ts",
@@ -87,6 +123,24 @@ export const MAKE_TARGETS: Record<MakeKind, MakeTarget> = {
     suffix: "Tool",
   },
   command: { folder: "src/app/commands", extension: "ts", suffix: "Command" },
+  panel: panelTarget("panels", "Panel"),
+  "panel-resource": panelTarget("resources", "Resource"),
+  "panel-relation-manager": panelTarget("relations", "RelationManager"),
+  "panel-page": panelTarget("pages", "Page"),
+  "panel-widget": panelTarget("widgets", "Widget"),
+  "panel-action": panelTarget("actions", "Action"),
+  "panel-field": panelTarget("fields", "Field"),
+  "panel-filter": panelTarget("filters", "Filter"),
+  "panel-lens": panelTarget("lenses", "Lens"),
+  "panel-metric": panelTarget("metrics", "Metric"),
+  "panel-notification": panelTarget("notifications", "Notification"),
+  "panel-tool": panelTarget("tools", "Tool"),
+  "panel-view": panelTarget("views", "View"),
+  "panel-chart": panelTarget("charts", "Chart"),
+  "panel-stat": panelTarget("stats", "Stat"),
+  "panel-import": panelTarget("imports", "Import"),
+  "panel-export": panelTarget("exports", "Export"),
+  "panel-command": panelTarget("commands", "Command"),
 };
 
 export const MAKE_KINDS = Object.keys(MAKE_TARGETS) as MakeKind[];

@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { createAppContext, createLogger, runWithContext } from "@kwiva/core";
 
-import { getKysely } from "./kysely";
+import { getKysely, mapDbError, pgErrorCode } from "./kysely";
 
 function contextWith(database: unknown) {
   const context = createAppContext(
@@ -29,5 +29,26 @@ describe("getKysely app-owned database", () => {
     await runWithContext(contextWith(second), async () => {
       expect(getKysely()).toBe(second);
     });
+  });
+});
+
+describe("driver error mapping", () => {
+  test("reads the SQLSTATE from Bun's errno", () => {
+    const error = Object.assign(new Error("not-null"), {
+      code: "ERR_POSTGRES_SERVER_ERROR",
+      errno: 23502,
+    });
+    expect(pgErrorCode(error)).toBe("23502");
+    expect(mapDbError(error).code).toBe("VALIDATION");
+  });
+
+  test("reads the SQLSTATE from a string code", () => {
+    const error = Object.assign(new Error("unique"), { code: "23505" });
+    expect(mapDbError(error).code).toBe("CONFLICT");
+  });
+
+  test("does not mistake a Kwiva code for a SQLSTATE", () => {
+    expect(pgErrorCode({ code: "VALIDATION" })).toBeUndefined();
+    expect(pgErrorCode(new Error("plain"))).toBeUndefined();
   });
 });

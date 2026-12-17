@@ -126,6 +126,18 @@ export async function migrate(
     for (const migration of pending) {
       let runPostCommitOps: () => Promise<void> = async () => {};
       await database.transaction().execute(async (trx) => {
+        // One runner at a time across processes. The applied set was read
+        // before the lock, so re-check the ledger under it: a concurrent
+        // runner may have applied this migration while we waited.
+        await sql`select pg_advisory_xact_lock(hashtext('kwiva:migrations')::bigint)`.execute(
+          trx
+        );
+        const already = await trx
+          .selectFrom(MIGRATIONS_TABLE)
+          .select("name")
+          .where("name", "=", migration.name)
+          .executeTakeFirst();
+        if (already !== undefined) return;
         const { api, drain, drainAfterCommit } = makeSchema(
           trx.schema,
           trx as AnyDb,
@@ -148,21 +160,29 @@ export async function migrate(
   }
 }
 
-/** List applied + pending migration names. */
+/** List applied + pending migration names (read-only: never creates the ledger). */
 export async function migrateStatus(
   migrations: Migration[],
   db?: AnyDb
 ): Promise<{ applied: string[]; pending: string[] }> {
   const database = dbOrAmbient(db);
   try {
-    await ensureMigrationsTable(database);
-    const applied = (
-      (await database
-        .selectFrom(MIGRATIONS_TABLE)
-        .select("name")
-        .orderBy("name")
-        .execute()) as Array<{ name: string }>
-    ).map((r) => r.name);
+    const present = await sql<{ present: boolean }>`
+      select exists (
+        select 1 from information_schema.tables
+        where table_schema = 'public' and table_name = ${MIGRATIONS_TABLE}
+      ) as present
+    `.execute(database);
+    const applied =
+      present.rows[0]?.present === true
+        ? (
+            (await database
+              .selectFrom(MIGRATIONS_TABLE)
+              .select("name")
+              .orderBy("name")
+              .execute()) as Array<{ name: string }>
+          ).map((r) => r.name)
+        : [];
     const appliedSet = new Set(applied);
     const pending = [...migrations]
       .map((m) => m.name)
@@ -174,38 +194,118 @@ export async function migrateStatus(
   }
 }
 
-/** Roll back the most recent batch (migrations without `down` throw). */
+/** Which applied batches `migrateDown` rolls back. */
+export interface RollbackOptions {
+  /** Number of most recent batches to roll back (default 1). */
+  steps?: number;
+  /** Roll back every batch newer than this batch number (overrides steps). */
+  toBatch?: number;
+}
+
+function validateRollbackOptions(options: RollbackOptions): void {
+  if (
+    options.steps !== undefined &&
+    (!Number.isInteger(options.steps) || options.steps <= 0)
+  )
+    throw new Error(
+      `invalid rollback steps ${String(options.steps)}: steps must be a positive integer`
+    );
+  if (
+    options.toBatch !== undefined &&
+    (!Number.isInteger(options.toBatch) || options.toBatch < 0)
+  )
+    throw new Error(
+      `invalid rollback toBatch ${String(options.toBatch)}: toBatch must be a non-negative integer`
+    );
+}
+
+/**
+ * Resolve the batches selected by `options` and verify every one can be rolled
+ * back before any `down` runs: each applied name must be provided and have a
+ * `down()`. Targets are ordered newest batch first, reverse name order within
+ * a batch.
+ */
+async function rollbackTargets(
+  database: AnyDb,
+  migrations: Migration[],
+  options: RollbackOptions = {}
+): Promise<Migration[]> {
+  const rows = (await database
+    .selectFrom(MIGRATIONS_TABLE)
+    .select(["name", "batch"])
+    .orderBy("batch", "desc")
+    .execute()) as Array<{ name: string; batch: number }>;
+  if (rows.length === 0) return [];
+  const batches = [...new Set(rows.map((row) => row.batch))].sort(
+    (a, b) => b - a
+  );
+  const toBatch = options.toBatch;
+  const selected =
+    toBatch !== undefined
+      ? batches.filter((batch) => batch > toBatch)
+      : batches.slice(0, options.steps ?? 1);
+  const byName = new Map(
+    migrations.map((migration) => [migration.name, migration])
+  );
+  const targets: Migration[] = [];
+  for (const batch of selected) {
+    const batchNames = rows
+      .filter((row) => row.batch === batch)
+      .map((row) => row.name)
+      .sort((a, b) => (a < b ? -1 : 1))
+      .reverse();
+    const missing = batchNames.filter((name) => !byName.has(name));
+    if (missing.length > 0)
+      throw new KwivaError(
+        "MIGRATION",
+        `cannot roll back batch ${String(batch)}: migration ${missing
+          .map((name) => `"${name}"`)
+          .join(", ")} ${missing.length === 1 ? "is" : "are"} not provided`
+      );
+    const batchTargets = batchNames.map(
+      (name) => byName.get(name) as Migration
+    );
+    const noDown = batchTargets.filter(
+      (migration) => migration.down === undefined
+    );
+    if (noDown.length > 0)
+      throw new Error(
+        `cannot roll back batch ${String(batch)}: migration "${noDown[0]?.name}" has no down() for rollback`
+      );
+    targets.push(...batchTargets);
+  }
+  return targets;
+}
+
+/**
+ * Roll back the most recent batch (or the batches selected by `options`).
+ * All-or-nothing: every selected batch is preflighted before any `down` runs.
+ */
 export async function migrateDown(
   migrations: Migration[],
-  db?: AnyDb
+  db?: AnyDb,
+  options: RollbackOptions = {}
 ): Promise<void> {
+  validateRollbackOptions(options);
   const database = dbOrAmbient(db);
   try {
     await ensureMigrationsTable(database);
-    const rows = (await database
-      .selectFrom(MIGRATIONS_TABLE)
-      .select(["name", "batch"])
-      .orderBy("batch", "desc")
-      .execute()) as Array<{ name: string; batch: number }>;
-    if (rows.length === 0) return;
-    const lastBatch = rows[0]?.batch;
-    const names = new Set(
-      rows.filter((r) => r.batch === lastBatch).map((r) => r.name)
-    );
-    const byName = new Map(migrations.map((m) => [m.name, m]));
-    const targets = [...names]
-      .map((name) => byName.get(name))
-      .filter((m) => m !== undefined)
-      .sort((a, b) => (a.name < b.name ? -1 : 1))
-      .reverse();
+    const targets = await rollbackTargets(database, migrations, options);
+    if (targets.length === 0) return;
     const engine = await probeCapabilities(database);
     for (const migration of targets) {
-      if (migration.down === undefined)
-        throw new Error(
-          `migration "${migration.name}" has no down() for rollback`
-        );
       let drainPostCommit: () => Promise<void> = async () => {};
       await database.transaction().execute(async (trx) => {
+        await sql`select pg_advisory_xact_lock(hashtext('kwiva:migrations')::bigint)`.execute(
+          trx
+        );
+        // Another runner may have rolled this batch back while we waited.
+        const stillApplied = await trx
+          .selectFrom(MIGRATIONS_TABLE)
+          .select("name")
+          .where("name", "=", migration.name)
+          .executeTakeFirst();
+        if (stillApplied === undefined) return;
         const { api, drain, drainAfterCommit } = makeSchema(
           trx.schema,
           trx as AnyDb,

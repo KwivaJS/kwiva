@@ -6,6 +6,8 @@
 
 import type { RegisteredUnit, UnitKind, UnitRegistry } from "../discover";
 import type { MiddlewareDefinition, Resolver } from "../define-app";
+import type { ProviderDefinition } from "../providers/define-provider";
+import type { ProviderModule } from "../providers/graph";
 
 /** What `defineModule` returns. `kind` makes discovery unambiguous. */
 export interface ModuleDefinition {
@@ -20,6 +22,10 @@ export interface ModuleDefinition {
   readonly state?: Record<string, unknown>;
   readonly decorate?: Record<string, unknown>;
   readonly resolve?: Array<[string, Resolver]>;
+  /** Providers owned by this module; private unless listed in `exports`. */
+  readonly providers?: ProviderDefinition<unknown>[];
+  /** The module's public provider contract (importers may resolve these). */
+  readonly exports?: ProviderDefinition<unknown>[];
 }
 
 /** Options accepted by `defineModule` (`kind` is added by the factory). */
@@ -53,4 +59,7 @@ export interface ModuleRegistry {
 /** Full assembly: module index plus the ready-to-consume unit registry. */
 export interface ModuleAssembly extends ModuleRegistry {
   readonly registry: UnitRegistry;
+  /** Provider visibility boundaries derived from the modules (one per module
+   *  that declares providers). */
+  readonly providerModules: readonly ProviderModule[];
 }

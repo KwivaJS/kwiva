@@ -17,7 +17,7 @@ Assembles the whole application by discovery (ADR-0013). `defineApp` loads
 from config sections — no wiring imports:
 
 ```ts
-// bootstrap/app.ts
+// src/bootstrap/app.ts
 export const app = defineApp({ name: "kwiva-app" });
 ```
 
@@ -35,6 +35,8 @@ export const app = defineApp({ name: "kwiva-app" });
 | `src/app/workflows`        | workflows (`defineWorkflow`, ADR-0140) |
 | `src/app/commands`         | commands                               |
 | `src/app/mcp/tools`        | MCP tools (`defineMcpTool`, ADR-0021)  |
+| `src/app/health`           | health checks (`defineHealthCheck`)    |
+| `src/app/notifications`    | notifications (`defineNotification`)   |
 | `src/ui/pages`             | pages                                  |
 
 Explicit arrays (`models: [...]`, `controllers: [...]`, …) are **additive** —
@@ -46,6 +48,33 @@ data provider, an `auth` section registers the sessions provider.
 Registers into: the app kernel. Docs: `01-executive-summary.md`,
 `project-structure.md`, ADR-0013.
 
+## defineModule
+
+Declares an app feature module (`const BlogModule = defineModule({ prefix: "/blog" })`,
+ADR-0108): an app-local composition unit under `src/modules/<scope>/`. The
+folder is the scope; the const name (ending `Module`) is the identity. No name
+argument is passed.
+
+```ts
+// src/modules/blog/module.ts
+import { defineModule } from "@kwiva/core";
+
+export const BlogModule = defineModule({ prefix: "/blog" });
+```
+
+A module mirrors the global tree (`models`, `services`, `http/controllers`,
+`http/middleware`, `policies`, `jobs`, `events`, `listeners`, `tasks`,
+`commands`, `workflows`, `mcp/tools`, `ui/pages`, optional `config.ts` and
+`database/**`). `prefix` applies to controllers and pages; `state`, `decorate`
+and `resolve` merge into the app context after global values. Controller route
+ids and service keys are scoped (`blog.PostsController`), while model const
+names, policy resources, gate names and event names must remain globally
+unique.
+
+Generators: `kwiva make:module <scope>`, and `--module <scope>` on every unit
+generator. Registers into: the app kernel. Docs: `project-structure.md`,
+ADR-0108.
+
 ## defineContract
 
 Declares a route's request and response schemas in one place
@@ -56,6 +85,10 @@ contract with `defineRoute({ contract: C, handler })` — the handler context is
 typed from the contract, and the schemas drive both runtime validation and the
 OpenAPI document. Contracts are plain modules under
 `src/app/http/contracts/` imported by controllers (not factory-discovered).
+
+Derive variants with `partial`, `pick`, `omit`, `merge` (aliases `partialOf`,
+`pickOf`, `omitOf`, `mergeOf`) over the sectioned Valibot objects or plain
+shapes; dot paths address nested keys and opaque Standard Schemas are rejected.
 
 ## defineController
 
@@ -136,6 +169,43 @@ responses are shaped with `ctx.header`/`setHeaders`/`json`/`text`/`noContent`
 and the client address is `ctx.ip`.
 
 Docs: `11-server.md#middleware-and-auth`, `11-server.md#built-in-middleware`.
+
+## Request-safety helpers (@kwiva/http)
+
+`apiVersioning({ versions, defaultVersion })` resolves path → Accept →
+header → default and 400s unknown explicit versions; `apiVersion(ctx)` reads
+the result and `versionedGroup(api, "2", setup)` mounts versioned routes.
+`signedUrl(path, params, { secret, expires })` + `signed({ secret })` verify
+HMAC-SHA256 query/header signatures. `idempotency()` replays keyed responses
+(409 in flight, 422 on fingerprint mismatch). `webhook()`/`verifyWebhook()`
+sign and verify webhooks; `rawBody()` exposes the wire bytes. `maintenance()`
+returns 503 + `Retry-After` with health/Panel/IP/signed bypasses; the CLI
+toggles it with `kwiva down`/`up`/`maintenance:status`. ADR-0145.
+
+## defineHealthCheck
+
+A dependency probe for the liveness/readiness endpoints, discovered from
+`src/app/health/`. **Const names must end with the `Check` suffix.**
+
+```ts
+import { databaseCheck, defineHealthCheck } from "@kwiva/http";
+
+export const DatabaseCheck = defineHealthCheck(databaseCheck());
+```
+
+`defineHealthCheck(check)` accepts `(ctx?) => boolean | { ok, detail? }` (or a
+promise). Built-ins are `databaseCheck()` and `cacheCheck()`. Checks run
+concurrently with a per-check timeout and never reject the batch: a thrown
+error or timeout is reported as `{ ok: false, detail }`.
+
+Routes are mounted by the boot seam only when the app has discovered checks or
+a `health` config section: `GET /health` and `/health/live` (liveness, no
+dependency calls) and `GET /health/ready` (runs the checks, 200/503). The
+`health` section configures `path`, `livePath`, `readyPath`, `timeoutMs` and
+`errorStatus` (`validateHealthConfig`). `createHealthController(checks, config)`
+builds the controller for custom mounting.
+
+Docs: `11-server.md#health-checks`.
 
 ## defineRoute
 
@@ -262,6 +332,32 @@ const Post = defineModel(
 `"A" | "B" | "C" | "D"`; it is additive to the frozen model IR (`IR_VERSION`
 stays 1). See `#full-text-search`.
 
+Model options also accept a `rest` block (ADR-0072) that narrows the auto-REST
+query surface; absent means every declared queryable field and relation:
+
+```ts
+const Post = defineModel(
+  (f) => ({
+    id: f.id(),
+    title: f.string(),
+    status: f.enum("draft", "published"),
+  }),
+  {
+    rest: {
+      allowedFilters: ["status", "author.name"], // dotted path for relation filters
+      allowedSorts: ["title"],
+      allowedIncludes: ["author"],
+      allowedFields: ["id", "title", "status"],
+      maxPerPage: 50,
+    },
+  }
+);
+```
+
+Unknown or disallowed input is a `VALIDATION` error (HTTP 422) with per-field
+issues; hidden, non-visible, vector and policy-denied fields are never
+filterable, sortable or selectable.
+
 Model options also accept `casts` (json/array/date/scalars), `accessors`,
 `mutators`, and `globalScopes`; `.observe({...})` registers hook bundles:
 
@@ -329,6 +425,26 @@ by normalized rank and never imports Kysely; `@kwiva/data` exports
 searchable model's GIN index (all models when omitted).
 
 Docs: `10-database.md#full-text-search`, `06-package-map.md#kwivasearch`.
+
+## Vector search
+
+Optional pgvector storage and retrieval on `@kwiva/data` (ADR-0144):
+
+| Surface                                           | Meaning                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `f.vector({ dimensions })`                        | vector model field (`kind: "vector"`, hydrated as `number[]`) |
+| `db.extension("vector")`                          | migration guard (alias of `createExtension`)                  |
+| `db.vectorIndex(table, column, { type, metric })` | HNSW/IVFFlat index sugar                                      |
+| `.nearest(field, embedding, { limit, metric })`   | distance ordering                                             |
+| `.selectDistance(field, embedding, { as })`       | distance projection                                           |
+| `.search(term).nearest(field, embedding)`         | hybrid FTS + vector ranking (RRF)                             |
+
+Metrics are `cosine` (default), `l2` and `ip`. PGLite does not bundle the
+`vector` contrib: vector migrations fail with `CAPABILITY` there, and
+`kwiva doctor` reports a missing extension. Vector fields are never REST
+filters, sorts, selects or response fields.
+
+Docs: `10-database.md#vector-search-pgvector`.
 
 ## defineMigration
 
@@ -765,6 +881,45 @@ await ReportMail.to(user).queue({ title: "Q3" });
 
 Docs: `06-package-map.md#kwivamail`.
 
+### defineNotification
+
+Multi-channel notifications: one message, several channels. **Const names
+must end with the `Notification` suffix.**
+
+```ts
+import { defineNotification } from "@kwiva/notifications";
+
+export const InvoicePaidNotification = defineNotification({
+  channels: ["mail", "database", "broadcast", "webhook"],
+  mail: (data: { id: string }) => ({
+    subject: `Invoice ${data.id} paid`,
+    render: (d: { id: string }) => `Invoice ${d.id} was paid.`,
+  }),
+  database: (data: { id: string }) => ({ invoiceId: data.id }),
+  broadcast: (data: { id: string }) => ({
+    channel: `invoices.${data.id}`,
+    event: "InvoicePaid",
+    payload: data,
+  }),
+  webhook: (data: { id: string }) => ({
+    url: "https://example.com/hooks/invoices",
+    payload: data,
+  }),
+});
+
+await notify(user, InvoicePaidNotification, { id: "inv_1" });
+```
+
+Channels are `mail` (reuses `defineMail`), `database` (the `notifications`
+table through the delivery context or the installed database), `broadcast`
+(the HTTP hub plus a named event) and `webhook` (HMAC-SHA256 signed, retried
+through the jobs dispatcher when one is wired). The delivery context is
+installed at boot; tests use `fakeNotifications()` with `assertSent`,
+`assertSentOn` and `assertNothingSent`. `defineNotification` is the application
+notification; Panel's `definePanelNotification` is the admin UI descriptor.
+
+Docs: `14-notifications.md`, `06-package-map.md#kwivanotifications`.
+
 ### Config-selected provider adapters
 
 Provider packages implement internal builders, not app-facing `defineX`
@@ -851,8 +1006,67 @@ factory execution (single-flight). Both facades prefix keys with the active
 tenant id, and cache tag indexes are tenant-scoped too. `initCache` /
 `initKv` configure the singletons; `resetCache` / `resetKv` are test-only.
 
+`cache.lock` is a lease over atomic driver primitives:
+
+```ts
+const lock = cache.lock("report:2026", { ttl: 30_000 });
+const lease = await lock.acquire(5_000); // wait up to 5s
+if (lease) {
+  try {
+    // ...work that must not overlap another holder
+  } finally {
+    await lease.release(); // only deletes our own lease
+  }
+}
+```
+
+`acquire(waitMs?)` resolves a handle with a `fencingToken`, `extend(ttl?)`
+refreshes it, and `release()` is owner-checked. The memory driver supports it
+fully; Keyv-backed drivers throw `KwivaError("CAPABILITY")` because Keyv has no
+portable atomic set-if-absent. Tokens are monotonic only when the driver
+implements atomic `increment` (`handle.monotonic` reports which guarantee
+applies). Lock keys share the cache's tenant prefix under `cache-lock:`.
+
 Docs: `10-database.md#cache-and-kv`, `11-server.md#caching`,
 `06-package-map.md#kwivastorage`.
+
+## Image processing and conversions
+
+`@kwiva/image` (ADR-0143) wraps a sealed sharp engine. `image(source)` accepts
+a path, `Uint8Array`/`ArrayBuffer`, or `Blob` (`Bun.file` is a Blob) and is
+chainable:
+
+```ts
+import { image } from "@kwiva/image";
+
+const bytes = await image("./photo.jpg")
+  .cover(128, 128)
+  .format("webp")
+  .quality(80)
+  .toBuffer();
+
+await image(bytes).contain(640, 480).store("uploads", "avatars/1.png");
+```
+
+`metadata()` reads the header; inputs are capped at 20 MiB and 40 MP by
+default (`image(source, { limits })`). `defineConversions` declares named
+conversions and returns `convert`/`store`; `useConversions` activates a
+registry for the standalone `convert`/`storeConversion` helpers:
+
+```ts
+import { convert, defineConversions, useConversions } from "@kwiva/image";
+
+const conversions = defineConversions({
+  thumb: { width: 128, height: 128, fit: "cover", format: "webp", quality: 80 },
+});
+
+await conversions.convert("./photo.jpg", "thumb");
+useConversions(conversions);
+await convert("./photo.jpg", "thumb");
+```
+
+Docs: `06-package-map.md#kwivaimage--image-processing-and-conversions-adr-0143`,
+ADR-0143.
 
 ## defineWorkflow
 
@@ -1000,27 +1214,29 @@ the file into its default folder, refuses to overwrite an existing file, and
 derives the const name from the input (kebab-case file, catalog suffix on the
 const). Migrations are prefixed with a UTC-orderable timestamp.
 
-| Generator         | Writes                      | Const             |
-| ----------------- | --------------------------- | ----------------- |
-| `make:config`     | `src/config/<name>.ts`      | default export    |
-| `make:service`    | `src/app/services/`         | `XService`        |
-| `make:model`      | `src/app/models/`           | `X` (entity name) |
-| `make:controller` | `src/app/http/controllers/` | `XController`     |
-| `make:middleware` | `src/app/http/middleware/`  | `XMiddleware`     |
-| `make:contract`   | `src/app/http/contracts/`   | `XContract`       |
-| `make:policy`     | `src/app/policies/`         | `XPolicy`         |
-| `make:gate`       | `src/app/policies/`         | `XGate`           |
-| `make:job`        | `src/app/jobs/`             | `XJob`            |
-| `make:task`       | `src/app/tasks/`            | `XTask`           |
-| `make:event`      | `src/app/events/`           | `XEvent`          |
-| `make:listener`   | `src/app/listeners/`        | `XListener`       |
-| `make:mail`       | `src/app/mail/`             | `XMail`           |
-| `make:factory`    | `src/database/factories/`   | `XFactory`        |
-| `make:migration`  | `src/database/migrations/`  | `XMigration`      |
-| `make:seeder`     | `src/database/seeders/`     | `XSeeder`         |
-| `make:page`       | `src/ui/pages/` (`.tsx`)    | `XPage`           |
-| `make:command`    | `src/app/commands/`         | `XCommand`        |
-| `make:mcp-tool`   | `src/app/mcp/tools/`        | `XTool`           |
+| Generator           | Writes                      | Const             |
+| ------------------- | --------------------------- | ----------------- |
+| `make:config`       | `src/config/<name>.ts`      | default export    |
+| `make:service`      | `src/app/services/`         | `XService`        |
+| `make:model`        | `src/app/models/`           | `X` (entity name) |
+| `make:controller`   | `src/app/http/controllers/` | `XController`     |
+| `make:middleware`   | `src/app/http/middleware/`  | `XMiddleware`     |
+| `make:contract`     | `src/app/http/contracts/`   | `XContract`       |
+| `make:policy`       | `src/app/policies/`         | `XPolicy`         |
+| `make:gate`         | `src/app/policies/`         | `XGate`           |
+| `make:job`          | `src/app/jobs/`             | `XJob`            |
+| `make:task`         | `src/app/tasks/`            | `XTask`           |
+| `make:event`        | `src/app/events/`           | `XEvent`          |
+| `make:listener`     | `src/app/listeners/`        | `XListener`       |
+| `make:mail`         | `src/app/mail/`             | `XMail`           |
+| `make:health-check` | `src/app/health/`           | `XCheck`          |
+| `make:notification` | `src/app/notifications/`    | `XNotification`   |
+| `make:factory`      | `src/database/factories/`   | `XFactory`        |
+| `make:migration`    | `src/database/migrations/`  | `XMigration`      |
+| `make:seeder`       | `src/database/seeders/`     | `XSeeder`         |
+| `make:page`         | `src/ui/pages/` (`.tsx`)    | `XPage`           |
+| `make:command`      | `src/app/commands/`         | `XCommand`        |
+| `make:mcp-tool`     | `src/app/mcp/tools/`        | `XTool`           |
 
 ## Platform CLI commands
 
@@ -1051,6 +1267,21 @@ import { redirect } from "@kwiva/http";
 if (blank(dataGet(user, "profile.name"))) redirect("/onboarding");
 const adults = collect(users).where("age", ">=", 18).sortBy("name").all();
 ```
+
+### Resilience helpers (ADR-0146)
+
+```ts
+import { bulkhead, circuitBreaker } from "@kwiva/core";
+
+const breaker = circuitBreaker("payments", { threshold: 5, resetMs: 30_000 });
+const gate = bulkhead("payments", { limit: 10, queue: 20 });
+
+await breaker.execute(() => gate.execute(() => chargeCard(order)));
+```
+
+`{ shared: "cache" }` coordinates breaker state through a cache `StoreDriver`'s
+atomic `add`/`compareAndSet` primitives (best-effort, not a distributed
+guarantee); drivers without them throw `KwivaError("CAPABILITY")`.
 
 ### Laravel → Kwiva mapping
 
@@ -1084,6 +1315,31 @@ const adults = collect(users).where("age", ">=", 18).sortBy("name").all();
 All 162 Collection methods, 24 higher-order messages and 128 fluent string
 methods are individually classified as implemented / native-JS / deferred in
 ADR-0023 §D4–D7.
+
+## Audit trail (config section)
+
+`src/config/audit.ts` configures the framework audit trail (ADR-0142). There is
+no `defineX` factory: `@kwiva/audit` owns the contract and `@kwiva/panel`
+consumes the same log.
+
+```ts
+// src/config/audit.ts
+export default {
+  enabled: true,
+  store: "database",
+  retentionDays: 365,
+  redactKeys: ["password", "token", "secret"],
+  includeIp: false,
+  includeUserAgent: false,
+};
+```
+
+| Surface                                       | Where                                                         |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| `audit({ action, subject, changes, actor? })` | `@kwiva/audit`                                                |
+| `defineModel(..., { audited: true })`         | `@kwiva/data` (`audit` keeps its createdBy/updatedBy meaning) |
+| `createAuditLog` / `initAudit` / `pruneAudit` | `@kwiva/audit`                                                |
+| Panel audit explorer                          | `@kwiva/panel/server`                                         |
 
 ## Testing (harness, not a factory)
 
@@ -1121,10 +1377,12 @@ the harness re-exports them, it does not reimplement them.
 | Construct                  | Owner package | Const suffix      |
 | -------------------------- | ------------- | ----------------- |
 | defineApp                  | core          | —                 |
+| defineModule               | core          | `Module`          |
 | defineConfig               | core          | —                 |
 | defineController           | http          | `Controller`      |
 | defineContract             | http          | —                 |
 | defineMiddleware           | http          | `Middleware`      |
+| defineHealthCheck          | http          | `Check`           |
 | defineRoute                | http          | —                 |
 | defineModel                | data          | _(entity name)_   |
 | defineMigration            | data          | —                 |
@@ -1137,6 +1395,7 @@ the harness re-exports them, it does not reimplement them.
 | defineTask                 | jobs          | `Task`            |
 | defineEvent                | events        | `Event`           |
 | defineMail                 | mail          | `Mail`            |
+| defineNotification         | notifications | `Notification`    |
 | defineCommand              | cli           | `Command`         |
 | defineMcpTool              | mcp           | `Tool`            |
 | definePanel                | panel         | `Panel`           |
@@ -1159,10 +1418,12 @@ the harness re-exports them, it does not reimplement them.
 | definePanelCommand         | panel         | `Command`         |
 | defineSubscriber           | events        | —                 |
 | defineIsland               | ui            | —                 |
+| defineConversions          | image         | —                 |
 
-`defineApp`, `defineRoute`, `defineSubscriber`, and `defineIsland` are the four
-app-facing factories without `make:*` generators; the other 37 map to the CLI
-generator registry, including all 18 proposed `definePanel*` factories.
+`defineApp`, `defineRoute`, `defineSubscriber`, `defineIsland` and
+`defineConversions` are the five app-facing factories without `make:*`
+generators; the other 39 map to the CLI generator registry, including all 18
+proposed `definePanel*` factories.
 Provider-adapter builders (`createBetterAuthProvider`,
 `createMailTransportDefinition`, `createPgBossQueue`, `createRedisStore`, and
 the package installers) are internal and never listed here.

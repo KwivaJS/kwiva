@@ -15,14 +15,13 @@ import type {
   SubSelect,
   WhereNode,
 } from "../compiler";
-import { columnName } from "../naming";
+import { applySearch } from "./search";
+import { applyDistanceSelects, applyVectorOrder } from "./vector";
+import { foldGroup, subBinding } from "./helpers";
 
 type AnyQb = any;
 
 type AnyDb = Kysely<Record<string, Record<string, unknown>>>;
-
-/** Generated tsvector column name shared with the migration DSL. */
-const SEARCH_VECTOR_COLUMN = "search_vector";
 
 function columnOf(
   binding: ResolvedBinding,
@@ -135,21 +134,35 @@ function toExpr(
       );
     case "aggregate":
       return eb(buildAggregate(eb, node.agg), node.op, node.value);
+    case "json":
+      return jsonExpr(eb, binding, node);
   }
 }
 
-/** Synthetic binding for explicit-table sub-reads (refs are raw columns). */
-function subBinding(table: string): ResolvedBinding {
-  return {
-    table,
-    columns: new Map(),
-    fields: new Map(),
-    kinds: new Map(),
-    softDeleteColumn: undefined,
-    tenantColumn: undefined,
-    pkField: "id",
-    pkColumn: "id",
-  };
+/** JSON path/containment predicate (`#>>`, `@>`, `?`). */
+function jsonExpr(
+  eb: AnyQb,
+  binding: ResolvedBinding,
+  node: Extract<WhereNode, { kind: "json" }>
+): AnyQb {
+  const column = columnOf(binding, node.field, node.raw);
+  if (node.op === "contains") {
+    // Bind the object itself: casting a pre-stringified value to jsonb
+    // double-encodes it on Bun.
+    return eb(sql`${eb.ref(column)} @> ${node.value}::jsonb`, "=", true);
+  }
+  if (node.op === "hasKey") {
+    return eb(sql`${eb.ref(column)} ? ${String(node.value)}`, "=", true);
+  }
+  const path = `{${(node.path ?? "")
+    .split(".")
+    .filter((part) => part !== "")
+    .join(",")}}`;
+  return eb(
+    sql`${eb.ref(column)} #>> ${path}::text[]`,
+    node.op === "eq" ? "=" : "<>",
+    String(node.value)
+  );
 }
 
 /** Correlated aggregate expression: `(select fn(col) from t where inner = outer)` */
@@ -167,20 +180,6 @@ function buildAggregate(eb: AnyQb, agg: AggregateSpec): AnyQb {
     .whereRef(agg.innerRef, "=", agg.outerRef);
   q = applyNodes(q, binding, agg.wheres, (sub) => buildSubSelectRef(eb, sub));
   return q;
-}
-
-function foldGroup(
-  eb: AnyQb,
-  items: Array<{ connector: "and" | "or"; expr: AnyQb }>
-): AnyQb {
-  let acc = items[0]?.expr;
-  for (const item of items.slice(1)) {
-    acc =
-      item.connector === "or"
-        ? eb.or([acc, item.expr])
-        : eb.and([acc, item.expr]);
-  }
-  return acc;
 }
 
 /** Build a sub-select query (explicit table, all refs raw). */
@@ -221,45 +220,91 @@ function applyScopes(
   return out;
 }
 
-/**
- * Inject full-text search (ADR-0020 D3): a bound `websearch_to_tsquery` match,
- * optional rank/headline projections, and rank-desc ordering unless the caller
- * supplied an explicit `.orderBy()`.
- */
-function applySearch(
+/** Wrap the query creator with the state's CTEs, if any. */
+function withCtes(db: AnyQb, state: QueryState): AnyQb {
+  let source: AnyQb = db;
+  for (const cte of state.ctes ?? []) {
+    const method = cte.recursive === true ? "withRecursive" : "with";
+    source = source[method](cte.name, (qb: AnyQb) =>
+      buildSubSelectRef(qb, cte.sub)
+    );
+  }
+  return source;
+}
+
+/** Select list: fields/all, distinct, correlated counts, then windows. */
+function applySelections(
   qb: AnyQb,
   binding: ResolvedBinding,
   state: QueryState
 ): AnyQb {
-  const search = state.search;
-  if (search === undefined) return qb;
-  const declared = binding.bound?.ir.options.search;
-  if (declared === undefined) return qb; // builder already rejects this
-  const language = search.language ?? declared.language ?? "english";
-  const lang = sql`${language}::regconfig`;
-  const tsquery = sql`websearch_to_tsquery(${lang}, ${search.term})`;
-  const vector = sql.ref(SEARCH_VECTOR_COLUMN);
+  let out = qb;
+  if (state.selects !== undefined) {
+    const cols = state.selects.map((s) =>
+      s.raw ? s.field : columnOf(binding, s.field, false)
+    );
+    out = out.select(cols);
+    if (state.distinctFlag === true) out = out.distinct();
+  } else if (state.distinctFlag === true) {
+    out = out.selectAll().distinct();
+  } else {
+    out = out.selectAll();
+  }
+  for (const count of state.withCounts ?? []) {
+    out = out.select((eb: AnyQb) =>
+      buildAggregate(eb, count.agg).as(count.column)
+    );
+  }
+  out = applyDistanceSelects(out, binding, state);
+  for (const window of state.windows ?? []) {
+    out = out.select((eb: AnyQb) => windowExpr(eb, binding, window));
+  }
+  return out;
+}
 
-  let out: AnyQb = qb.where(sql`${vector} @@ ${tsquery}`);
-  // Aggregates (count/max/...) call compileSelect with an empty `selects` list;
-  // adding a rank projection/order there would break GROUP BY semantics.
-  const isAggregate = state.selects !== undefined && state.selects.length === 0;
-  if (isAggregate) return out;
-  if (search.includeRank === true) {
-    out = out.select(sql`ts_rank(${vector}, ${tsquery})`.as("searchRank"));
+/** One window projection with partition/order and int-cast ranking. */
+function windowExpr(
+  eb: AnyQb,
+  binding: ResolvedBinding,
+  window: NonNullable<QueryState["windows"]>[number]
+): AnyQb {
+  const fn =
+    window.column === undefined
+      ? eb.fn.agg(window.fn)
+      : eb.fn.agg(window.fn, [eb.ref(columnOf(binding, window.column, false))]);
+  const over = fn.over((ob: AnyQb) => {
+    let current = ob;
+    for (const part of window.partitionBy ?? [])
+      current = current.partitionBy(columnOf(binding, part, false));
+    for (const item of window.orderBy ?? [])
+      current = current.orderBy(columnOf(binding, item.field, false), item.dir);
+    return current;
+  });
+  // Ranking functions return int8; Bun yields int8 as text.
+  const ranked =
+    window.fn === "row_number" ||
+    window.fn === "rank" ||
+    window.fn === "dense_rank";
+  return ranked ? sql`${over}::int`.as(window.alias) : over.as(window.alias);
+}
+
+/** group by / having. */
+function applyGrouping(
+  qb: AnyQb,
+  binding: ResolvedBinding,
+  state: QueryState,
+  buildSub: (sub: SubSelect) => AnyQb
+): AnyQb {
+  let out = qb;
+  for (const group of state.groupBys ?? []) {
+    out = out.groupBy(
+      group.raw ? group.field : columnOf(binding, group.field, false)
+    );
   }
-  if (search.includeSnippet === true) {
-    const first = declared.fields[0];
-    if (first !== undefined) {
-      out = out.select(
-        sql`ts_headline(${lang}, ${sql.ref(columnName(first.field))}, ${tsquery})`.as(
-          "headline"
-        )
-      );
-    }
-  }
-  if (state.orderBys.length === 0) {
-    out = out.orderBy(sql`ts_rank(${vector}, ${tsquery})`, "desc");
+  if ((state.havings ?? []).length > 0) {
+    out = out.having((eb: AnyQb) =>
+      combine(eb, binding, state.havings as WhereNode[], buildSub)
+    );
   }
   return out;
 }
@@ -271,7 +316,7 @@ export function compileSelect(
   state: QueryState
 ): AnyQb {
   const buildSub = (sub: SubSelect): AnyQb => buildSubSelect(db, sub);
-  let qb: AnyQb = db.selectFrom(binding.table);
+  let qb: AnyQb = withCtes(db, state).selectFrom(binding.table);
   for (const join of state.joins ?? []) {
     const left = join.leftRaw ? join.left : columnOf(binding, join.left, false);
     qb = qb[join.kind === "left" ? "leftJoin" : "innerJoin"](
@@ -282,27 +327,21 @@ export function compileSelect(
   qb = applyScopes(qb, binding, state);
   qb = applyNodes(qb, binding, state.wheres, buildSub);
   qb = applySearch(qb, binding, state);
-  if (state.selects !== undefined) {
-    const cols = state.selects.map((s) =>
-      s.raw ? s.field : columnOf(binding, s.field, false)
-    );
-    qb = qb.select(cols);
-    if (state.distinctFlag === true) qb = qb.distinct();
-  } else if (state.distinctFlag === true) {
-    qb = qb.selectAll().distinct();
-  } else {
-    qb = qb.selectAll();
-  }
-  for (const count of state.withCounts ?? []) {
-    qb = qb.select((eb: AnyQb) =>
-      buildAggregate(eb, count.agg).as(count.column)
-    );
+  qb = applySelections(qb, binding, state);
+  qb = applyGrouping(qb, binding, state, buildSub);
+  // Compound selects wrap the whole query: unions come before order/limit.
+  for (const union of state.unions ?? []) {
+    const sub = buildSubSelect(db, union.sub);
+    qb = union.all ? qb.unionAll(sub) : qb.union(sub);
   }
   for (const o of state.orderBys) {
     qb = qb.orderBy(o.raw ? o.field : columnOf(binding, o.field, false), o.dir);
   }
+  qb = applyVectorOrder(qb, binding, state);
   if (state.limitValue !== undefined) qb = qb.limit(state.limitValue);
   if (state.offsetValue !== undefined) qb = qb.offset(state.offsetValue);
+  if (state.lockMode === "update") qb = qb.forUpdate();
+  else if (state.lockMode === "share") qb = qb.forShare();
   return qb;
 }
 

@@ -40,6 +40,6 @@ export interface ConfigDefinition {
 }
 
 /** Validate one config section against its owning package's type. */
-export function defineConfig<T extends Record<string, unknown>>(section: T): T {
+export function defineConfig<T extends object>(section: T): T {
   return section;
 }

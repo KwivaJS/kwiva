@@ -1,4 +1,4 @@
-// Join clauses — `join` (inner) and `leftJoin`.
+// Join clauses — `join` (inner) and `leftJoin`. Immutable.
 
 import type { RowOf } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";
@@ -40,7 +40,8 @@ function joinOn(
   left: FieldRefArg<any>,
   right: string
 ): QueryBuilder<any> {
-  const { key, raw } = fieldKey(modelOf(qb), left);
-  stateOf(qb).joins.push({ table, kind, left: key, leftRaw: raw, right });
-  return qb;
+  const out = qb.next();
+  const { key, raw } = fieldKey(modelOf(out), left);
+  stateOf(out).joins.push({ table, kind, left: key, leftRaw: raw, right });
+  return out;
 }

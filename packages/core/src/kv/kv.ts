@@ -2,17 +2,28 @@
 //
 // Minimal durable partition for queues, session caches and ephemeral locks.
 // No tag index, no canonical `cache` semantics — callers use kv when
-// invalidation tags are meaningless.
+// invalidation tags are meaningless. Each Kv owns its driver instance.
+//
+// Mounts route a key subtree to another driver (see `./mount`): the longest
+// matching base wins, and keys are written under `${base}:` on that driver.
 
 import { currentTenant, tenantKeyToken } from "../context/tenant-als";
-import { deserializeValue, serializeValue } from "../store/encoding";
 import { createStore, disconnectStore } from "../store/driver";
-import type { StoreDriver, KvConfig } from "../store/types";
+import type { StoreDriver } from "../store/store-contract";
+import type { KvConfig, StoreDriverName } from "../store/types";
 import { DEFAULT_KV_CONFIG } from "../store/types";
+import { KvMounts, type KvMountOptions } from "./mount";
 
 export interface KvSetOptions {
   /** Milliseconds; `0` = no expiry; omitted = config.defaultTtl. */
   ttl?: number;
+}
+
+/** Where one logical key lives: driver, final key and effective TTL. */
+interface KvLocation {
+  driver: StoreDriver;
+  key: string;
+  defaultTtl: number;
 }
 
 function resolveExpiresAt(
@@ -27,10 +38,12 @@ export class Kv {
   private readonly config: {
     driver: string;
     namespace: string;
+    tenant?: string;
     defaultTtl: number;
     fileDir: string;
     url?: string;
   };
+  private readonly mountRegistry = new KvMounts();
 
   constructor(
     readonly driver: StoreDriver,
@@ -41,35 +54,89 @@ export class Kv {
       namespace: config.namespace ?? DEFAULT_KV_CONFIG.namespace,
       defaultTtl: config.defaultTtl ?? DEFAULT_KV_CONFIG.defaultTtl,
       fileDir: config.file?.dir ?? DEFAULT_KV_CONFIG.file.dir,
+      ...(config.tenant === undefined ? {} : { tenant: config.tenant }),
       ...(config.url === undefined ? {} : { url: config.url }),
     };
+    this.mountRegistry.install(config.mounts);
+  }
+
+  /** Route `base` (and every nested key) to `driver`; replaces a mount. */
+  mount(
+    base: string,
+    driver: StoreDriverName | StoreDriver,
+    options: KvMountOptions = {}
+  ): this {
+    this.mountRegistry.add(base, driver, options);
+    return this;
+  }
+
+  /** Remove the mount at `base`; false when nothing was mounted there. */
+  unmount(base: string): boolean {
+    return this.mountRegistry.remove(base);
+  }
+
+  /** Mounted bases, sorted. */
+  mounts(): string[] {
+    return this.mountRegistry.list();
+  }
+
+  /** Disconnect drivers created by mounts and drop every mount (internal). */
+  disconnectMounts(): void {
+    this.mountRegistry.disconnect();
   }
 
   /** Read `key`; `undefined` on miss or expiry. */
   async get(key: string): Promise<unknown | undefined> {
-    const entry = await this.driver.get(this.qualify(key));
-    return entry === undefined ? undefined : deserializeValue(entry.value);
+    const target = this.locate(key);
+    const entry = await target.driver.get(target.key);
+    return entry?.value;
   }
 
   /** Write `key`; expiry is optional but defaults to config.defaultTtl. */
   async set(key: string, value: unknown, opts?: KvSetOptions): Promise<void> {
-    const expiresAt = resolveExpiresAt(opts?.ttl, this.config.defaultTtl);
-    await this.driver.set(this.qualify(key), serializeValue(value), expiresAt);
+    const target = this.locate(key);
+    const expiresAt = resolveExpiresAt(opts?.ttl, target.defaultTtl);
+    await target.driver.set(target.key, value, expiresAt);
   }
 
   async delete(key: string): Promise<void> {
-    await this.driver.delete(this.qualify(key));
+    const target = this.locate(key);
+    await target.driver.delete(target.key);
   }
 
   async has(key: string): Promise<boolean> {
-    return (await this.driver.get(this.qualify(key))) !== undefined;
+    const target = this.locate(key);
+    return (await target.driver.get(target.key)) !== undefined;
+  }
+
+  /** Add to a counter, preserving its TTL; returns the new value. */
+  async increment(key: string, by = 1): Promise<number> {
+    const target = this.locate(key);
+    if (target.driver.increment !== undefined) {
+      return target.driver.increment(target.key, by);
+    }
+    const entry = await target.driver.get(target.key);
+    const base =
+      typeof entry?.value === "number" && Number.isFinite(entry.value)
+        ? entry.value
+        : 0;
+    const next = base + by;
+    await target.driver.set(target.key, next, entry?.expiresAt);
+    return next;
   }
 
   /** Delete this namespace's keys for the current tenant, and only those. */
   async clear(): Promise<void> {
-    const prefix = this.qualify("");
-    for (const key of await this.driver.keys()) {
-      if (key.startsWith(prefix)) await this.driver.delete(key);
+    const tenant = this.tenantToken();
+    await this.clearPrefix(this.driver, this.qualifyWith("", tenant));
+    for (const mount of this.mountRegistry.values()) {
+      const mountTenant = this.tenantToken(mount.tenant);
+      const root = [
+        mount.base,
+        ...(mountTenant === undefined ? [] : [mountTenant]),
+      ].join(":");
+      await this.clearPrefix(mount.driver, `${root}:`);
+      await mount.driver.delete(root);
     }
   }
 
@@ -78,10 +145,50 @@ export class Kv {
     return new KvView(this, name.replace(/[:.]/g, "_"), this.config.defaultTtl);
   }
 
-  private qualify(key: string): string {
-    const parts = [this.config.namespace];
+  private async clearPrefix(
+    driver: StoreDriver,
+    prefix: string
+  ): Promise<void> {
+    for (const key of await driver.keys(prefix)) {
+      await driver.delete(key);
+    }
+  }
+
+  private tenantToken(override?: string): string | undefined {
+    const configured = override ?? this.config.tenant;
+    if (configured !== undefined) {
+      return tenantKeyToken(configured);
+    }
     const tenant = currentTenant();
-    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    return tenant === undefined ? undefined : tenantKeyToken(tenant.tenantId);
+  }
+
+  /** Resolve a caller key against the mount table (longest base wins). */
+  private locate(key: string): KvLocation {
+    const mount = this.mountRegistry.match(key);
+    const tenant = this.tenantToken(mount?.tenant);
+    if (mount === undefined) {
+      return {
+        driver: this.driver,
+        key: this.qualifyWith(key, tenant),
+        defaultTtl: this.config.defaultTtl,
+      };
+    }
+    const rest =
+      key.length > mount.base.length ? key.slice(mount.base.length + 1) : "";
+    const parts = [mount.base];
+    if (tenant !== undefined) parts.push(tenant);
+    if (rest !== "") parts.push(rest);
+    return {
+      driver: mount.driver,
+      key: parts.join(":"),
+      defaultTtl: mount.defaultTtl ?? this.config.defaultTtl,
+    };
+  }
+
+  private qualifyWith(key: string, tenant: string | undefined): string {
+    const parts = [this.config.namespace];
+    if (tenant !== undefined) parts.push(tenant);
     parts.push(key);
     return parts.join(":");
   }
@@ -89,8 +196,8 @@ export class Kv {
   /** Qualify a namespaced key under the current tenant. */
   qualifyNamespace(namespace: string, key: string): string {
     const parts = [this.config.namespace];
-    const tenant = currentTenant();
-    if (tenant !== undefined) parts.push(tenantKeyToken(tenant.tenantId));
+    const tenant = this.tenantToken();
+    if (tenant !== undefined) parts.push(tenant);
     parts.push(namespace, key);
     return parts.join(":");
   }
@@ -104,31 +211,32 @@ export class KvView {
     private readonly defaultTtl: number
   ) {}
 
-  private qualify(key: string): string {
-    return this.parent.qualifyNamespace(this.namespace, key);
+  private path(key: string): string {
+    return `${this.namespace}:${key}`;
   }
 
   async get(key: string): Promise<unknown | undefined> {
-    const entry = await this.parent.driver.get(this.qualify(key));
-    return entry === undefined ? undefined : deserializeValue(entry.value);
+    return this.parent.get(this.path(key));
   }
 
   async set(key: string, value: unknown, opts?: KvSetOptions): Promise<void> {
-    const expiresAt = resolveExpiresAt(opts?.ttl, this.defaultTtl);
-    await this.parent.driver.set(
-      this.qualify(key),
-      serializeValue(value),
-      expiresAt
-    );
+    await this.parent.set(this.path(key), value, {
+      ttl: opts?.ttl ?? this.defaultTtl,
+    });
   }
 
   async delete(key: string): Promise<void> {
-    await this.parent.driver.delete(this.qualify(key));
+    await this.parent.delete(this.path(key));
   }
 
   async has(key: string): Promise<boolean> {
-    return (await this.parent.driver.get(this.qualify(key))) !== undefined;
+    return this.parent.has(this.path(key));
   }
+}
+
+/** Build an independent Kv (and its driver) from a config section. */
+export function createKv(config: KvConfig = {}): Kv {
+  return new Kv(createStore(config, "kv"), config);
 }
 
 let defaultKv: Kv | undefined;
@@ -136,21 +244,26 @@ let kvStore: StoreDriver | undefined;
 
 /** Build a Kv from `src/config/kv.ts` (called by the app kernel). */
 export function initKv(config: KvConfig = {}): Kv {
+  defaultKv?.disconnectMounts();
   disconnectStore(kvStore);
-  const driver = createStore(config, "kv");
-  kvStore = driver;
-  defaultKv = new Kv(driver, config);
-  return defaultKv;
+  const kv = createKv(config);
+  kvStore = kv.driver;
+  defaultKv = kv;
+  return kv;
 }
 
-/** The process KV store, initialized on first app use. */
+/**
+ * The process KV store, initialized on first app use.
+ * @deprecated Prefer an app-owned instance (`createKv` / `app.kv`).
+ */
 export function getKv(): Kv {
   if (defaultKv === undefined) initKv();
   return defaultKv!;
 }
 
-/** Reset the singleton (tests only). */
+/** Reset the ambient instance (tests only). */
 export function resetKv(): void {
+  defaultKv?.disconnectMounts();
   disconnectStore(kvStore);
   kvStore = undefined;
   defaultKv = undefined;

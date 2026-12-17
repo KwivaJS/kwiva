@@ -124,6 +124,8 @@ export async function applyTableSpec(
   const deferred = fks.filter((fk) => fk.notValid === true);
   let create = schema.createTable(table);
   for (const column of spec.columns) create = applyColumn(create, column);
+  if (spec.primaryKey !== undefined)
+    create = create.addPrimaryKeyConstraint(`${table}_pkey`, spec.primaryKey);
   for (const fk of fks.filter((item) => item.notValid !== true)) {
     create = create.addForeignKeyConstraint(
       fk.name,

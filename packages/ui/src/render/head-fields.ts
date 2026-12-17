@@ -31,6 +31,8 @@ export interface HeadFields {
 
 /** Scheme check applied to every URL-bearing head field. */
 export function isSafeHeadUrl(value: string): boolean {
+  // Protocol-relative URLs ("//host") start with "/" but leave the origin.
+  if (value.startsWith("//")) return false;
   return /^(https?:|\/|#)/i.test(value);
 }
 

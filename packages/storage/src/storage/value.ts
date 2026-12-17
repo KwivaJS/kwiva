@@ -66,8 +66,8 @@ export interface StorageValue extends StorageMethods {
   withTenant(tenantId: string): ScopedStorage;
   /** Opt into a recording-enabled disk with assertions. */
   recording(): RecordingView;
-  /** Drop cached disks; later use of this value fails closed. */
-  dispose(): void;
+  /** Close cached disks; later use of this value fails closed. */
+  dispose(): Promise<void>;
 }
 
 /** A tenant-bound view of a storage value. */
@@ -173,17 +173,19 @@ export function createStorage(
     recording: () => {
       ensureOpen();
       const base = disk();
-      const view = new RecordingDisk(
-        base.name,
-        base.config,
-        base.tenant,
+      const view = new RecordingDisk(base.name, base.config, base.tenant, () =>
         base.adapter()
       );
       return createRecordingView(view);
     },
     dispose: () => {
+      if (disposed) return Promise.resolve();
       disposed = true;
+      const open = [...disks.values()];
       disks.clear();
+      return Promise.allSettled(open.map((entry) => entry.close())).then(
+        () => undefined
+      );
     },
   };
 }

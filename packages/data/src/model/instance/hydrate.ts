@@ -3,21 +3,25 @@
 
 import type { BoundModel } from "../types";
 import { applyReadCasts, applyWriteCasts } from "../casts";
-import { applyMutators, attachAccessors } from "../derived";
+import { applyMutators } from "../derived";
 import { loadRelationData } from "../../relations/loader";
 import { targetFor } from "../../relations/shared";
 import { InstanceBase } from "./base";
 import type { InstanceApi } from "./base";
 import { snapshot } from "./diff";
 import { internalsOf, setInternals } from "./internals";
+import { makeManyToManyHandle } from "./pivot";
 
 /** Mass-assignment filter (Eloquent `$fillable`/`$guarded`; guarded wins). */
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function filterInput(
   bound: BoundModel,
   data: Record<string, unknown>
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
+    if (UNSAFE_KEYS.has(key)) continue;
     if (bound.guarded.includes(key)) continue;
     if (bound.fillable !== undefined && !bound.fillable.includes(key)) continue;
     out[key] = value;
@@ -75,12 +79,19 @@ export async function loadRelation(
   return value;
 }
 
-/** Relation handle: `post.author.load()` (lazy; caches as own prop). */
+/**
+ * Relation handle: `post.author.load()` for every kind, plus pivot writes
+ * (`attach`/`detach`/`sync`/`toggle`) on manyToMany.
+ */
 function makeHandle(
   instance: Record<string, unknown>,
-  relName: string
-): { load(): Promise<unknown> } {
-  return { load: () => loadRelation(instance, relName) };
+  relName: string,
+  type: string
+): unknown {
+  const load = () => loadRelation(instance, relName);
+  return type === "manyToMany"
+    ? makeManyToManyHandle(instance, relName, load)
+    : { load };
 }
 
 function wrapValue(target: BoundModel, value: unknown): unknown {
@@ -93,33 +104,57 @@ function wrapValue(target: BoundModel, value: unknown): unknown {
 }
 
 /**
+ * Per-model prototype: relation handles as getters defined once per model,
+ * not once per hydrated instance. Eager-loaded values become own properties
+ * and shadow these getters naturally.
+ */
+const modelPrototypes = new WeakMap<BoundModel, object>();
+
+function prototypeOf(bound: BoundModel): object {
+  const cached = modelPrototypes.get(bound);
+  if (cached !== undefined) return cached;
+  const proto = Object.create(InstanceBase.prototype) as object;
+  for (const [relName, rel] of Object.entries(bound.ir.relations)) {
+    Object.defineProperty(proto, relName, {
+      get(this: Record<string, unknown>) {
+        return makeHandle(this, relName, rel.type);
+      },
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  // Accessors are per model, not per row: define them once on the prototype.
+  // Own data properties shadow them; serialization adds them explicitly.
+  for (const [name, fn] of Object.entries(bound.accessors ?? {})) {
+    Object.defineProperty(proto, name, {
+      get(this: Record<string, unknown>) {
+        return fn(this);
+      },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  modelPrototypes.set(bound, proto);
+  return proto;
+}
+
+/**
  * Create a hydrated instance: data as own props, API on the prototype,
- * relation handles as getters (shadowed by eager-loaded data), internals
- * non-enumerable.
+ * relation handles as prototype getters (shadowed by eager-loaded data),
+ * internals non-enumerable.
  */
 export function createInstance(
   bound: BoundModel,
   data: Record<string, unknown>,
   exists: boolean
 ): Record<string, unknown> & InstanceApi {
-  const instance = Object.create(InstanceBase.prototype) as Record<
+  const instance = Object.create(prototypeOf(bound)) as Record<
     string,
     unknown
   > &
     InstanceApi;
   applyReadCasts(bound.casts, data);
   Object.assign(instance, data);
-  attachAccessors(instance, bound.accessors);
-  for (const relName of Object.keys(bound.ir.relations)) {
-    if (relName in instance) continue;
-    Object.defineProperty(instance, relName, {
-      get() {
-        return makeHandle(instance, relName);
-      },
-      enumerable: false,
-      configurable: true,
-    });
-  }
   setInternals(instance, {
     bound,
     exists,

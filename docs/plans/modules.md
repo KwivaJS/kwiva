@@ -1,6 +1,8 @@
 # Plan — app feature modules
 
-**Status**: Proposed · **Date**: 2026-11-17
+**Status**: In progress · **Date**: 2026-11-17 (updated 2026-12-09)
+**Implemented**: M0–M2 core contract/discovery/assembly/boot/config and M3 CLI
+generators/loaders (ADR-0108, `@kwiva/core`). M4–M6 remain.
 **ADR**: this plan owns `ADR-0108 — app feature modules` and
 `ADR-0109 — module-aware generated manifest` under the numbering registry in
 `docs/framework/adr/ADR-0025-adr-numbering-registry.md`. Phase M5 may write the

@@ -19,7 +19,7 @@ export type { UploadAssertionOptions } from "./assertions";
 /** A disk backed by the in-memory adapter, with recording enabled. */
 export class FakeDisk extends RecordingDisk {
   constructor() {
-    super("fake", { driver: "memory" }, undefined, createMemoryAdapter());
+    super("fake", { driver: "memory" }, undefined, () => createMemoryAdapter());
   }
 }
 

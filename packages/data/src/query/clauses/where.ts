@@ -1,5 +1,8 @@
 // Where clauses — `where`, `orWhere`, `whereIn`/`whereNotIn`,
 // `whereNull`/`whereNotNull`, `whereBetween`, `whereLike`, `whereRecord`.
+//
+// Every method returns a NEW builder with a cloned state (immutable chaining):
+// a query value can be reused or shared across concurrent tasks safely.
 
 import type { RowOf } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";
@@ -65,39 +68,43 @@ export const whereMethods: WhereMethods<any> = {
     opOrValue?: unknown,
     value?: unknown
   ): any {
+    const out = this.next();
+    const state = stateOf(out);
     if (Array.isArray(ref)) {
-      stateOf(this).wheres.push(...parseFlatArray(ref));
-      return this;
+      state.wheres.push(...parseFlatArray(ref));
+      return out;
     }
     if (
       typeof ref === "function" &&
       tryFieldKey(ref as unknown as (f: Record<string, string>) => unknown) ===
         undefined
     ) {
-      const sub = new QueryBuilder<any>(modelOf(this));
-      (ref as (q: QueryBuilder<any>) => void)(sub);
-      stateOf(this).wheres.push({
+      const sub = new QueryBuilder<any>(modelOf(out)).asMutable();
+      const grouped =
+        ((ref as (q: QueryBuilder<any>) => unknown)(sub) as
+          QueryBuilder<any> | undefined) ?? sub;
+      state.wheres.push({
         kind: "group",
         connector: "and",
-        nodes: stateOf(sub).wheres,
+        nodes: stateOf(grouped).wheres,
       });
-      return this;
+      return out;
     }
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
     if (typeof opOrValue === "function") {
       const sub = new SubQuery();
       (opOrValue as (q: SubQuery) => void)(sub);
-      stateOf(this).wheres.push({
+      state.wheres.push({
         kind: "subquery",
         field: key,
         op: value as string,
         sub: sub.toSubSelect(),
         raw,
       });
-      return this;
+      return out;
     }
     if (value === undefined) {
-      stateOf(this).wheres.push({
+      state.wheres.push({
         kind: "basic",
         field: key,
         op: "=",
@@ -105,7 +112,7 @@ export const whereMethods: WhereMethods<any> = {
         raw,
       });
     } else {
-      stateOf(this).wheres.push({
+      state.wheres.push({
         kind: "basic",
         field: key,
         op: opOrValue as string,
@@ -113,12 +120,14 @@ export const whereMethods: WhereMethods<any> = {
         raw,
       });
     }
-    return this;
+    return out;
   },
 
   whereRecord(this: QueryBuilder<any>, record: Record<string, unknown>): any {
+    const out = this.next();
+    const state = stateOf(out);
     for (const [key, value] of Object.entries(record)) {
-      stateOf(this).wheres.push({
+      state.wheres.push({
         kind: "basic",
         field: key,
         op: "=",
@@ -126,7 +135,7 @@ export const whereMethods: WhereMethods<any> = {
         raw: false,
       });
     }
-    return this;
+    return out;
   },
 
   orWhere(
@@ -135,73 +144,80 @@ export const whereMethods: WhereMethods<any> = {
     opOrValue: unknown,
     value?: unknown
   ): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
     const node: WhereNode =
       value === undefined
         ? { kind: "basic", field: key, op: "=", value: opOrValue, raw }
         : { kind: "basic", field: key, op: opOrValue as string, value, raw };
-    stateOf(this).wheres.push({ kind: "bool", connector: "or", node });
-    return this;
+    stateOf(out).wheres.push({ kind: "bool", connector: "or", node });
+    return out;
   },
 
   whereIn(this: QueryBuilder<any>, ref: any, values: any[]): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({
       kind: "in",
       field: key,
       values,
       negate: false,
       raw,
     });
-    return this;
+    return out;
   },
 
   whereNotIn(this: QueryBuilder<any>, ref: any, values: any[]): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({
       kind: "in",
       field: key,
       values,
       negate: true,
       raw,
     });
-    return this;
+    return out;
   },
 
   whereNull(this: QueryBuilder<any>, ref: any): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({ kind: "null", field: key, negate: false, raw });
-    return this;
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({ kind: "null", field: key, negate: false, raw });
+    return out;
   },
 
   whereNotNull(this: QueryBuilder<any>, ref: any): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({ kind: "null", field: key, negate: true, raw });
-    return this;
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({ kind: "null", field: key, negate: true, raw });
+    return out;
   },
 
   whereBetween(this: QueryBuilder<any>, ref: any, range: any[]): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({
       kind: "between",
       field: key,
       from: range[0],
       to: range[1],
       raw,
     });
-    return this;
+    return out;
   },
 
   whereLike(this: QueryBuilder<any>, ref: any, pattern: string): any {
-    const { key, raw } = fieldKey(modelOf(this), ref as FieldRefArg<any>);
-    stateOf(this).wheres.push({
+    const out = this.next();
+    const { key, raw } = fieldKey(modelOf(out), ref as FieldRefArg<any>);
+    stateOf(out).wheres.push({
       kind: "basic",
       field: key,
       op: "ilike",
       value: pattern,
       raw,
     });
-    return this;
+    return out;
   },
 };
 

@@ -21,7 +21,7 @@ const NativeWebSocket = globalThis.WebSocket;
 
 // Selective DOM globals: happy-dom's document/window for React, but Bun's
 // network APIs (Request/Headers/fetch/WebSocket) stay intact — the global
-// registrator would replace them and break Eden's in-process transport.
+// registrator would replace them and break the in-process transport.
 {
   const window = new Window();
   const keep = new Set([

@@ -6,6 +6,8 @@
 // Documented sync-read exception: `assetUrl` is synchronous and Bun has no sync file read.
 import { readFileSync } from "node:fs";
 
+import { isRecord } from "@kwiva/core";
+
 export interface AssetUrlOptions {
   /** URL prefix, default `/`. */
   baseUrl?: string;
@@ -18,10 +20,6 @@ const manifestCache = new Map<string, Record<string, string> | null>();
 
 function normalize(path: string): string {
   return path.replace(/^\.?\/+/, "");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function loadManifest(path: string): Record<string, string> | null {

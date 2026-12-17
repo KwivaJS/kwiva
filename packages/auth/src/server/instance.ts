@@ -10,11 +10,15 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 
 import { readEnvRef } from "@kwiva/core";
 import { getKysely } from "@kwiva/data";
-import { getElysia, type AppServer } from "@kwiva/http";
+import type { AppServer } from "@kwiva/http";
 
 import {
   normalizeAuthConfig,
+  type AuthAdvancedConfig,
   type AuthConfig,
+  type AuthCookieOptions,
+  type AuthRateLimitConfig,
+  type AuthSessionConfig,
   type NormalizedAuthConfig,
   type SocialProviderConfig,
 } from "../config/auth-config";
@@ -22,10 +26,21 @@ import { buildPlugins, type BuiltPlugins } from "../plugins/build";
 import type { BetterAuthDefinition } from "../provider/definition";
 import { createSecondaryStorage } from "./secondary-storage";
 
-/** The concrete Better Auth instance type. */
-export type BetterAuthInstance = ReturnType<typeof betterAuth>;
+/**
+ * Kwiva-owned view of the auth engine instance. Engine types stay inside this
+ * package: apps and other `@kwiva/*` packages only see this seam.
+ */
+export interface AuthInstance {
+  handler(request: Request): Promise<Response>;
+  api: AuthInstanceApi;
+}
 
-const instances = new WeakMap<AuthConfig, BetterAuthInstance>();
+/** The engine API surface Kwiva itself calls. */
+export interface AuthInstanceApi {
+  getSession(input: { headers: Headers }): Promise<unknown>;
+}
+
+const instances = new WeakMap<AuthConfig, AuthInstance>();
 
 /** Resolve the auth secret, failing closed in production. */
 export function resolveAuthSecret(config: AuthConfig): string {
@@ -55,9 +70,8 @@ function resolveSocialProviders(
 }
 
 function sessionOptions(
-  config: NormalizedAuthConfig
+  session: AuthSessionConfig | undefined
 ): BetterAuthOptions["session"] {
-  const session = config.session;
   if (session === undefined) return undefined;
   return {
     ...(session.expiresIn !== undefined
@@ -118,9 +132,8 @@ function emailVerificationOptions(
 }
 
 function rateLimitOptions(
-  config: NormalizedAuthConfig
+  section: AuthRateLimitConfig | undefined
 ): BetterAuthOptions["rateLimit"] {
-  const section = config.rateLimit;
   if (section === undefined) return undefined;
   return {
     ...(section.enabled !== undefined ? { enabled: section.enabled } : {}),
@@ -134,29 +147,60 @@ function rateLimitOptions(
 }
 
 function advancedOptions(
-  config: NormalizedAuthConfig
+  section: AuthAdvancedConfig | undefined,
+  cookie: AuthCookieOptions | undefined
 ): BetterAuthOptions["advanced"] {
-  const section = config.advanced;
-  if (section === undefined) return undefined;
+  const cookieAttributes =
+    cookie === undefined
+      ? undefined
+      : {
+          ...(cookie.httpOnly !== undefined
+            ? { httpOnly: cookie.httpOnly }
+            : {}),
+          ...(cookie.secure !== undefined ? { secure: cookie.secure } : {}),
+          ...(cookie.sameSite !== undefined
+            ? { sameSite: cookie.sameSite }
+            : {}),
+          ...(cookie.path !== undefined ? { path: cookie.path } : {}),
+          ...(cookie.domain !== undefined ? { domain: cookie.domain } : {}),
+        };
+  const derivedCookies =
+    cookie?.name === undefined
+      ? undefined
+      : { session_token: { name: cookie.name } };
+  const cookies =
+    section?.cookies !== undefined ? section.cookies : derivedCookies;
+  const defaultCookieAttributes =
+    cookieAttributes !== undefined && Object.keys(cookieAttributes).length > 0
+      ? cookieAttributes
+      : undefined;
+  if (
+    section === undefined &&
+    cookies === undefined &&
+    defaultCookieAttributes === undefined
+  ) {
+    return undefined;
+  }
   return {
-    ...(section.database !== undefined ? { database: section.database } : {}),
-    ...(section.cookies !== undefined
-      ? { cookies: section.cookies as never }
+    ...(section?.database !== undefined ? { database: section.database } : {}),
+    ...(cookies !== undefined ? { cookies: cookies as never } : {}),
+    ...(defaultCookieAttributes !== undefined
+      ? { defaultCookieAttributes: defaultCookieAttributes as never }
       : {}),
-    ...(section.ipAddress !== undefined
+    ...(section?.ipAddress !== undefined
       ? { ipAddress: section.ipAddress }
       : {}),
-    ...(section.useSecureCookies !== undefined
+    ...(section?.useSecureCookies !== undefined
       ? { useSecureCookies: section.useSecureCookies }
       : {}),
-    ...(section.generateId !== undefined
+    ...(section?.generateId !== undefined
       ? { generateId: section.generateId as never }
       : {}),
   };
 }
 
-/** Normalize the Kwiva section into Better Auth options. */
-export function buildBetterAuthOptions(config: AuthConfig): {
+/** Normalize the Kwiva section into engine options (internal to the seam). */
+function buildBetterAuthOptions(config: AuthConfig): {
   options: BetterAuthOptions;
   plugins: BuiltPlugins;
 } {
@@ -169,9 +213,6 @@ export function buildBetterAuthOptions(config: AuthConfig): {
     basePath: normalized.basePath,
     secret: resolveAuthSecret(config),
     database: kyselyAdapter(getKysely(), { type: "postgres" }),
-    ...(normalized.baseURL !== undefined
-      ? { baseURL: normalized.baseURL }
-      : {}),
     ...(normalized.trustedOrigins !== undefined
       ? { trustedOrigins: [...normalized.trustedOrigins] }
       : {}),
@@ -184,14 +225,20 @@ export function buildBetterAuthOptions(config: AuthConfig): {
     ...(emailVerificationOptions(normalized) !== undefined
       ? { emailVerification: emailVerificationOptions(normalized) }
       : {}),
-    ...(sessionOptions(normalized) !== undefined
-      ? { session: sessionOptions(normalized) }
+    ...(sessionOptions(normalized.session) !== undefined
+      ? { session: sessionOptions(normalized.session) }
       : {}),
-    ...(rateLimitOptions(normalized) !== undefined
-      ? { rateLimit: rateLimitOptions(normalized) }
+    ...(rateLimitOptions(normalized.rateLimit) !== undefined
+      ? { rateLimit: rateLimitOptions(normalized.rateLimit) }
       : {}),
-    ...(advancedOptions(normalized) !== undefined
-      ? { advanced: advancedOptions(normalized) }
+    ...(advancedOptions(normalized.advanced, normalized.session.cookie) !==
+    undefined
+      ? {
+          advanced: advancedOptions(
+            normalized.advanced,
+            normalized.session.cookie
+          ),
+        }
       : {}),
     ...(secondaryStorage !== undefined ? { secondaryStorage } : {}),
     ...(plugins.serverPlugins.length > 0
@@ -201,14 +248,12 @@ export function buildBetterAuthOptions(config: AuthConfig): {
   return { options, plugins };
 }
 
-/** Create (or reuse) the Better Auth instance for one config object. */
-export function createBetterAuthInstance(
-  config: AuthConfig
-): BetterAuthInstance {
+/** Create (or reuse) the auth engine instance for one config object. */
+export function createBetterAuthInstance(config: AuthConfig): AuthInstance {
   const cached = instances.get(config);
   if (cached !== undefined) return cached;
   const { options } = buildBetterAuthOptions(config);
-  const instance = betterAuth(options);
+  const instance: AuthInstance = betterAuth(options);
   instances.set(config, instance);
   return instance;
 }
@@ -216,19 +261,26 @@ export function createBetterAuthInstance(
 /** Resolve an instance from either a raw section or a provider definition. */
 export function instanceFor(
   input: AuthConfig | BetterAuthDefinition
-): BetterAuthInstance {
+): AuthInstance {
   const config = "options" in input ? input.options.config : input;
   return createBetterAuthInstance(config);
 }
 
-/** Mount a Better Auth handler onto a Kwiva AppServer. */
+/** Mount the auth engine handler onto a Kwiva AppServer. */
 export function mountBetterAuth(
   server: AppServer,
-  input: AuthConfig | BetterAuthDefinition
-): BetterAuthInstance {
-  const instance = instanceFor(input);
+  input: AuthConfig | BetterAuthDefinition,
+  provided?: AuthInstance
+): AuthInstance {
+  const instance = provided ?? instanceFor(input);
   const basePath =
     "options" in input ? input.basePath : (input.basePath ?? "/api/auth");
-  getElysia(server).mount(basePath, instance.handler as never);
+  const prefix = basePath.replace(/\/+$/, "");
+  const handle = (request: Request): Promise<Response> =>
+    instance.handler(request);
+  // Raw prefix mount: the full URL (including basePath) reaches Better Auth,
+  // no body parsing or Kwiva pipeline runs, and route precedence still lets
+  // the longer static prefix win over a page catch-all.
+  server.mountFetch(prefix, handle);
   return instance;
 }

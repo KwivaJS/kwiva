@@ -11,7 +11,8 @@ import pluralize from "pluralize";
 
 import {
   ForbiddenError,
-  NotFoundError,
+  KwivaError,
+  statusForCode,
   toSnakeCase,
   UnauthorizedError,
 } from "@kwiva/core";
@@ -23,22 +24,25 @@ import type {
   RowOf,
 } from "../model/define-model";
 import { boundOf } from "../model/define-model";
+import { resolveModel } from "../model/register";
 import { QueryBuilder } from "../query/builder";
-import { parsePagination } from "./pagination";
+import {
+  checkRow,
+  sanitizeBody,
+  scoped,
+  serializeRow,
+  tenantFieldOf,
+} from "./access";
+import type { RestAccess } from "./access";
+import { applyRestQuery, parseRestQuery } from "./parse-rest-query";
+import { restSchemas } from "./rest-schema";
+
+export type { RestAccess } from "./access";
 
 export type RestMethod = "GET" | "POST" | "PATCH" | "DELETE";
 export type RestAction = "list" | "get" | "create" | "update" | "remove";
 
 /** Explicit identity and scope input for one auto-REST request. */
-export interface RestAccess {
-  /** Authenticated actor id; absent means anonymous. */
-  actor?: string;
-  /** Resolved tenant id; required when the model is tenant-scoped. */
-  tenantId?: string;
-  /** Auth-installed ability check. */
-  can?: (ability: string) => boolean | Promise<boolean>;
-}
-
 export interface RestRequest {
   params: Record<string, string>;
   query: Record<string, string | string[] | undefined>;
@@ -56,6 +60,9 @@ export interface RestRouteSpec {
   path: string;
   action: RestAction;
   handler: (req: RestRequest) => Promise<RestResponse>;
+  /** Structural Standard Schemas used by codegen for typed client routes. */
+  input?: Record<string, unknown>;
+  output?: unknown;
   /** Model-declared permission namespace, when configured. */
   permission?: string;
   /** The model carries a tenant column and every query must be scoped. */
@@ -65,77 +72,6 @@ export interface RestRouteSpec {
 /** `/api/{pluralized-model-name}` base path for a registered model name. */
 export function restBasePath(modelName: string): string {
   return `/api/${toSnakeCase(pluralize(modelName))}`;
-}
-
-function statusOf(error: unknown): number {
-  const code = (error as { code?: string }).code;
-  switch (code) {
-    case "NOT_FOUND":
-      return 404;
-    case "FORBIDDEN":
-      return 403;
-    case "UNAUTHORIZED":
-      return 401;
-    case "CONFLICT":
-      return 409;
-    case "VALIDATION":
-    case "BAD_REQUEST":
-      return 400;
-    case "RATE_LIMITED":
-      return 429;
-    default:
-      return 500;
-  }
-}
-
-function serialize(row: unknown): unknown {
-  return (row as { toJSON(): unknown }).toJSON();
-}
-
-const SYSTEM_FIELDS = [
-  "createdAt",
-  "updatedAt",
-  "deletedAt",
-  "createdBy",
-  "updatedBy",
-];
-
-function primaryKeyOf(bound: BoundModel): string {
-  const field = Object.values(bound.ir.fields).find((f) => f.primaryKey);
-  return field?.name ?? bound.ir.options.primaryKey ?? "id";
-}
-
-function tenantFieldOf(bound: BoundModel): string | undefined {
-  return bound.tenantField ?? bound.ir.options.tenantField;
-}
-
-/** Columns a request body may set: declared fields minus PK/system/tenant. */
-function assignableFields(bound: BoundModel): Set<string> {
-  const blocked = new Set<string>([primaryKeyOf(bound), ...SYSTEM_FIELDS]);
-  const tenantField = tenantFieldOf(bound);
-  if (tenantField !== undefined) blocked.add(tenantField);
-  const allowed = new Set<string>();
-  for (const [name, field] of Object.entries(bound.ir.fields)) {
-    if (blocked.has(name) || blocked.has(field.column)) continue;
-    allowed.add(name);
-  }
-  return allowed;
-}
-
-/** Drop unknown, primary-key, system, and tenant columns from a body. */
-function sanitizeBody(
-  bound: BoundModel,
-  body: unknown
-): Record<string, unknown> {
-  if (body === null || typeof body !== "object" || Array.isArray(body)) {
-    return {};
-  }
-  const allowed = assignableFields(bound);
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (allowed.has(key)) out[key] = value;
-  }
-  return out;
 }
 
 /** Require an actor, a tenant when scoped, and the model's permission. */
@@ -175,20 +111,129 @@ interface RestDeps<F extends FieldsRecord> {
   meta: { permission?: string; tenantScoped: boolean };
 }
 
+const TEXT_KINDS = new Set(["string", "text", "enum", "uuid"]);
+/** Field kinds that are never filterable/sortable/selectable. */
+const NON_QUERYABLE_KINDS: ReadonlySet<string> = new Set(["vector"]);
+
+interface QueryableFields {
+  fields: Set<string>;
+  fieldMap: Record<string, string>;
+  names: Set<string>;
+}
+
+/** Declared fields a REST client may touch: queryable, visible, policy-allowed. */
+function queryableFields(
+  bound: BoundModel,
+  policy?: RestAccess["fieldPolicy"]
+): QueryableFields {
+  const fields = new Set<string>();
+  const fieldMap: Record<string, string> = {};
+  const names = new Set<string>();
+  const options = bound.ir.options;
+  const visible = options.visible;
+  for (const [name, field] of Object.entries(bound.ir.fields)) {
+    if (NON_QUERYABLE_KINDS.has(field.kind)) continue;
+    if (options.hidden?.includes(name) === true) continue;
+    if (visible !== undefined && visible.length > 0 && !visible.includes(name))
+      continue;
+    if (policy !== undefined && !policy.can("read", name)) continue;
+    names.add(name);
+    fields.add(name);
+    fields.add(field.column);
+    fieldMap[field.column] = name;
+  }
+  return { fields, fieldMap, names };
+}
+
+function restQueryOptions(bound: BoundModel, access: RestAccess) {
+  const root = queryableFields(bound, access.fieldPolicy);
+  const searchFields = new Set<string>();
+  for (const name of root.names) {
+    const field = bound.ir.fields[name];
+    if (field !== undefined && TEXT_KINDS.has(field.kind))
+      searchFields.add(name);
+  }
+  const relations = new Set<string>(Object.keys(bound.ir.relations ?? {}));
+  const relationFields: Record<
+    string,
+    { fields: Set<string>; fieldMap: Record<string, string> }
+  > = {};
+  for (const relation of Object.values(bound.ir.relations ?? {})) {
+    const target = boundOf(resolveModel(relation.target));
+    if (target === undefined) continue;
+    const child = queryableFields(target, access.fieldPolicy);
+    relationFields[relation.name] = {
+      fields: child.fields,
+      fieldMap: child.fieldMap,
+    };
+  }
+  const rest = bound.ir.options.rest;
+  return {
+    fields: root.fields,
+    fieldMap: root.fieldMap,
+    relations,
+    relationFields,
+    searchable: bound.ir.options.search !== undefined,
+    searchFields,
+    softDelete: bound.ir.options.softDelete === true,
+    ...(rest?.maxPerPage !== undefined ? { maxPerPage: rest.maxPerPage } : {}),
+    ...(rest?.allowedFilters !== undefined
+      ? { allowedFilters: new Set(rest.allowedFilters) }
+      : {}),
+    ...(rest?.allowedSorts !== undefined
+      ? { allowedSorts: new Set(rest.allowedSorts) }
+      : {}),
+    ...(rest?.allowedIncludes !== undefined
+      ? { allowedIncludes: new Set(rest.allowedIncludes) }
+      : {}),
+    ...(rest?.allowedFields !== undefined
+      ? { allowedFields: new Set(rest.allowedFields) }
+      : {}),
+  };
+}
+
 function listSpec<F extends FieldsRecord>(deps: RestDeps<F>): RestRouteSpec {
   const base = restBasePath(deps.bound.name as string);
   return {
     method: "GET",
     path: base,
     action: "list",
+    input: restSchemas.list.input,
+    output: restSchemas.list.output,
     ...deps.meta,
     handler: deps.run("list", async (access, req) => {
-      let query = deps.root(access);
-      const pagination = parsePagination(req.query);
-      if (pagination !== undefined) {
-        query = query.limit(pagination.limit).offset(pagination.offset);
-      }
-      return (await query.get()).map(serialize);
+      const plan = parseRestQuery(
+        req.query,
+        restQueryOptions(deps.bound, access)
+      );
+      let query = applyRestQuery(deps.root(access), plan);
+      query = query.limit(plan.perPage).offset((plan.page - 1) * plan.perPage);
+      query = scoped(access, query);
+      const fetched = await query.get();
+      const allowed =
+        access.authorizeRow === undefined
+          ? fetched
+          : fetched.filter((row) => access.authorizeRow?.(row) === true);
+      const limited = allowed.length < fetched.length;
+      const rows = allowed.map((row) => serializeRow(deps.bound, row, access));
+      if (!plan.meta) return rows;
+      const counted = scoped(
+        access,
+        applyRestQuery(deps.root(access), plan, { filtersOnly: true })
+      );
+      const total = await counted.count();
+      return {
+        data: rows,
+        meta: {
+          page: plan.page,
+          perPage: plan.perPage,
+          total,
+          lastPage: Math.max(1, Math.ceil(total / plan.perPage)),
+          from: total === 0 ? 0 : (plan.page - 1) * plan.perPage + 1,
+          to: Math.min(total, plan.page * plan.perPage),
+          ...(limited ? { limited: true } : {}),
+        },
+      };
     }),
   };
 }
@@ -198,9 +243,18 @@ function getSpec<F extends FieldsRecord>(deps: RestDeps<F>): RestRouteSpec {
     method: "GET",
     path: `${restBasePath(deps.bound.name as string)}/:id`,
     action: "get",
+    input: restSchemas.get.input,
+    output: restSchemas.get.output,
     ...deps.meta,
     handler: deps.run("get", async (access, req) =>
-      serialize(await deps.root(access).findOrFail(req.params["id"] as string))
+      serializeRow(
+        deps.bound,
+        checkRow(
+          access,
+          await deps.root(access).findOrFail(req.params["id"] as string)
+        ),
+        access
+      )
     ),
   };
 }
@@ -210,14 +264,18 @@ function createSpec<F extends FieldsRecord>(deps: RestDeps<F>): RestRouteSpec {
     method: "POST",
     path: restBasePath(deps.bound.name as string),
     action: "create",
+    input: restSchemas.create.input,
+    output: restSchemas.create.output,
     ...deps.meta,
     handler: deps.run(
       "create",
       async (access, req) =>
-        serialize(
+        serializeRow(
+          deps.bound,
           await deps
             .root(access)
-            .create(sanitizeBody(deps.bound, req.body) as Partial<InputOf<F>>)
+            .create(sanitizeBody(deps.bound, req.body, access) as InputOf<F>),
+          access
         ),
       201
     ),
@@ -229,15 +287,18 @@ function updateSpec<F extends FieldsRecord>(deps: RestDeps<F>): RestRouteSpec {
     method: "PATCH",
     path: `${restBasePath(deps.bound.name as string)}/:id`,
     action: "update",
+    input: restSchemas.update.input,
+    output: restSchemas.update.output,
     ...deps.meta,
     handler: deps.run("update", async (access, req) => {
-      const row = await deps
-        .root(access)
-        .findOrFail(req.params["id"] as string);
-      await (row as unknown as { update(v: unknown): Promise<unknown> }).update(
-        sanitizeBody(deps.bound, req.body)
+      const row = checkRow(
+        access,
+        await deps.root(access).findOrFail(req.params["id"] as string)
       );
-      return serialize(row);
+      await (row as unknown as { update(v: unknown): Promise<unknown> }).update(
+        sanitizeBody(deps.bound, req.body, access)
+      );
+      return serializeRow(deps.bound, row, access);
     }),
   };
 }
@@ -247,12 +308,15 @@ function removeSpec<F extends FieldsRecord>(deps: RestDeps<F>): RestRouteSpec {
     method: "DELETE",
     path: `${restBasePath(deps.bound.name as string)}/:id`,
     action: "remove",
+    input: restSchemas.remove.input,
+    output: restSchemas.remove.output,
     ...deps.meta,
     handler: deps.run("remove", async (access, req) => {
-      const removed = await deps
-        .root(access)
-        .destroy(req.params["id"] as string);
-      if (!removed) throw new NotFoundError("No record found");
+      const row = checkRow(
+        access,
+        await deps.root(access).findOrFail(req.params["id"] as string)
+      );
+      await (row as unknown as { delete(): Promise<unknown> }).delete();
       return null;
     }),
   };
@@ -285,8 +349,16 @@ export function restRoutes<F extends FieldsRecord>(
         return { status, body };
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : "Internal error";
-        return { status: statusOf(error), body: { error: message } };
+          error instanceof KwivaError ? error.message : "Internal error";
+        const fields = error instanceof KwivaError ? error.fields : undefined;
+        const code = (error as { code?: string }).code ?? "INTERNAL";
+        return {
+          status: statusForCode(code),
+          body:
+            fields === undefined
+              ? { error: message }
+              : { error: message, fields },
+        };
       }
     };
   const deps: RestDeps<F> = {

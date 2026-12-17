@@ -29,7 +29,7 @@ import {
   username,
 } from "better-auth/plugins";
 
-import type { AuthPluginKind } from "../config/auth-config";
+import type { AuthFeatureKind } from "../config/plugins";
 
 type PluginOptions = Record<string, unknown> | undefined;
 
@@ -39,7 +39,7 @@ function withOptions(options: PluginOptions): never {
 
 /** Construct one BA server plugin, or undefined when descriptor-only. */
 export function serverPluginFor(
-  kind: AuthPluginKind,
+  kind: AuthFeatureKind,
   options: PluginOptions
 ): unknown | undefined {
   switch (kind) {

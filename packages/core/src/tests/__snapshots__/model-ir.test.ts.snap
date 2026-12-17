@@ -13,6 +13,17 @@ exports[`model IR (frozen additive-only contract) snapshots the compiled Eloquen
       "primaryKey": false,
       "unique": false,
     },
+    "embedding": {
+      "column": "embedding",
+      "dimensions": 3,
+      "hasDefault": false,
+      "indexed": false,
+      "kind": "vector",
+      "name": "embedding",
+      "nullable": true,
+      "primaryKey": false,
+      "unique": false,
+    },
     "id": {
       "column": "id",
       "hasDefault": false,
@@ -150,6 +161,25 @@ exports[`model IR (frozen additive-only contract) snapshots the compiled Eloquen
     ],
     "permission": "posts",
     "primaryKey": "id",
+    "rest": {
+      "allowedFields": [
+        "id",
+        "title",
+        "status",
+      ],
+      "allowedFilters": [
+        "status",
+        "author.name",
+      ],
+      "allowedIncludes": [
+        "author",
+        "comments",
+      ],
+      "allowedSorts": [
+        "publishedAt",
+      ],
+      "maxPerPage": 50,
+    },
     "routes": true,
     "softDelete": true,
     "tenantField": "tenant_id",

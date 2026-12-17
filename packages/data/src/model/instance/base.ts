@@ -5,7 +5,7 @@
 // Instances are plain objects (data as own props) with methods on this
 // prototype and internals as non-enumerables.
 
-import type { FieldsRecord } from "../fields";
+import type { FieldsRecord, RelationBuilder } from "../fields";
 import type { RelationNames, RowOf } from "../types";
 import {
   computeDirty,
@@ -50,11 +50,54 @@ export interface InstanceApi {
   toJSON(): Record<string, unknown>;
 }
 
+/** Result of `sync()`: ids attached, detached, and pivot-updated. */
+export interface PivotSyncResult {
+  attached: string[];
+  detached: string[];
+  updated: string[];
+}
+
+/** Result of `toggle()`: ids attached and detached. */
+export interface PivotToggleResult {
+  attached: string[];
+  detached: string[];
+}
+
+/**
+ * manyToMany relation handle. `P` is the pivot's extra-column record declared
+ * with `withPivot`; write payloads are typed against it.
+ */
+export interface ManyToManyHandle<
+  P extends Record<string, unknown> = Record<string, unknown>,
+> {
+  load(): Promise<unknown>;
+  attach(ids: string | string[], pivot?: Partial<P>): Promise<void>;
+  detach(ids?: string | string[]): Promise<number>;
+  sync(ids: string[], pivot?: Partial<P>): Promise<PivotSyncResult>;
+  toggle(
+    ids: string | string[],
+    pivot?: Partial<P>
+  ): Promise<PivotToggleResult>;
+}
+
+/** Handle type per relation kind: pivot writes only on manyToMany. */
+type RelationHandle<B> =
+  B extends RelationBuilder<"manyToMany", boolean, infer P>
+    ? ManyToManyHandle<
+        P extends Record<string, unknown> ? P : Record<string, unknown>
+      >
+    : { load(): Promise<unknown> };
+
 /**
  * Typed hydrated instance: row fields plus the persistence API and
- * relation handles (`post.author.load()`).
+ * relation handles (`post.author.load()`, `post.tags.attach(id)`).
  */
 export type InstanceRow<F extends FieldsRecord, R = RowOf<F>> = R & {
+  /**
+   * Pivot row attached to related rows loaded through manyToMany /
+   * morphToMany. Optional: only pivot relation loads set it.
+   */
+  pivot?: Record<string, unknown>;
   save(): Promise<InstanceRow<F, R>>;
   update(data: Partial<R>): Promise<InstanceRow<F, R>>;
   refresh(): Promise<InstanceRow<F, R>>;
@@ -83,7 +126,7 @@ export type InstanceRow<F extends FieldsRecord, R = RowOf<F>> = R & {
   ): unknown;
   toJSON(): Record<string, unknown>;
 } & {
-  [K in keyof RelationNames<F>]: { load(): Promise<unknown> };
+  [K in keyof RelationNames<F>]: RelationHandle<F[K]>;
 };
 
 /** Runtime `this` for instance methods: data index + API surface. */

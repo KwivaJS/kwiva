@@ -16,7 +16,6 @@ export interface WebSocketConfig {
     delay?: number | ((info: { attempt: number }) => number);
     maxAttempts?: number;
   };
-  headers?: Record<string, string> | (() => Record<string, string>);
 }
 
 /** Error observer (logging, toasts) — calls still throw after it runs. */
@@ -44,6 +43,8 @@ export interface ClientConfig {
   /** Global error normalization hook. */
   onError?: ClientErrorHook;
   websocket?: WebSocketConfig;
+  /** BCP 47 locale exposed to the UI (defaults to the document language). */
+  locale?: string;
 }
 
 function fail(path: string, expected: string, actual: unknown): never {
@@ -88,6 +89,12 @@ export function validateClientConfig(
   if (section.onError !== undefined && typeof section.onError !== "function") {
     fail("onError", "a function", section.onError);
   }
+  if (
+    section.locale !== undefined &&
+    (typeof section.locale !== "string" || section.locale === "")
+  ) {
+    fail("locale", "a non-empty string", section.locale);
+  }
   if (section.websocket !== undefined) {
     const ws = section.websocket;
     if (!isRecord(ws)) fail("websocket", "an object", ws);
@@ -126,13 +133,6 @@ export function validateClientConfig(
           ws.reconnect.maxAttempts
         );
       }
-    }
-    if (
-      ws.headers !== undefined &&
-      typeof ws.headers !== "function" &&
-      !isRecord(ws.headers)
-    ) {
-      fail("websocket.headers", "an object or function", ws.headers);
     }
   }
 }

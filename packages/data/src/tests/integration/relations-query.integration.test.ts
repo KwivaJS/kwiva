@@ -10,6 +10,7 @@ import {
   test,
 } from "bun:test";
 
+import { defineModel } from "../../model/define-model";
 import { sql } from "../../dialect/kysely";
 import { getDb } from "../../runtime";
 import {
@@ -25,9 +26,47 @@ import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";
 
 type AnyRow = Record<string, unknown>;
 
+// Global-scope fixtures: eager loading applies `active = true`; has/withCount
+// must agree with it (D-13).
+const ScopedChild = defineModel(
+  (f) => ({
+    id: f.id(),
+    name: f.string(),
+    active: f.boolean(),
+    parent: f.belongsTo("scopedParent"),
+  }),
+  {
+    timestamps: true,
+    globalScopes: [
+      (q) => {
+        const scoped = q.where((f) => f.active, true);
+        // Clauses may chain immutably (each returns a new builder). Eager
+        // loading reads the builder it passed in, so mirror the scoped state
+        // back onto it; this is a no-op under mutable chaining.
+        Object.assign(q, scoped);
+        return scoped;
+      },
+    ],
+  }
+);
+
+const ScopedParent = defineModel(
+  (f) => ({
+    id: f.id(),
+    name: f.string(),
+    children: f.hasMany("scopedChild"),
+  }),
+  { timestamps: true }
+);
+
+const SCOPED_FIXTURES = [
+  { name: "ScopedParent", model: ScopedParent },
+  { name: "ScopedChild", model: ScopedChild },
+] as const;
+
 describe("relations · query filters", () => {
   beforeAll(async () => {
-    await setupTestDb([...ALL_DEEP_FIXTURES]);
+    await setupTestDb([...ALL_DEEP_FIXTURES, ...SCOPED_FIXTURES]);
     await sql`CREATE TABLE IF NOT EXISTS labelables (
       labelable_type text NOT NULL,
       labelable_id uuid NOT NULL,
@@ -103,6 +142,61 @@ describe("relations · query filters", () => {
     }
     const shop = (await Shop.withCount("customers", "total").get())[0]!;
     expect((shop as unknown as AnyRow).total).toBe(2);
+  });
+
+  async function seedScoped(): Promise<{
+    activeParentId: string;
+    inactiveParentId: string;
+  }> {
+    const activeParent = await ScopedParent.create({ name: "active" });
+    const inactiveParent = await ScopedParent.create({ name: "inactive" });
+    const activeParentId = (activeParent as unknown as AnyRow).id as string;
+    const inactiveParentId = (inactiveParent as unknown as AnyRow).id as string;
+    await ScopedChild.create({
+      name: "on",
+      active: true,
+      parentId: activeParentId,
+    } as never);
+    await ScopedChild.create({
+      name: "off",
+      active: false,
+      parentId: inactiveParentId,
+    } as never);
+    return { activeParentId, inactiveParentId };
+  }
+
+  test("has()/whereHas() honour the target's global scopes", async () => {
+    await seedScoped();
+    expect(await ScopedParent.has("children").count()).toBe(1);
+    expect(await ScopedParent.whereHas("children").count()).toBe(1);
+  });
+
+  test("withCount() agrees with eager loading under global scopes", async () => {
+    const { activeParentId, inactiveParentId } = await seedScoped();
+    await ScopedChild.create({
+      name: "on-2",
+      active: true,
+      parentId: activeParentId,
+    } as never);
+    await ScopedChild.create({
+      name: "off-2",
+      active: false,
+      parentId: inactiveParentId,
+    } as never);
+    const counted = await ScopedParent.withCount("children").get();
+    const loaded = await ScopedParent.with("children").get();
+    const eager = new Map(
+      loaded.map((parent) => {
+        const row = parent as unknown as AnyRow;
+        return [row.id as string, (row.children as unknown[]).length];
+      })
+    );
+    for (const parent of counted) {
+      const row = parent as unknown as AnyRow;
+      expect(row.childrenCount).toBe(eager.get(row.id as string));
+    }
+    expect(eager.get(activeParentId)).toBe(2);
+    expect(eager.get(inactiveParentId)).toBe(0);
   });
 
   test("withAggregate() names the column and aggregates", async () => {

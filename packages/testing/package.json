@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/testing",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Kwiva — in-process app test harness: withApp boot, in-process test client, DB lifecycle.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,20 +29,24 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests --timeout 30000",
+    "test": "bun test src --pass-with-no-tests --timeout 30000",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },
   "dependencies": {
+    "@kwiva/audit": "workspace:*",
     "@kwiva/auth": "workspace:*",
     "@kwiva/client": "workspace:*",
     "@kwiva/core": "workspace:*",
     "@kwiva/data": "workspace:*",
     "@kwiva/events": "workspace:*",
     "@kwiva/http": "workspace:*",
+    "@kwiva/i18n": "workspace:*",
     "@kwiva/jobs": "workspace:*",
     "@kwiva/mail": "workspace:*",
     "@kwiva/mcp": "workspace:*",
+    "@kwiva/notifications": "workspace:*",
+    "@kwiva/panel": "workspace:*",
     "@kwiva/storage": "workspace:*",
     "@kwiva/ui": "workspace:*",
     "@kwiva/workflows": "workspace:*"

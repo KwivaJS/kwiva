@@ -10,6 +10,8 @@
 
 import type { Kysely } from "kysely";
 
+import type { FieldKind, ModelDefinition } from "@kwiva/core";
+
 import type { BoundModel } from "../model/define-model";
 import { primaryKeyField, tenantFieldOf } from "../model/concerns/partition";
 import { tableColumns } from "./naming";
@@ -44,7 +46,16 @@ export type WhereNode =
       negate: boolean;
       raw: boolean;
     }
-  | { kind: "aggregate"; op: string; agg: AggregateSpec; value: unknown };
+  | { kind: "aggregate"; op: string; agg: AggregateSpec; value: unknown }
+  | {
+      kind: "json";
+      field: string;
+      /** Dotted path for `#>>` extraction (eq/ne). */
+      path?: string;
+      op: "contains" | "eq" | "ne" | "hasKey";
+      value: unknown;
+      raw: boolean;
+    };
 
 /** Correlated aggregate (`withCount` / `has(rel, op, n)` / `withAggregate`). */
 export interface AggregateSpec {
@@ -92,12 +103,47 @@ export interface SearchState {
   includeSnippet?: boolean;
 }
 
+/** pgvector distance metric (ADR-0144). */
+export type VectorMetric = "cosine" | "l2" | "ip";
+
+/** `.nearest(field, embedding, opts)` state (ADR-0144). */
+export interface NearestState {
+  /** camelCase vector field name. */
+  field: string;
+  embedding: number[];
+  metric: VectorMetric;
+  /** Default row cap applied only when the query has no explicit limit. */
+  limit?: number;
+}
+
+/** `.selectDistance(field, embedding, { as })` projection (ADR-0144). */
+export interface DistanceSelect {
+  field: string;
+  embedding: number[];
+  metric: VectorMetric;
+  /** Quoted SQL alias (camelCase survives into hydration). */
+  as: string;
+}
+
 export interface SubSelect {
   table: string;
   selects: SelectSpec[];
   wheres: WhereNode[];
   orderBys: OrderSpec[];
   limitValue?: number;
+}
+
+/** Constraints captured from a relation sub-builder (`whereHas` / `.with()`). */
+export interface WithFilter {
+  nodes: WhereNode[];
+  withTrashed?: boolean;
+  tenantId?: string;
+}
+
+/** One eager-load entry: the relation path plus its optional constraints. */
+export interface WithSpec {
+  path: string;
+  filter?: WithFilter;
 }
 
 export interface JoinSpec {
@@ -108,6 +154,34 @@ export interface JoinSpec {
   right: string;
 }
 
+/** A `group by` item (field key or raw column). */
+export interface GroupSpec {
+  field: string;
+  raw: boolean;
+}
+
+/** A compound-select arm (`union` / `union all`). */
+export interface UnionSpec {
+  sub: SubSelect;
+  all: boolean;
+}
+
+/** A common table expression (`with` / `with recursive`). */
+export interface CteSpec {
+  name: string;
+  sub: SubSelect;
+  recursive?: boolean;
+}
+
+/** One window-function projection: `fn(col) over (partition by … order by …)`. */
+export interface WindowSpec {
+  alias: string;
+  fn: string;
+  column?: string;
+  partitionBy?: string[];
+  orderBy?: Array<{ field: string; dir: "asc" | "desc" }>;
+}
+
 export interface QueryState {
   wheres: WhereNode[];
   orderBys: OrderSpec[];
@@ -115,7 +189,7 @@ export interface QueryState {
   offsetValue?: number;
   selects?: SelectSpec[];
   distinctFlag?: boolean;
-  withs: string[];
+  withs: WithSpec[];
   joins: JoinSpec[];
   withTrashedFlag?: boolean;
   onlyTrashedFlag?: boolean;
@@ -127,6 +201,22 @@ export interface QueryState {
   globalsDisabled?: boolean;
   /** Full-text search mode (ADR-0020). */
   search?: SearchState;
+  /** Nearest-neighbour ordering and hybrid RRF input (ADR-0144). */
+  nearest?: NearestState;
+  /** Distance projections selected alongside the row (ADR-0144). */
+  distanceSelects?: DistanceSelect[];
+  /** Row-locking mode applied to the compiled select. */
+  lockMode?: "update" | "share";
+  /** `group by` items. */
+  groupBys?: GroupSpec[];
+  /** `having` predicates (same node language as `where`). */
+  havings?: WhereNode[];
+  /** Compound-select arms applied before order/limit. */
+  unions?: UnionSpec[];
+  /** Common table expressions applied before the main select. */
+  ctes?: CteSpec[];
+  /** Window-function projections added to the select list. */
+  windows?: WindowSpec[];
 }
 
 export function emptyState(): QueryState {
@@ -151,6 +241,19 @@ export interface ResolvedBinding {
   bound?: BoundModel;
 }
 
+const kindCache = new WeakMap<ModelDefinition, Map<string, FieldKind>>();
+
+/** column → field kind, cached per compiled IR. */
+function kindsOf(ir: ModelDefinition): Map<string, FieldKind> {
+  const cached = kindCache.get(ir);
+  if (cached !== undefined) return cached;
+  const kinds = new Map<string, FieldKind>();
+  for (const field of Object.values(ir.fields))
+    kinds.set(field.column, field.kind);
+  kindCache.set(ir, kinds);
+  return kinds;
+}
+
 /** Resolve a bound model to table + column maps (throws when unregistered). */
 export function resolveBinding(bound: BoundModel): ResolvedBinding {
   if (bound.table === undefined || bound.name === undefined) {
@@ -160,9 +263,7 @@ export function resolveBinding(bound: BoundModel): ResolvedBinding {
   }
   const maps = tableColumns(bound.ir);
   const pkField = primaryKeyField(bound.ir);
-  const kinds = new Map<string, import("@kwiva/core").FieldKind>();
-  for (const field of Object.values(bound.ir.fields))
-    kinds.set(field.column, field.kind);
+  const kinds = kindsOf(bound.ir);
   const tenantField = tenantFieldOf(bound.ir);
   return {
     bound,

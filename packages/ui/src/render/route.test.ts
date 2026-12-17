@@ -307,3 +307,184 @@ describe("automatic SSR query hydration", () => {
     expect(await streamResponse.text()).toContain("pending");
   });
 });
+
+describe("route pipeline hardening", () => {
+  test("negotiated responses carry Vary: Accept", async () => {
+    const { tree, pages } = harness(
+      definePage({ render: () => createElement("p", null, "ok") })
+    );
+    const doc = await renderRoute(ctxFor("http://localhost/admin"), {
+      tree,
+      pages,
+    });
+    expect(doc.headers.get("vary")?.toLowerCase()).toContain("accept");
+    const json = await renderRoute(
+      ctxFor("http://localhost/admin", "application/json"),
+      { tree, pages }
+    );
+    expect(json.headers.get("vary")?.toLowerCase()).toContain("accept");
+    const missing = await renderRoute(ctxFor("http://localhost/nope"), {
+      tree,
+      pages,
+    });
+    expect(missing.headers.get("vary")?.toLowerCase()).toContain("accept");
+  });
+
+  test("vary appends instead of replacing an upstream value", async () => {
+    const guard: Middleware = defineMiddleware(async (ctx) => {
+      ctx.header("set-cookie", "sid=1");
+      return new Response("blocked", {
+        status: 401,
+        headers: { vary: "Accept-Encoding" },
+      });
+    });
+    const page = definePage({ middleware: [guard], render: () => null });
+    const { tree, pages } = harness(page);
+    const response = await renderRoute(ctxFor("http://localhost/admin"), {
+      tree,
+      pages,
+    });
+    expect(response.headers.get("set-cookie")).toBe("sid=1");
+    const vary = response.headers.get("vary")?.toLowerCase() ?? "";
+    expect(vary).toContain("accept-encoding");
+    expect(vary).toContain("accept");
+  });
+
+  test("redirect from middleware maps to 302", async () => {
+    const guard: Middleware = defineMiddleware(async () => redirect("/login"));
+    const page = definePage({ middleware: [guard], render: () => null });
+    const { tree, pages } = harness(page);
+    const response = await renderRoute(ctxFor("http://localhost/admin"), {
+      tree,
+      pages,
+    });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/login");
+  });
+
+  test("notFound from middleware maps to 404", async () => {
+    const guard: Middleware = defineMiddleware(async () => notFound());
+    const page = definePage({ middleware: [guard], render: () => null });
+    const { tree, pages } = harness(page);
+    const response = await renderRoute(ctxFor("http://localhost/admin"), {
+      tree,
+      pages,
+    });
+    expect(response.status).toBe(404);
+  });
+
+  test("beforeLoad sees validated search", async () => {
+    let seen: unknown;
+    const page = definePage({
+      validateSearch: {
+        "~standard": {
+          version: 1 as const,
+          vendor: "test",
+          validate(value: unknown) {
+            const record = value as Record<string, string>;
+            return { value: { page: Number(record["page"] ?? "1") } };
+          },
+        },
+      },
+      beforeLoad: (ctx) => {
+        seen = ctx.search;
+      },
+      render: () => null,
+    });
+    const { tree, pages } = harness(page);
+    await renderRoute(ctxFor("http://localhost/admin?page=3"), {
+      tree,
+      pages,
+    });
+    expect(seen).toEqual({ page: 3 });
+  });
+
+  test("envelope and seed carry the full URL and validated search", async () => {
+    const page = definePage({ render: () => createElement("p", null, "ok") });
+    const { tree, pages } = harness(page);
+    const json = (await (
+      await renderRoute(
+        ctxFor("http://localhost/admin?tab=a", "application/json"),
+        {
+          tree,
+          pages,
+        }
+      )
+    ).json()) as Record<string, unknown>;
+    expect(json["url"]).toBe("/admin?tab=a");
+    expect(json["search"]).toEqual({ tab: "a" });
+
+    const html = await (
+      await renderRoute(ctxFor("http://localhost/admin?tab=a"), { tree, pages })
+    ).text();
+    expect(html).toContain("/admin?tab=a");
+    expect(html).toContain("tab");
+  });
+
+  test("negotiates JSON for vendor +json types and ignores q=0", async () => {
+    const { tree, pages } = harness(
+      definePage({ render: () => createElement("p", null, "ok") })
+    );
+    const vendor = await renderRoute(
+      ctxFor("http://localhost/admin", "application/vnd.api+json"),
+      { tree, pages }
+    );
+    expect(vendor.headers.get("content-type")).toContain("application/json");
+    const refused = await renderRoute(
+      ctxFor("http://localhost/admin", "application/json;q=0, text/html"),
+      { tree, pages }
+    );
+    expect(refused.headers.get("content-type")).toContain("text/html");
+  });
+
+  test("a dynamic layout mirror wraps its dynamic page", async () => {
+    const layouts: DiscoveredLayout[] = [
+      {
+        path: "root.tsx",
+        module: {
+          default: ({ children }: LayoutProps) =>
+            createElement("div", { "data-root": "" }, children),
+        },
+      },
+      {
+        path: "posts/$id.tsx",
+        module: {
+          default: ({ children }: LayoutProps) =>
+            createElement("article", { "data-post": "" }, children),
+        },
+      },
+    ];
+    const page = definePage({
+      render: () => createElement("p", null, "post"),
+    });
+    const pages = pagesFromRegistry([
+      {
+        name: "PostPage",
+        source: "src/ui/pages/posts/$id.tsx",
+        route: "/posts/:id",
+        unit: page,
+      },
+    ]);
+    const tree = pageTree(pages, layouts);
+    const envelope = (await (
+      await renderRoute(
+        ctxFor("http://localhost/posts/7", "application/json"),
+        {
+          tree,
+          pages,
+          layouts,
+        }
+      )
+    ).json()) as Record<string, unknown>;
+    expect(envelope["layouts"]).toEqual(["root.tsx", "posts/$id.tsx"]);
+    const html = await (
+      await renderRoute(ctxFor("http://localhost/posts/7"), {
+        tree,
+        pages,
+        layouts,
+      })
+    ).text();
+    expect(html).toContain("data-root");
+    expect(html).toContain("data-post");
+  });
+});

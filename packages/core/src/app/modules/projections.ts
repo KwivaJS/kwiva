@@ -6,6 +6,7 @@
 // consumers key by them. Pages get the module prefix applied to their
 // effective route.
 
+import { isRecord } from "../../guards";
 import type { UnitKind, UnitRegistry } from "../discover";
 import { joinRoutePath } from "../route-path";
 import { scopedName } from "./identity";
@@ -28,10 +29,6 @@ function isControllerLike(value: unknown): value is PrefixableController {
     value !== null &&
     Array.isArray((value as { routes?: unknown }).routes)
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Middleware const name → unit, per module scope. */
@@ -100,8 +97,9 @@ function projectUnit(
     );
   }
   if (kind === "pages") return projectPage(unit);
-  // Route ids, service bag keys and listener diagnostics can be namespaced.
-  if (kind === "services" || kind === "listeners") {
+  // Route ids, service bag keys, listener diagnostics and Panel descriptor
+  // identities can be namespaced.
+  if (kind === "services" || kind === "listeners" || kind === "panel") {
     return { ...unit, name: scopedName(unit) };
   }
   return unit;

@@ -18,7 +18,7 @@ import {
   usernameClient,
 } from "better-auth/client/plugins";
 
-import type { AuthPluginKind } from "../config/auth-config";
+import type { AuthFeatureKind } from "../config/plugins";
 
 type PluginOptions = Record<string, unknown> | undefined;
 
@@ -28,7 +28,7 @@ function withOptions(options: PluginOptions): never {
 
 /** Construct one BA client plugin, or undefined when there is no client half. */
 export function clientPluginFor(
-  kind: AuthPluginKind,
+  kind: AuthFeatureKind,
   options: PluginOptions
 ): unknown | undefined {
   switch (kind) {

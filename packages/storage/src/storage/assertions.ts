@@ -1,17 +1,13 @@
 // Assertion helpers for explicitly recording disks (ADR-0018 D6).
 // They work with any `DiskLike` that keeps a call log; production disks do not.
 
-import { ValidationError } from "@kwiva/core";
+import { isRecord, ValidationError } from "@kwiva/core";
 
 import type { DiskLike, StorageBody } from "./contracts";
 
 export interface UploadAssertionOptions {
   body?: StorageBody;
   contentType?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function bodyEquals(actual: unknown, expected: StorageBody): boolean {

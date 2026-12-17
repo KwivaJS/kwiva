@@ -1,40 +1,39 @@
 // SSR route pipeline — one matcher, per-route data, validated search,
 // aggregated head, nested boundaries, envelope v2, and early hydration seed.
 
-import { createElement, type ReactElement } from "react";
-import { renderToString } from "react-dom/server";
+import { createElement, type ComponentType, type ReactElement } from "react";
 
 import {
   parseWithSchema,
   type StandardSchema,
 } from "@kwiva/core/standard-schema";
 import type { HttpContext, Middleware } from "@kwiva/http";
-import { resolveMiddlewareRefs } from "@kwiva/http/shared";
+import { cspNonceFor, resolveMiddlewareRefs } from "@kwiva/http/shared";
 
 import { composeTree } from "../pages/compose";
+import { badRequest, resolveHead, type PageHead } from "../pages/define-page";
 import {
-  PageBadRequest,
-  PageNotFound,
-  PageRedirect,
-  resolveHead,
-  type PageHead,
-} from "../pages/define-page";
-import type { DiscoveredLayout } from "../pages/layout-resolution";
+  matchLayouts,
+  resolveLayouts,
+  type DiscoveredLayout,
+  type ResolvedLayout,
+} from "../pages/layout-resolution";
 import { loadLayoutData } from "./layout-data";
 import { mergeHead } from "./head-merge";
-import { scopedRequest } from "./scoped-request";
+import { requestUrlOf, scopedRequest } from "./scoped-request";
 import type { DiscoveredPage } from "../pages/pages";
 import { matchRoute } from "../routing";
 import type { RouteMatchResult, RouteTree } from "../routing";
-import { assetTags } from "./assets";
-import { documentEpilogue, documentPrologueWithSeed } from "./document";
+import { documentResponse } from "./document-response";
+import { headAndScript } from "./head-and-script";
+import { wantsJson } from "./negotiation";
 import { prepareQueryTree } from "./query-render";
-import { renderHead, renderNotFound, type RenderOptions } from "./renderer";
-import { streamPage } from "./stream";
-import type { HydrationSeed, RouteEnvelopeV2 } from "./types";
+import { renderNotFound, type RenderOptions } from "./renderer";
+import type { RouteEnvelopeV2 } from "./types";
 import {
   buildEnvelope,
   buildSeed,
+  controlFlowOf,
   jsonEnvelope,
   notFoundEnvelope,
   redirectEnvelope,
@@ -48,13 +47,6 @@ export interface RenderRouteOptions extends RenderOptions {
   readonly middlewareGroups?: Record<string, Middleware[]>;
 }
 
-/** True when the client asked for the JSON envelope instead of a document. */
-function wantsJson(ctx: HttpContext): boolean {
-  return (
-    ctx.request.headers.get("accept")?.includes("application/json") === true
-  );
-}
-
 async function parseSearch(
   schema: StandardSchema | undefined,
   value: Record<string, unknown>
@@ -64,7 +56,7 @@ async function parseSearch(
     const parsed = await parseWithSchema(schema, value);
     return parsed as Record<string, unknown>;
   } catch {
-    throw new PageBadRequest("Invalid search parameters");
+    throw badRequest("Invalid search parameters");
   }
 }
 
@@ -91,17 +83,18 @@ async function runMiddleware(
   return null;
 }
 
+/**
+ * Render a page as a component element (not an eager call): the page gets its
+ * own fiber, so hooks work and the route ErrorBoundary can catch its errors.
+ */
 function renderPageElement(
   entry: DiscoveredPage,
   props: unknown
 ): ReactElement | null {
-  try {
-    return entry.page.render(props as Record<string, unknown>);
-  } catch (error: unknown) {
-    const fallback = entry.page.errorComponent;
-    if (fallback !== undefined) return fallback(error, () => {});
-    return createElement("div", { role: "alert" }, "Something went wrong");
-  }
+  return createElement(
+    entry.page.render as ComponentType<Record<string, unknown>>,
+    props as Record<string, unknown>
+  );
 }
 
 interface LoadedRoute {
@@ -111,24 +104,41 @@ interface LoadedRoute {
   readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
   readonly redirect?: string;
   readonly notFound?: boolean;
+  /** Middleware short-circuit response, applied as-is. */
+  readonly response?: Response;
 }
 
 async function loadRoute(
   ctx: HttpContext,
   entry: DiscoveredPage,
   layouts: ReadonlyArray<DiscoveredLayout> | undefined,
-  pathname: string
+  pathname: string,
+  middlewareGroups: Record<string, Middleware[]> | undefined,
+  resolvedLayouts?: ReadonlyArray<ResolvedLayout>
 ): Promise<LoadedRoute> {
   let search: Record<string, unknown> = {};
-  let status: RouteEnvelopeV2["status"] = 200;
+  const status: RouteEnvelopeV2["status"] = 200;
   try {
-    if (entry.page.beforeLoad !== undefined) await entry.page.beforeLoad(ctx);
+    const blocked = await runMiddleware(
+      ctx,
+      entry.page.middleware,
+      middlewareGroups
+    );
+    if (blocked !== null) {
+      return { status, props: {}, search, response: blocked };
+    }
     search = await parseSearch(
       entry.page.validateSearch as StandardSchema | undefined,
       Object.fromEntries(new URL(ctx.request.url).searchParams.entries())
     );
     Object.assign(ctx, { search });
-    const layoutData = await loadLayoutData(ctx, layouts, pathname);
+    if (entry.page.beforeLoad !== undefined) await entry.page.beforeLoad(ctx);
+    const layoutData = await loadLayoutData(
+      ctx,
+      layouts,
+      pathname,
+      resolvedLayouts
+    );
     if (layoutData !== undefined) Object.assign(ctx, { layoutData });
     return {
       status,
@@ -137,90 +147,30 @@ async function loadRoute(
       ...(layoutData !== undefined ? { layoutData } : {}),
     };
   } catch (error: unknown) {
-    if (error instanceof PageRedirect)
-      return {
-        status: error.status as RouteEnvelopeV2["status"],
-        props: {},
-        search,
-        redirect: error.path,
-      };
-    if (error instanceof PageNotFound)
-      return { status: 404, props: {}, search, notFound: true };
-    if (error instanceof PageBadRequest)
-      return { status: 400, props: {}, search };
-    throw error;
+    const flow = controlFlowOf(error);
+    if (flow === undefined) throw error;
+    return {
+      status: flow.status,
+      props: {},
+      search,
+      ...(flow.redirect !== undefined ? { redirect: flow.redirect } : {}),
+      ...(flow.notFound === true ? { notFound: true } : {}),
+    };
   }
-}
-
-function documentResponse(
-  options: RenderRouteOptions,
-  headHtml: string,
-  tree: ReactElement | null,
-  seed: HydrationSeed,
-  clientScript: string,
-  status: number = 200
-): Promise<Response> {
-  if (options.stream === true) {
-    return streamPage({
-      head: headHtml,
-      tree,
-      seed,
-      clientScript,
-      earlySeed: true,
-      status,
-      ...(options.extraScripts !== undefined
-        ? { extraScripts: options.extraScripts }
-        : {}),
-      ...(options.onError !== undefined ? { onError: options.onError } : {}),
-    });
-  }
-  const document = `${documentPrologueWithSeed(headHtml, seed)}${renderToString(tree)}${documentEpilogue(
-    {
-      seed,
-      clientScript,
-      ...(options.extraScripts !== undefined
-        ? { extraScripts: options.extraScripts }
-        : {}),
-      omitSeed: true,
-    }
-  )}`;
-  return Promise.resolve(
-    new Response(document, {
-      status,
-      headers: { "content-type": "text/html; charset=utf-8" },
-    })
-  );
-}
-
-/** Resolve head markup and client script for a document response. */
-function headAndScript(
-  options: RenderRouteOptions,
-  head: PageHead,
-  pattern: string
-): { headHtml: string; clientScript: string } {
-  const tags =
-    options.assets === undefined
-      ? { head: "", script: undefined }
-      : assetTags(options.assets, options.entry);
-  return {
-    headHtml: [renderHead(head, pattern), tags.head]
-      .filter((part) => part !== "")
-      .join("\n    "),
-    clientScript: tags.script ?? options.clientScript ?? "/__kwiva/client.js",
-  };
 }
 
 /** Not-found result: the HTML 404 shell for documents, the envelope for JSON. */
 function notFoundResult(
   scoped: ReturnType<typeof scopedRequest>,
   options: RenderRouteOptions,
-  pathname: string,
   leafId: string
 ): Response {
+  const { pathname, url } = requestUrlOf(scoped.ctx);
+  const clientScript = options.clientScript ?? "/__kwiva/client.js";
   return wantsJson(scoped.ctx)
-    ? scoped.apply(jsonEnvelope(notFoundEnvelope(pathname, leafId), 404))
+    ? scoped.apply(jsonEnvelope(notFoundEnvelope(url, leafId), 404))
     : scoped.apply(
-        renderNotFound(pathname, options.clientScript ?? "/__kwiva/client.js")
+        renderNotFound(pathname, clientScript, cspNonceFor(scoped.ctx))
       );
 }
 
@@ -228,19 +178,19 @@ function notFoundResult(
 function controlFlowResult(
   scoped: ReturnType<typeof scopedRequest>,
   options: RenderRouteOptions,
-  pathname: string,
   leafId: string,
   loaded: LoadedRoute,
   match: RouteMatchResult
 ): Response {
   if (loaded.notFound === true) {
-    return notFoundResult(scoped, options, pathname, leafId);
+    return notFoundResult(scoped, options, leafId);
   }
   const json = wantsJson(scoped.ctx);
   const redirect = loaded.redirect as string;
   if (json) {
+    const { url } = requestUrlOf(scoped.ctx);
     const envelope = redirectEnvelope(
-      pathname,
+      url,
       leafId,
       loaded.status,
       loaded.search,
@@ -261,65 +211,55 @@ function controlFlowResult(
   );
 }
 
-/** Render a matched route for an HTTP request (document or envelope v2). */
-export async function renderRoute(
-  ctx: HttpContext,
-  options: RenderRouteOptions
-): Promise<Response> {
-  const scoped = scopedRequest(ctx);
-  const request = scoped.ctx;
-  const pathname = new URL(request.request.url).pathname;
-  const match = matchRoute(options.tree, pathname);
-  if (match === null)
-    return notFoundResult(scoped, options, pathname, "not-found");
-  const leafId = match.matches.at(-1)?.node.id ?? "not-found";
-  const entry = options.pages.find((page) => page.pattern === match.pattern);
-  if (entry === undefined)
-    return notFoundResult(scoped, options, pathname, leafId);
-  Object.assign(request, { params: match.params });
-  const blocked = await runMiddleware(
+/** Inputs for one document render after the route has loaded. */
+interface DocumentResultInput {
+  readonly options: RenderRouteOptions;
+  readonly request: HttpContext;
+  readonly entry: DiscoveredPage;
+  readonly pathname: string;
+  /** Full request URL (pathname + search) for the seed and layout props. */
+  readonly url: string;
+  /** Layout chain resolved once for this request. */
+  readonly resolvedLayouts: ReadonlyArray<ResolvedLayout>;
+  readonly pattern: string;
+  readonly leafId: string;
+  readonly head: PageHead;
+  readonly props: unknown;
+  readonly search: Record<string, unknown>;
+  readonly status: RouteEnvelopeV2["status"];
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+  /** Layout chain paths (root → deepest) for client-side composition. */
+  readonly layouts?: readonly string[];
+}
+
+/** Compose the page tree and produce the buffered/streamed document response. */
+async function documentResult(input: DocumentResultInput): Promise<Response> {
+  const {
+    options,
     request,
-    entry.page.middleware,
-    options.middlewareGroups
-  );
-  if (blocked !== null) return scoped.apply(blocked);
-
-  const loaded = await loadRoute(request, entry, options.layouts, pathname);
-  const { status, props, search, layoutData } = loaded;
-  if (loaded.notFound === true || loaded.redirect !== undefined)
-    return controlFlowResult(scoped, options, pathname, leafId, loaded, match);
-
-  const head = mergeHead(
-    options.layouts ?? [],
-    resolveHead(entry.page, props as Record<string, unknown>)
-  );
-  const envelope = buildEnvelope(
+    entry,
     pathname,
-    match.pattern,
+    url,
+    resolvedLayouts,
+    pattern,
     leafId,
-    match.params,
+    head,
+    props,
     search,
     status,
-    props,
-    head,
-    request.session,
-    layoutData
-  );
-  if (wantsJson(request)) return scoped.apply(jsonEnvelope(envelope, status));
-
-  const { headHtml, clientScript } = headAndScript(
-    options,
-    head,
-    match.pattern
-  );
+    layoutData,
+    layouts,
+  } = input;
+  const { headHtml, clientScript } = headAndScript(options, head, pattern);
   const { tree, queryState } = await prepareQueryTree(
     (queryClient, state) =>
       composeTree(renderPageElement(entry, props), {
         layouts: options.layouts ?? [],
+        resolvedLayouts,
         pathname,
-        url: pathname,
+        url,
         session: request.session,
-        params: match.params,
+        params: request.params,
         boundary: true,
         errorComponent: entry.page.errorComponent,
         queryClient,
@@ -330,17 +270,125 @@ export async function renderRoute(
     options.stream === true,
     { headers: Object.fromEntries(request.request.headers) }
   );
-  const seed = buildSeed(
+  const seed = buildSeed({
+    url,
+    pattern,
+    routeId: leafId,
+    props: props as Record<string, unknown>,
+    search,
+    session: request.session,
+    head,
+    ...(queryState !== undefined ? { queryState } : {}),
+    ...(layoutData !== undefined ? { layoutData } : {}),
+    ...(layouts !== undefined && layouts.length > 0 ? { layouts } : {}),
+  });
+  return documentResponse(
+    {
+      ...(options.stream === true ? { stream: true } : {}),
+      ...(options.extraScripts !== undefined
+        ? { extraScripts: options.extraScripts }
+        : {}),
+      // Render errors are always observable: caller hook first, app logger next.
+      onError:
+        options.onError ??
+        ((error: unknown) => {
+          request.logger?.error("ui render error", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }),
+      signal: request.request.signal,
+      ...(options.lang !== undefined ? { lang: options.lang } : {}),
+      ...(options.bodyAttributes !== undefined
+        ? { bodyAttributes: options.bodyAttributes }
+        : {}),
+    },
+    headHtml,
+    tree,
+    seed,
+    clientScript,
+    status,
+    cspNonceFor(request)
+  );
+}
+
+/** Render a matched route for an HTTP request (document or envelope v2). */
+export async function renderRoute(
+  ctx: HttpContext,
+  options: RenderRouteOptions
+): Promise<Response> {
+  const scoped = scopedRequest(ctx);
+  const request = scoped.ctx;
+  // The representation depends on Accept, so every page response is cache-safe.
+  request.header("vary", "Accept");
+  const { pathname, url } = requestUrlOf(request);
+  const match = matchRoute(options.tree, pathname);
+  if (match === null) return notFoundResult(scoped, options, "not-found");
+  const leafId = match.matches.at(-1)?.node.id ?? "not-found";
+  const entry = options.pages.find((page) => page.pattern === match.pattern);
+  if (entry === undefined) return notFoundResult(scoped, options, leafId);
+  Object.assign(request, {
+    params: { ...request.params, ...match.params, ...options.params },
+  });
+  const treeLayouts =
+    options.layouts === undefined ? [] : matchLayouts(match, options.layouts);
+  // Trees without layout nodes (the single-page entry, hand-built trees) keep
+  // the URL-prefix fallback; generated trees always carry their chain.
+  const resolvedLayouts =
+    treeLayouts.length === 0 && options.layouts !== undefined
+      ? resolveLayouts(pathname, options.layouts)
+      : treeLayouts;
+  const loaded = await loadRoute(
+    request,
+    entry,
+    options.layouts,
     pathname,
+    options.middlewareGroups,
+    resolvedLayouts
+  );
+  if (loaded.response !== undefined) return scoped.apply(loaded.response);
+  const { status, props, search, layoutData } = loaded;
+  if (loaded.notFound === true || loaded.redirect !== undefined)
+    return controlFlowResult(scoped, options, leafId, loaded, match);
+
+  const head = mergeHead(
+    options.layouts ?? [],
+    resolveHead(entry.page, props as Record<string, unknown>),
+    pathname,
+    resolvedLayouts
+  );
+  const envelope = buildEnvelope(
+    url,
     match.pattern,
     leafId,
-    props as Record<string, unknown>,
-    request.session,
+    request.params,
+    search,
+    status,
+    props,
     head,
-    queryState,
-    layoutData
+    request.session,
+    layoutData,
+    resolvedLayouts.map((layout) => layout.path)
   );
-  return documentResponse(options, headHtml, tree, seed, clientScript, status);
+  if (wantsJson(request)) return scoped.apply(jsonEnvelope(envelope, status));
+
+  return scoped.apply(
+    await documentResult({
+      options,
+      request,
+      entry,
+      pathname,
+      url,
+      resolvedLayouts,
+      pattern: match.pattern,
+      leafId,
+      head,
+      props,
+      search,
+      status,
+      layouts: resolvedLayouts.map((layout) => layout.path),
+      ...(layoutData !== undefined ? { layoutData } : {}),
+    })
+  );
 }
 
 export { renderNotFound };

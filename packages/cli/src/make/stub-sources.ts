@@ -102,8 +102,24 @@ export const {{className}} = defineMail({
   render: () => "",
 });
 `,
+  "health-check": `import { defineHealthCheck } from "@kwiva/http";
+
+export const {{className}} = defineHealthCheck(async () => {
+  return { ok: true };
+});
+`,
+  notification: `import { defineNotification } from "@kwiva/notifications";
+
+export const {{className}} = defineNotification({
+  channels: ["mail"],
+  mail: () => ({
+    subject: "{{className}}",
+    render: () => "",
+  }),
+});
+`,
   factory: `import { defineFactory } from "@kwiva/data";
-import { {{modelName}} } from "../models/{{base}}";
+import { {{modelName}} } from "#/app/models/{{base}}";
 
 export const {{className}} = defineFactory({{modelName}}, (f) => ({
   id: f.uuid(),
@@ -147,6 +163,133 @@ export const {{className}} = defineCommand({
   handle: async (ctx) => {
     void ctx;
   },
+});
+`,
+  panel: `import { definePanel } from "@kwiva/panel";
+
+export const {{className}} = definePanel({
+  route: "/{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-resource": `import { definePanelResource } from "@kwiva/panel";
+
+export const {{className}} = definePanelResource({
+  model: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-relation-manager": `import { definePanelRelationManager } from "@kwiva/panel";
+
+export const {{className}} = definePanelRelationManager({
+  relationship: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-page": `import { definePanelPage } from "@kwiva/panel";
+
+export const {{className}} = definePanelPage({
+  component: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-widget": `import { definePanelWidget } from "@kwiva/panel";
+
+export const {{className}} = definePanelWidget({
+  component: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-action": `import { definePanelAction } from "@kwiva/panel";
+
+export const {{className}} = definePanelAction({
+  handler: async () => undefined,
+  label: "{{plainName}}",
+});
+`,
+  "panel-field": `import { definePanelField } from "@kwiva/panel";
+
+export const {{className}} = definePanelField({
+  fieldKind: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-filter": `import { definePanelFilter } from "@kwiva/panel";
+
+export const {{className}} = definePanelFilter({
+  field: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-lens": `import { definePanelLens } from "@kwiva/panel";
+
+export const {{className}} = definePanelLens({
+  query: {},
+  label: "{{plainName}}",
+});
+`,
+  "panel-metric": `import { definePanelMetric } from "@kwiva/panel";
+
+export const {{className}} = definePanelMetric({
+  aggregation: { type: "count", field: "id" },
+  label: "{{plainName}}",
+});
+`,
+  "panel-notification": `import { definePanelNotification } from "@kwiva/panel";
+
+export const {{className}} = definePanelNotification({
+  channels: ["database"],
+  label: "{{plainName}}",
+});
+`,
+  "panel-tool": `import { definePanelTool } from "@kwiva/panel";
+
+export const {{className}} = definePanelTool({
+  component: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-view": `import { definePanelView } from "@kwiva/panel";
+
+export const {{className}} = definePanelView({
+  view: "table",
+  label: "{{plainName}}",
+});
+`,
+  "panel-chart": `import { definePanelChart } from "@kwiva/panel";
+
+export const {{className}} = definePanelChart({
+  metric: "{{base}}",
+  type: "bar",
+  label: "{{plainName}}",
+});
+`,
+  "panel-stat": `import { definePanelStat } from "@kwiva/panel";
+
+export const {{className}} = definePanelStat({
+  metric: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-import": `import { definePanelImport } from "@kwiva/panel";
+
+export const {{className}} = definePanelImport({
+  resource: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-export": `import { definePanelExport } from "@kwiva/panel";
+
+export const {{className}} = definePanelExport({
+  resource: "{{base}}",
+  label: "{{plainName}}",
+});
+`,
+  "panel-command": `import { definePanelCommand } from "@kwiva/panel";
+
+export const {{className}} = definePanelCommand({
+  run: async () => undefined,
+  label: "{{plainName}}",
 });
 `,
 };

@@ -216,4 +216,72 @@ describe("routing matcher", () => {
       ])
     ).toThrow(/duplicate route/);
   });
+
+  test("parametric siblings with the same shape are rejected", () => {
+    expect(() =>
+      buildTree([
+        {
+          id: "posts/$id",
+          kind: "page",
+          path: "/posts/:id",
+          mode: "exact",
+          source: "posts/$id.tsx",
+        },
+        {
+          id: "posts/$slug",
+          kind: "page",
+          path: "/posts/:slug",
+          mode: "exact",
+          source: "posts/$slug.tsx",
+        },
+      ])
+    ).toThrow(/duplicate route/);
+  });
+
+  test("different shapes under the same prefix stay valid", () => {
+    expect(() =>
+      buildTree([
+        {
+          id: "posts/$id",
+          kind: "page",
+          path: "/posts/:id",
+          mode: "exact",
+          source: "posts/$id.tsx",
+        },
+        {
+          id: "posts/new",
+          kind: "page",
+          path: "/posts/new",
+          mode: "exact",
+          source: "posts/new.tsx",
+        },
+      ])
+    ).not.toThrow();
+  });
+
+  test("the compiled index agrees with the linear oracle", () => {
+    const { index: _ignored, ...oracle } = tree;
+    expect(tree.index).toBeDefined();
+    const paths = [
+      "/",
+      "/posts",
+      "/posts/",
+      "/posts/7",
+      "/posts/new",
+      "/posts/7/comments",
+      "/files/a/b%20c",
+      "/files",
+      "/nope",
+      "/posts/%ZZ",
+    ];
+    for (const path of paths) {
+      const fast = matchRoute(tree, path);
+      const slow = matchRoute(oracle, path);
+      expect(fast?.pattern).toBe(slow?.pattern);
+      expect(fast?.params ?? {}).toEqual(slow?.params ?? {});
+      expect(fast?.matches.map((entry) => entry.node.id) ?? []).toEqual(
+        slow?.matches.map((entry) => entry.node.id) ?? []
+      );
+    }
+  });
 });

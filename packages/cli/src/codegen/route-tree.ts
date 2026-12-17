@@ -9,17 +9,21 @@
 // (runtime maps + `RouteTree`/`PageTree` interfaces + the
 // `ClientRegister` augmentation that types the singleton).
 
-import { assembleApp, loadAppDefinition } from "@kwiva/core";
+import { assembleApp, loadAppDefinition, loadConfig } from "@kwiva/core";
+import { isRecord } from "@kwiva/core/guards";
 import {
   bunJoinPath,
   bunRelativePath,
   bunWriteText,
 } from "@kwiva/core/bun-native";
+import { boundOf, registeredModels, restRoutes } from "@kwiva/data";
 import {
   bindRouteIds,
+  v,
   type Controller,
   type RouteDefinition,
 } from "@kwiva/http";
+import { PANEL_RPC_ROUTES } from "@kwiva/panel/build";
 import { pagesFromRegistry } from "@kwiva/ui";
 
 import { introspect, type IntrospectedType } from "./introspect";
@@ -73,12 +77,61 @@ function isControllerLike(unit: unknown): unit is Controller {
   );
 }
 
+export interface CollectRoutesOptions {
+  /** Include auto-REST specs. Defaults to Panel being enabled in config. */
+  readonly includeModelRoutes?: boolean;
+}
+
+interface PanelCodegen {
+  readonly modelRoutes: boolean;
+  readonly route?: string;
+}
+
+async function panelCodegen(
+  root: string,
+  explicit: boolean | undefined
+): Promise<PanelCodegen> {
+  const config = await loadConfig("src/config", root);
+  const panel = config["panel"];
+  const enabled = isRecord(panel) && panel["enabled"] === true;
+  return {
+    modelRoutes: explicit ?? enabled,
+    ...(enabled && isRecord(panel) && typeof panel["route"] === "string"
+      ? { route: panel["route"] }
+      : {}),
+  };
+}
+
+/** RPC routes mounted by the Panel controller at boot. */
+function panelRpcRoutes(route: string): CollectedRoute[] {
+  const base = `${route.replace(/\/$/, "")}/_rpc`;
+  return PANEL_RPC_ROUTES.map((rpc) =>
+    collectRoute({
+      method: rpc.method,
+      path: `${base}${rpc.path}`,
+      fullPath: `${base}${rpc.path}`,
+      routeId: `PanelController.${rpc.name}`,
+      middleware: [],
+      beforeHandle: [],
+      afterHandle: [],
+      input:
+        rpc.method === "GET"
+          ? v.object({ query: v.unknown() })
+          : v.object({ body: v.unknown() }),
+    })
+  );
+}
+
 /** Collect every RPC + WS route (bound ids, introspected schemas). */
-export async function collectRoutes(root: string): Promise<CollectedRoute[]> {
+export async function collectRoutes(
+  root: string,
+  options: CollectRoutesOptions = {}
+): Promise<CollectedRoute[]> {
   const registry = await assembleApp(
     await loadAppDefinition(root, "codegen"),
     root
   );
+  const panel = await panelCodegen(root, options.includeModelRoutes);
   const routes: CollectedRoute[] = [];
   for (const unit of registry.controllers) {
     if (!isControllerLike(unit.unit)) continue;
@@ -87,6 +140,30 @@ export async function collectRoutes(root: string): Promise<CollectedRoute[]> {
       routes.push(collectRoute(route));
     }
   }
+  // Auto-REST specs are mounted at boot when Panel is enabled; codegen must
+  // see exactly the same routes in that configuration.
+  for (const model of panel.modelRoutes ? registeredModels() : []) {
+    const bound = boundOf(model) as { name?: string } | undefined;
+    if (bound?.name === undefined) continue;
+    for (const spec of restRoutes(model as never)) {
+      routes.push(
+        collectRoute({
+          method: spec.method as RouteDefinition["method"],
+          path: spec.path,
+          fullPath: spec.path,
+          routeId: `${bound.name}.${spec.action}`,
+          middleware: [],
+          beforeHandle: [],
+          afterHandle: [],
+          ...(spec.input !== undefined ? { input: spec.input as never } : {}),
+          ...(spec.output !== undefined
+            ? { output: spec.output as never }
+            : {}),
+        })
+      );
+    }
+  }
+  if (panel.route !== undefined) routes.push(...panelRpcRoutes(panel.route));
   routes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return routes;
 }
@@ -271,13 +348,22 @@ export function emitRouteTree(
 
 /** Write the route tree to `src/.kwiva/types/route-tree.gen.ts`. */
 export async function writeRouteTree(
-  root: string
+  root: string,
+  pages?: ReadonlyArray<{ readonly pattern: string }>
 ): Promise<{ routes: number; pages: number; file: string }> {
   const routes = await collectRoutes(root);
-  const pages = await collectPages(root);
+  const collected =
+    pages === undefined
+      ? await collectPages(root)
+      : pages
+          .map((page) => ({
+            pattern: page.pattern,
+            params: templateParams(page.pattern),
+          }))
+          .sort((a, b) => (a.pattern < b.pattern ? -1 : 1));
   const layouts = scanLayoutFiles(root);
   const outDir = bunJoinPath(root, "src", ".kwiva", "types");
   const file = bunJoinPath(outDir, "route-tree.gen.ts");
-  await bunWriteText(file, emitRouteTree(routes, pages, layouts));
-  return { routes: routes.length, pages: pages.length, file };
+  await bunWriteText(file, emitRouteTree(routes, collected, layouts));
+  return { routes: routes.length, pages: collected.length, file };
 }

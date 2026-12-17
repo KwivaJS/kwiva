@@ -25,7 +25,7 @@ describe("kwiva create", () => {
     const root = tempRoot();
     await createCommand(root, "demo-app");
     expect(existsSync(join(root, "demo-app/package.json"))).toBe(true);
-    expect(existsSync(join(root, "demo-app/bootstrap/app.ts"))).toBe(true);
+    expect(existsSync(join(root, "demo-app/src/bootstrap/app.ts"))).toBe(true);
     expect(existsSync(join(root, "demo-app/src/config/database.ts"))).toBe(
       true
     );

@@ -151,9 +151,21 @@ export function matchSegments(
   return matchFrom(segments, pathSegments, mode, 0, 0, {});
 }
 
-/** True when two routes derive the same pattern and mode. */
+/**
+ * True when two routes have the same match shape: same mode and kind, the same
+ * segment kinds and the same static values. Parameter names are irrelevant, so
+ * `/posts/:id` and `/posts/:slug` conflict (equal rank, both match the URL).
+ */
 export function isConflict(a: RouteNode, b: RouteNode): boolean {
-  return a.mode === b.mode && a.path === b.path && a.kind === b.kind;
+  if (a.mode !== b.mode || a.kind !== b.kind) return false;
+  if (a.segments.length !== b.segments.length) return false;
+  for (let index = 0; index < a.segments.length; index += 1) {
+    const left = a.segments[index] as CompiledSegment;
+    const right = b.segments[index] as CompiledSegment;
+    if (left.kind !== right.kind) return false;
+    if (left.kind === "static" && left.value !== right.value) return false;
+  }
+  return true;
 }
 
 /** Layout chain for a winning page: tree ancestors, else prefix fallback. */
@@ -198,7 +210,7 @@ function layoutChain(
 
 /**
  * Match a pathname against a tree. Returns `null` when no page matches;
- * callers render the generated not-found node in that case. The layout
+ * callers render the not-found response in that case. The layout
  * chain follows the winning page's tree ancestors when it has a parent,
  * falling back to prefix-matched layouts for parentless trees.
  */
@@ -209,15 +221,7 @@ export function matchRoute(
   const pathSegments = decodeSegments(pathname);
   if (pathSegments === null) return null;
 
-  let page: RouteMatch | undefined;
-
-  for (const node of tree.nodes) {
-    if (node.kind !== "page" || page !== undefined) continue;
-    const params = matchSegments(node.segments, pathSegments, node.mode);
-    if (params === null) continue;
-    page = { node, params };
-  }
-
+  const page = matchPage(tree, pathSegments);
   if (page === undefined) return null;
   const matches = [...layoutChain(tree, page, pathSegments), page];
   const params: Record<string, string> = {};
@@ -228,6 +232,44 @@ export function matchRoute(
     pattern: page.node.path,
     rank: page.node.rank,
   };
+}
+
+/**
+ * Highest-ranked matching page. With a compiled index, only the static group
+ * for the first segment and the non-static-first pages are tried; those are
+ * exactly the pages that can match and their relative order is unchanged.
+ */
+function matchPage(
+  tree: RouteTree,
+  pathSegments: readonly string[]
+): RouteMatch | undefined {
+  const tryNode = (node: RouteNode): RouteMatch | undefined => {
+    if (node.kind !== "page") return undefined;
+    const params = matchSegments(node.segments, pathSegments, node.mode);
+    return params === null ? undefined : { node, params };
+  };
+  const index = tree.index;
+  const first = pathSegments[0];
+  if (index === undefined || first === undefined) {
+    for (const node of tree.nodes) {
+      const match = tryNode(node);
+      if (match !== undefined) return match;
+    }
+    return undefined;
+  }
+  for (const position of index.static[first] ?? []) {
+    const node = tree.nodes[position];
+    if (node === undefined) continue;
+    const match = tryNode(node);
+    if (match !== undefined) return match;
+  }
+  for (const position of index.dynamic) {
+    const node = tree.nodes[position];
+    if (node === undefined) continue;
+    const match = tryNode(node);
+    if (match !== undefined) return match;
+  }
+  return undefined;
 }
 
 /** Deprecated adapter: match one pattern against a pathname. */

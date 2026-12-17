@@ -135,14 +135,13 @@ Deliver a cloud product with these outcomes:
 
 ### 3.1 Packages
 
-The active repo has 19 packages:
+The active repo has 16 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
-@kwiva/mail-smtp, @kwiva/store-redis
+@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
+@kwiva/jobs-pg-boss, @kwiva/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and

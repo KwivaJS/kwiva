@@ -98,3 +98,62 @@ The rules:
 - Validation errors still fail fast on the first invalid section; field
   keys stay unprefixed (`title`, not `body.title`), matching the existing
   error contract.
+
+## Amendment (2026-12-16) — schema derivation
+
+> **Amends ADR-0015 (PAR-026).** Adds `partial`, `pick`, `omit`, and `merge`
+> (aliased `partialOf`, `pickOf`, `omitOf`, `mergeOf`) to the contract
+> surface. No new decision number: this is the same contract factory
+> gaining derivation, not a new construct.
+
+### Context
+
+Contracts are reusable, but a create contract and its update variant
+restated the same fields, and a route that accepts a subset of a body
+duplicated the object schema by hand. `@nestjs/mapped-types` solves the DTO
+version with `PartialType`/`PickType`/`OmitType`/`IntersectionType`; the
+framework needed the equivalent over contracts and raw object schemas.
+
+### Decision
+
+1. **Two input kinds only.** Derivation accepts Valibot object schemas
+   (`v.object`, `v.strictObject`, `v.looseObject`) and plain object shape
+   descriptors (a record of field → Standard Schema, a nested shape, or the
+   REST-style `{ type: "object", entries }` descriptor). Any other Standard
+   Schema is opaque: the helper throws `ValidationError` naming the helper
+   and the schema (`pick() cannot derive from zod "object" Standard Schema`)
+   rather than guessing at its fields.
+2. **Contracts stay contracts.** Given a `defineContract` result, the
+   helpers operate on the `input.entries` section map (`body`, `query`,
+   `params`, `headers`, `cookie`) and rebuild through `defineContract`, so
+   `splitInput`, the pipeline, typed handlers, and OpenAPI keep working.
+   `authorize`/`prepare` are preserved. `pick` keeps only selected sections,
+   `omit` can drop a whole section with `true`, `partial` defaults to every
+   section, and `merge` accepts another contract or a section patch.
+3. **Nested derivation.** Key lists are dot paths (`"profile.email"`),
+   grouped by head and re-derived recursively. Flat lists use Valibot's own
+   `v.partial`/`v.pick`/`v.omit`/`v.entriesFromObjects`; nested results
+   rebuild with `v.object` when every entry is still Valibot, or with a
+   structural Standard Schema otherwise.
+4. **Plain shapes validate.** A shape becomes a structural Standard Schema
+   (the `rest-schema.ts` shape: `type`, `entries`, `~standard`) whose
+   `validate` delegates each field to its own Standard Schema, keeping
+   nested transforms and issue paths. Optional fields use Valibot's
+   `v.optional` when possible and a structural twin otherwise.
+5. **Output is explicit.** The response schema is never derived from the
+   request side; a helper sets `output` only when given `output` (or a patch
+   contract carries a response schema). Status and transform otherwise pass
+   through unchanged.
+
+### Consequences
+
+- Request schemas remain the single source of truth: an update contract is
+  `partial(createContract)` and a show route is `pick(Contract, { params: true })`.
+- Valibot-derived sections keep exact `~types` inference and JSON Schema
+  output for OpenAPI; plain shapes infer their field types but document only
+  as far as the converter can read the structural shape.
+- Opaque vendors stay usable as plain contract sections; they are only
+  rejected when a helper must introspect them.
+- `merge` and `omit` share their names with `@kwiva/core`'s object helpers;
+  the `mergeOf`/`omitOf` (and `partialOf`/`pickOf`) aliases are the
+  collision-free spelling when both packages are imported together.

@@ -10,6 +10,9 @@ export const DEFAULT_STALE_TIME = 30_000;
 /** Default retention for a cached route before garbage collection (5m). */
 export const DEFAULT_GC_TIME = 300_000;
 
+/** Maximum number of URL entries kept in the tab; oldest go first. */
+const MAX_ENTRIES = 100;
+
 const NUL = String.fromCharCode(0);
 
 interface CacheEntry {
@@ -45,6 +48,18 @@ const inFlight = new Map<string, Promise<unknown>>();
 /** Auth identity that scopes cached route data (null = anonymous). */
 let identity: string | null = null;
 
+/** Stable identity string for a session payload (`userId:sessionId`). */
+export function identityOf(session: unknown): string | null {
+  if (typeof session !== "object" || session === null) return null;
+  const record = session as Record<string, unknown>;
+  const userId = record["userId"];
+  const sessionId = record["id"];
+  if (typeof userId !== "string") {
+    return typeof sessionId === "string" ? sessionId : null;
+  }
+  return typeof sessionId === "string" ? `${userId}:${sessionId}` : userId;
+}
+
 /**
  * Normalize any app-relative/absolute URL to a canonical path + search
  * cache key (search entries sorted, so `?b=2&a=1` hits `?a=1&b=2`).
@@ -79,6 +94,23 @@ function sweepRouteCache(now: number): void {
   }
 }
 
+/** Bound the cache: `Map` preserves insertion order, so the oldest key goes. */
+function trimRouteCache(): void {
+  while (entries.size > MAX_ENTRIES) {
+    const oldest = entries.keys().next();
+    if (oldest.done === true) return;
+    entries.delete(oldest.value);
+  }
+}
+
+/** Mark an entry as recently used (delete + re-set moves it to the end). */
+function touchRouteCache(key: string): void {
+  const entry = entries.get(key);
+  if (entry === undefined) return;
+  entries.delete(key);
+  entries.set(key, entry);
+}
+
 /**
  * Scope cached route data to an auth identity. Changing identity clears every
  * entry and in-flight load, so a page cached for one user can never render for
@@ -111,6 +143,7 @@ export function readRouteCache(
     entries.delete(key);
     return undefined;
   }
+  touchRouteCache(key);
   return entry;
 }
 
@@ -127,6 +160,7 @@ export function writeRouteCache(
     at: now,
     gcTime: options?.gcTime ?? DEFAULT_GC_TIME,
   });
+  trimRouteCache();
 }
 
 /**
@@ -158,6 +192,7 @@ export function dedupeRouteFetch<T>(
         at: now,
         gcTime: options?.gcTime ?? DEFAULT_GC_TIME,
       });
+      trimRouteCache();
       return data;
     })
     .finally(() => {

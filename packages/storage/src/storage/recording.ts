@@ -6,7 +6,7 @@ import type {
   ResolvedDiskConfig,
   StorageTenantConfig,
 } from "../config/storage";
-import type { StorageCall, StorageAdapter } from "./contracts";
+import type { StorageAdapterSource, StorageCall } from "./contracts";
 import { Disk } from "./disk";
 import {
   assertDeleted,
@@ -22,7 +22,7 @@ export class RecordingDisk extends Disk {
     name: string,
     config: ResolvedDiskConfig,
     tenant?: Required<StorageTenantConfig>,
-    adapter?: StorageAdapter | Promise<StorageAdapter>
+    adapter?: StorageAdapterSource
   ) {
     super(name, config, tenant, adapter, { record: true });
   }

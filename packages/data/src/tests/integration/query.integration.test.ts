@@ -12,6 +12,7 @@ import {
 
 import { ALL_FIXTURES, Post } from "../fixtures/models";
 import { setupTestDb, teardownTestDb, truncateAll } from "../helpers";
+import { transaction } from "../../runtime";
 
 async function seedPosts() {
   await Post.create({ title: "Hello", done: false, views: 5 } as never);
@@ -177,14 +178,47 @@ describe("query builder", () => {
     expect((updated as unknown as { done: boolean }).done).toBe(false);
   });
 
-  test("count / max / sum / avg / exists", async () => {
+  test("count / min / max / sum / avg / exists", async () => {
     await seedPosts();
     expect(await Post.where((f) => f.done, true).count()).toBe(1);
+    expect(await Post.min((f) => f.views)).toBe(5);
     expect(await Post.max((f) => f.views)).toBe(200);
     expect(await Post.sum((f) => f.views)).toBe(355);
     expect(await Post.avg((f) => f.views)).toBeCloseTo(118.33, 1);
     expect(await Post.where((f) => f.done, true).exists()).toBe(true);
     expect(await Post.where((f) => f.views, ">", 9999).exists()).toBe(false);
+  });
+
+  test("forUpdate / forShare compile and run inside a transaction", async () => {
+    await seedPosts();
+    const locked = await transaction(async () =>
+      Post.orderBy((f) => f.views)
+        .forUpdate()
+        .first()
+    );
+    expect((locked as unknown as { title: string }).title).toBe("Hello");
+    const shared = await transaction(async () =>
+      Post.orderBy((f) => f.views)
+        .forShare()
+        .first()
+    );
+    expect((shared as unknown as { title: string }).title).toBe("Hello");
+  });
+
+  test("paginate returns a length-aware page", async () => {
+    await seedPosts();
+    const page = await Post.orderBy((f) => f.views).paginate(1, 2);
+    expect(page.data).toHaveLength(2);
+    expect(page.total).toBe(3);
+    expect(page.page).toBe(1);
+    expect(page.perPage).toBe(2);
+    expect(page.lastPage).toBe(2);
+    expect(page.hasMore).toBe(true);
+    const last = await Post.orderBy((f) => f.views).paginate(2, 2);
+    expect(last.data).toHaveLength(1);
+    expect(last.hasMore).toBe(false);
+    await expect(Post.paginate(0, 2)).rejects.toThrow("page");
+    await expect(Post.paginate(1, 0)).rejects.toThrow("perPage");
   });
 
   test("pluck / value", async () => {
@@ -215,6 +249,18 @@ describe("query builder", () => {
     for await (const row of Post.cursor())
       cursorTitles.push((row as unknown as { title: string }).title);
     expect(cursorTitles.length).toBe(3);
+  });
+
+  test("builders are immutable and reusable", async () => {
+    await seedPosts();
+    const base = Post.where((f) => f.views, ">", 0);
+    const first = await base.first();
+    const all = await base.get();
+    expect(first).not.toBeNull();
+    expect(all).toHaveLength(3);
+    const limited = base.limit(1);
+    expect(await limited.get()).toHaveLength(1);
+    expect(await base.get()).toHaveLength(3);
   });
 
   test("logical grouping", async () => {

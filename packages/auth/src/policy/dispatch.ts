@@ -11,6 +11,7 @@ import type { User } from "@kwiva/core";
 
 import { ambientPermissions, ambientPolicy, ambientScope } from "./ambient";
 import type { Policy } from "./define-policy";
+import { decide } from "./precedence";
 
 /** Split `"posts.update"` into `{ segment: "posts", action: "update" }`. */
 export function splitAbility(ability: string): {
@@ -29,42 +30,34 @@ export function splitAbility(ability: string): {
   };
 }
 
-/** Explicit check: policy object + user + action (deny by default). */
+/**
+ * Explicit check: policy object + user + action (deny by default).
+ * Runs the shared precedence with no ability source.
+ */
 export function checkExplicit<TResource = unknown>(
   policy: Policy<TResource>,
   user: User | null | undefined,
   action: string,
   resource?: TResource
 ): boolean {
-  if (action === "before") return false;
-  const before = policy.before;
-  if (typeof before === "function") {
-    try {
-      const verdict = before(user, resource);
-      if (verdict !== null && verdict !== undefined) return verdict === true;
-    } catch {
-      return false;
-    }
-  }
-  const rule = policy[action];
-  if (typeof rule !== "function") return false;
-  try {
-    return rule(user as User, resource as TResource) === true;
-  } catch {
-    return false;
-  }
+  return decide({ ability: action, action, user, policy, resource }).allowed;
 }
 
-/** Ambient check: policy from the scope/default registry, user from scope. */
+/**
+ * Ambient check: policy from the scope/default registry, user and ability
+ * map from the ambient scope — the same precedence as HTTP and panel.
+ */
 export function checkAmbient(ability: string, resource?: unknown): boolean {
   const { segment, action } = splitAbility(ability);
   const { user } = ambientScope();
-  const policy = ambientPolicy(segment);
-  if (policy === undefined) {
-    // No Kwiva policy answers for the segment: delegate to BA role/ACL.
-    return ambientPermissions()?.allows(ability) === true;
-  }
-  return checkExplicit(policy, user, action, resource);
+  return decide({
+    ability,
+    action,
+    user,
+    policy: ambientPolicy(segment),
+    abilities: ambientPermissions(),
+    resource,
+  }).allowed;
 }
 
 /**

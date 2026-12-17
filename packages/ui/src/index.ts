@@ -29,6 +29,7 @@ export {
   definePage,
   layoutComponent,
   layoutLoader,
+  layoutPatternSegments,
   layoutSegments,
   matchPath,
   notFound,
@@ -72,6 +73,8 @@ export {
   renderRoute,
   serializeSeed,
   streamPage,
+  StreamBoundary,
+  Suspense,
 } from "./render";
 export type {
   AssetManifest,
@@ -81,6 +84,7 @@ export type {
   QueryRendering,
   RenderOptions,
   RenderRouteOptions,
+  StreamBoundaryProps,
   StreamPageOptions,
 } from "./render";
 export {

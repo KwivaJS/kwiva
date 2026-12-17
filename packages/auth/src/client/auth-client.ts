@@ -5,22 +5,26 @@
 
 import { createAuthClient } from "better-auth/react";
 
-import type { AuthPluginKind } from "../config/auth-config";
+import type { AuthFeatureKind } from "../config";
 import { clientPluginFor } from "../plugins/client-plugins";
 import { useCan } from "./use-can";
-import { useClientSession, type UseSessionResult } from "./use-session";
+import {
+  useClientSession,
+  type SessionClient,
+  type UseSessionResult,
+} from "./use-session";
 
 export interface KwivaAuthClientOptions {
   baseURL?: string;
-  plugins?: AuthPluginKind[];
+  plugins?: AuthFeatureKind[];
 }
 
 /** A Kwiva auth client: the BA client plus Kwiva-owned hooks. */
 export interface KwivaAuthClient {
   useSession(): UseSessionResult;
   useCan(ability: string): boolean;
-  /** The underlying BA React client (advanced usage inside @kwiva/* only). */
-  readonly client: ReturnType<typeof createAuthClient>;
+  /** Kwiva-owned session surface; engine client types stay sealed. */
+  readonly client: SessionClient;
 }
 
 /** Create the Kwiva auth client backed by the Better Auth React client. */

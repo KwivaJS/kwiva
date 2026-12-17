@@ -12,7 +12,7 @@ import {
 } from "@kwiva/core";
 
 import type { PolicyRegistryLike } from "../policy/registry";
-import type { BetterAuthInstance } from "./instance";
+import type { AuthInstance } from "./instance";
 
 /** Resolved BA session in Kwiva's shape. */
 export interface AuthSessionResult {
@@ -80,7 +80,7 @@ function splitResult(value: unknown): {
 
 /** Resolve the current session from request cookies/headers. */
 export async function resolveSession(
-  instance: BetterAuthInstance,
+  instance: AuthInstance,
   request: Request
 ): Promise<AuthSessionResult> {
   const raw = await instance.api.getSession({ headers: request.headers });
@@ -129,7 +129,7 @@ export function toAuthScope(
 
 /** Resolve the scope for a request (null user when signed out). */
 export async function resolveAuthScope(
-  instance: BetterAuthInstance,
+  instance: AuthInstance,
   request: Request,
   policies?: PolicyRegistryLike
 ): Promise<AuthScope> {
@@ -138,7 +138,7 @@ export async function resolveAuthScope(
 
 /** Run `fn` inside the ambient scope resolved from the request. */
 export async function withAuthScope<T>(
-  instance: BetterAuthInstance,
+  instance: AuthInstance,
   request: Request,
   fn: () => T,
   policies?: PolicyRegistryLike

@@ -13,11 +13,10 @@ import {
 } from "@kwiva/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
-import { tryGetKwiva, type HttpContext } from "../pipeline/context";
+import type { HttpContext } from "../pipeline/context";
 import { createChannelHandle, type ChannelHandle } from "./channel";
 import { createPresenceHandle, type PresenceHandle } from "./presence";
 import { AsyncQueue } from "./queue";
-import { upgraded, type UpgradeSource } from "./upgrade";
 
 /** Handler ctx for WS routes: HTTP ctx plus the socket and pub/sub handles. */
 export interface WsContext extends HttpContext {
@@ -35,9 +34,9 @@ interface ConnState {
 }
 
 /**
- * Live connections. Keyed by `ws.data` — Elysia 2 hands a fresh `ws` wrapper
- * to each hook (`open`/`message`/`close` identities differ), but `ws.data`
- * is the same object for the lifetime of the connection.
+ * Live connections. Keyed by `ws.data` rather than the `ws` wrapper: the data
+ * object is stable for the lifetime of the connection even when the runtime
+ * hands a fresh wrapper to each hook (`open`/`message`/`close`).
  */
 const conns = new WeakMap<object, ConnState>();
 
@@ -164,18 +163,9 @@ export function openConnection(
   appCtx: AppContext,
   route: RouteDefinition
 ): void {
-  // Elysia 2 RC keeps the upgrade context on `ws.data.context`; earlier
-  // betas exposed `ws.data.elysia.request`. Read both so the validated ctx is
-  // found either way.
-  const data = (
-    ws as {
-      data?: { elysia?: UpgradeSource; context?: object };
-    }
-  ).data;
-  const request = data?.elysia?.request;
-  const kwiva =
-    (data?.context !== undefined ? tryGetKwiva(data.context) : undefined) ??
-    (request !== undefined ? upgraded.get(request) : undefined);
+  // The engine carries the validated upgrade ctx on `ws.data.kwiva`.
+  const data = (ws as { data?: { kwiva?: HttpContext } }).data;
+  const kwiva = data?.kwiva;
   // No validated upgrade ctx means the upgrade pipeline did not run (or was
   // rejected): never open a connection without middleware/hooks.
   if (kwiva === undefined) {

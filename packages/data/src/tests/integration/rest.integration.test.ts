@@ -279,4 +279,192 @@ describe("restRoutes", () => {
     });
     expect(res.status).toBe(404);
   });
+
+  async function seedViews(): Promise<void> {
+    for (const [title, views] of [
+      ["alpha", 5],
+      ["bravo", 10],
+      ["charlie", 15],
+    ] as const) {
+      const res = await routeOf(Post, "POST", "/api/posts").handler({
+        params: {},
+        query: {},
+        body: { title, views },
+        access: access(),
+      });
+      expect(res.status).toBe(201);
+    }
+  }
+
+  async function list(query: Record<string, string>) {
+    const res = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query,
+      body: undefined,
+      access: access(),
+    });
+    expect(res.status).toBe(200);
+    return res.body as unknown[];
+  }
+
+  test("range, in, and null filters are applied by the builder", async () => {
+    await seedViews();
+    expect((await list({ "filter.views[gte]": "10" })).length).toBe(2);
+    expect((await list({ "filter.views[lt]": "10" })).length).toBe(1);
+    expect((await list({ "filter.views[lte]": "10" })).length).toBe(2);
+    expect((await list({ "filter.views[gt]": "10" })).length).toBe(1);
+    expect((await list({ "filter.views[in]": "5,15" })).length).toBe(2);
+    expect((await list({ "filter.slug[null]": "true" })).length).toBe(3);
+    expect((await list({ "filter.title[in]": "alpha,charlie" })).length).toBe(
+      2
+    );
+  });
+
+  test("meta.total reflects the filtered plan, not the whole table", async () => {
+    await seedViews();
+    const res = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: { "filter.views[gte]": "10", meta: "1", perPage: "1" },
+      body: undefined,
+      access: access(),
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      data: [{ title: "bravo" }],
+      meta: { total: 2, perPage: 1, lastPage: 2, from: 1, to: 1 },
+    });
+    expect((res.body as { meta: object }).meta).not.toHaveProperty("limited");
+  });
+
+  test("q uses an ILIKE fallback for models without FTS", async () => {
+    await seedViews();
+    expect(
+      (await list({ q: "BRA" })).map((row) => (row as { title: string }).title)
+    ).toEqual(["bravo"]);
+    expect((await list({ q: "%" })).length).toBe(0);
+  });
+
+  test("trashed rows are revealed by withTrashed without a limited flag", async () => {
+    await seedViews();
+    const all = await list({});
+    const first = (all[0] as { id: string }).id;
+    const removed = await routeOf(Post, "DELETE", "/api/posts/:id").handler({
+      params: { id: first },
+      query: {},
+      body: undefined,
+      access: access(),
+    });
+    expect(removed.status).toBe(204);
+    expect((await list({})).length).toBe(2);
+    expect((await list({ withTrashed: "1" })).length).toBe(3);
+    const withMeta = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: { withTrashed: "1", meta: "1" },
+      body: undefined,
+      access: access(),
+    });
+    expect(withMeta.status).toBe(200);
+    expect(
+      (withMeta.body as { meta: { total: number; limited?: boolean } }).meta
+        .total
+    ).toBe(3);
+    expect(
+      (withMeta.body as { meta: { limited?: boolean } }).meta.limited
+    ).toBeUndefined();
+  });
+
+  test("query scope narrows the list and the meta total before pagination", async () => {
+    await seedViews();
+    const scoped = access({
+      scope: (query) =>
+        (query as { where(ref: unknown, value: unknown): unknown }).where(
+          (f: Record<string, string>) => f.views,
+          10
+        ),
+    });
+    const res = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: { meta: "1" },
+      body: undefined,
+      access: scoped,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      data: [{ title: "bravo" }],
+      meta: { total: 1 },
+    });
+    const crafted = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: { "filter.views[gte]": "0" },
+      body: undefined,
+      access: scoped,
+    });
+    expect((crafted.body as unknown[]).length).toBe(1);
+  });
+
+  test("row authorization filters pages and 404s single rows", async () => {
+    await seedViews();
+    const rowAccess = access({
+      authorizeRow: (row) => (row as { title: string }).title !== "bravo",
+    });
+    const listed = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: { meta: "1" },
+      body: undefined,
+      access: rowAccess,
+    });
+    expect(listed.status).toBe(200);
+    expect((listed.body as { data: unknown[] }).data.length).toBe(2);
+    expect((listed.body as { meta: { limited?: boolean } }).meta.limited).toBe(
+      true
+    );
+
+    const rows = await list({});
+    const bravo = rows.find(
+      (row) => (row as { title: string }).title === "bravo"
+    ) as { id: string };
+    const got = await routeOf(Post, "GET", "/api/posts/:id").handler({
+      params: { id: bravo.id },
+      query: {},
+      body: undefined,
+      access: rowAccess,
+    });
+    expect(got.status).toBe(404);
+    const patched = await routeOf(Post, "PATCH", "/api/posts/:id").handler({
+      params: { id: bravo.id },
+      query: {},
+      body: { title: "hijack" },
+      access: rowAccess,
+    });
+    expect(patched.status).toBe(404);
+    const removed = await routeOf(Post, "DELETE", "/api/posts/:id").handler({
+      params: { id: bravo.id },
+      query: {},
+      body: undefined,
+      access: rowAccess,
+    });
+    expect(removed.status).toBe(404);
+  });
+
+  test("field policy filters reads and writes", async () => {
+    const created = await routeOf(Post, "POST", "/api/posts").handler({
+      params: {},
+      query: {},
+      body: { title: "secret", views: 7 },
+      access: access({
+        fieldPolicy: { can: (_action, field) => field !== "views" },
+      }),
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).not.toHaveProperty("views");
+    const got = await routeOf(Post, "GET", "/api/posts").handler({
+      params: {},
+      query: {},
+      body: undefined,
+      access: access({
+        fieldPolicy: { can: (_action, field) => field !== "views" },
+      }),
+    });
+    expect((got.body as unknown[])[0]).not.toHaveProperty("views");
+  });
 });

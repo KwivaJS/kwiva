@@ -9,7 +9,7 @@
 // dispatching with `afterCommit` and no open transaction enqueues at once)
 // while rollback callbacks are dropped.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
 /** One transaction scope: id + registered callbacks. */
 export interface TransactionScope {
@@ -18,7 +18,7 @@ export interface TransactionScope {
   readonly rollbacks: Array<() => unknown | Promise<unknown>>;
 }
 
-const storage = new AsyncLocalStorage<TransactionScope>();
+const storage = createAsyncLocalStorage<TransactionScope>();
 
 /** Run `fn` inside a fresh transaction scope. */
 export function runInTransaction<T>(id: string, fn: () => T): T {

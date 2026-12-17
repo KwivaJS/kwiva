@@ -10,6 +10,7 @@ import {
   bunJoinPath,
   bunResolvePath,
 } from "@kwiva/core/bun-native";
+import type { ControllerBuilder } from "@kwiva/http";
 import type { AssetManifest } from "@kwiva/ui";
 
 /** Public prefix for every emitted client asset: entry, chunks, CSS, manifest. */
@@ -112,42 +113,82 @@ export async function assetResponse(
   });
 }
 
-/** Map an emitted relative path to its dev-server URL. */
-function withAssetsPrefix(path: string): string {
+/** Map an emitted relative path to its public URL under `prefix`. */
+function withAssetsPrefix(
+  path: string,
+  prefix: string = ASSETS_PREFIX
+): string {
   return /^(https?:|\/)/i.test(path)
     ? path
-    : `${ASSETS_PREFIX}${path.replace(/^\/+/, "")}`;
+    : `${prefix}${path.replace(/^\/+/, "")}`;
 }
 
 /**
- * Read `asset-manifest.gen.json` and expose it to the renderer as an
- * `AssetManifest`, with emitted paths mapped to the dev asset URLs.
+ * Read `asset-manifest.gen.json` from a build output directory and expose it
+ * to the renderer as an `AssetManifest`, with emitted paths mapped to public
+ * URLs. Returns `undefined` when no manifest exists (no client build), so a
+ * production boot can avoid wiring dead asset URLs.
  */
-export async function readClientAssetManifest(
-  distDir: string
-): Promise<AssetManifest> {
-  const fallback: AssetManifest = {
-    entry: "client",
-    files: {
-      client: `${ASSETS_PREFIX}client.js`,
-      "client.js": `${ASSETS_PREFIX}client.js`,
-    },
-  };
+export async function loadClientAssetManifest(
+  distDir: string,
+  prefix: string = ASSETS_PREFIX
+): Promise<AssetManifest | undefined> {
   try {
     const raw = (await Bun.file(
       bunJoinPath(distDir, MANIFEST_FILE)
     ).json()) as AssetManifest;
     const files: Record<string, string> = {};
     for (const [name, value] of Object.entries(raw.files ?? {})) {
-      files[name] = withAssetsPrefix(value);
+      files[name] = withAssetsPrefix(value, prefix);
     }
-    const css = (raw.css ?? []).map(withAssetsPrefix);
+    const css = (raw.css ?? []).map((path) => withAssetsPrefix(path, prefix));
     return {
       ...(raw.entry !== undefined ? { entry: raw.entry } : {}),
       files,
       ...(css.length > 0 ? { css } : {}),
     };
   } catch {
-    return fallback;
+    return undefined;
   }
+}
+
+/**
+ * Dev-server manifest: `loadClientAssetManifest` with a fallback entry so a
+ * page still renders a script URL before the first bundle exists.
+ */
+export async function readClientAssetManifest(
+  distDir: string
+): Promise<AssetManifest> {
+  return (
+    (await loadClientAssetManifest(distDir)) ?? {
+      entry: "client",
+      files: {
+        client: `${ASSETS_PREFIX}client.js`,
+        "client.js": `${ASSETS_PREFIX}client.js`,
+      },
+    }
+  );
+}
+
+/**
+ * Mount the emitted-asset routes on a controller builder: the legacy entry
+ * alias plus every file under `ASSETS_PREFIX`. Shared by the dev server and
+ * the production server so both resolve chunks the same way.
+ */
+export function registerAssetRoutes(
+  api: ControllerBuilder,
+  distDir: string
+): void {
+  // Backward-compatible alias — keep relative chunk imports resolving
+  // under the canonical `/__kwiva/assets/` directory.
+  api.get("/__kwiva/client.js", {
+    handler: (ctx) =>
+      Response.redirect(
+        new URL(`${ASSETS_PREFIX}client.js`, ctx.request.url),
+        302
+      ),
+  });
+  api.get("/__kwiva/assets/*", {
+    handler: (ctx) => assetResponse(distDir, ctx.request),
+  });
 }

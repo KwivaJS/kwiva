@@ -22,26 +22,15 @@ const TSCONFIG = `${JSON.stringify(
       resolveJsonModule: true,
       jsx: "react-jsx",
       types: ["bun"],
+      paths: {
+        "#/*": ["./src/*"],
+      },
     },
     include: ["bootstrap/**/*", "src/**/*", "test/**/*"],
   },
   null,
   2
 )}\n`;
-
-const SERVER = `import { startApp } from "@kwiva/cli";
-
-// App-owned entry point: assemble, listen, and drain on termination.
-// Client assets are built by \`kwiva build\` for page-bearing apps.
-const root = \`\${import.meta.dir}/..\`;
-const port = Number(process.env.PORT ?? 3000);
-const server = await startApp({ root, port });
-
-console.log(\`kwiva → \${server.url}\`);
-const stop = () => void server.close();
-process.on("SIGINT", stop);
-process.on("SIGTERM", stop);
-`;
 
 const WELCOME = `import { defineController } from "@kwiva/http";
 
@@ -102,19 +91,22 @@ A Kwiva app. App code imports only \`@kwiva/*\`.
 \`\`\`bash
 bun install
 bun run dev          # http://localhost:3000
+bun run start        # production entry (no HMR)
 bun run test         # in-process HTTP tests
 bun run typecheck
 \`\`\`
 
-Or start the app-owned entry directly: \`bun bootstrap/server.ts\`.
-
 ## Layout
 
-- \`bootstrap/app.ts\` — the \`defineApp\` record (discovery is folder-based).
-- \`bootstrap/server.ts\` — listen + coordinated shutdown.
+- \`src/bootstrap/app.ts\` — the \`defineApp\` record: units, modules, and boot declarations (migrations, auth policies, MCP tools, page middleware). Discovery is folder-based.
 - \`src/config/*.ts\` — typed config sections.
 - \`src/app/\` — controllers, services, models, and other discovered units.
 - \`test/\` — in-process tests using \`withApp\` and its HTTP verb helpers.
+
+\`tsconfig.json\` maps \`#/*\` to \`src/*\`: import app code as \`#/app/...\`,
+\`#/modules/...\` or \`#/ui/...\` instead of \`../\` chains. Sibling files stay
+relative (\`./contracts\`). The same \`#/*\` entry is declared in
+\`package.json#imports\`, which is what Bun resolves at runtime.
 
 See the [API reference](https://github.com/kwivajs/kwivajs/blob/main/docs/framework/api-reference.md)
 and [dependency injection](https://github.com/kwivajs/kwivajs/blob/main/docs/framework/dependency-injection.md).
@@ -131,9 +123,11 @@ export function scaffoldFiles(name: string): Record<string, string> {
         version: "0.1.0",
         private: true,
         type: "module",
+        imports: { "#/*": "./src/*" },
         engines: { bun: ">=1.4.0" },
         scripts: {
           dev: "kwiva dev",
+          start: "kwiva serve",
           build: "kwiva build",
           test: "kwiva test",
           typecheck: "tsc --noEmit",
@@ -163,8 +157,7 @@ export function scaffoldFiles(name: string): Record<string, string> {
       2
     )}\n`,
     "tsconfig.json": TSCONFIG,
-    "bootstrap/app.ts": `import { defineApp } from "@kwiva/core";\n\nexport const app = defineApp({ name: ${JSON.stringify(name)} });\n`,
-    "bootstrap/server.ts": SERVER,
+    "src/bootstrap/app.ts": `import { defineApp } from "@kwiva/core";\n\nexport const app = defineApp({ name: ${JSON.stringify(name)} });\n`,
     "src/config/app.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ name: ${JSON.stringify(
       name
     )}, port: 3000, url: "http://localhost:3000" });\n`,
@@ -183,11 +176,8 @@ import { defineConfig } from "@kwiva/core";
 
 export default defineConfig({
   appName: ${JSON.stringify(name)},
-  driver: "better-auth",
-  basePath: "/api/auth",
   env: { secret: "BETTER_AUTH_SECRET" },
-  providers: [emailPassword()],
-  emailAndPassword: { enabled: true },
+  providers: [emailPassword({ minPasswordLength: 8 })],
 });
 `,
     "src/app/http/controllers/welcome.ts": WELCOME,

@@ -57,4 +57,30 @@ describe("resolveServerLimits", () => {
       idleTimeout: 0,
     });
   });
+
+  test("every preset resolves to its documented limits", () => {
+    expect(resolveServerLimits({ preset: "development" })).toEqual({
+      development: true,
+      idleTimeout: 0,
+    });
+    expect(resolveServerLimits({ preset: "test" })).toEqual({
+      development: false,
+      idleTimeout: 30,
+      maxRequestBodySize: 1024 * 1024,
+    });
+    expect(
+      resolveServerLimits({
+        preset: "production",
+        hostname: "127.0.0.1",
+        reusePort: true,
+        development: true,
+      })
+    ).toEqual({
+      development: true,
+      idleTimeout: 60,
+      maxRequestBodySize: 10 * 1024 * 1024,
+      hostname: "127.0.0.1",
+      reusePort: true,
+    });
+  });
 });

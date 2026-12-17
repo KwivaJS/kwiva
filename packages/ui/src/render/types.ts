@@ -23,6 +23,8 @@ export interface PageSnapshot {
   readonly search?: Record<string, unknown>;
   /** Per-layout loader results keyed by discovered layout path. */
   readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+  /** Layout chain paths (root → deepest) resolved by the server. */
+  readonly layouts?: readonly string[];
 }
 
 /**

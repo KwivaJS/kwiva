@@ -113,6 +113,23 @@ describe("defineModel", () => {
     });
   });
 
+  test("vector fields carry dimensions into the IR (ADR-0144)", () => {
+    const Doc = defineModel((f) => ({
+      id: f.id(),
+      embedding: f.vector({ dimensions: 1536 }).optional(),
+    }));
+    expect(Doc.ir.fields["embedding"]).toMatchObject({
+      name: "embedding",
+      column: "embedding",
+      kind: "vector",
+      dimensions: 1536,
+      nullable: true,
+    });
+    expect(() =>
+      defineModel((f) => ({ id: f.id(), bad: f.vector({ dimensions: 0 }) }))
+    ).toThrow("positive integer");
+  });
+
   test("registry binds const names (table derivation)", () => {
     resetRegistry();
     const BlogPost = defineModel((f) => ({ id: f.id() }));

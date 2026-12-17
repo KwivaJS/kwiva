@@ -21,6 +21,9 @@ export function assertSafeKey(key: string, label = "storage key"): void {
   if (SCHEME.test(key) || key.includes("://")) {
     throw invalid(`${label} "${key}" must not contain a URL scheme`);
   }
+  if (key.includes("\0")) {
+    throw invalid(`${label} must not contain a null byte`);
+  }
   if (
     key.startsWith("/") ||
     key.includes("\\") ||
@@ -57,7 +60,11 @@ export function scopePrefix(prefix: string, filter = ""): string {
 export function assertWithinScope(key: string, root: string): void {
   assertSafeKey(key, "returned storage key");
   const cleanRoot = root.replace(/\/+$/, "");
-  if (cleanRoot !== "" && !key.startsWith(`${cleanRoot}/`)) {
+  if (
+    cleanRoot !== "" &&
+    key !== cleanRoot &&
+    !key.startsWith(`${cleanRoot}/`)
+  ) {
     throw invalid(
       `returned storage key "${key}" is outside its tenant root "${cleanRoot}"`
     );

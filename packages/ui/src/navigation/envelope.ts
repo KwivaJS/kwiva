@@ -48,6 +48,11 @@ function parseEnvelope(value: unknown, status: number): PageEnvelope {
   const layoutData = isRecord(value["layoutData"])
     ? (value["layoutData"] as Record<string, Record<string, unknown>>)
     : undefined;
+  const layouts = Array.isArray(value["layouts"])
+    ? value["layouts"].filter(
+        (entry): entry is string => typeof entry === "string"
+      )
+    : undefined;
   return {
     component:
       typeof value["component"] === "string"
@@ -81,6 +86,7 @@ function parseEnvelope(value: unknown, status: number): PageEnvelope {
       : {}),
     ...(matches !== undefined ? { matches } : {}),
     ...(layoutData !== undefined ? { layoutData } : {}),
+    ...(layouts !== undefined ? { layouts } : {}),
     ...(typeof value["redirect"] === "string"
       ? { redirect: value["redirect"] }
       : {}),

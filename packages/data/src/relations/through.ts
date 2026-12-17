@@ -12,6 +12,8 @@ import { resolveModel } from "../model/register";
 import { emptyState, runSelect, type ResolvedBinding } from "../query/compiler";
 import { columnName, fkColumn } from "../query/naming";
 import { getDb } from "../runtime";
+import { applyLoadFilter } from "./constraints";
+import type { SubFilter } from "./plans";
 import { distinct, pkFieldOf, tableOf } from "./shared";
 
 export async function loadThrough(
@@ -19,7 +21,8 @@ export async function loadThrough(
   binding: ResolvedBinding,
   rel: RelationDefinition,
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<number, unknown>> {
   const through = boundOf(resolveModel(rel.throughModel ?? ""));
   if (through === undefined || through.table === undefined) {
@@ -54,7 +57,8 @@ export async function loadThrough(
     secondCol,
     parentByThrough,
     throughRows.map((row) => row[throughPkCol]),
-    tenantId
+    tenantId,
+    filter
   );
   const rows = new Map<number, unknown>();
   parents.forEach((parent, index) => {
@@ -70,7 +74,8 @@ async function fetchTargets(
   secondCol: string,
   parentByThrough: Map<unknown, unknown>,
   throughIds: unknown[],
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<unknown, Array<Record<string, unknown>>>> {
   const grouping = new Map<unknown, Array<Record<string, unknown>>>();
   const ids = distinct(throughIds);
@@ -81,6 +86,7 @@ async function fetchTargets(
     { kind: "in", field: secondCol, values: ids, negate: false, raw: true },
   ];
   if (tenantId !== undefined) state.tenantId = tenantId;
+  applyLoadFilter(state, filter);
   for (const row of await runSelect(getDb(), binding, state)) {
     const parentId = parentByThrough.get(row[groupKey]);
     if (parentId === undefined) continue;

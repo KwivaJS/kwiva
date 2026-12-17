@@ -2,15 +2,17 @@
 //
 // Const name IS the identity (no string name); route ids bind at mount time
 // (`bindRouteIds`), the same pattern as models (`bindName`). The builder
-// collects `RouteDefinition`s; Elysia compilation happens in `pipeline/`.
+// collects `RouteDefinition`s; compilation into the engine happens in `pipeline/`.
 
 import type { HttpContext } from "../pipeline/context";
 import type { Middleware } from "../middleware/define-middleware";
+import type { CorsOptions } from "../middleware/cors";
+import type { CacheRule } from "../server/http-cache";
 import type { Contract, ContractRouteOptions } from "./define-contract";
 import { deriveRouteId } from "./route-ids";
 import { emptyScope, makeBuilder } from "./builder";
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "QUERY";
 
 /** Minimal Standard Schema surface (engine-neutral, no validator import). */
 export interface StandardSchema {
@@ -46,6 +48,21 @@ export interface RouteOptions {
   openAPI?: Record<string, unknown>;
   /** Ability checked by the installed permission checker before the handler. */
   permission?: string;
+  // ---- Inline route-rule overrides ---------------------------------------
+  // Precedence (low → high): `src/config/routes.ts` pattern rules (least to
+  // most specific) → these per-route values → `false` resets an inherited
+  // key. `headers` and `cache` objects merge key by key; the other fields
+  // replace the rule value wholesale. See `server/route-rules/`.
+  /** Extra response headers (merged over the matching rule's headers). */
+  headers?: Record<string, string>;
+  /** Response cache for this route; `false` disables an inherited cache. */
+  cache?: CacheRule | number | false;
+  /** Proxy this route to an upstream URL (replaces the matching rule). */
+  proxy?: string;
+  /** CORS for this route (`true` = permissive defaults, `false` = off). */
+  cors?: boolean | CorsOptions;
+  /** Redirect this route instead of running it (`302` by default). */
+  redirect?: string | { to: string; status?: number };
 }
 
 export interface WsOptions {
@@ -86,6 +103,12 @@ export interface RouteDefinition {
   openAPI?: Record<string, unknown>;
   /** Permission namespace (recorded for M5 enforcement). */
   permission?: string;
+  /** Inline route-rule overrides (see `RouteOptions`). */
+  headers?: Record<string, string>;
+  cache?: CacheRule | number | false;
+  proxy?: string;
+  cors?: boolean | CorsOptions;
+  redirect?: string | { to: string; status?: number };
   /** Expanded macro options (kept for introspection). */
   macros?: Record<string, unknown>;
 }
@@ -203,6 +226,21 @@ export interface ControllerBuilder {
     options: RouteOptions & { handler: RouteHandler },
     macros?: Record<string, unknown>
   ): RouteDefinition;
+  query(
+    path: string,
+    handler: RouteHandler,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
+  query<P extends string, C extends Contract>(
+    path: P,
+    options: ContractRouteOptions<C, P>,
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
+  query(
+    path: string,
+    options: RouteOptions & { handler: RouteHandler },
+    macros?: Record<string, unknown>
+  ): RouteDefinition;
   ws(
     path: string,
     options: WsOptions,
@@ -230,8 +268,8 @@ export interface GuardScope {
 }
 
 /**
- * Elysia `detail` metadata for a route (docs-only — carries no runtime
- * schema, so Elysia never validates; the pipeline stays authoritative).
+ * Route `detail` metadata (docs-only — carries no runtime schema, so the
+ * engine never validates from it; the pipeline stays authoritative).
  * The `openAPI` escape hatch spreads last and wins over derived fields.
  */
 export function routeDetail(route: RouteDefinition): Record<string, unknown> {
@@ -289,7 +327,7 @@ export { resolveMiddlewareRefs } from "../shared/middleware-refs";
 
 /**
  * Bind route ids (`ControllerName.verb`). Pure (no engine); mounting onto
- * Elysia happens in `pipeline/` + `server/`. Throws on duplicates.
+ * the HTTP kernel happens in `pipeline/` + `server/`. Throws on duplicates.
  */
 export function bindRouteIds(
   name: string,

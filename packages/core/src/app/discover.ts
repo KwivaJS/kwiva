@@ -21,7 +21,10 @@ export type UnitKind =
   | "commands"
   | "controllers"
   | "middleware"
-  | "pages";
+  | "pages"
+  | "panel"
+  | "health"
+  | "notifications";
 
 export const DEFAULT_FOLDERS: Record<UnitKind, string> = {
   models: "src/app/models",
@@ -36,7 +39,24 @@ export const DEFAULT_FOLDERS: Record<UnitKind, string> = {
   controllers: "src/app/http/controllers",
   middleware: "src/app/http/middleware",
   pages: "src/ui/pages",
+  panel: "src/app/panel",
+  health: "src/app/health",
+  notifications: "src/app/notifications",
 };
+
+/**
+ * Generated page modules (Panel and other codegen) live outside app source so
+ * `src/ui/pages` stays hand-written. Scanned in addition to the default pages
+ * folder by app assembly; absent means no generated pages.
+ */
+export const GENERATED_PAGES_FOLDER = "src/.kwiva/pages";
+
+/** Discovery options. `accept` lets an owning package filter tagged units. */
+export interface DiscoverOptions {
+  readonly accept?: (unit: unknown) => boolean;
+  /** Override the folder for this discovery pass (e.g. generated pages). */
+  readonly folder?: string;
+}
 
 export interface RegisteredUnit<U = unknown> {
   /** Const name (the unit's identity, ADR-0009). */
@@ -100,19 +120,26 @@ function bindModelName(name: string, unit: object): void {
 /** Discover one unit kind from its default folder (import + register). */
 async function discoverFolder(
   root: string,
-  kind: UnitKind
+  kind: UnitKind,
+  options?: DiscoverOptions
 ): Promise<RegisteredUnit[]> {
-  return discoverFolderAt(root, DEFAULT_FOLDERS[kind], kind);
+  return discoverFolderAt(
+    root,
+    options?.folder ?? DEFAULT_FOLDERS[kind],
+    kind,
+    options
+  );
 }
 
 /** Discover units from an explicit folder relative to `root` (flat). */
 export async function discoverPaths(
   root: string,
-  folders: ReadonlyArray<string>
+  folders: ReadonlyArray<string>,
+  options?: DiscoverOptions
 ): Promise<RegisteredUnit[]> {
   const units: RegisteredUnit[] = [];
   for (const folder of folders) {
-    units.push(...(await discoverFolderAt(root, folder)));
+    units.push(...(await discoverFolderAt(root, folder, undefined, options)));
   }
   return units;
 }
@@ -124,12 +151,14 @@ export async function discoverPaths(
 export async function discoverFolderAt(
   root: string,
   folder: string,
-  kind?: UnitKind
+  kind?: UnitKind,
+  options?: DiscoverOptions
 ): Promise<RegisteredUnit[]> {
   const abs = bunResolvePath(root, folder);
-  // Pages nest by design (`posts/index.tsx` — ADR-0014); every other
-  // kind stays flat (subfolders are helpers, never units).
-  const files = kind === "pages" ? await walkFiles(abs) : await topFiles(abs);
+  // Pages and Panel nest by design; other kinds stay flat (subfolders are
+  // helpers, never units).
+  const nested = kind === "pages" || kind === "panel";
+  const files = nested ? await walkFiles(abs) : await topFiles(abs);
   const units: RegisteredUnit[] = [];
   const seen = new Set<object>();
   for (const file of files) {
@@ -142,6 +171,7 @@ export async function discoverFolderAt(
       ) {
         continue;
       }
+      if (options?.accept !== undefined && !options.accept(unit)) continue;
       // Folder barrels re-export the same const from unit files. Register the
       // identity once so a barrel cannot double-mount a controller/page or
       // instantiate a service twice.
@@ -165,29 +195,20 @@ export async function discoverFolderAt(
  */
 export async function discoverKind(
   root: string,
-  kind: UnitKind
+  kind: UnitKind,
+  options?: DiscoverOptions
 ): Promise<RegisteredUnit[]> {
-  return discoverFolder(root, kind);
+  return discoverFolder(root, kind, options);
 }
 
 /** Scan the default folders under `root`, importing and registering every unit. */
-export async function discoverUnits(root: string): Promise<UnitRegistry> {
-  const registry: UnitRegistry = {
-    models: [],
-    services: [],
-    policies: [],
-    jobs: [],
-    events: [],
-    listeners: [],
-    tasks: [],
-    workflows: [],
-    commands: [],
-    controllers: [],
-    middleware: [],
-    pages: [],
-  };
+export async function discoverUnits(
+  root: string,
+  options: Partial<Record<UnitKind, DiscoverOptions>> = {}
+): Promise<UnitRegistry> {
+  const registry = {} as UnitRegistry;
   for (const kind of Object.keys(DEFAULT_FOLDERS) as UnitKind[]) {
-    registry[kind] = await discoverFolder(root, kind);
+    registry[kind] = await discoverFolder(root, kind, options[kind]);
   }
   return registry;
 }

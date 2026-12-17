@@ -6,6 +6,7 @@ import {
   type HookDefinition,
   type IndexDefinition,
   type ModelDefinition,
+  type ModelOptions,
   type ModelSearchOptions,
   type RelationDefinition,
   type ScopeDefinition,
@@ -29,7 +30,9 @@ interface CompileOptions {
   uniques?: string[][];
   routes: boolean;
   primaryKey?: string;
+  optimisticLock?: string;
   search?: ModelSearchOptions;
+  rest?: ModelOptions["rest"];
 }
 
 export function compileIR(
@@ -68,6 +71,7 @@ function compileFields(
       primaryKey: d.primaryKey,
       ...(d.hasDefault ? { default: d.defaultValue } : {}),
       ...(d.enumValues !== undefined ? { enumValues: d.enumValues } : {}),
+      ...(d.dimensions !== undefined ? { dimensions: d.dimensions } : {}),
       ...(d.description !== undefined ? { description: d.description } : {}),
     };
   }
@@ -118,6 +122,10 @@ function compileOptions(options: CompileOptions): ModelDefinition["options"] {
     ...(options.primaryKey !== undefined
       ? { primaryKey: options.primaryKey }
       : {}),
+    ...(options.optimisticLock !== undefined
+      ? { optimisticLock: options.optimisticLock }
+      : {}),
     ...(options.search !== undefined ? { search: options.search } : {}),
+    ...(options.rest !== undefined ? { rest: options.rest } : {}),
   };
 }

@@ -6,9 +6,9 @@
 // the app's own user table, so no BA schema is needed in the example.
 //
 // Everything app-specific (migrations, auth, MCP, event context, page
-// middleware) is declared in `bootstrap/app.ts`; the harness only boots it.
+// middleware) is declared in `src/bootstrap/app.ts`; the harness only boots it.
 
-import type { BetterAuthInstance } from "@kwiva/auth";
+import type { AuthInstance } from "@kwiva/auth";
 import type { User } from "@kwiva/core";
 import { closeDatabase, resetRegistry } from "@kwiva/data";
 import { resetChannels, resetHub } from "@kwiva/http";
@@ -32,7 +32,7 @@ export const SESSION_COOKIE = "kwiva_session";
 
 const usersBySession = new Map<string, User>();
 
-function fakeAuthInstance(): BetterAuthInstance {
+function fakeAuthInstance(): AuthInstance {
   return {
     handler: (): Promise<Response> =>
       Promise.resolve(new Response(null, { status: 404 })),
@@ -53,13 +53,13 @@ function fakeAuthInstance(): BetterAuthInstance {
         };
       },
     },
-  } as unknown as BetterAuthInstance;
+  } as unknown as AuthInstance;
 }
 
 /** Boot the real app without listening (same seam as `kwiva dev`). */
 export function bootServer(
   options: {
-    readonly authInstance?: BetterAuthInstance;
+    readonly authInstance?: AuthInstance;
     readonly assets?: AssetManifest;
   } = {}
 ): Promise<BootedRoot> {

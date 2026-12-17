@@ -1,5 +1,121 @@
 # @kwiva/http
 
+## 1.0.0
+
+### Major Changes
+
+- 170b6d2: Coordinated 1.0.0 release of the framework packages. The public contract is
+  the frozen 23-factory surface, the additive model IR, the DI/API standards in
+  ADR-0138/0139, the runnable scaffold and the documented migration path from
+  0.x. Optional adapters stay at 0.x until a maturity review.
+
+### Minor Changes
+
+- App feature modules (ADR-0108): `defineModule` and `src/modules/<scope>/` discovery in core, scoped identity and module route prefixes, module config and context bags, module-aware boot, `assertUniqueRoutePaths`, and `make:module` / `--module` CLI generators with module-aware loaders.
+- 6badfb6: Wave 1 of the architecture redesign: one canonical error contract in core
+  (`ERROR_STATUS`, `statusForCode`, `codeForStatus`, `normalizeError`) consumed by
+  http and client; one transport-parameterized pipeline path for auto-REST routes
+  with an opt-in `permission` ability enforced through an AppContext checker
+  (`installPermissionChecker`); declarative route permissions on `RouteOptions`;
+  and one shared config-section application path used by both the CLI dev path
+  and the test boot seam.
+- db3c281: v1 Phase 1 — release integrity, app-owned database, graceful shutdown (ADR-0136/0137).
+
+  - `@kwiva/core`: `AppContext.database?: DatabaseSeam` (structural, no new
+    `@kwiva/*` dependency). `DatabaseSeam` is additive.
+  - `@kwiva/data`: `getKysely()` resolves the app-owned handle from the current
+    app-context scope first; `configureDatabase()` becomes a deprecated shim.
+  - `@kwiva/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
+    `AppServer.shutdown()` drains `waitUntil` work then stops Elysia.
+  - `@kwiva/testing`: `bootAppFromRoot` installs the configured database handle
+    and exposes `BootedRoot.shutdown()`; `src/config/openapi.ts` section;
+    additive `WithAppContext.http` verb helpers.
+  - `@kwiva/cli`: published `files` now include `src` alongside `bin/kwiva`
+    (full packed-install proof and the rest of the package graph are in
+    `v1-packaging.md`).
+  - `@kwiva/ui`: removed an unused `RouteTree` import.
+  - Repo gates: `bun run ci` now runs lint and example typecheck/test; ratchet
+    baselines no longer self-heal (`KWIVA_UPDATE_BASELINES=1` to create);
+    browser-reachable core-root imports are gated.
+  - Elysia stays at `2.0.0-beta.30` with a signed risk acceptance (ADR-0136):
+    no stable Elysia 2 exists and `2.0.0-rc.6` broke WebSocket tests.
+
+- 86c427a: Phase 3 v1 readiness: documented DI contract (boot singletons, named overrides,
+  per-request resolvers), generated public API reference, non-empty unit seams,
+  `QueryValues` typing and `ctx.html`, a runnable `kwiva new` scaffold with
+  `startApp`, global `-h`, real generated-construct smoke tests, and `withApp`
+  HTTP helpers with a nested-reuse option.
+
+  `ctx.query` now admits `string | string[]`; strict consumers that assumed a
+  single string must narrow. The pinned Elysia beta still collapses repeated keys
+  to the last value.
+
+### Patch Changes
+
+- 66db855: Add the typed service accessor and ambient app context. `loadService(Factory)`
+  and non-throwing `maybeLoadService(Factory)` resolve boot-instantiated services
+  by factory identity, inferring the return type from the factory; services are
+  bound to their const name by discovery or `createKernel({ services })`.
+  `runWithContext()` / `currentContext()` provide a lexical, async-safe app
+  context, installed by the HTTP pipeline around middleware, hooks, resolvers and
+  handlers. `AppContext`, `RequestContext` and `Kernel` now carry a `ServiceBag`
+  generic; `ServicesOf<typeof factories>` infers the whole bag.
+- Update all runtime and toolchain package pins to their latest versions.
+  `@elysia/eden` moves to `2.0.0-rc.2` to match the Elysia 2 RC server line;
+  the Elysia and OpenAPI RC pins remain ahead of their 1.x `latest` tags.
+  Transitive `cross-spawn` and `ws` were explicitly upgraded to clear all
+  reported advisories. TypeScript stays on 6.0.3: v7 removes the compiler
+  API used by Kwiva's functionality gates.
+- db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
+  condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
+  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  dialect imports it unconditionally). `bun run verify:pack` packs all workspace
+  packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
+- db3c281: v1 Phase 2 — benchmark-gated runtime efficiency (no API change).
+
+  - `@kwiva/http`: `compilePass()` splits input sections and snapshots
+    middleware/hook/resolver/authorize callbacks once per route at boot;
+    `validateInput()` accepts the compiled sections through an optional argument.
+    Malformed input contracts now fail at boot.
+  - `@kwiva/http`: request headers and cookies are parsed once per `Request` and
+    shared with `prepare`/validation; `applyHeaders` mutates mutable responses
+    instead of cloning.
+  - `@kwiva/core`: `RequestContext.response` keeps its public type but is now a
+    lazy `Response` (no per-request placeholder allocation).
+  - Evidence: `engineering/v1-readiness/phase2-results.md` (five-run medians,
+    A/B/A drift check, no parity claims).
+
+- Updated dependencies
+- Updated dependencies [6badfb6]
+- Updated dependencies [0070b41]
+- Updated dependencies [76fa9eb]
+- Updated dependencies [911ae72]
+- Updated dependencies [7279845]
+- Updated dependencies [66db855]
+- Updated dependencies [6badfb6]
+- Updated dependencies [66db855]
+- Updated dependencies [aeec933]
+- Updated dependencies [ca040b2]
+- Updated dependencies [e54653a]
+- Updated dependencies [66db855]
+- Updated dependencies [66db855]
+- Updated dependencies [66db855]
+- Updated dependencies [b13a0cb]
+- Updated dependencies [6badfb6]
+- Updated dependencies [66db855]
+- Updated dependencies [e4210f4]
+- Updated dependencies [e4210f4]
+- Updated dependencies
+- Updated dependencies [db3c281]
+- Updated dependencies [db3c281]
+- Updated dependencies [db3c281]
+- Updated dependencies [86c427a]
+- Updated dependencies [170b6d2]
+- Updated dependencies [4443d2e]
+  - @kwiva/core@1.0.0
+  - @kwiva/events@1.0.0
+  - @kwiva/data@1.0.0
+
 ## 0.2.0
 
 ### Minor Changes

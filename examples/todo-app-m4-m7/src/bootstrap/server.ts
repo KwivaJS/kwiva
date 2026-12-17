@@ -36,7 +36,7 @@ import {
   resetDefaultRegistry,
   validateAuthConfig,
   type AuthRuntime,
-  type BetterAuthInstance,
+  type AuthInstance,
 } from "@kwiva/auth";
 import { validateJobsConfig } from "@kwiva/jobs";
 import { pagesFromRegistry, renderPage } from "@kwiva/ui";
@@ -67,7 +67,7 @@ export interface TodoServerOptions {
   /** Pre-built config (tests); otherwise loaded from `src/config`. */
   config?: ConfigDefinition;
   /** Pre-built BA instance (tests); otherwise created from config. */
-  authInstance?: BetterAuthInstance;
+  authInstance?: AuthInstance;
 }
 
 function isControllerLike(unit: unknown): unit is Controller {

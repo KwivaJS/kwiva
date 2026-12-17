@@ -31,8 +31,7 @@ describe("kwiva new scaffold", () => {
 
       for (const file of [
         "tsconfig.json",
-        "bootstrap/app.ts",
-        "bootstrap/server.ts",
+        "src/bootstrap/app.ts",
         "src/app/http/controllers/welcome.ts",
         "src/ui/layouts/root.tsx",
         "test/welcome.test.ts",
@@ -42,9 +41,15 @@ describe("kwiva new scaffold", () => {
       ]) {
         expect(existsSync(join(app, file))).toBe(true);
       }
-      const server = readFileSync(join(app, "bootstrap/server.ts"), "utf8");
-      expect(server).toContain('from "@kwiva/cli"');
-      expect(server).toContain("startApp");
+      expect(manifest.scripts["start"]).toBe("kwiva serve");
+      const tsconfig = JSON.parse(
+        readFileSync(join(app, "tsconfig.json"), "utf8")
+      ) as { compilerOptions: { paths?: Record<string, string[]> } };
+      expect(tsconfig.compilerOptions.paths?.["#/*"]).toEqual(["./src/*"]);
+      const appManifest = JSON.parse(
+        readFileSync(join(app, "package.json"), "utf8")
+      ) as { imports?: Record<string, string> };
+      expect(appManifest.imports?.["#/*"]).toBe("./src/*");
       const generated = readFileSync(join(app, "test/welcome.test.ts"), "utf8");
       expect(generated).toContain("withApp");
       expect(generated).toContain('http.get("/")');

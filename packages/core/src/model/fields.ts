@@ -16,7 +16,8 @@ export type FieldKind =
   | "time"
   | "dateTime"
   | "enum"
-  | "json";
+  | "json"
+  | "vector";
 
 /**
  * Relation cardinality (Eloquent parity). Beyond belongsTo / hasOne / hasMany /
@@ -54,6 +55,11 @@ export interface FieldDefinition {
   primaryKey: boolean;
   /** Allowed values when `kind` is `"enum"`. */
   enumValues?: string[];
+  /**
+   * Vector width when `kind` is `"vector"` (`vector(n)`); omitted means an
+   * unconstrained `vector` column (ADR-0144).
+   */
+  dimensions?: number;
   /** Human-readable description (OpenAPI/Studio). */
   description?: string;
 }

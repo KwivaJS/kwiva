@@ -10,5 +10,6 @@ export * from "./indexes";
 export * from "./views";
 export * from "./rls";
 export * from "./enums";
+export * from "./vector";
 export * from "./sql";
 export type { OpBuildContext } from "./context";

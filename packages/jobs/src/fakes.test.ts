@@ -87,10 +87,10 @@ describe("fakeQueue", () => {
     const fake = fakeQueue();
     const RealJob = defineJob({ handler: async () => "real" });
     await dispatch(RealJob, undefined);
-    expect(engine.size()).toBe(0);
+    expect(await engine.size()).toBe(0);
     fake.restore();
     await dispatch(RealJob, undefined, { engine });
-    expect(engine.size()).toBe(1);
+    expect(await engine.size()).toBe(1);
     fake.restore(); // idempotent
   });
 });

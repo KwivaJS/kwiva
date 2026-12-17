@@ -46,17 +46,19 @@ interface RankedHit<
   rowIndex: number;
 }
 
+import { integer, numeric } from "@kwiva/core";
+
 function toRank(value: unknown): number {
-  const rank = Number(value);
-  return Number.isFinite(rank) ? rank : 0;
+  return numeric(value) ?? 0;
 }
 
 function toCount(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
+  return integer(value, { min: 0 }) ?? 0;
 }
 
 function toWeight(value: number | undefined): number {
-  return value !== undefined && Number.isFinite(value) && value > 0 ? value : 1;
+  const weight = numeric(value);
+  return weight !== undefined && weight > 0 ? weight : 1;
 }
 
 function searchOptionsFor(

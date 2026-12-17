@@ -7,7 +7,9 @@
 
 import type { AppDefinition } from "./define-app";
 import {
+  discoverKind,
   discoverUnits,
+  GENERATED_PAGES_FOLDER,
   type RegisteredUnit,
   type UnitKind,
   type UnitRegistry,
@@ -27,6 +29,9 @@ const ADDITIVE_KEY: Record<UnitKind, keyof AppDefinition | undefined> = {
   controllers: "controllers",
   middleware: "middleware",
   pages: "pages",
+  panel: "panel",
+  health: "health",
+  notifications: "notifications",
 };
 
 /** Merge the additive units for one kind into its discovered units. */
@@ -61,12 +66,22 @@ export async function assembleGlobal(
   root: string = process.cwd()
 ): Promise<UnitRegistry> {
   const discovered = await discoverUnits(root);
+  // Codegen output (Panel pages) lives outside app source but is discovered
+  // exactly like hand-written pages, so routing/hydration stay one pipeline.
+  const generatedPages = await discoverKind(root, "pages", {
+    folder: GENERATED_PAGES_FOLDER,
+  });
+  if (generatedPages.length > 0) {
+    discovered.pages = [...discovered.pages, ...generatedPages];
+  }
   for (const kind of Object.keys(discovered) as UnitKind[]) {
     const key = ADDITIVE_KEY[kind];
-    const additive =
-      key === undefined
-        ? undefined
-        : (app[key] as Array<{ path?: string }> | undefined);
+    const raw = key === undefined ? undefined : (app[key] as unknown);
+    // `jobs`/`events` may also be boot-declaration records; only arrays are
+    // additive unit lists.
+    const additive = Array.isArray(raw)
+      ? (raw as Array<{ path?: string }>)
+      : undefined;
     discovered[kind] = mergeAdditive(kind, discovered[kind], additive);
   }
   return discovered;

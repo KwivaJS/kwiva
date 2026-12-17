@@ -18,6 +18,16 @@ export interface Middleware {
   step: MiddlewareStep;
   /** Preflight handler flag (CORS): mount a synthetic OPTIONS route. */
   preflight?: boolean;
+  /**
+   * Post-pass hook: runs after the handler produced `ctx.response` (read it;
+   * the engine appends it to the route's after-handle hooks at compile time).
+   */
+  after?: (ctx: HttpContext) => unknown;
+  /**
+   * Opt into wire-byte capture before body parsing (`rawBody()`). The engine
+   * clones the request once and stores the bytes on `ctx.rawBody`.
+   */
+  rawBody?: { maxBytes?: number };
 }
 
 /** Define a middleware step (pre-pass; short-circuit via `Response`). */

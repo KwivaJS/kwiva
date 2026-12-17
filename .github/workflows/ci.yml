@@ -46,6 +46,14 @@ jobs:
         env:
           DATABASE_URL: postgres://kwiva:kwiva@localhost:5432/kwiva_test
 
+      # The same data suite against the real PostgreSQL service: exercises the
+      # production Bun SQL driver. The PGlite lane inside `bun run ci` remains
+      # the default. The URL must point at a disposable database (each test
+      # file resets the public schema).
+      - run: bun test packages/data/src
+        env:
+          KWIVA_TEST_DATABASE_URL: postgres://kwiva:kwiva@localhost:5432/kwiva_test
+
   windows-smoke:
     runs-on: windows-latest
     timeout-minutes: 30

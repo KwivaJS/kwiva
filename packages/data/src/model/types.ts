@@ -4,6 +4,7 @@
 import type {
   ModelDefinition,
   ModelHook,
+  ModelOptions,
   ModelSearchOptions,
 } from "@kwiva/core";
 
@@ -142,6 +143,13 @@ export interface ModelOptionsInput<F extends FieldsRecord = FieldsRecord> {
   timestamps?: boolean;
   softDelete?: boolean;
   audit?: boolean;
+  /**
+   * Record create/update/delete lifecycle events for the audit trail.
+   * NOT the same as `audit`: `audit` injects `createdBy`/`updatedBy` columns,
+   * `audited` emits before/after payloads through `onModelEvent` so
+   * `@kwiva/audit` can append hash-chained events. Runtime-only (not in IR).
+   */
+  audited?: boolean;
   tenantField?: string;
   permission?: string;
   fillable?: string[];
@@ -157,11 +165,23 @@ export interface ModelOptionsInput<F extends FieldsRecord = FieldsRecord> {
   uniques?: string[][];
   routes?: boolean;
   primaryKey?: string;
+  /**
+   * Optimistic-locking field: the name of an integer/version attribute
+   * (e.g. `"version"`). Updates, deletes and restores then match on the
+   * loaded value and raise a CONFLICT when another process changed the row.
+   */
+  optimisticLock?: string;
   scopes?: Record<string, ScopeFn<F>>;
   hooks?: HooksMap;
   indexes?: Array<{ columns: string[]; unique?: boolean; name?: string }>;
   /** Declarative Postgres full-text index (ADR-0020/ADR-0022). */
   search?: ModelSearchOptions;
+  /**
+   * Per-model REST query allowlists (ADR-0072). Same shape as the frozen
+   * `ModelOptions["rest"]` IR block; absent means all declared queryable
+   * fields/relations are accepted.
+   */
+  rest?: NonNullable<ModelOptions["rest"]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +208,8 @@ export interface BoundModel {
   fillable: string[] | undefined;
   guarded: string[];
   tenantField: string | undefined;
+  /** Opt-in audit trail (see `ModelOptionsInput.audited`). */
+  audited: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +259,10 @@ export interface ModelCore<F extends FieldsRecord> {
   whereLike: QueryBuilder<F, RowOf<F>>["whereLike"];
   /** FTS entry point (ADR-0020) — bound builder scoped to search mode. */
   search: QueryBuilder<F, RowOf<F>>["search"];
+  /** pgvector nearest-neighbour ordering (ADR-0144). */
+  nearest: QueryBuilder<F, RowOf<F>>["nearest"];
+  /** pgvector distance projection (ADR-0144). */
+  selectDistance: QueryBuilder<F, RowOf<F>>["selectDistance"];
   orderBy: QueryBuilder<F, RowOf<F>>["orderBy"];
   limit: QueryBuilder<F, RowOf<F>>["limit"];
   offset: QueryBuilder<F, RowOf<F>>["offset"];
@@ -245,6 +271,16 @@ export interface ModelCore<F extends FieldsRecord> {
   with: QueryBuilder<F, RowOf<F>>["with"];
   withTrashed: QueryBuilder<F, RowOf<F>>["withTrashed"];
   onlyTrashed: QueryBuilder<F, RowOf<F>>["onlyTrashed"];
+  forUpdate: QueryBuilder<F, RowOf<F>>["forUpdate"];
+  forShare: QueryBuilder<F, RowOf<F>>["forShare"];
+  groupBy: QueryBuilder<F, RowOf<F>>["groupBy"];
+  having: QueryBuilder<F, RowOf<F>>["having"];
+  union: QueryBuilder<F, RowOf<F>>["union"];
+  unionAll: QueryBuilder<F, RowOf<F>>["unionAll"];
+  withCte: QueryBuilder<F, RowOf<F>>["withCte"];
+  selectWindow: QueryBuilder<F, RowOf<F>>["selectWindow"];
+  whereJson: QueryBuilder<F, RowOf<F>>["whereJson"];
+  whereJsonContains: QueryBuilder<F, RowOf<F>>["whereJsonContains"];
   tenant(id: string): QueryBuilder<F, RowOf<F>>;
   scope(name: string, ...args: any[]): QueryBuilder<F, RowOf<F>>;
   whereRecord(record: Record<string, unknown>): QueryBuilder<F, RowOf<F>>;
@@ -286,6 +322,17 @@ export interface ModelCore<F extends FieldsRecord> {
   ): QueryBuilder<F, RowOf<F>>;
   all(): Promise<Array<InstanceRow<F>>>;
   get(): Promise<Array<InstanceRow<F>>>;
+  paginate(
+    page?: number,
+    perPage?: number
+  ): Promise<{
+    data: Array<InstanceRow<F>>;
+    total: number;
+    page: number;
+    perPage: number;
+    lastPage: number;
+    hasMore: boolean;
+  }>;
   first(): Promise<InstanceRow<F> | null>;
   firstOrFail(): Promise<InstanceRow<F>>;
   find(id: string): Promise<InstanceRow<F> | null>;
@@ -303,7 +350,7 @@ export interface ModelCore<F extends FieldsRecord> {
     match: Partial<InputOf<F>>,
     values: Partial<InputOf<F>>
   ): Promise<InstanceRow<F>>;
-  create(input: Partial<InputOf<F>>): Promise<InstanceRow<F>>;
+  create(input: InputOf<F>): Promise<InstanceRow<F>>;
   insert(rows: Array<Partial<InputOf<F>>>): Promise<void>;
   destroy(id: string): Promise<boolean>;
   count(): Promise<number>;
@@ -321,6 +368,7 @@ export interface ModelCore<F extends FieldsRecord> {
   ): Promise<void>;
   lazy(size?: number): AsyncGenerator<InstanceRow<F>>;
   cursor(): AsyncGenerator<InstanceRow<F>>;
+  min(field: FieldRefArg<F>): Promise<number | null>;
   max(field: FieldRefArg<F>): Promise<number | null>;
   sum(field: FieldRefArg<F>): Promise<number | null>;
   avg(field: FieldRefArg<F>): Promise<number | null>;

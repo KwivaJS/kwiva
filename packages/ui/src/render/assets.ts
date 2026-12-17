@@ -63,6 +63,7 @@ export interface AssetTags {
 
 /** Only relative or http(s) URLs may be injected as asset tags. */
 function safeAssetUrl(url: string): boolean {
+  if (url.startsWith("//")) return false;
   return /^(https?:|\/)/i.test(url);
 }
 

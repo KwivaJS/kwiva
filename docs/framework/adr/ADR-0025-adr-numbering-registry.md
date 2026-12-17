@@ -42,8 +42,9 @@ must not claim a number from another block. The labels inside planning tables
 | ADR-0139          | Public API standard and request-context contract                                               | 1              |
 | ADR-0140          | OpenWorkflow durable workflows                                                                 | 1              |
 | ADR-0141          | Better Auth as the sole auth engine in `@kwiva/auth`                                           | 1              |
+| ADR-0142–ADR-0149 | Framework parity Wave 2 (`docs/plans/framework-parity-adaptation.md`)                          | 8              |
 
-The first unallocated number is ADR-0142. Add a new owner block by amending
+The first unallocated number is ADR-0150. Add a new owner block by amending
 this ADR before writing the new ADR file.
 
 ## Rules

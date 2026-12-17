@@ -5,14 +5,14 @@
 // `currentBatchId()` — without threading ids through every call. Lexically
 // scoped (like the auth scope), not global state.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
 /** Identity visible to batch-aware checks. */
 export interface BatchScope {
   batchId: string;
 }
 
-const storage = new AsyncLocalStorage<BatchScope>();
+const storage = createAsyncLocalStorage<BatchScope>();
 
 /** Run `fn` with `scope` visible to `currentBatchId()` (sync or async). */
 export function runWithBatch<T>(scope: BatchScope, fn: () => T): T {

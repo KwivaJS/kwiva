@@ -8,7 +8,6 @@
 import {
   createElement,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,28 +21,24 @@ import type { DiscoveredLayout } from "../pages/layout-resolution";
 import { matchRoute } from "../routing";
 import type { RouteTree } from "../routing";
 import type { HydrationSeed } from "../render/renderer";
-import { focusAndAnnounce } from "./a11y";
-import { scopeRouteCache } from "./cache";
+import { identityOf, scopeRouteCache } from "./cache";
 import { applyHead } from "./head";
 import { readSnapshot, writeSnapshot } from "./history";
+import { useHistoryRestore } from "./history-restore";
 import {
   NavigationContext,
   RouterEvents,
-  pathnameOf,
   renderPageState,
-  resolvePage,
   resolvePageForState,
   resolvePageOrFallback,
   type BundledPage,
   type NavigationContextValue,
   type PageState,
   type RouteBlocker,
-  type Router,
 } from "./navigation";
-import { createRouter } from "./create-router";
+import { useNavigationRuntime } from "./navigation-runtime";
 import { installScrollRestoration } from "./scroll";
 import { resolveModules, type ModuleLoader } from "./modules";
-import { createVisit, type VisitFunction } from "./visit";
 
 /** Runtime switches for `hydrateApp`. */
 export interface RouterFlags {
@@ -66,24 +61,32 @@ export interface HydrateAppOptions {
   layoutModules?: Readonly<Record<string, ModuleLoader>>;
   /** Runtime switches (scroll restoration is installed by default). */
   flags?: RouterFlags;
+  /** Observe React hydration mismatches (React's default logs to console). */
+  onRecoverableError?: (error: unknown) => void;
 }
 
 /** Decode a `devalue` seed, accepting legacy JSON seeds from older builds. */
 export function parseSeed(value: unknown): HydrationSeed & { url?: string } {
-  if (
+  const decoded =
     isRecord(value) &&
     typeof value["__devalue"] === "string" &&
     Object.keys(value).length === 1
-  ) {
-    const parsed: unknown = parseDevalue(value["__devalue"]);
-    if (isRecord(parsed)) {
-      return parsed as unknown as HydrationSeed & { url?: string };
-    }
-  }
-  if (!isRecord(value)) {
+      ? (parseDevalue(value["__devalue"]) as unknown)
+      : value;
+  if (!isRecord(decoded)) {
     throw new Error("hydrateApp: invalid seed");
   }
-  return value as unknown as HydrationSeed & { url?: string };
+  const version = decoded["version"];
+  if (version !== undefined && version !== 2) {
+    throw new Error(`hydrateApp: unsupported seed version ${String(version)}`);
+  }
+  if (decoded["matches"] !== undefined && !isRecord(decoded["matches"])) {
+    throw new Error("hydrateApp: seed matches must be an object");
+  }
+  if (decoded["url"] !== undefined && typeof decoded["url"] !== "string") {
+    throw new Error("hydrateApp: seed url must be a string");
+  }
+  return decoded as unknown as HydrationSeed & { url?: string };
 }
 
 interface TreeProps {
@@ -113,75 +116,6 @@ function initialMetadata(
     params: match?.params ?? {},
     routeId: match?.matches.at(-1)?.node.id,
   };
-}
-
-/** Stable identity for scoping cached route data to the signed-in user. */
-function identityOf(session: unknown): string | null {
-  if (!isRecord(session)) return null;
-  const userId = session["userId"];
-  const sessionId = session["id"];
-  if (typeof userId !== "string") {
-    return typeof sessionId === "string" ? sessionId : null;
-  }
-  return typeof sessionId === "string" ? `${userId}:${sessionId}` : userId;
-}
-
-/** Restore a valid snapshot into page state (no fetch). */
-function restoreSnapshot(
-  snapshot: NonNullable<ReturnType<typeof readSnapshot>>,
-  previous: PageState
-): PageState {
-  const props = isRecord(snapshot.data) ? snapshot.data : previous.props;
-  return {
-    ...previous,
-    url: snapshot.url,
-    component: snapshot.pattern ?? previous.component,
-    props,
-    head: snapshot.head,
-    pattern: snapshot.pattern ?? previous.pattern,
-    params: snapshot.params ?? previous.params,
-    routeId: snapshot.routeId ?? previous.routeId,
-    search: snapshot.search ?? previous.search,
-    layoutData: snapshot.layoutData ?? previous.layoutData,
-    status: undefined,
-    boundary: undefined,
-  };
-}
-
-/** Popstate: restore a valid snapshot or issue a replacing visit. */
-function useHistoryRestore(
-  visit: VisitFunction,
-  events: RouterEvents,
-  current: () => PageState,
-  setPageState: (next: PageState) => void
-): void {
-  useEffect(() => {
-    const onPopState = (): void => {
-      const url = window.location.pathname + window.location.search;
-      const snapshot = readSnapshot(window.history.state);
-      if (
-        snapshot !== undefined &&
-        snapshot.url === url &&
-        snapshot.data !== undefined
-      ) {
-        const next = restoreSnapshot(snapshot, current());
-        setPageState(next);
-        applyHead(next.head);
-        events.emit("restore", { url });
-        focusAndAnnounce(url);
-        if (typeof snapshot.scrollY === "number") {
-          window.scrollTo({ top: snapshot.scrollY, behavior: "instant" });
-        }
-        return;
-      }
-      void visit(url, { replace: true });
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => {
-      window.removeEventListener("popstate", onPopState);
-      visit.abort();
-    };
-  }, [visit, events, current, setPageState]);
 }
 
 function makeModuleEnsurer(
@@ -214,30 +148,6 @@ function makeModuleEnsurer(
   };
 }
 
-function staleTimeFor(
-  url: string,
-  pages: ReadonlyArray<BundledPage>,
-  tree: RouteTree | undefined
-): number | undefined {
-  try {
-    return resolvePage(pathnameOf(url), pages, tree).page.staleTime;
-  } catch {
-    return undefined;
-  }
-}
-
-function gcTimeFor(
-  url: string,
-  pages: ReadonlyArray<BundledPage>,
-  tree: RouteTree | undefined
-): number | undefined {
-  try {
-    return resolvePage(pathnameOf(url), pages, tree).page.gcTime;
-  } catch {
-    return undefined;
-  }
-}
-
 function NavigatedTree({
   pages,
   layouts,
@@ -255,6 +165,8 @@ function NavigatedTree({
   const pagesRef = useRef<Array<BundledPage>>([...pages]);
   const layoutsRef = useRef<Array<DiscoveredLayout>>([...layouts]);
   const blockers = useRef(new Set<RouteBlocker>());
+  const blockersOf = useCallback(() => blockers.current, []);
+  const historyIndex = useRef(readSnapshot(window.history.state)?.index ?? 0);
   const current = useCallback(() => stateRef.current, []);
   const ensureModules = useMemo(
     () =>
@@ -262,32 +174,30 @@ function NavigatedTree({
     [tree, pageModules, layoutModules]
   );
 
-  const visit = useMemo<VisitFunction>(
-    () =>
-      createVisit({
-        pages,
-        ...(tree !== undefined ? { tree } : {}),
-        events,
-        current,
-        onState: setPageState,
-        blockers: () => blockers.current,
-        viewTransitions: flags?.viewTransitions === true,
-        ensureModules,
-        staleTime: (url) => staleTimeFor(url, pages, tree),
-        gcTime: (url) => gcTimeFor(url, pages, tree),
-      }),
-    [pages, tree, events]
-  );
+  const { visit, router } = useNavigationRuntime({
+    pages,
+    ...(tree !== undefined ? { tree } : {}),
+    events,
+    current,
+    onState: setPageState,
+    blockers: blockersOf,
+    blockerSet: blockers.current,
+    viewTransitions: flags?.viewTransitions === true,
+    ...(ensureModules !== undefined ? { ensureModules } : {}),
+    historyIndex,
+  });
 
-  const router = useMemo<Router>(
-    () => createRouter(visit, events, blockers.current),
-    [visit, events]
+  useHistoryRestore(
+    visit,
+    events,
+    current,
+    setPageState,
+    blockersOf,
+    historyIndex
   );
-
-  useHistoryRestore(visit, events, current, setPageState);
 
   const value = useMemo<NavigationContextValue>(() => {
-    const bundled = resolvePageForState(pageState, pages, tree);
+    const bundled = resolvePageForState(pageState, pagesRef.current, tree);
     return {
       ...pageState,
       router,
@@ -341,12 +251,16 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
     props: (seed.props ?? {}) as Record<string, unknown>,
     session: seed.session ?? null,
     head: seed.head,
+    ...(seed.search !== undefined ? { search: seed.search } : {}),
     ...(seed.layoutData !== undefined ? { layoutData: seed.layoutData } : {}),
-    ...(seed.matches !== undefined ? { search: {} } : {}),
+    ...(seed.layouts !== undefined ? { layouts: seed.layouts } : {}),
   };
+  // The snapshot always mirrors the current address bar; a legacy seed may
+  // carry a pathname-only URL and must not rewrite away the query string.
   writeSnapshot(window.history, {
     version: 1,
-    url: initial.url,
+    url: location,
+    index: readSnapshot(window.history.state)?.index ?? 0,
     data: initial.props,
     ...(initial.routeId !== undefined ? { routeId: initial.routeId } : {}),
     ...(initial.pattern !== undefined ? { pattern: initial.pattern } : {}),
@@ -354,6 +268,7 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
     ...(initial.layoutData !== undefined
       ? { layoutData: initial.layoutData }
       : {}),
+    ...(initial.layouts !== undefined ? { layouts: initial.layouts } : {}),
     ...(initial.head !== undefined ? { head: initial.head } : {}),
     ...(typeof window.scrollY === "number" ? { scrollY: window.scrollY } : {}),
   });
@@ -377,8 +292,13 @@ export function hydrateApp(options: HydrateAppOptions): () => void {
       ...(options.flags !== undefined ? { flags: options.flags } : {}),
       initial,
       ...(seed.query !== undefined ? { queryState: seed.query } : {}),
-    })
+    }),
+    options.onRecoverableError === undefined
+      ? undefined
+      : { onRecoverableError: options.onRecoverableError }
   );
+  // Island hydration checks this marker: one owner per document.
+  root.setAttribute("data-kwiva-hydrated", "app");
   return () => {
     disposeScroll?.();
     reactRoot.unmount();

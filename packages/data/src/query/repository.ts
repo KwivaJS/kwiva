@@ -17,7 +17,7 @@ export interface Repository<F extends FieldsRecord> {
   find(options?: FindOptions): Promise<Array<InstanceRow<F>>>;
   get(id: string): Promise<InstanceRow<F> | null>;
   getOrFail(id: string): Promise<InstanceRow<F>>;
-  create(input: Partial<InputOf<F>>): Promise<InstanceRow<F>>;
+  create(input: InputOf<F>): Promise<InstanceRow<F>>;
   update(id: string, input: Partial<InputOf<F>>): Promise<InstanceRow<F>>;
   remove(id: string): Promise<boolean>;
   transaction<R>(fn: () => Promise<R>): Promise<R>;

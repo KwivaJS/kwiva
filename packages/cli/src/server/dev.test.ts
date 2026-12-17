@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { emitServeFile } from "./dev";
+import { emitServeFile, devProxyFallback } from "./dev";
 
 describe("emitServeFile", () => {
   const source = emitServeFile();
@@ -18,5 +18,29 @@ describe("emitServeFile", () => {
     expect(source).toContain('process.on("SIGTERM", stop)');
     expect(source).toContain("server.close()");
     expect(source).not.toContain("server.stop()");
+  });
+});
+
+describe("devProxyFallback", () => {
+  test("is off without a target", () => {
+    expect(devProxyFallback(undefined)).toBeUndefined();
+  });
+
+  test("forwards request path and query to the target origin", async () => {
+    const upstream = Bun.serve({
+      port: 0,
+      fetch: (request) =>
+        new Response(`upstream:${new URL(request.url).pathname}`),
+    });
+    try {
+      const fallback = devProxyFallback(`http://127.0.0.1:${upstream.port}`);
+      expect(fallback).toBeDefined();
+      const res = await fallback?.(
+        new Request("http://localhost/dev/route?x=1")
+      );
+      expect(await res?.text()).toBe("upstream:/dev/route");
+    } finally {
+      await upstream.stop(true);
+    }
   });
 });

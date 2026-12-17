@@ -204,7 +204,7 @@ export function useNavigation(): NavigationState {
     () => ({
       status,
       isLoading: status === "loading",
-      isNavigating: status === "loading" || status === "finished",
+      isNavigating: status === "loading",
     }),
     [status]
   );

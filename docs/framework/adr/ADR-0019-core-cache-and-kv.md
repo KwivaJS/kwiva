@@ -1,6 +1,6 @@
 ---
 title: ADR-0019 — @kwiva/core owns cache and KV stores (Keyv engine)
-status: Accepted — amended 2026-11-06 (Keyv v6)
+status: Accepted — amended 2026-11-06 (Keyv v6), 2026-12-15 (cache locks)
 date: 2026-11-06
 scope: @kwiva/core
 ---
@@ -65,6 +65,7 @@ cache.delete(key)
 cache.remember(key, fnOrFactory, { ttl?, tags? })
 cache.wrap(key, fn, { ttl?, tags?, swr? })       // alias; swr serves stale while refreshing
 cache.invalidateTags(tags)
+cache.lock(key, { ttl?, owner? })                 // lease; acquire/extend/release (D8)
 ```
 
 - **Tags**: value payloads on `/tags/{tag}` lists; invalidation deletes both
@@ -120,6 +121,48 @@ caching via a SQLite file. Cached values are never returned for
 `Set-Cookie` responses; cache failures log through evlog and degrade to
 misses rather than 500s.
 
+### D8 — Cache locks: leases over atomic driver primitives (amended 2026-12-15)
+
+`cache.lock(key, { ttl?, owner? })` returns a `Lock`. `acquire(waitMs?)`
+resolves a `LockHandle` (or `undefined` on timeout) carrying a fencing token;
+`handle.extend(ttl?)` refreshes the lease; `handle.release()` deletes it only
+while this handle still holds it. `ttl` defaults to the cache's `defaultTtl`
+and must be positive.
+
+A lock is a lease, never a mutex fairy. It rides the cache's tenant-qualified
+prefix: the lease lives at `{prefix}:{tenant?}:cache-lock:{key}` and its
+fencing counter at `{prefix}:{tenant?}:cache-lock-fencing:{key}` (sibling
+segments, not nested under `cache:`, so an arbitrary payload key such as
+`locks:x` can never shadow lock `x`). Two tenants never contend for one key.
+
+`StoreDriver` gains three optional atomic primitives: `add` (set-if-absent),
+`compareAndDelete` and `compareAndSet` (both compare the driver's stored
+representation). Per driver:
+
+| Driver                                                       | Lock guarantee                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory` (`MemoryStore`)                                     | Full: atomic add/CAD/CAS in one event-loop turn, lease expiry, extend, owner-checked release, and monotonic numeric fencing tokens from atomic `increment`. Process-local only.                                                                                                                    |
+| Keyv-backed (`memory`, `sqlite`/`file`, `redis`, `postgres`) | None: Keyv exposes no portable atomic set-if-absent / compare-and-delete across its adapters (Redis `NX` is engine-specific, not adapter-neutral), so the primitives stay `undefined` and `acquire` throws `KwivaError("CAPABILITY")`.                                                             |
+| External drivers                                             | `add` is required for `acquire`, `compareAndDelete` for `release`, `compareAndSet` for `extend`; a missing primitive also throws `CAPABILITY`. Fencing is monotonic only when the driver implements atomic `increment`; otherwise the token is the owner string and `handle.monotonic` is `false`. |
+
+Honesty rule: no silent process-local fallback exists. The memory driver is
+fully supported; every other driver either provides the atomic primitive or is
+rejected. A lock value is unique per acquisition (owner + fencing token +
+nonce), so a stale handle cannot extend or release a re-acquired lease even
+when the owner id is reused.
+
+Fencing: the counter is claimed **before** the lease, so a winner's token
+always exceeds every earlier winner's (losing attempts merely burn numbers).
+Counter entries never expire, preserving monotonicity for the store's
+lifetime; clearing the store resets it. Tokens protect only a resource that
+compares them — a holder that ignores its token is not stopped by the lock.
+
+Reuse: the jobs scheduler keeps its own `SchedulerStore` lock contract
+(`tryLock`/`unlock`, no owner identity, extend or fencing token), implemented
+by external packages such as `@kwiva/jobs-pg-boss`; `withoutOverlap` in
+`@kwiva/jobs` is a module-local map. Replacing them with this primitive would
+be a breaking redesign of jobs, so they stay separate.
+
 ## Rationale
 
 - Core root means zero dependency cost and correct tenancy via existing ALS.
@@ -129,6 +172,9 @@ misses rather than 500s.
 ## Consequences
 
 - `@kwiva/core` grows `cache` and `kv` domains; `ConfigDefinition` additive.
+- `StoreDriver` gains optional atomic primitives (`add`, `compareAndDelete`,
+  `compareAndSet`) and the cache facade gains leases (`cache.lock`) — both
+  additive to the public surface.
 - Route-rule caching (M11c), model invalidation, and `kwiva dev --cache` all
   build on this surface — no second store allowed.
 - `keyv@^6`, `@keyv/sqlite` are runtime deps of `@kwiva/core`;

@@ -143,4 +143,28 @@ describe("createVisit pending boundary", () => {
       globalThis.fetch = realFetch;
     }
   });
+
+  test("a fresh envelope refreshes the session identity", async () => {
+    setupDom();
+    const realFetch = globalThis.fetch;
+    const session = { id: "s1", userId: "u1", expiresAt: 1 };
+    globalThis.fetch = (async (input: string | URL | Request) =>
+      Response.json({
+        ...(await envelope(String(input)).json()),
+        session,
+      })) as unknown as typeof fetch;
+    try {
+      const page = definePage({
+        render: () => createElement("p", null, "session"),
+      });
+      const states: PageState[] = [];
+      const visit = createVisit(
+        runtime([{ pattern: "/session", page } as BundledPage], states)
+      );
+      await visit("/session");
+      expect(states.at(-1)?.session).toEqual(session);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });

@@ -1,6 +1,12 @@
 // @kwiva/data — query domain: fluent builder, compiler, hydration, instances.
 export { QueryBuilder, SubQuery } from "./builder";
-export type { FieldRefArg, RelRefArg, FieldNameMap } from "./builder";
+export type {
+  FieldRefArg,
+  RelRefArg,
+  FieldNameMap,
+  NearestOptions,
+  SelectDistanceOptions,
+} from "./builder";
 export {
   compileSelect,
   compileWriteBase,
@@ -19,8 +25,16 @@ export type {
   SubSelect,
   WhereNode,
   JoinSpec,
+  DistanceSelect,
+  NearestState,
+  VectorMetric,
 } from "./compiler";
-export { hydrateRow, kindsByColumn, normalizeValue } from "./hydrate";
+export {
+  hydrateRow,
+  kindsByColumn,
+  normalizeValue,
+  parseVector,
+} from "./hydrate";
 export {
   createInstance,
   filterInput,

@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/auth",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Kwiva — sessions, requireAuth, definePolicy.",
   "type": "module",
   "main": "./dist/index.js",
@@ -10,6 +10,11 @@
       "bun": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./pages": {
+      "bun": "./src/pages/index.ts",
+      "types": "./dist/pages/index.d.ts",
+      "import": "./dist/pages/index.js"
     }
   },
   "files": [
@@ -24,7 +29,7 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },

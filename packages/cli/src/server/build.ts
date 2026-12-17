@@ -9,6 +9,7 @@
 // `dist/`, including `asset-manifest.gen.json`.
 
 import { assembleApp, derivePageRoute, loadAppDefinition } from "@kwiva/core";
+import { ensurePanelPages } from "@kwiva/panel/build";
 import {
   bunExists,
   bunJoinPath,
@@ -19,42 +20,16 @@ import {
 import type { AssetManifest } from "@kwiva/ui";
 
 import { scanLayoutFiles, writeRouteTree } from "../codegen/route-tree";
-import { writeRoutes } from "../codegen/routes";
+import {
+  collectRoutePages,
+  entryPagesOf,
+  writeRoutes,
+} from "../codegen/routes";
 import { stylesheetEntrypoint } from "./stylesheet";
+import { discoverPageFiles, type EntryPage } from "./page-files";
 
-/** One page file for the entry (pattern + import path). */
-export interface EntryPage {
-  readonly pattern: string;
-  readonly importPath: string;
-}
-
-/** Discover page files under `src/ui/pages` (pattern + relative import). */
-export async function discoverPageFiles(root: string): Promise<EntryPage[]> {
-  const base = bunJoinPath(root, "src", "ui", "pages");
-  const out: EntryPage[] = [];
-  let files: string[];
-  try {
-    files = await bunWalkFiles(base);
-  } catch {
-    // No pages directory yet — same as an unreadable dir in the old walker.
-    return out;
-  }
-  for (const rel of files) {
-    if (
-      !/\.(tsx|ts|jsx|js)$/.test(rel) ||
-      rel.endsWith(".d.ts") ||
-      rel.endsWith(".test.ts")
-    ) {
-      continue;
-    }
-    const pattern = derivePageRoute(rel);
-    // Entry-relative (entry lives in `src/.kwiva/`): `../ui/pages/…`.
-    const importPath = "../ui/pages/" + rel.replace(/\.(tsx|ts|jsx|js)$/, "");
-    out.push({ pattern, importPath });
-  }
-  out.sort((a, b) => (a.pattern < b.pattern ? -1 : 1));
-  return out;
-}
+export { discoverPageFiles };
+export type { EntryPage };
 
 /**
  * Render the browser entry source.
@@ -87,7 +62,9 @@ function entryPreloadLines(): string[] {
     "",
     "const match = matchRoute(routeTree, window.location.pathname);",
     "const matches = match?.matches ?? [];",
-    "const pageId = matches.at(-1)?.node.id ?? routeTree.pageIds[0];",
+    // No fallback page: an unmatched URL is a server-rendered 404 document and
+    // must not hydrate a different page at the wrong URL.
+    "const pageId = matches.at(-1)?.node.id;",
     "const pageLoader = pageId === undefined ? undefined : pageModules[pageId];",
     "const page = pageLoader === undefined ? undefined : firstPageLike(await pageLoader());",
     "const LAYOUT_PREFIX = 'src/ui/layouts/';",
@@ -296,9 +273,14 @@ export async function buildClientBundle(
   root: string,
   options: ClientBuildOptions = {}
 ): Promise<ClientBuildResult> {
-  const tree = await writeRouteTree(root);
-  const routes = await writeRoutes(root);
-  const pages = await discoverPageFiles(root);
+  // Pages must exist before the route tree scans them. Idempotent when the
+  // booted server already emitted them.
+  await ensurePanelPages(root);
+  // One collection pass feeds the route tree, the manifest and the entry.
+  const pages = await collectRoutePages(root);
+  const tree = await writeRouteTree(root, pages);
+  const routes = await writeRoutes(root, pages);
+  const entryPages = entryPagesOf(pages);
   const layouts = scanLayoutFiles(root);
 
   const kwivaDir = bunJoinPath(root, "src", ".kwiva");
@@ -317,7 +299,7 @@ export async function buildClientBundle(
   }
   await bunWriteText(
     entryFile,
-    emitClientEntry(pages, layouts, clientConfigPath)
+    emitClientEntry(entryPages, layouts, clientConfigPath)
   );
 
   const outDir = options.outDir ?? bunJoinPath(kwivaDir, "dist");

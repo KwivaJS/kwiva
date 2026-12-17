@@ -9,6 +9,11 @@
 // Lookup is plural-tolerant without the `pluralize` engine (sealed to
 // data/cli): candidates are the lowercased segment, ± a trailing `s`, and a
 // `ies`→`y` fold. Exotic names register explicitly.
+//
+// Registries are app-scoped: `createAuthRuntime` installs the app's registry
+// on its `AppContext` and middleware/permission checks read it from there.
+// The process-global default below is deprecated and kept only for tests and
+// scope-less checks.
 
 import type { Gate } from "../gate/define-gate";
 import type { Policy } from "./define-policy";
@@ -42,6 +47,11 @@ export class PolicyRegistry implements PolicyRegistryLike {
       if (found !== undefined) return found;
     }
     return undefined;
+  }
+
+  /** Number of registered segments (introspection/tests). */
+  get size(): number {
+    return this.policies.size;
   }
 }
 
@@ -102,26 +112,120 @@ export function policiesFromModules(
   return { policies, gates };
 }
 
+/** True when `value` resolves segments (a registry or registry-like bag). */
+export function isPolicyRegistry(value: unknown): value is PolicyRegistryLike {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as PolicyRegistryLike).resolve === "function"
+  );
+}
+
+/**
+ * Coerce a `policies` option into a registry: a registry-like object passes
+ * through, a plain `{ segment: policy }` map is wrapped. Never falls back to
+ * the process-global default.
+ */
+export function toPolicyRegistry(
+  input: PolicyRegistryLike | Record<string, Policy<never>>
+): PolicyRegistryLike {
+  if (isPolicyRegistry(input)) return input;
+  const registry = new PolicyRegistry();
+  registry.register(input);
+  return registry;
+}
+
+/**
+ * First-answer-wins composition of registries. `undefined` when nothing was
+ * provided, so callers can keep their fallback behavior.
+ */
+export function composeRegistries(
+  ...registries: Array<PolicyRegistryLike | undefined>
+): PolicyRegistryLike | undefined {
+  const parts = registries.filter(
+    (part): part is PolicyRegistryLike => part !== undefined
+  );
+  if (parts.length === 0) return undefined;
+  const only = parts[0];
+  if (parts.length === 1) return only;
+  return {
+    resolve(segment: string): Policy<never> | undefined {
+      for (const part of parts) {
+        const found = part.resolve(segment);
+        if (found !== undefined) return found;
+      }
+      return undefined;
+    },
+  };
+}
+
+/** App state key holding the app-scoped registry. */
+const APP_REGISTRY_KEY = "kwiva.auth.policyRegistry";
+
+interface RegistryCarrier {
+  state: Record<string, unknown>;
+}
+
+/** Attach the policy registry owned by one app (called at boot). */
+export function installPolicyRegistry(
+  app: RegistryCarrier,
+  registry: PolicyRegistryLike
+): void {
+  app.state[APP_REGISTRY_KEY] = registry;
+}
+
+/** The app-scoped registry, if one is installed. */
+export function policyRegistryOf(
+  app: RegistryCarrier
+): PolicyRegistryLike | undefined {
+  const value = app.state[APP_REGISTRY_KEY];
+  return isPolicyRegistry(value) ? value : undefined;
+}
+
+/** Detach `registry` on dispose (a newer registry is left alone). */
+export function uninstallPolicyRegistry(
+  app: RegistryCarrier,
+  registry?: PolicyRegistryLike
+): void {
+  if (registry === undefined || app.state[APP_REGISTRY_KEY] !== registry)
+    return;
+  delete app.state[APP_REGISTRY_KEY];
+}
+
+// ---------------------------------------------------------------------------
+// Deprecated process-global registry (tests and scope-less checks only).
+// ---------------------------------------------------------------------------
+
 let defaultRegistry: PolicyRegistry | undefined;
 
-/** The module-level default registry (tests + scope-less checks). */
+/**
+ * The module-level default registry.
+ * @deprecated App-scoped registries are installed by `createAuthRuntime`;
+ * this global exists only for tests and checks that run outside an app scope.
+ */
 export function getDefaultRegistry(): PolicyRegistry {
   if (defaultRegistry === undefined) defaultRegistry = new PolicyRegistry();
   return defaultRegistry;
 }
 
-/** Register segments on the default registry. */
+/**
+ * Register segments on the default registry.
+ * @deprecated Pass the registry to `createAuthRuntime`/`requireAuth` instead.
+ */
 export function registerPolicies(map: Record<string, Policy<never>>): void {
   getDefaultRegistry().register(map);
 }
 
-/** Reset the default registry (tests). */
+/**
+ * Reset the default registry (tests).
+ * @deprecated The default registry is a test fallback.
+ */
 export function resetDefaultRegistry(): void {
   defaultRegistry = undefined;
 }
 
 /**
- * Resolve a segment against `registry` (or the default registry).
+ * Resolve a segment against `registry` (or the deprecated default).
  * Undefined when no policy answers for the segment.
  */
 export function policyFor(
@@ -132,23 +236,11 @@ export function policyFor(
 }
 
 /**
- * Coerce a `policies` option into a `PolicyRegistryLike`: a registry-like
- * object passes through, a plain `{ segment: policy }` map is wrapped, and
- * `undefined` falls back to the default registry. Shared by `requireAuth`
- * and `guestOnly`.
+ * Coerce a `policies` option, keeping the legacy default fallback.
+ * @deprecated Prefer `toPolicyRegistry` plus an explicit app-scoped fallback.
  */
 export function normalizeRegistry(
   input: PolicyRegistryLike | Record<string, Policy<never>> | undefined
 ): PolicyRegistryLike {
-  if (input === undefined) return getDefaultRegistry();
-  if (
-    typeof input === "object" &&
-    input !== null &&
-    typeof (input as PolicyRegistryLike).resolve === "function"
-  ) {
-    return input as PolicyRegistryLike;
-  }
-  const registry = new PolicyRegistry();
-  registry.register(input as Record<string, Policy<never>>);
-  return registry;
+  return input === undefined ? getDefaultRegistry() : toPolicyRegistry(input);
 }

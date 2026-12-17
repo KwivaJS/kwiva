@@ -4,7 +4,10 @@
 // and create-input shapes at compile time. Runtime payloads compile to core's
 // frozen `FieldDefinition` / `RelationDefinition`.
 
+import { KwivaError } from "@kwiva/core";
 import type { FieldKind, RelationKind } from "@kwiva/core";
+
+import type { ModelTarget } from "./registry";
 
 /** Serializable runtime payload for one scalar field. */
 export interface FieldRuntime {
@@ -16,7 +19,15 @@ export interface FieldRuntime {
   indexed: boolean;
   primaryKey: boolean;
   enumValues?: string[];
+  /** Vector width (`vector(n)`), only for `kind: "vector"` (ADR-0144). */
+  dimensions?: number;
   description?: string;
+}
+
+/** Options accepted by `f.vector(...)`. */
+export interface VectorFieldOptions {
+  /** Vector width (`vector(n)`); omit for an unconstrained `vector`. */
+  dimensions?: number;
 }
 
 /** Serializable runtime payload for one relation. */
@@ -74,18 +85,33 @@ export class FieldBuilder<
   }
 }
 
-/** Chainable relation descriptor. `K` is the cardinality, `O` nullability. */
+/**
+ * Chainable relation descriptor. `K` is the cardinality, `O` nullability,
+ * `P` the extra pivot columns declared for manyToMany handles (type-only: the
+ * migration owns the actual columns).
+ */
 export class RelationBuilder<
   K extends RelationKind = RelationKind,
   O extends boolean = false,
+  P extends Record<string, unknown> = Record<string, unknown>,
 > {
   /** Phantom brand for row inference (FK columns) and relation-name sets. */
-  readonly __brand!: { kind: K; optional: O; relation: true };
+  readonly __brand!: { kind: K; optional: O; relation: true; pivot: P };
 
   constructor(readonly desc: RelationRuntime) {}
 
-  optional(): RelationBuilder<K, true> {
-    return new RelationBuilder<K, true>({ ...this.desc, optional: true });
+  optional(): RelationBuilder<K, true, P> {
+    return new RelationBuilder<K, true, P>({ ...this.desc, optional: true });
+  }
+
+  /**
+   * Declare the pivot's extra columns so `attach`/`sync`/`toggle` type their
+   * payload (`f.manyToMany("tag").withPivot<{ position: number }>()`).
+   */
+  withPivot<T extends Record<string, unknown>>(
+    this: RelationBuilder<"manyToMany", O, P>
+  ): RelationBuilder<"manyToMany", O, T> {
+    return new RelationBuilder<"manyToMany", O, T>(this.desc);
   }
 }
 
@@ -112,22 +138,27 @@ export interface FieldsApi {
   time(): FieldBuilder<string, false, false>;
   enum<V extends string>(...values: V[]): FieldBuilder<V, false, false>;
   json<T = unknown>(): FieldBuilder<T, false, false>;
-  belongsTo(target: string): RelationBuilder<"belongsTo", false>;
-  hasOne(target: string): RelationBuilder<"hasOne", false>;
-  hasMany(target: string): RelationBuilder<"hasMany", false>;
-  manyToMany(target: string): RelationBuilder<"manyToMany", false>;
+  /** pgvector column; value is `number[]` (ADR-0144). */
+  vector(options?: VectorFieldOptions): FieldBuilder<number[], false, false>;
+  belongsTo(target: ModelTarget): RelationBuilder<"belongsTo", false>;
+  hasOne(target: ModelTarget): RelationBuilder<"hasOne", false>;
+  hasMany(target: ModelTarget): RelationBuilder<"hasMany", false>;
+  manyToMany(target: ModelTarget): RelationBuilder<"manyToMany", false>;
   hasOneThrough(
-    target: string,
-    through: string
+    target: ModelTarget,
+    through: ModelTarget
   ): RelationBuilder<"hasOneThrough", false>;
   hasManyThrough(
-    target: string,
-    through: string
+    target: ModelTarget,
+    through: ModelTarget
   ): RelationBuilder<"hasManyThrough", false>;
   morphTo(): RelationBuilder<"morphTo", false>;
-  morphMany(target: string, name?: string): RelationBuilder<"morphMany", false>;
+  morphMany(
+    target: ModelTarget,
+    name?: string
+  ): RelationBuilder<"morphMany", false>;
   morphToMany(
-    target: string,
+    target: ModelTarget,
     name?: string
   ): RelationBuilder<"morphToMany", false>;
 }
@@ -189,6 +220,21 @@ function makeFieldApi(): Omit<
         false
       >,
     json: <T = unknown>() => field<T>("json"),
+    vector: (options = {}) => {
+      const { dimensions } = options;
+      if (
+        dimensions !== undefined &&
+        (!Number.isInteger(dimensions) || dimensions <= 0)
+      ) {
+        throw new KwivaError(
+          "VALIDATION",
+          "f.vector({ dimensions }) requires a positive integer"
+        );
+      }
+      const desc: Partial<FieldRuntime> = {};
+      if (dimensions !== undefined) desc.dimensions = dimensions;
+      return field<number[]>("vector", desc);
+    },
   };
 }
 
@@ -206,18 +252,18 @@ function makeRelationApi(): Pick<
   | "morphToMany"
 > {
   return {
-    belongsTo: (target: string) => relation("belongsTo", target),
-    hasOne: (target: string) => relation("hasOne", target),
-    hasMany: (target: string) => relation("hasMany", target),
-    manyToMany: (target: string) => relation("manyToMany", target),
-    hasOneThrough: (target: string, through: string) =>
+    belongsTo: (target: ModelTarget) => relation("belongsTo", target),
+    hasOne: (target: ModelTarget) => relation("hasOne", target),
+    hasMany: (target: ModelTarget) => relation("hasMany", target),
+    manyToMany: (target: ModelTarget) => relation("manyToMany", target),
+    hasOneThrough: (target: ModelTarget, through: ModelTarget) =>
       relation("hasOneThrough", target, { throughModel: through }),
-    hasManyThrough: (target: string, through: string) =>
+    hasManyThrough: (target: ModelTarget, through: ModelTarget) =>
       relation("hasManyThrough", target, { throughModel: through }),
     morphTo: () => relation("morphTo", ""),
-    morphMany: (target: string, name?: string) =>
+    morphMany: (target: ModelTarget, name?: string) =>
       relation("morphMany", target, morphName(name)),
-    morphToMany: (target: string, name?: string) =>
+    morphToMany: (target: ModelTarget, name?: string) =>
       relation("morphToMany", target, morphName(name)),
   };
 }

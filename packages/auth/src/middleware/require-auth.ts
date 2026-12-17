@@ -25,23 +25,26 @@ import {
   type AuthAuthorizationConfig,
   type AuthConfig,
 } from "../config";
-import { can as checkPolicy, splitAbility } from "../policy/dispatch";
+import { splitAbility } from "../policy/dispatch";
 import type { Policy } from "../policy/define-policy";
+import { decide } from "../policy/precedence";
 import {
-  normalizeRegistry,
+  getDefaultRegistry,
   policyFor,
+  policyRegistryOf,
+  toPolicyRegistry,
   type PolicyRegistryLike,
 } from "../policy/registry";
 import {
   createBetterAuthInstance,
-  type BetterAuthInstance,
+  type AuthInstance,
 } from "../server/instance";
 import { resolveSession, type AuthSessionResult } from "../server/session";
 
 /** Options shared by `requireAuth` and `guestOnly`. */
 export interface AuthMiddlewareOptions {
-  /** Explicit BA instance (default: app state, then the config section). */
-  auth?: BetterAuthInstance;
+  /** Explicit auth instance (default: app state, then the config section). */
+  auth?: AuthInstance;
   /** Policy source for `ctx.can` and the ambient scope. */
   policies?: PolicyRegistryLike | Record<string, Policy<never>>;
   /** BA authorization config (default: `auth.authorization`). */
@@ -59,7 +62,7 @@ function configSection(ctx: {
   return section;
 }
 
-function isInstance(value: unknown): value is BetterAuthInstance {
+function isInstance(value: unknown): value is AuthInstance {
   return (
     isRecord(value) &&
     typeof value["handler"] === "function" &&
@@ -67,23 +70,38 @@ function isInstance(value: unknown): value is BetterAuthInstance {
   );
 }
 
-/** Resolve the BA instance for a middleware step (never global). */
+/** Resolve the auth instance for a middleware step (never global). */
 export function resolveAuthInstance(
   ctx: {
     context: { config: ConfigDefinition; state: Record<string, unknown> };
   },
   options: AuthMiddlewareOptions
-): BetterAuthInstance {
+): AuthInstance {
   if (options.auth !== undefined) return options.auth;
   const fromState = ctx.context.state["auth"];
   if (isInstance(fromState)) return fromState;
   const section = configSection(ctx);
   if (section === undefined) {
-    throw new Error(
-      "auth: no Better Auth instance or `src/config/auth.ts` section"
-    );
+    throw new Error("auth: no auth instance or `src/config/auth.ts` section");
   }
   return createBetterAuthInstance(section);
+}
+
+/**
+ * Resolve the policy registry for one request. Precedence: the middleware
+ * option, then `auth.authorization.policies` from the config section, then the
+ * registry installed on the app, then the deprecated process default.
+ */
+export function resolveAuthRegistry(
+  ctx: {
+    context: { config: ConfigDefinition; state: Record<string, unknown> };
+  },
+  options: AuthMiddlewareOptions = {}
+): PolicyRegistryLike {
+  if (options.policies !== undefined) return toPolicyRegistry(options.policies);
+  const configured = configSection(ctx)?.authorization?.policies;
+  if (configured !== undefined) return toPolicyRegistry(configured);
+  return policyRegistryOf(ctx.context) ?? getDefaultRegistry();
 }
 
 function rolesOf(user: User): readonly string[] {
@@ -124,7 +142,7 @@ export function requireAuth(options: RequireAuthOptions = {}): Middleware {
       if (resolved.session === null || resolved.user === null) {
         return error("UNAUTHORIZED", "Authentication required");
       }
-      const registry = normalizeRegistry(options.policies);
+      const registry = resolveAuthRegistry(ctx, options);
       const authorization =
         options.authorization ?? configSection(ctx)?.authorization;
       const view = permissionView(authorization, {
@@ -133,14 +151,14 @@ export function requireAuth(options: RequireAuthOptions = {}): Middleware {
       });
       const can = (ability: string, resource?: unknown): boolean => {
         const { segment, action } = splitAbility(ability);
-        const policy = policyFor(segment, registry);
-        if (policy === undefined) return view.allows(ability);
-        return checkPolicy(
-          policy as Policy<unknown>,
-          resolved.user,
+        return decide<unknown>({
+          ability,
           action,
-          resource
-        );
+          user: resolved.user,
+          policy: policyFor(segment, registry) as Policy<unknown> | undefined,
+          abilities: view,
+          resource,
+        }).allowed;
       };
       const scope = authScopeFor(resolved, registry, view);
       // Stashed so the pipeline re-enters the scope around downstream phases.

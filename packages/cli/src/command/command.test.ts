@@ -3,11 +3,8 @@ import { join } from "node:path";
 
 import { defineCommand } from "./define-command";
 import { createStyle } from "../io/style";
-import {
-  formatCommandHelp,
-  formatCommandList,
-  parseCommandArgs,
-} from "./parse";
+import { formatCommandHelp, parseCommandArgs } from "./parse";
+import { formatCommandList } from "./list";
 import { parseSignature } from "./signature";
 import { commandName, dispatchAppCommand, loadAppCommands } from "./runner";
 

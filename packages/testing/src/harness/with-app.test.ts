@@ -206,7 +206,8 @@ function fakeBoot(overrides: Partial<BootedRoot> = {}): BootedRoot {
     stop: async () => undefined,
     shutdown: async () => undefined,
     handle: async () => new Response("ok"),
-    mount: () => server,
+    mountFetch: () => server,
+    setFallback: () => server,
   };
   return {
     server,

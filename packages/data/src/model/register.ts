@@ -37,6 +37,16 @@ function normalize(name: string): string {
   return name.toLowerCase();
 }
 
+/** Recursively freeze the compiled IR (it is a contract, not runtime state). */
+function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
+  if (typeof value !== "object" || value === null) return value;
+  if (seen.has(value)) return value;
+  seen.add(value);
+  for (const item of Object.values(value as Record<string, unknown>))
+    deepFreeze(item, seen);
+  return Object.freeze(value);
+}
+
 /** Bind a model under its const name; stamps `name` + `table`. Idempotent. */
 export function bindModelName(name: string, model: object): void {
   const bound = bindings.get(model);
@@ -59,6 +69,9 @@ export function bindModelName(name: string, model: object): void {
   byName.set(name, model);
   bound.name = name;
   bound.table = tableFor(name);
+  // Registration is the point after which the IR is a read-only contract:
+  // fluent `.index()`/`.unique()` must run before discovery binds the model.
+  deepFreeze(bound.ir);
 }
 
 /** Resolve a relation target to its model (exact, then case-insensitive). */

@@ -2,6 +2,21 @@
 // into Bun.serve options. Presets supply production-safe defaults; explicit
 // values always win.
 
+import { isRecord } from "@kwiva/core";
+
+/**
+ * Named limit presets resolved by `resolveServerLimits`. Explicit values in
+ * the `server` config always win over the preset.
+ *
+ * - `development` (the default): `development: true` (verbose errors, no
+ *   caching), `idleTimeout: 0` (no idle connection timeout while hot-reloading).
+ * - `production`: `development: false`, `idleTimeout: 60` seconds (drops dead
+ *   keep-alive sockets behind proxies), `maxRequestBodySize: 10 MiB`. Put the
+ *   app behind a reverse proxy and enable `trustProxy` so `ctx.ip` is the
+ *   client, not the proxy.
+ * - `test`: `development: false`, `idleTimeout: 30`, `maxRequestBodySize:
+ *   1 MiB` — deterministic and bounded for the test harness.
+ */
 export type ServerPreset = "development" | "production" | "test";
 
 /** Subset of Bun.serve options Kwiva exposes, plus rate-limit defaults. */
@@ -33,6 +48,12 @@ export interface ServerConfig extends ServerLimits {
   port?: number;
   /** Honour proxy headers when deriving `ctx.ip` (default false). */
   trustProxy?: boolean;
+  /**
+   * Proxy addresses/CIDRs whose `X-Forwarded-For` entries are trusted when
+   * deriving `ctx.ip` (e.g. `["127.0.0.1", "10.0.0.0/8"]`). When non-empty,
+   * proxy-addr walks the chain and returns the first untrusted hop.
+   */
+  trustedProxies?: string[];
   rateLimit?: ServerRateLimitConfig;
 }
 
@@ -81,10 +102,6 @@ export function resolveServerLimits(config: ServerConfig = {}): ServerLimits {
   return limits;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function positiveInteger(
   value: unknown,
   key: string,
@@ -130,6 +147,16 @@ export function validateServerConfig(section: unknown): ServerConfig {
     if (section[key] !== undefined && typeof section[key] !== "boolean") {
       throw new TypeError(`config.server.${key} must be a boolean`);
     }
+  }
+  const trustedProxies = section["trustedProxies"];
+  if (
+    trustedProxies !== undefined &&
+    (!Array.isArray(trustedProxies) ||
+      !trustedProxies.every((entry) => typeof entry === "string"))
+  ) {
+    throw new TypeError(
+      "config.server.trustedProxies must be an array of strings"
+    );
   }
   const rateLimit = section["rateLimit"];
   if (rateLimit !== undefined) {

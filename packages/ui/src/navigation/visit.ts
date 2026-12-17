@@ -11,7 +11,9 @@ import { focusAndAnnounce } from "./a11y";
 import {
   DEFAULT_STALE_TIME,
   dedupeRouteFetch,
+  identityOf,
   readRouteCache,
+  scopeRouteCache,
   writeRouteCache,
   type RouteCacheOptions,
 } from "./cache";
@@ -48,12 +50,20 @@ export interface VisitRuntime {
   readonly staleTime?: number | ((url: string) => number | undefined);
   /** Retention window (ms), or a per-URL resolver (page `gcTime`). */
   readonly gcTime?: number | ((url: string) => number | undefined);
+  /** Current history position (monotonic). */
+  readonly historyIndex?: HistoryIndex;
 }
 
 /** The visit function plus explicit cancellation. */
 export interface VisitFunction {
   (url: string, options?: VisitOptions): Promise<void>;
   abort(): void;
+}
+
+/** History position accessors shared by visits and popstate handling. */
+export interface HistoryIndex {
+  readonly read: () => number;
+  readonly write: (index: number) => void;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -137,7 +147,12 @@ function commit(
     url: envelope.url,
     component: envelope.component || pattern,
     props: mergePreserved(runtime.current().props, data, options.preserveState),
-    session: runtime.current().session,
+    // A fresh envelope carries the current identity; keep the old one when the
+    // server omitted it (legacy v1 envelopes).
+    session:
+      envelope.session === undefined
+        ? runtime.current().session
+        : (envelope.session as PageState["session"]),
     ...(envelope.head !== undefined ? { head: envelope.head } : {}),
     ...(pattern !== "" ? { pattern } : {}),
     ...(Object.keys(params).length > 0 ? { params } : {}),
@@ -146,6 +161,7 @@ function commit(
     ...(envelope.layoutData !== undefined
       ? { layoutData: envelope.layoutData }
       : {}),
+    ...(envelope.layouts !== undefined ? { layouts: envelope.layouts } : {}),
     ...(status !== 200 ? { status } : {}),
     ...(boundaryOf(status) !== undefined
       ? { boundary: boundaryOf(status) }
@@ -154,15 +170,26 @@ function commit(
       ? { error: new Error(match.error.message) }
       : {}),
   };
+  const previousIndex = runtime.historyIndex?.read() ?? 0;
+  const nextIndex =
+    options.replace === true ? previousIndex : previousIndex + 1;
+  runtime.historyIndex?.write(nextIndex);
+  // A visit may change identity (login/logout). Drop cached data from the old
+  // scope before anything is written under the new one.
+  if (identityOf(next.session) !== identityOf(runtime.current().session)) {
+    scopeRouteCache(identityOf(next.session));
+  }
   const snapshot = {
     version: 1 as const,
     url: next.url,
+    index: nextIndex,
     data: next.props,
     ...(routeId !== undefined ? { routeId } : {}),
     ...(pattern !== "" ? { pattern } : {}),
     ...(Object.keys(params).length > 0 ? { params } : {}),
     ...(envelope.search !== undefined ? { search: envelope.search } : {}),
     ...(next.layoutData !== undefined ? { layoutData: next.layoutData } : {}),
+    ...(next.layouts !== undefined ? { layouts: next.layouts } : {}),
     ...(next.head !== undefined ? { head: next.head } : {}),
     ...(typeof window.scrollY === "number" ? { scrollY: window.scrollY } : {}),
   };

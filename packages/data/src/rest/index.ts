@@ -9,3 +9,16 @@ export type {
   RestAccess,
 } from "./routes";
 export { parsePagination } from "./pagination";
+export { parseRestQuery, applyRestQuery } from "./parse-rest-query";
+export type {
+  RestQueryOptions,
+  RestQueryPlan,
+  RestCondition,
+  QueryOperator,
+} from "./parse-rest-query";
+export {
+  restListQuerySchema,
+  restListOutputSchema,
+  restSchemas,
+} from "./rest-schema";
+export type { StructuralSchema } from "./rest-schema";

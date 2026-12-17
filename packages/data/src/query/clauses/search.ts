@@ -39,7 +39,8 @@ export const searchMethods: SearchMethods = {
           `db.searchable(...) migration before calling .search()`
       );
     }
-    stateOf(this).search = {
+    const out = this.next();
+    stateOf(out).search = {
       term,
       ...(opts.language !== undefined ? { language: opts.language } : {}),
       ...(opts.includeRank !== undefined
@@ -50,8 +51,8 @@ export const searchMethods: SearchMethods = {
         : {}),
     };
     if (opts.orderBy !== undefined && opts.orderBy !== "rank") {
-      this.orderBy(opts.orderBy);
+      out.orderBy(opts.orderBy);
     }
-    return this;
+    return out;
   },
 };

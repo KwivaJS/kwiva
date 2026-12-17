@@ -1,7 +1,12 @@
 // Route tree construction — pure descriptor -> tree conversion.
 
 import { compareRank, compileRoute, isConflict } from "./match";
-import type { CompiledSegment, RouteNode, RouteTree } from "./types";
+import type {
+  CompiledSegment,
+  RouteIndex,
+  RouteNode,
+  RouteTree,
+} from "./types";
 
 /** True when a layout's segments cover the head of a node's segments. */
 function layoutCovers(layout: RouteNode, node: RouteNode): boolean {
@@ -9,11 +14,13 @@ function layoutCovers(layout: RouteNode, node: RouteNode): boolean {
   return layout.segments.every((segment, index) => {
     const target = node.segments[index] as CompiledSegment;
     if (segment.kind === "static") {
-      return target.kind === "static"
-        ? segment.value === target.value
-        : target.kind !== "splat";
+      // A static layout segment only covers the same static URL segment: a
+      // layout at /posts/recent must not wrap /posts/:id.
+      return target.kind === "static" && segment.value === target.value;
     }
-    return target.kind !== "splat";
+    // A dynamic/optional layout segment captures any concrete segment; a
+    // splat layout segment covers everything from there on.
+    return segment.kind === "splat" || target.kind !== "splat";
   });
 }
 
@@ -83,7 +90,7 @@ export function buildTree(descriptors: readonly RouteDescriptor[]): RouteTree {
       if (candidate === undefined) continue;
       if (isConflict(node, candidate)) {
         throw new Error(
-          `duplicate route "${node.path}" (${node.source} vs ${candidate.source})`
+          `duplicate route "${node.path}" (${node.source}) conflicts with "${candidate.path}" (${candidate.source})`
         );
       }
     }
@@ -117,7 +124,24 @@ export function buildTree(descriptors: readonly RouteDescriptor[]): RouteTree {
     pageIds: nodes
       .filter((node) => node.kind === "page")
       .map((node) => node.id),
+    index: buildIndex(nodes),
   };
+}
+
+/** First-segment index over the already rank-sorted page nodes. */
+function buildIndex(nodes: readonly RouteNode[]): RouteIndex {
+  const groups: Record<string, number[]> = {};
+  const dynamic: number[] = [];
+  nodes.forEach((node, position) => {
+    if (node.kind !== "page") return;
+    const first = node.segments[0];
+    if (first !== undefined && first.kind === "static") {
+      (groups[first.value] ??= []).push(position);
+    } else {
+      dynamic.push(position);
+    }
+  });
+  return { static: groups, dynamic };
 }
 
 /** Find a node by id (used by renderer/cache keys). */

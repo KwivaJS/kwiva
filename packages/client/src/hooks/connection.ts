@@ -9,8 +9,11 @@
 //
 // A live-socket registry feeds `useConnectionState`'s aggregate status.
 
+import { clamp, numeric } from "@kwiva/core/values";
+
+import { getClientSnapshot } from "../client";
 import { buildRouteUrl } from "../route-codec";
-import { bindSocketEvents, dispatchFrame } from "./socket-events";
+import { bindSocketEvents } from "./socket-events";
 
 export type WsSocketStatus = "idle" | "active" | "error" | "completed";
 
@@ -36,7 +39,6 @@ export interface ConnectRouteOptions {
   baseUrl: string;
   routes: Record<string, { method: string; path: string }>;
   query?: Record<string, string>;
-  headers?: Record<string, string>;
   reconnect?: Partial<ReconnectPolicy>;
   handlers?: SocketHandlers;
   protocols?: string | string[];
@@ -80,6 +82,16 @@ export function resolveReconnect(
   };
 }
 
+/** Configured reconnect policy from the client singleton (if any). */
+function configuredReconnect(): Parameters<typeof resolveReconnect>[1] {
+  try {
+    return getClientSnapshot().reconnect;
+  } catch {
+    // Direct connectRoute use without a configured client: defaults apply.
+    return undefined;
+  }
+}
+
 export function reconnectDelayMs(
   policy: ReconnectPolicy,
   attempt: number
@@ -90,7 +102,7 @@ export function reconnectDelayMs(
       : policy.delay;
   // Cap runaway backoff and reject negative timers; a stuck socket must not
   // keep an aggregate status alive forever.
-  return Math.min(30_000, Math.max(0, Number.isFinite(delay) ? delay : 1_000));
+  return clamp(numeric(delay) ?? 1_000, 0, 30_000);
 }
 
 // ---------------------------------------------------------------------------
@@ -339,7 +351,7 @@ export function connectRoute(
     url,
     protocols: options.protocols,
     WebSocketImpl: options.webSocket ?? WebSocket,
-    policy: resolveReconnect(options.reconnect, undefined),
+    policy: resolveReconnect(options.reconnect, configuredReconnect()),
     onEvent: handlers.onEvent,
   });
   transport.start();

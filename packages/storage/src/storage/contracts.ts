@@ -95,6 +95,8 @@ export interface StorageCapabilities {
 export interface StorageAdapter {
   readonly name: string;
   readonly capabilities: StorageCapabilities;
+  /** Release provider resources; called once when the owning disk closes. */
+  close?(): void | Promise<void>;
   upload(
     key: string,
     body: StorageBody,
@@ -116,6 +118,13 @@ export interface StorageAdapter {
     opts: SignedUploadOptions
   ): Promise<SignedUpload>;
 }
+
+/**
+ * How a disk obtains its adapter: a ready adapter, a pending one, or a lazy
+ * factory resolved on first use (the factory form keeps construction inert).
+ */
+export type StorageAdapterSource =
+  StorageAdapter | Promise<StorageAdapter> | (() => Promise<StorageAdapter>);
 
 /** One recorded operation on a `Disk` (used by `storage.fake()` assertions). */
 export interface StorageCall {

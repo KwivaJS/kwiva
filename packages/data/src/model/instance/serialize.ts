@@ -3,6 +3,14 @@
 import type { AnyInstance } from "./base";
 import { internalsOf } from "./internals";
 
+/** JSON-safe attribute value: dates become ISO strings, bigints strings. */
+function serializeValue(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  // JSON.stringify throws on bigint; keep the full precision as text.
+  if (typeof value === "bigint") return value.toString();
+  return value;
+}
+
 export function serializeInstance(
   instance: AnyInstance
 ): Record<string, unknown> {
@@ -16,7 +24,16 @@ export function serializeInstance(
     if (hidden.has(key)) continue;
     if (visible !== undefined && visible.length > 0 && !visible.includes(key))
       continue;
-    out[key] = value instanceof Date ? value.toISOString() : value;
+    out[key] = serializeValue(value);
+  }
+  // Accessors live on the model prototype; own data shadows them. Include
+  // the visible ones explicitly (prototype getters are not own entries).
+  for (const name of Object.keys(bound.accessors ?? {})) {
+    if (Object.prototype.hasOwnProperty.call(instance, name)) continue;
+    if (hidden.has(name)) continue;
+    if (visible !== undefined && visible.length > 0 && !visible.includes(name))
+      continue;
+    out[name] = serializeValue(instance[name]);
   }
   const appends = new Set([
     ...(options.appends ?? []),

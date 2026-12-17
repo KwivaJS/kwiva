@@ -87,6 +87,21 @@ const OrdersService = defineService(({ context }) => ({
 The pattern is opt-in: read-only methods run outside a transaction, mutating
 methods wrap their calls. Nested environments reuse the ambient transaction.
 
+The outermost call can retry deadlocks and serialization failures:
+
+```ts
+await context.db.transaction(() => placeOrder(input), {
+  retries: 3, // default 3; 0 disables
+  backoff: { baseMs: 25, maxMs: 1_000, jitter: true },
+});
+```
+
+Only SQLSTATE `40001` (serialization failure) and `40P01` (deadlock) are
+retried. Each attempt runs in a fresh transaction scope, so after-commit
+callbacks from a failed attempt are discarded rather than flushed by the
+attempt that commits. Nested savepoints never retry; the option applies to the
+root transaction only.
+
 ### Drivers and the engine boundary
 
 SQL and driver mechanics live inside `@kwiva/data` (ADR-0010, ADR-0009). The
@@ -675,8 +690,9 @@ post.getOriginal((f) => f.title); // "Original Title"
 Postgres full-text search is the v1 engine (ADR-0020, ADR-0022). Both drivers
 are Postgres, so the same SQL runs in PGLite (dev/test) and Bun.SQL
 (production). There is no separate index server and no new engine import: the
-SQL lives in `@kwiva/data`, the only SQL-writing package; `@kwiva/search`
-holds config, validation, federated dispatch, and reindex.
+SQL, config validation, federated dispatch, and reindex all live in
+`@kwiva/data`, the only SQL-writing package. The former `@kwiva/search`
+package was folded into `@kwiva/data`.
 
 ### Declaration
 
@@ -751,7 +767,7 @@ throws `KwivaError("SEARCH_NOT_CONFIGURED")` (HTTP 500).
 
 ### Federated search and reindex
 
-`@kwiva/search` exports `validateSearchConfig`, `searchAcross(models, term,
+`@kwiva/data` exports `validateSearchConfig`, `searchAcross(models, term,
 limit?)`, and the `SearchConfig` / `SearchHit` types. `searchAcross` runs the
 per-model searches through `@kwiva/data`, merges by normalized rank, and
 respects each model's tenant/policy pre-filter; it never imports Kysely.
@@ -759,6 +775,45 @@ respects each model's tenant/policy pre-filter; it never imports Kysely.
 the GIN index for one model or all searchable models. `kwiva doctor` reports a
 model that declares search but lacks a `search_vector` column (drift,
 non-fatal).
+
+## Vector search (pgvector)
+
+Vector columns are opt-in pgvector storage (ADR-0144). Both drivers are
+Postgres, but PGLite does not bundle the `vector` contrib, so vector features
+require the postgres driver with `CREATE EXTENSION vector`; on PGLite the
+migration fails with `CAPABILITY` and `kwiva doctor` reports it.
+
+```ts
+const Doc = defineModel((f) => ({
+  id: f.id(),
+  title: f.string(),
+  embedding: f.vector({ dimensions: 1536 }).optional(),
+}));
+
+defineMigration("add_embeddings", (db) => {
+  db.extension("vector");
+  db.createTableForModel(Doc);
+  db.vectorIndex("docs", "embedding", { type: "hnsw", metric: "cosine" });
+});
+
+const hits = await Doc.nearest((f) => f.embedding, query, { limit: 10 }).get();
+const withScore = await Doc.selectDistance((f) => f.embedding, query, {
+  as: "score",
+})
+  .nearest((f) => f.embedding, query)
+  .get();
+const hybrid = await Post.search("graphql")
+  .nearest((f) => f.embedding, q)
+  .get();
+```
+
+Metrics: `cosine` (default, `<=>`), `l2` (`<->`), `ip` (`<#>`). HNSW and
+IVFFlat indexes cap at 2,000 dimensions (pgvector's limit). Hybrid retrieval
+keeps the FTS predicate as a candidate filter and fuses rankings with
+reciprocal-rank fusion, `1/(60 + rank_fts) + 1/(60 + rank_vec)`; tenant and
+soft-delete scopes apply, and an explicit `.orderBy()` wins. Vector fields are
+never REST filters, sorts or selects, and they are omitted from REST
+responses: `.selectDistance()` is the only way a distance appears in output.
 
 ## Migrations and seeding
 
@@ -948,7 +1003,24 @@ await kv.set("lock:job-1", owner, { ttl: 5_000 });
 await kv.has("lock:job-1");
 await kv.delete("lock:job-1");
 const flags = kv.namespace("flags"); // KvView: get/set/has/delete
+
+const lock = cache.lock("report:2026", { ttl: 30_000 });
+const lease = await lock.acquire(5_000); // wait up to 5s; undefined on timeout
+if (lease) {
+  try {
+    // work that must not overlap another holder
+  } finally {
+    await lease.release(); // only deletes our own lease
+  }
+}
 ```
+
+`cache.lock` is a lease over atomic driver primitives. `acquire(waitMs?)`
+resolves a handle with a `fencingToken`, `extend(ttl?)` refreshes it and
+`release()` is owner-checked. The memory driver supports it fully; Keyv-backed
+drivers throw `KwivaError("CAPABILITY")` because Keyv has no portable atomic
+set-if-absent. Tokens are monotonic only when the driver implements atomic
+`increment`; `handle.monotonic` reports which guarantee applies.
 
 `cache.wrap` shares one factory execution across concurrent callers;
 `swr: true` serves stale and refreshes in the background. `initCache` /
@@ -964,6 +1036,15 @@ qualified as `{tenantId}:{prefix}:{section}:{key}` for cache and
 contain `:`. Tag indexes carry the same tenant token, so
 `invalidateTags(["posts"])` purges only the current tenant's tagged keys.
 Unscoped callers keep the unprefixed form; there is no cross-tenant fallback.
+
+### Mounts
+
+`kv.mount(base, driver, options?)` routes keys under a prefix to a different
+driver; `kv.unmount(base)` and `kv.mounts()` inspect them. The longest matching
+base wins, tenant scoping applies inside the mount, and `src/config/kv.ts` can
+declare mounts at boot (`mounts: { flags: { driver: "redis" } }`). Named-driver
+mounts are disconnected on unmount or `resetKv()`; caller-supplied drivers are
+not.
 
 ## Tenancy
 

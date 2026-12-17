@@ -189,6 +189,74 @@ describe("model instances", () => {
     expect(await Post.count()).toBe(2);
   });
 
+  test("optimisticLock rejects a stale save and bumps the version", async () => {
+    const Versioned = defineModel(
+      (f) => ({
+        id: f.id(),
+        title: f.string(),
+        version: f.integer().default(0),
+      }),
+      { optimisticLock: "version" }
+    );
+    bindModelName("Versioned", Versioned);
+    const { syncSchema } = await import("../helpers");
+    await syncSchema();
+
+    const created = await Versioned.create({ title: "v0" });
+    expect(created.version).toBe(0);
+    const id = created.id;
+    const first = await Versioned.findOrFail(id);
+    const second = await Versioned.findOrFail(id);
+
+    first.title = "first";
+    await first.save();
+    expect(first.version).toBe(1);
+
+    second.title = "second";
+    await expect(second.save()).rejects.toMatchObject({ code: "CONFLICT" });
+
+    const fresh = await Versioned.findOrFail(id);
+    fresh.title = "fresh";
+    await fresh.save();
+    expect(fresh.version).toBe(2);
+
+    // Deletes are guarded too: a stale instance must not remove the row.
+    const staleDelete = await Versioned.findOrFail(id);
+    fresh.title = "winner";
+    await fresh.save();
+    await expect(staleDelete.delete()).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+
+  test("a save with nothing to write skips the after hooks", async () => {
+    const Blank = defineModel(
+      (f) => ({ id: f.id(), title: f.string(), note: f.string().optional() }),
+      {}
+    );
+    bindModelName("Blank", Blank);
+    const { syncSchema } = await import("../helpers");
+    await syncSchema();
+
+    const row = await Blank.create({ title: "t", note: "n" });
+    const fired: string[] = [];
+    Blank.hook("afterUpdate", () => {
+      fired.push("afterUpdate");
+    });
+    Blank.hook("afterSave", () => {
+      fired.push("afterSave");
+    });
+
+    // Same value: nothing is dirty.
+    row.title = "t";
+    await row.save();
+    // Unset: dirty (`note: undefined`) but nothing reaches SQL.
+    row.note = undefined;
+    await row.save();
+
+    expect(fired).toEqual([]);
+  });
+
   test("User model creates and lists", async () => {
     await User.create({ name: "Ada", email: "ada@x.dev" });
     expect(await User.count()).toBe(1);

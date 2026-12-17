@@ -54,3 +54,21 @@ internals with Better Auth, as a hard cutover with greenfield data only.
 - The MCP tool envelope imports its rate limiter from `@kwiva/core`.
 - Audit findings in the native stack are resolved by deletion rather than by
   patching code that no longer exists.
+
+## Amendment (2026-12-10) — provider-owned config
+
+The config surface was tightened after the initial cutover:
+
+1. `driver` and `baseURL` are removed from the auth section. Better Auth is
+   the only engine, and it reads `BETTER_AUTH_URL`; the browser client keeps
+   its own `client.baseURL`. Validation rejects both keys with a migration
+   hint.
+2. Login methods own their options in `providers`
+   (`emailPassword({ minPasswordLength: 8 })`,
+   `oauth("github", { clientIdEnv: ... })`). The parallel top-level
+   `emailAndPassword` and `socialProviders` fields are removed. `plugins`
+   stays a separate list for capabilities.
+3. Every remaining engine option is a typed section (`user`, `account`,
+   `verification`, `hooks`, `telemetry`, ...) with documented defaults in
+   `resolveAuthDefaults()`; unknown keys are rejected.
+4. Policy results gain `allow()`/`deny()` helpers.

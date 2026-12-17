@@ -5,11 +5,14 @@ import { bunJoinPath, bunWalkFiles } from "@kwiva/core/bun-native";
 
 import { createOutput } from "../io/output";
 import { buildClientBundle, cleanBuildOutput } from "../server/build";
+import { prerenderApp, type PrerenderResult } from "../server/prerender";
 
 /** Options for `kwiva build`. */
 export interface BuildCommandOptions {
   outDir?: string;
   minify?: boolean;
+  /** Render static pages and `prerender` route rules into the output. */
+  prerender?: boolean;
   io?: CommandIO;
 }
 
@@ -30,6 +33,7 @@ export async function buildCommand(
   routes: number;
   pages: number;
   assetManifestFile: string;
+  prerender?: PrerenderResult;
 }> {
   const outDir =
     options.outDir !== undefined && options.outDir !== ""
@@ -57,13 +61,24 @@ export async function buildCommand(
 
   const outFile = bunJoinPath(clientDir, "client.js");
   const assetManifestFile = bunJoinPath(clientDir, "asset-manifest.gen.json");
-  (options.io ?? createOutput()).line(
+  const output = options.io ?? createOutput();
+  output.line(
     `kwiva build → ${outFile} (${String(built.tree.routes)} routes, ${String(built.tree.pages)} pages)`
   );
+  const prerendered =
+    options.prerender === true
+      ? await prerenderApp(root, { outDir: clientDir })
+      : undefined;
+  if (prerendered !== undefined) {
+    output.line(
+      `kwiva build → prerendered ${String(prerendered.written.length)} route(s), skipped ${String(prerendered.skipped.length)}`
+    );
+  }
   return {
     outFile,
     routes: built.tree.routes,
     pages: built.tree.pages,
     assetManifestFile,
+    ...(prerendered === undefined ? {} : { prerender: prerendered }),
   };
 }

@@ -21,8 +21,14 @@ export function setInternals(instance: object, internals: Internals): void {
   INTERNALS.set(instance, internals);
 }
 
+const dataKeyCache = new WeakMap<BoundModel, string[]>();
+
 export function dataKeys(bound: BoundModel): string[] {
-  return [...Object.keys(bound.ir.fields), ...virtualKeyAliases(bound)];
+  const cached = dataKeyCache.get(bound);
+  if (cached !== undefined) return cached;
+  const keys = [...Object.keys(bound.ir.fields), ...virtualKeyAliases(bound)];
+  dataKeyCache.set(bound, keys);
+  return keys;
 }
 
 /** FK aliases injected by relations (`authorId`; `commentableId`/`Type`). */

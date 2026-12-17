@@ -2,6 +2,7 @@
 // Both the CLI dev path and withApp use this function, so the two boot paths
 // can no longer silently apply different sets of sections.
 
+import { validateAuditConfig } from "@kwiva/audit";
 import { validateAuthConfig } from "@kwiva/auth";
 import { validateClientConfig } from "@kwiva/client";
 import { initCache, initKv, type ConfigDefinition } from "@kwiva/core";
@@ -11,7 +12,7 @@ import {
   setEventsConfig,
   validateEventsConfig,
 } from "@kwiva/events";
-import { validateServerConfig } from "@kwiva/http";
+import { validateHealthConfig, validateServerConfig } from "@kwiva/http";
 import { validateJobsConfig } from "@kwiva/jobs";
 import {
   createTransportFromConfig,
@@ -20,17 +21,26 @@ import {
   validateMailConfig,
 } from "@kwiva/mail";
 import { validateMcpConfig } from "@kwiva/mcp";
-import { initStorage, validateStorageConfig } from "@kwiva/storage";
+import { validatePanelConfig } from "@kwiva/panel/server";
+import {
+  initStorage,
+  validateStorageConfig,
+  withServerAssets,
+} from "@kwiva/storage";
 import { validateWorkflowsConfig } from "@kwiva/workflows";
 
 /** Validate every known section and apply the process-wide ones. */
 export function applyConfigSections(config: ConfigDefinition): void {
   const auth = config["auth"];
   if (auth !== undefined) validateAuthConfig(auth);
+  const audit = config["audit"];
+  if (audit !== undefined) validateAuditConfig(audit);
   const jobs = config["jobs"];
   if (jobs !== undefined) validateJobsConfig(jobs);
   const server = config["server"];
   if (server !== undefined) validateServerConfig(server);
+  const health = config["health"];
+  if (health !== undefined) validateHealthConfig(health);
   const client = config["client"];
   if (client !== undefined) validateClientConfig(client);
   const mail = config["mail"];
@@ -52,7 +62,9 @@ export function applyConfigSections(config: ConfigDefinition): void {
   if (storage !== undefined) {
     initStorage(
       validateStorageConfig(
-        storage as Parameters<typeof validateStorageConfig>[0]
+        withServerAssets(
+          storage as Parameters<typeof withServerAssets>[0]
+        ) as Parameters<typeof validateStorageConfig>[0]
       )
     );
   }
@@ -64,6 +76,8 @@ export function applyConfigSections(config: ConfigDefinition): void {
   if (mcp !== undefined) {
     validateMcpConfig(mcp as Parameters<typeof validateMcpConfig>[0]);
   }
+  const panel = config["panel"];
+  if (panel !== undefined) validatePanelConfig(panel);
   const openapi = config["openapi"];
   if (openapi !== undefined) validateOpenApiConfig(openapi);
 }

@@ -1,7 +1,7 @@
 // Dirty-state queries for instances (isDirty/isClean/wasChanged/getOriginal).
 
 import type { AnyInstance } from "./base";
-import { diffCount, snapshot } from "./diff";
+import { cloneSnapshot, diffCount, snapshot } from "./diff";
 import { internalsOf } from "./internals";
 import { resolveKey } from "./keys";
 
@@ -27,7 +27,7 @@ export function computeOriginal(
   field?: string | ((f: Record<string, string>) => string)
 ): unknown {
   const { original } = internalsOf(instance);
-  if (field === undefined) return { ...original };
+  if (field === undefined) return cloneSnapshot(original);
   return original[resolveKey(field) as string];
 }
 

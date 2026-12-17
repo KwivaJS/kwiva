@@ -1,6 +1,6 @@
-// Pin the raw query runtime against the widened type (ADR-0139 D4). The pinned
-// Elysia beta parse collapses repeated keys to the last value; the adapter
-// type still admits arrays for hosts/versions that surface them.
+// Pin the raw query runtime against the widened type (ADR-0139 D4). The
+// owned engine surfaces every value of a repeated key as an array; hosts that
+// collapse to the last value remain admissible by the `QueryValues` type.
 
 import { describe, expect, test } from "bun:test";
 import { createAppContext, createLogger } from "@kwiva/core";
@@ -10,7 +10,7 @@ import { bootApp } from "./boot";
 import { createServer } from "./server";
 
 describe("raw query values", () => {
-  test("repeated keys collapse to the last value in Elysia 2 beta", async () => {
+  test("repeated keys surface every value as an array", async () => {
     const controller = defineController({
       routes: (api) => {
         api.get("/query", (ctx) => ({ query: ctx.query }));
@@ -33,7 +33,7 @@ describe("raw query values", () => {
         new Request("http://localhost/query?tag=a&tag=b")
       );
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ query: { tag: "b" } });
+      expect(await res.json()).toEqual({ query: { tag: ["a", "b"] } });
     } finally {
       await server.stop();
     }

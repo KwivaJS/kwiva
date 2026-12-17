@@ -2,7 +2,7 @@
 // guard scope (middleware/hooks/schemas) inward. Pure (no engine); the
 // `defineController` factory wraps this in `define-controller.ts`.
 
-import { joinRoutePath } from "@kwiva/core";
+import { joinRoutePath, toArray } from "@kwiva/core";
 
 import type { Contract, ContractRouteOptions } from "./define-contract";
 import type {
@@ -22,10 +22,6 @@ export const emptyScope = (): GuardScope => ({
   afterHandle: [],
   bind: {},
 });
-
-function toArray<T>(value: T | T[]): T[] {
-  return Array.isArray(value) ? value : [value];
-}
 
 export function mergeScope(
   outer: GuardScope,
@@ -106,6 +102,21 @@ function registerRoute(
     deprecated: (opts as RouteOptions).deprecated,
     openAPI: (opts as RouteOptions).openAPI,
     permission: (opts as RouteOptions).permission,
+    ...((opts as RouteOptions).headers !== undefined
+      ? { headers: (opts as RouteOptions).headers }
+      : {}),
+    ...((opts as RouteOptions).cache !== undefined
+      ? { cache: (opts as RouteOptions).cache }
+      : {}),
+    ...((opts as RouteOptions).proxy !== undefined
+      ? { proxy: (opts as RouteOptions).proxy }
+      : {}),
+    ...((opts as RouteOptions).cors !== undefined
+      ? { cors: (opts as RouteOptions).cors }
+      : {}),
+    ...((opts as RouteOptions).redirect !== undefined
+      ? { redirect: (opts as RouteOptions).redirect }
+      : {}),
     macros,
   };
 }
@@ -158,6 +169,11 @@ export function makeBuilder(
       handlerOrOptions: BuilderHandlerOrOptions,
       macros?: Record<string, unknown>
     ) => register("DELETE", path, handlerOrOptions, macros),
+    query: (
+      path: string,
+      handlerOrOptions: BuilderHandlerOrOptions,
+      macros?: Record<string, unknown>
+    ) => register("QUERY", path, handlerOrOptions, macros),
     ws: (path, options, macros) => register("WS", path, options, macros),
     guard: (options, setup) => {
       setup(makeBuilder(prefix, mergeScope(scope, options), collect));

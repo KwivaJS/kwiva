@@ -1,0 +1,36 @@
+{
+  "name": "panel-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kwiva reference app: Panel + UI-kit integration (shell layout, generated pages, login pattern).",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "kwiva dev",
+    "build": "kwiva build",
+    "generate": "kwiva panel:install && kwiva panel:build && kwiva auth:install",
+    "test": "bun test --pass-with-no-tests --timeout 30000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kwiva/auth": "workspace:*",
+    "@kwiva/client": "workspace:*",
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/http": "workspace:*",
+    "@kwiva/panel": "workspace:*",
+    "@kwiva/testing": "workspace:*",
+    "@kwiva/ui": "workspace:*",
+    "@kwiva/ui-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@kwiva/cli": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^6.0.0"
+  }
+}

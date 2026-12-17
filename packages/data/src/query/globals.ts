@@ -19,10 +19,17 @@ export function scopedState(
   if (bound === undefined || bound.globalScopes.length === 0) return state;
   if (state.globalsApplied === true || state.globalsDisabled === true)
     return state;
-  const scoped = new QueryBuilder<any>(bound);
+  const scoped = new QueryBuilder<any>(bound).asMutable();
   setState(scoped, cloneState(state));
-  for (const scope of bound.globalScopes) scope(scoped);
-  const next = stateOf(scoped);
+  // Scopes may be expression-bodied and return a NEW builder (immutable
+  // chaining); follow the returned value instead of reading the original.
+  let builder = scoped;
+  for (const scope of bound.globalScopes) {
+    const next = scope(builder);
+    if (next !== undefined && next !== null)
+      builder = (next as QueryBuilder<any>).asMutable();
+  }
+  const next = stateOf(builder);
   next.globalsApplied = true;
   return next;
 }

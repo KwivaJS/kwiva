@@ -1,11 +1,12 @@
 // Keyv adapter — the sealed cache/KV engine (ADR-0019, keyv.org v6).
 //
 // `keyv` and `@keyv/*` are imported only in this file (engineering-coding-
-// standard rule 4). Everything here speaks the Kwiva StoreDriver contract
-// (string values, absolute expiry) and hides Keyv types from facades.
+// standard rule 4). Everything here speaks the Kwiva StoreDriver contract and
+// owns the versioned value codec, because Keyv stores strings only.
 
 import Keyv from "keyv";
 import { createLogger } from "../logger/logger";
+import { deserializeValue, serializeValue } from "./encoding";
 import type { StoreDriver, StoreEntry } from "./store-contract";
 import type { StoreDriverName, StorePurpose } from "./types";
 
@@ -32,8 +33,14 @@ export class KeyvStore implements StoreDriver {
   /** Create the lazily-reopened instance promise and surface init failures. */
   private ensureReady(): Promise<Keyv> {
     if (this.ready === undefined) {
-      this.ready = this.create();
-      this.ready.catch((error: unknown) => {
+      const ready = this.create();
+      this.ready = ready;
+      ready.catch((error: unknown) => {
+        // A failed init is retried on the next operation instead of sticking.
+        if (this.ready === ready) {
+          this.ready = undefined;
+          this.instance = undefined;
+        }
         createLogger().error("keyv store failed to initialize", {
           driver: this.config.driver ?? "memory",
           purpose: this.purpose,
@@ -107,31 +114,33 @@ export class KeyvStore implements StoreDriver {
     const kv = await this.kv();
     const raw = await kv.getRaw(key);
     if (raw === undefined) return undefined;
-    if (typeof raw === "string") return { value: raw };
-    const value = raw.value;
+    const value = typeof raw === "string" ? raw : raw.value;
     if (typeof value !== "string") return undefined;
+    const expiresAt =
+      typeof raw === "object" && raw !== null ? raw.expires : undefined;
     return {
-      value,
-      ...(raw.expires === undefined ? {} : { expiresAt: raw.expires }),
+      value: deserializeValue(value),
+      ...(expiresAt === undefined ? {} : { expiresAt }),
     };
   }
 
-  async set(key: string, value: string, expiresAt?: number): Promise<void> {
+  async set(key: string, value: unknown, expiresAt?: number): Promise<void> {
     const kv = await this.kv();
     const ttl = expiresAt === undefined ? undefined : expiresAt - Date.now();
     if (ttl !== undefined && ttl <= 0) {
       await kv.delete(key);
       return;
     }
+    const encoded = serializeValue(value);
     const ok =
       ttl === undefined
-        ? await kv.set(key, value)
-        : await kv.set(key, value, ttl);
+        ? await kv.set(key, encoded)
+        : await kv.set(key, encoded, ttl);
     if (!ok) throw new Error(`keyv store rejected key "${key}"`);
   }
 
-  async delete(key: string): Promise<void> {
-    await (await this.kv()).delete(key);
+  async delete(key: string): Promise<boolean> {
+    return (await this.kv()).delete(key);
   }
 
   async has(key: string): Promise<boolean> {
@@ -142,13 +151,40 @@ export class KeyvStore implements StoreDriver {
     await (await this.kv()).clear();
   }
 
-  async keys(): Promise<string[]> {
+  async keys(prefix?: string): Promise<string[]> {
     const kv = await this.kv();
     const out: string[] = [];
     for await (const [key] of kv.iterator()) {
-      out.push(key);
+      if (prefix === undefined || key.startsWith(prefix)) out.push(key);
     }
     return out.sort();
+  }
+
+  async getMany(keys: string[]): Promise<Array<StoreEntry | undefined>> {
+    return Promise.all(keys.map((key) => this.get(key)));
+  }
+
+  async setMany(entries: Array<[string, unknown, number?]>): Promise<void> {
+    for (const [key, value, expiresAt] of entries) {
+      await this.set(key, value, expiresAt);
+    }
+  }
+
+  // `add`, `compareAndDelete` and `compareAndSet` stay undefined on purpose:
+  // Keyv has no portable atomic set-if-absent / compare-and-delete across its
+  // adapters (a Redis NX path is engine-specific, not adapter-neutral). Cache
+  // locks reject this driver with a CAPABILITY error instead of faking it.
+
+  /** Keyv has no portable atomic increment; this is a best-effort RMW. */
+  async increment(key: string, by: number): Promise<number> {
+    const entry = await this.get(key);
+    const base =
+      typeof entry?.value === "number" && Number.isFinite(entry.value)
+        ? entry.value
+        : 0;
+    const next = base + by;
+    await this.set(key, next, entry?.expiresAt);
+    return next;
   }
 
   /** Release connections; the next operation reopens a fresh instance. */

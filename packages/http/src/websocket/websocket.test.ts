@@ -358,7 +358,7 @@ describe("websocket routes", () => {
       },
     }).routes[0]!;
     const ws = {
-      data: { elysia: { request: new Request("http://localhost/refuse") } },
+      data: {},
       close: (code?: number) => {
         closed = code;
       },

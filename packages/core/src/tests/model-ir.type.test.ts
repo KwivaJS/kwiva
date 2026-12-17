@@ -62,6 +62,7 @@ describe("model IR types (Eloquent parity)", () => {
       | "dateTime"
       | "enum"
       | "json"
+      | "vector"
     >();
   });
 

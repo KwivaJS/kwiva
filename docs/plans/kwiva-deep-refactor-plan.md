@@ -94,7 +94,24 @@ The appendices are the evidence layer; §5 is the execution order.
 > overrides. `bun run typecheck`, `bun run build` and every package test pass on
 > TS 6 + Elysia RC.
 >
-> The Better Auth cutover in Appendix F is being implemented (in progress).
+> The Better Auth cutover in Appendix F is implemented: `@kwiva/auth` is the
+> sole owner of the engine, native auth runtime is removed, and the package
+> surface is BA-backed.
+>
+> **Fifth batch (auth config ergonomics + shared helpers).** Auth config now
+> puts options on providers (`emailPassword({ minPasswordLength: 8 })`,
+> `oauth("github", { ... })`) with `plugins` kept for capabilities; `driver`
+> and `baseURL` are removed (validation points at `BETTER_AUTH_URL` /
+> `client.baseURL`); top-level `emailAndPassword`/`socialProviders` are
+> removed; the remaining engine surface is split into typed sections
+> (`user`, `account`, `verification`, `hooks`, `telemetry`, ...) with
+> documented defaults in `resolveAuthDefaults()`, and unknown keys are
+> rejected. Policy results gained `allow()`/`deny()`. `@kwiva/core` gained
+> generic helpers (`numeric`, `integer`, `clamp`, `toArray`, `pick`, `omit`,
+> `first`, `isThenable`, `once`, duration builders and `sleep`) used across
+> packages (duplicate `isRecord`/`toArray`/`isThenable` copies removed);
+> `@kwiva/http` re-exports the request-input helpers (`bool`, `numeric`,
+> `integer`, `first`, `stringList`).
 
 Scope reviewed: 50,586 non-test source lines across `packages/*/src`, the 13
 functionality gates, root scripts, build pipeline, CI, bench harness and the

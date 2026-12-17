@@ -59,6 +59,10 @@ function makeColumn(spec: ColumnSpec): TableColumnBuilder {
       spec.default = value;
       return api;
     },
+    defaultRaw: (expression: string) => {
+      spec.defaultRaw = expression;
+      return api;
+    },
     references: (table: string, column = "id") => {
       spec.references = { table, column };
       return api;
@@ -150,6 +154,11 @@ export function makeTableBuilder(spec: TableSpec): TableBuilder {
       spec.columns.push({ name: `${name}_id`, type, nullable });
       spec.columns.push({ name: `${name}_type`, type: "text", nullable });
     },
+    primary: (columns: string[]) => {
+      if (columns.length === 0)
+        throw new KwivaError("MIGRATION", "primary() requires columns");
+      spec.primaryKey = [...columns];
+    },
     addForeignKey: (columns, refTable, refColumns, options) => {
       fks.push({
         name: options?.name ?? `${columns.join("_")}_${refTable}_fk`,
@@ -214,15 +223,18 @@ function makeColumnTypes(
         type: "citext",
         requires: { minMajor: 9, extensions: ["citext"] },
       }),
-    vector: (dimensions: number) => {
-      if (!Number.isInteger(dimensions) || dimensions <= 0) {
+    vector: (dimensions?: number) => {
+      if (
+        dimensions !== undefined &&
+        (!Number.isInteger(dimensions) || dimensions <= 0)
+      ) {
         throw new KwivaError(
           "MIGRATION",
           "vector(dimensions) requires a positive integer"
         );
       }
       return selectType({
-        type: `vector(${dimensions})`,
+        type: dimensions !== undefined ? `vector(${dimensions})` : "vector",
         requires: { minMajor: 9, extensions: ["vector"] },
       });
     },

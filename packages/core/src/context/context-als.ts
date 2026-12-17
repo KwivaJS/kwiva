@@ -6,11 +6,11 @@
 // lexical: nested scopes restore the outer context, and nothing leaks after
 // the call returns.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
 import type { AppContext, ServiceBag } from "./context";
 
-const storage = new AsyncLocalStorage<AppContext>();
+const storage = createAsyncLocalStorage<AppContext>();
 
 /** Run `fn` with `context` visible to `currentContext()` / `loadService()`. */
 export function runWithContext<S extends ServiceBag, T>(

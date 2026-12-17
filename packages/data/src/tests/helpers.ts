@@ -44,12 +44,23 @@ export async function setupTestDb(
   for (const { name, model } of models) {
     bindModelName(name, model);
   }
-  configureDatabase({
-    driver: "pglite",
-    ...(options.extensions !== undefined
-      ? { extensions: options.extensions }
-      : {}),
-  });
+  // Opt into a real PostgreSQL server for the same suite:
+  //   KWIVA_TEST_DATABASE_URL=postgres://user@host:5432/db bun test
+  // The URL must point at a DISPOSABLE database: each file starts from an
+  // empty public schema so files cannot see each other's tables.
+  const url = process.env["KWIVA_TEST_DATABASE_URL"];
+  if (url !== undefined) {
+    configureDatabase({ driver: "postgres", url });
+    await sql`drop schema public cascade`.execute(getDb());
+    await sql`create schema public`.execute(getDb());
+  } else {
+    configureDatabase({
+      driver: "pglite",
+      ...(options.extensions !== undefined
+        ? { extensions: options.extensions }
+        : {}),
+    });
+  }
   await syncSchema();
 }
 

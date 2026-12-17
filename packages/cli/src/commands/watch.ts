@@ -17,6 +17,7 @@ export function isIgnorableChange(relativePath: string): boolean {
   const normalized = relativePath.split("\\").join("/");
   return (
     normalized.startsWith("src/.kwiva/") ||
+    normalized.startsWith("src/ui/pages/panel/") ||
     normalized.startsWith("dist/") ||
     normalized.startsWith("node_modules/")
   );

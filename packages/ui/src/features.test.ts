@@ -11,6 +11,7 @@ import {
   assetUrl,
   parseAssetManifest,
   renderErrorPage,
+  renderHead,
   renderPage,
   robotsTxt,
   sitemap,
@@ -90,6 +91,17 @@ describe("SEO", () => {
     expect(html).toContain('<meta name="robots" content="noindex">');
     expect(html).toContain("application/ld+json");
     expect(html).not.toContain('</script>"');
+  });
+
+  test("head URL policy rejects protocol-relative URLs", () => {
+    const html = renderHead(
+      {
+        canonical: "//evil.com/posts",
+        link: [{ rel: "stylesheet", href: "//evil.com/app.css" }],
+      },
+      "/posts"
+    );
+    expect(html).not.toContain("//evil.com");
   });
 });
 

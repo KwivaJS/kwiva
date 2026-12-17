@@ -4,6 +4,8 @@ import { getDb } from "../runtime";
 import type { BoundModel } from "../model/define-model";
 import type { ResolvedBinding } from "../query/compiler";
 import { emptyState, runSelect } from "../query/compiler";
+import { applyLoadFilter } from "./constraints";
+import type { SubFilter } from "./plans";
 import { pkFieldOf } from "./shared";
 
 export async function loadBelongsTo(
@@ -11,7 +13,8 @@ export async function loadBelongsTo(
   binding: ResolvedBinding,
   relName: string,
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<number, unknown>> {
   const rows = new Map<number, unknown>();
   const fkKey = `${relName}Id`;
@@ -33,6 +36,7 @@ export async function loadBelongsTo(
       },
     ];
     if (tenantId !== undefined) state.tenantId = tenantId;
+    applyLoadFilter(state, filter);
     for (const row of await runSelect(getDb(), binding, state)) {
       byId.set(row[pkFieldOf(target)], row);
     }

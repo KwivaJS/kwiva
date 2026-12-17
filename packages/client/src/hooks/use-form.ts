@@ -11,6 +11,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { callRoute, toClientError } from "../client";
+import { ClientRequestError } from "../route-codec";
 import { invalidate, routeFamily } from "./use-mutation";
 
 /** Field errors (`field → messages`). */
@@ -54,6 +55,17 @@ function mapFormFields(fields: Record<string, unknown>): FormErrors {
   return mapped;
 }
 
+/**
+ * Field errors from a thrown failure. An already-normalized client error is
+ * read as-is (never normalized twice); anything else is normalized once.
+ * Returns `undefined` when the failure is not validation-shaped.
+ */
+export function formErrorsFrom(error: unknown): FormErrors | undefined {
+  const shape =
+    error instanceof ClientRequestError ? error : toClientError(0, error);
+  return shape.fields === undefined ? undefined : mapFormFields(shape.fields);
+}
+
 async function submitForm(
   routeId: string,
   args: Record<string, unknown>,
@@ -70,9 +82,9 @@ async function submitForm(
     await invalidate(routeFamily(routeId));
     return result;
   } catch (error: unknown) {
-    const shape = toClientError(0, error);
-    if (shape.fields !== undefined) {
-      setErrors(mapFormFields(shape.fields));
+    const mapped = formErrorsFrom(error);
+    if (mapped !== undefined) {
+      setErrors(mapped);
       return undefined;
     }
     throw error;

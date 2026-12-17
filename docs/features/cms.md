@@ -4,9 +4,9 @@
 
 **Goal:** Build Kwiva CMS as a separately installed, EmDash-like content platform for Kwiva apps, with a WordPress-scale, source-defined extension ecosystem. It combines structured content, visual authoring, drafts, revisions, scheduling, signing and preview, media, taxonomies, menus, search, SEO, feeds, themes, importers, and extension families spanning authoring, forms, SEO, performance, commerce, payments, memberships, community, events, booking, LMS, support, marketing, analytics, security, privacy, backup, operations, localization, and developer tooling while staying inside Kwiva’s `defineX`, frozen model IR, engine-seal, generated-manifest, and deployment-parity guarantees.
 
-**Architecture:** Add `@kwiva/cms` as a separate package with root, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths. CMS collections are declared with `defineX` factories and compiled by the CLI into a deterministic `CmsManifest`, Panel descriptors, structured editor schemas, public route descriptors, and asset manifests. WordPress-equivalent features are grouped into separately installed `@kwiva/cms-*` family packages built on `@kwiva/cms-extension-kit`; each extension declares a capability manifest and is compiled into additive routes, Panel pages, jobs, assets, and event handlers. External SDKs stay in sealed provider adapter packages. CMS uses `@kwiva/panel` for authoring UI, `@kwiva/panel` for generated screen primitives, `@kwiva/data` for persistence and Postgres FTS, `@kwiva/storage` for media, and `@kwiva/jobs` for scheduling and import work. It never owns SQL, file bytes, provider SDKs, or a hosted control plane.
+**Architecture:** Add `@kwiva/cms` as a separate package with root, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths. CMS collections are declared with `defineX` factories and compiled by the CLI into a deterministic `CmsManifest`, Panel descriptors, structured editor schemas, public route descriptors, and asset manifests. WordPress-equivalent features are grouped into separately installed `@kwiva/cms-*` family packages built on `@kwiva/cms-extension-kit`; each extension declares a capability manifest and is compiled into additive routes, Panel pages, jobs, assets, and event handlers. External SDKs stay in sealed provider adapter packages. CMS uses `@kwiva/panel` for the authoring panel and its generated/curated screen engine, `@kwiva/ui-kit` for visual components, `@kwiva/data` for persistence and Postgres FTS, `@kwiva/storage` for media, and `@kwiva/jobs` for scheduling and import work. It never owns SQL, file bytes, provider SDKs, or a hosted control plane.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/panel` as the separately installed panel builder, `@kwiva/panel` as the in-built opt-in generated-screen engine, `@kwiva/cms-extension-kit` as the extension contract package, first-party `@kwiva/cms-*` family packages, sealed `@kwiva/payments-*`, `@kwiva/shipping-*`, `@kwiva/tax-*`, `@kwiva/sms-*`, `@kwiva/push-*`, and `@kwiva/analytics-*` adapters, `@kwiva/core` model IR, `@kwiva/data` JSON persistence and Postgres FTS, `@kwiva/storage` signed media URLs, `@kwiva/jobs` scheduling and importers, `@kwiva/events` lifecycle hooks, `@kwiva/ui-kit` visual components, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/panel` as the separately installed back-office package, `@kwiva/ui-kit` as the sole visual layer, `@kwiva/cms-extension-kit` as the extension contract package, first-party `@kwiva/cms-*` family packages, sealed `@kwiva/payments-*`, `@kwiva/shipping-*`, `@kwiva/tax-*`, `@kwiva/sms-*`, `@kwiva/push-*`, and `@kwiva/analytics-*` adapters, `@kwiva/core` model IR, `@kwiva/data` JSON persistence and Postgres FTS, `@kwiva/storage` signed media URLs, `@kwiva/jobs` scheduling and importers, `@kwiva/events` lifecycle hooks, `@kwiva/ui-kit` visual components, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -24,16 +24,16 @@
 - `docs/features/cloud.md`
 - `docs/features/ai-builder.md`
 
-**Document map:** This file covers the separately installed CMS package and its WordPress-scale extension families. See `docs/features/panel.md` for the in-built, opt-in embedded UI engine, `docs/features/panel.md` for the separately installed panel builder that hosts CMS authoring and extension panels, `docs/features/cloud.md` for the hosted control plane that applies descriptor-only edge and security policy, and `docs/features/ai-builder.md` for the Lovable-like app builder that may generate reviewed extension patches.
+**Document map:** This file covers the separately installed CMS package and its WordPress-scale extension families. See `docs/features/panel.md` for the single Panel package that hosts CMS authoring and extension panels, `docs/features/ui-kit.md` for its visual layer, `docs/features/cloud.md` for the hosted control plane that applies descriptor-only edge and security policy, and `docs/features/ai-builder.md` for the Lovable-like app builder that may generate reviewed extension patches.
 
 **Audience and outcome:** This plan is for framework and package maintainers. After implementation, an app installs `@kwiva/cms`, enables `src/config/cms.ts`, declares collections, blocks, taxonomies, menus, themes, and extensions with `defineX` factories, and gets a content authoring panel at `/panel/cms` plus generated public routes. Editors can draft, preview, schedule, publish, and revise structured content without HTML storage. Apps can opt into WordPress-equivalent extension families such as commerce, forms, memberships, SEO, analytics, security, and backups. Developers get deterministic artifacts that work in Bun, Neon Functions, and Cloudflare Workers, with provider SDKs sealed outside CMS and extension bundles.
 
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
-- Panel is opt-in and embedded. CMS consumes its generated-screen primitives through `@kwiva/panel`. CMS is a separate installed package and is never merged into framework core.
-- Panel builder is a separate package. `@kwiva/cms` depends on `@kwiva/panel` for authoring panels and does not reimplement panel, table, or form infrastructure.
-- App code imports only `@kwiva/*`. Base UI, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, rich-text editor, sanitizer, XML/ZIP parser, and MCP SDK imports stay in their owning packages.
+- Panel is a separately installed, opt-in package. CMS consumes its generated and curated screen engine through `@kwiva/panel`. CMS is a separate installed package and is never merged into framework core.
+- `@kwiva/cms` depends on `@kwiva/panel` and `@kwiva/ui-kit` for authoring panels and does not reimplement panel, table, or form infrastructure.
+- App code imports only `@kwiva/*`. `@base-ui/react`, Phosphor, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, rich-text editor, sanitizer, XML/ZIP parser, and MCP SDK imports stay in their owning packages.
 - Every public app-facing construct ships as a `defineX` factory plus a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
 - The `@kwiva/*` package dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`. CMS consumes model references and additive search configuration; it does not change the core IR shape in V1.
@@ -60,14 +60,13 @@
 
 ## 0. Product boundary
 
-Kwiva CMS is an optional content layer inside a Kwiva app. Its authoring UI is an Panel mounted at `/panel/cms` by default, with `/cms` generated as a redirect alias. Its public output is rendered by generated routes from the same app.
+Kwiva CMS is an optional content layer inside a Kwiva app. Its authoring UI is a Panel mounted at `/panel/cms` by default, with `/cms` generated as a redirect alias. Its public output is rendered by generated routes from the same app.
 
 CMS is not any of the following:
 
 - A separately deployed CMS service.
 - A hosted control plane. That is Kwiva Cloud.
-- The Panel surface. Panel provides the opt-in generated UI engine for models and ops screens.
-- The generic panel builder. That is `@kwiva/panel`.
+- The Panel surface itself. `@kwiva/panel` provides the generated and curated back-office screens; CMS only adds authoring routes and descriptors.
 - A runtime page builder that stores arbitrary component trees from the database.
 - A raw HTML page builder.
 - A provider database console. Database Studio belongs to Kwiva Cloud.
@@ -79,8 +78,8 @@ CMS is not any of the following:
 
 | Concern                                                    | Owner                                                        | Packaging            | Document                      |
 | ---------------------------------------------------------- | ------------------------------------------------------------ | -------------------- | ----------------------------- |
-| Embedded generated CRUD and ops UI                         | `@kwiva/panel`                                               | In-built, opt-in     | `docs/features/panel.md`      |
-| Curated back-office panels and resources                   | `@kwiva/panel`                                               | Separate package     | `docs/features/panel.md`      |
+| Generated and curated back-office screens                  | `@kwiva/panel`                                               | Separate package     | `docs/features/panel.md`      |
+| Visual components and icons                                | `@kwiva/ui-kit`                                              | Framework package    | `docs/features/ui-kit.md`     |
 | Content authoring and delivery                             | `@kwiva/cms`                                                 | Separate package     | This plan                     |
 | WordPress-scale extension families                         | `@kwiva/cms-*`                                               | Separate packages    | This plan                     |
 | Sealed third-party provider SDKs                           | `@kwiva/payments-*`, `@kwiva/shipping-*`, and other adapters | Separate packages    | This plan and framework ADRs  |
@@ -100,7 +99,7 @@ CMS is not any of the following:
 | Sandboxed plugins with capability manifests         | App-local extensions first; sandboxed runner only after ADR                 |
 | Agent skills, CLI, MCP context                      | `kwiva cms:*` commands and deterministic manifest context for AI Builder    |
 | WordPress migration                                 | Dry-run importer with media queue, mapping, and rollback                    |
-| Portable storage and database layers                | Reuse `@kwiva/data`, `@kwiva/storage`, and `@kwiva/search` seams            |
+| Portable storage and database layers                | Reuse `@kwiva/data` (including search) and `@kwiva/storage` seams           |
 
 ### 0.2 Deliberate divergence from EmDash
 
@@ -166,14 +165,13 @@ Include as much as possible by designing the full inventory now, tagging every i
 
 ### 3.1 Packages
 
-The active repo has 19 packages:
+The active repo has 16 packages:
 
 ```text
 @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
 @kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
-@kwiva/mail-smtp, @kwiva/store-redis
+@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
+@kwiva/jobs-pg-boss, @kwiva/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and
@@ -283,7 +281,7 @@ CMS search must generate additive search configuration and call the data-layer s
 - Field, table, relation, action, lens, metric, widget, tool, and notification primitives.
 - Generated artifacts under `src/.kwiva/`.
 
-CMS registers its authoring UI as an Panel. CMS-specific screens use Panel page and widget factories where possible; CMS owns only content-specific editors and services.
+CMS registers its authoring UI as a Panel. CMS-specific screens use Panel page and widget factories where possible; CMS owns only content-specific editors and services.
 
 ### 3.5 Generator conventions
 
@@ -399,7 +397,6 @@ CMS is a separate package. Arrows mean depends on.
            → @kwiva/ui
            → @kwiva/client
            → @kwiva/storage
-           → @kwiva/search
            → @kwiva/jobs
            → @kwiva/events
            → @kwiva/mail
@@ -1135,7 +1132,7 @@ Provider adapters stay separate from CMS families:
 @kwiva/shipping-<provider>   @kwiva/tax-<provider>
 @kwiva/sms-<provider>        @kwiva/push-<provider>
 @kwiva/analytics-<provider>  @kwiva/email-<provider> (where not covered by @kwiva/mail)
-@kwiva/waf-<provider>        @kwiva/search-<provider> (only after ADR)
+@kwiva/waf-<provider>        @kwiva/data-search-<provider> (only after ADR)
 ```
 
 An adapter may be used by multiple extension families. An extension family may not import the adapter’s underlying SDK.

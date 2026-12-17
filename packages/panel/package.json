@@ -1,0 +1,80 @@
+{
+  "name": "@kwiva/panel",
+  "version": "0.0.1",
+  "description": "Kwiva — generated and curated back-office panel, dashboards, actions and operations screens.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "bun": "./src/server/index.ts",
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./ops": {
+      "bun": "./src/ops/index.ts",
+      "types": "./dist/ops/index.d.ts",
+      "import": "./dist/ops/index.js"
+    },
+    "./build": {
+      "bun": "./src/build/index.ts",
+      "types": "./dist/build/index.d.ts",
+      "import": "./dist/build/index.js"
+    },
+    "./generated": {
+      "bun": "./src/generated/index.ts",
+      "types": "./dist/generated/index.d.ts",
+      "import": "./dist/generated/index.js"
+    },
+    "./layout": {
+      "bun": "./src/layout/index.ts",
+      "types": "./dist/layout/index.d.ts",
+      "import": "./dist/layout/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run ../../build.ts",
+    "test": "bun test src --pass-with-no-tests",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src"
+  },
+  "dependencies": {
+    "@kwiva/audit": "workspace:*",
+    "@kwiva/client": "workspace:*",
+    "@kwiva/core": "workspace:*",
+    "@kwiva/data": "workspace:*",
+    "@kwiva/http": "workspace:*",
+    "@kwiva/jobs": "workspace:*",
+    "@kwiva/ui": "workspace:*",
+    "@kwiva/ui-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": false
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "oxlint": "^1.97.0",
+    "react": "^19.3.1",
+    "typescript": "^6.0.3"
+  }
+}

@@ -26,7 +26,7 @@ const KNOWN_DATA_TYPES = new Set([
 ]);
 
 /** Field kind → Postgres column type (kysely-pglite-bunsql.md D10). */
-export function columnType(kind: FieldKind): string {
+export function columnType(kind: FieldKind, dimensions?: number): string {
   switch (kind) {
     case "id":
     case "uuid":
@@ -52,6 +52,8 @@ export function columnType(kind: FieldKind): string {
       return "text";
     case "json":
       return "jsonb";
+    case "vector":
+      return dimensions !== undefined ? `vector(${dimensions})` : "vector";
   }
 }
 
@@ -166,11 +168,14 @@ export function columnsFromIR(ir: ModelDefinition): ColumnSpec[] {
   for (const field of Object.values(ir.fields)) {
     cols.push({
       name: field.column,
-      type: columnType(field.kind),
+      type: columnType(field.kind, field.dimensions),
       ...(field.primaryKey ? { primary: true } : {}),
       ...(field.nullable ? { nullable: true } : {}),
       ...(field.unique ? { unique: true } : {}),
       ...(field.hasDefault ? { default: field.default } : {}),
+      ...(field.kind === "vector"
+        ? { requires: { minMajor: 9, extensions: ["vector"] } }
+        : {}),
       ...(field.kind === "enum" && field.enumValues !== undefined
         ? {
             check: enumCheck("", field.column, field.enumValues).definition,

@@ -34,6 +34,10 @@ export type WorkflowDefinition = object;
 export type ModuleUnit = object;
 /** Opaque seam for Panel descriptors owned by `@kwiva/panel`. */
 export type PanelUnit = object;
+/** Opaque seam for health checks owned by `@kwiva/http`. */
+export type HealthCheckUnit = object;
+/** Opaque seam for notification definitions owned by `@kwiva/notifications`. */
+export type NotificationUnit = object;
 export type { CommandDefinition } from "../command/define-command";
 import type { CommandDefinition } from "../command/define-command";
 
@@ -152,6 +156,10 @@ export interface AppDefinition {
   providers?: ProviderDefinition<unknown>[];
   /** Additive Panel descriptors shipped outside the app tree. */
   panel?: PanelUnit[];
+  /** Additive health-check units shipped outside the app tree. */
+  health?: HealthCheckUnit[];
+  /** Additive notification units shipped outside the app tree. */
+  notifications?: NotificationUnit[];
   macros?: Record<string, MacroDefinition>;
   state?: Record<string, unknown>;
   decorate?: Record<string, unknown>;

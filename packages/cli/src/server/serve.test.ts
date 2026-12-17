@@ -13,6 +13,8 @@ import { join } from "node:path";
 
 import { startApp } from "./serve";
 
+const FIXTURE = join(import.meta.dir, "..", "..", "test-fixtures", "demo-app");
+
 describe("startApp", () => {
   test("boots an app root, listens, and drains on close", async () => {
     const root = mkdtempSync(join(tmpdir(), "kwiva-serve-"));
@@ -45,6 +47,66 @@ describe("startApp", () => {
       }
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("serves the built client bundle and forwards its manifest", async () => {
+    const clientDir = mkdtempSync(join(tmpdir(), "kwiva-built-"));
+    try {
+      mkdirSync(join(clientDir, "chunks"), { recursive: true });
+      writeFileSync(
+        join(clientDir, "asset-manifest.gen.json"),
+        JSON.stringify({
+          entry: "client",
+          files: {
+            client: "client.js",
+            "client.js": "client.js",
+            "chunk:index": "chunks/index-a1b2c3.js",
+          },
+          css: ["client.css"],
+        })
+      );
+      writeFileSync(join(clientDir, "client.js"), 'console.log("client");\n');
+      writeFileSync(
+        join(clientDir, "client.css"),
+        ":root{color-scheme:dark}\n"
+      );
+      writeFileSync(
+        join(clientDir, "chunks", "index-a1b2c3.js"),
+        "export const index = 1;\n"
+      );
+
+      const app = await startApp({
+        root: FIXTURE,
+        port: 0,
+        name: "probe",
+        clientDir,
+      });
+      try {
+        const page = await fetch(`${app.url}/posts`);
+        expect(page.status).toBe(200);
+        const html = await page.text();
+        expect(html).toContain('src="/__kwiva/assets/client.js"');
+        expect(html).toContain(
+          '<link rel="stylesheet" href="/__kwiva/assets/client.css">'
+        );
+
+        const chunk = await fetch(
+          `${app.url}/__kwiva/assets/chunks/index-a1b2c3.js`
+        );
+        expect(chunk.status).toBe(200);
+        expect(chunk.headers.get("content-type")).toContain("javascript");
+        expect(chunk.headers.get("cache-control")).toContain("immutable");
+
+        const traversal = await fetch(
+          `${app.url}/__kwiva/assets/%2e%2e%2f%2e%2e%2fpackage.json`
+        );
+        expect(traversal.status).toBe(404);
+      } finally {
+        await app.close();
+      }
+    } finally {
+      rmSync(clientDir, { recursive: true, force: true });
     }
   });
 });

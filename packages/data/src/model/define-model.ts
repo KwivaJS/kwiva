@@ -90,6 +90,7 @@ export function defineModel<
     fillable: opts.fillable,
     guarded: opts.guarded ?? [],
     tenantField: opts.tenantField,
+    audited: opts.audited === true,
   };
 
   const ModelImpl = createModelClass(ir, bound);

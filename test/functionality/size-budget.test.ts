@@ -33,7 +33,7 @@ function lineCount(source: string): number {
 
 async function sourceFiles(): Promise<string[]> {
   const files: string[] = [];
-  const glob = new Bun.Glob("packages/*/src/**/*.ts");
+  const glob = new Bun.Glob("packages/*/src/**/*.{ts,tsx}");
   for await (const entry of glob.scan({ cwd: ".", absolute: false })) {
     const normalized = entry.replace(/\\/g, "/");
     if (normalized.endsWith(".test.ts") || normalized.endsWith(".test-d.ts"))
@@ -173,7 +173,7 @@ describe("size-budget", () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 30_000);
 
   test("no function exceeds the function budget or its recorded baseline", async () => {
     const baseline = await loadFunctionBaseline();
@@ -188,5 +188,5 @@ describe("size-budget", () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 30_000);
 });

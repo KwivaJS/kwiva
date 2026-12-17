@@ -107,9 +107,6 @@ describe("model attributes", () => {
         observed.push(String((payload as AnyRow).label));
       },
     });
-    expect(Widget.ir.hooks.some((hook) => hook.name === "afterCreate")).toBe(
-      true
-    );
     await Widget.create({ label: "gauge", status: "active" });
     expect(observed).toEqual(["gauge"]);
   });

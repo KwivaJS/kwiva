@@ -43,8 +43,11 @@ export function indexCapability(
   options: IndexOptions
 ): MigrationCapability | undefined {
   const extensions: string[] = [];
-  if (options.using === "hnsw") extensions.push("vector");
+  if (options.using === "hnsw" || options.using === "ivfflat")
+    extensions.push("vector");
   if (options.opclass?.includes("trgm")) extensions.push("pg_trgm");
+  if (options.opclass?.includes("vector_") && !extensions.includes("vector"))
+    extensions.push("vector");
   if (extensions.length === 0) return undefined;
   return { minMajor: 9, extensions };
 }

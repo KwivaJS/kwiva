@@ -1,6 +1,7 @@
-// Storage facade + singleton (ADR-0018). `initStorage` configures the shared
-// `storage` object; every operation delegates to a default `createStorage()`
-// value object, so the singleton carries no recording log of its own.
+// Storage facade (ADR-0018). The instance API is `createStorage()`; the
+// exported `storage` object is a deprecated process-wide default kept for
+// existing call sites. Every operation delegates to a `StorageValue`, so the
+// facade carries no recording log of its own.
 
 import type { StorageConfig } from "../config/storage";
 import type {
@@ -24,22 +25,25 @@ import { FakeDisk, type FakeStorage } from "./fake";
 import { createRecordingView } from "./recording";
 import { createStorage, type StorageValue } from "./value";
 
-/** Process-wide shim over one default storage value object. */
+/** Instance facade over one storage value object. */
 export class Storage {
   private value: StorageValue = createStorage();
   private fakeDisk: FakeDisk | undefined;
 
   /** Re-configure the facade, discarding the previous value and cached disks. */
   configure(config: StorageConfig = {}): void {
-    this.value.dispose();
+    void this.value.dispose();
+    if (this.fakeDisk !== undefined) void this.fakeDisk.close();
     this.value = createStorage(config);
     this.fakeDisk = undefined;
   }
 
   /** Release the default value object; later use fails closed. */
-  dispose(): void {
-    this.value.dispose();
+  dispose(): Promise<void> {
+    const closing = [this.value.dispose()];
+    if (this.fakeDisk !== undefined) closing.push(this.fakeDisk.close());
     this.fakeDisk = undefined;
+    return Promise.allSettled(closing).then(() => undefined);
   }
 
   /** Named disk, or the default disk (the fake disk while `fake()` is active). */
@@ -137,21 +141,33 @@ export class Storage {
   }
 }
 
-/** Configure the process-wide storage facade. */
+/**
+ * Configure the process-wide storage facade.
+ * @deprecated Prefer an isolated `createStorage(config)` instance.
+ */
 export function initStorage(config: StorageConfig = {}): Storage {
   storage.configure(config);
   return storage;
 }
 
-/** The process-wide storage facade (configures on first use with defaults). */
+/**
+ * The process-wide storage facade.
+ * @deprecated Prefer an isolated `createStorage(config)` instance.
+ */
 export function getStorage(): Storage {
   return storage;
 }
 
-/** Reset the singleton to defaults (tests only). */
+/**
+ * Reset the process-wide facade to defaults (tests only).
+ * @deprecated Prefer an isolated `createStorage(config)` instance.
+ */
 export function resetStorage(): void {
   storage.configure({});
 }
 
-/** The shared storage facade; call `initStorage(config)` to configure it. */
+/**
+ * The shared storage facade; call `initStorage(config)` to configure it.
+ * @deprecated Prefer an isolated `createStorage(config)` instance.
+ */
 export const storage: Storage = new Storage();

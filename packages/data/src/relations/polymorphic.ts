@@ -3,8 +3,6 @@
 // The owning model is recorded in a `{morphName}_type` column (the model's
 // registered const name, e.g. `"Post"`) alongside the key in `{morphName}_id`.
 
-import pluralize from "pluralize";
-
 import type { RelationDefinition } from "@kwiva/core";
 
 import type { BoundModel } from "../model/define-model";
@@ -18,7 +16,9 @@ import {
 } from "../query/compiler";
 import { columnName, fkColumn } from "../query/naming";
 import { getDb } from "../runtime";
-import { distinct, pkFieldOf, tableOf } from "./shared";
+import { applyLoadFilter } from "./constraints";
+import type { SubFilter } from "./plans";
+import { distinct, pivotOf, pkFieldOf, tableOf } from "./shared";
 
 export interface MorphToResult {
   rows: Map<number, unknown>;
@@ -69,7 +69,8 @@ export async function loadMorphMany(
   rel: RelationDefinition,
   relName: string,
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<number, unknown>> {
   const morphName = rel.morphName ?? relName;
   const typeCol = `${columnName(morphName)}_type`;
@@ -91,6 +92,7 @@ export async function loadMorphMany(
       { kind: "in", field: idCol, values: pks, negate: false, raw: true },
     ];
     if (tenantId !== undefined) state.tenantId = tenantId;
+    applyLoadFilter(state, filter);
     for (const row of await runSelect(getDb(), binding, state)) {
       const key = row[idKey];
       const list = grouping.get(key);
@@ -109,26 +111,25 @@ export async function loadMorphToMany(
   rel: RelationDefinition,
   relName: string,
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<Map<number, unknown>> {
   const morphName = rel.morphName ?? relName;
-  const pivot = rel.through ?? pluralize(morphName);
-  const morphIdCol = fkColumn(morphName);
-  const targetCol = fkColumn(pluralize.singular(tableOf(target)));
+  const pivot = pivotOf(bound, target, rel, relName);
   const parentPk = pkFieldOf(bound);
   const parentType = bound.name ?? tableOf(bound);
   const pks = distinct(parents.map((parent) => parent[parentPk]));
   const grouping = new Map<unknown, Array<Record<string, unknown>>>();
   if (pks.length > 0) {
     const pivotRows = (await getDb()
-      .selectFrom(pivot)
+      .selectFrom(pivot.table)
       .selectAll()
       .where(`${columnName(morphName)}_type`, "=", parentType)
-      .where(morphIdCol, "in", pks)
+      .where(pivot.parentCol, "in", pks)
       .execute()) as Array<Record<string, unknown>>;
     const targetPk = pkFieldOf(target);
     const byId = new Map<unknown, Record<string, unknown>>();
-    const targetIds = distinct(pivotRows.map((row) => row[targetCol]));
+    const targetIds = distinct(pivotRows.map((row) => row[pivot.targetCol]));
     if (targetIds.length > 0) {
       const state = emptyState();
       state.wheres = [
@@ -141,17 +142,22 @@ export async function loadMorphToMany(
         },
       ];
       if (tenantId !== undefined) state.tenantId = tenantId;
+      applyLoadFilter(state, filter);
       for (const row of await runSelect(getDb(), binding, state)) {
         byId.set(row[targetPk], row);
       }
     }
     for (const pivotRow of pivotRows) {
-      const row = byId.get(pivotRow[targetCol]);
+      const row = byId.get(pivotRow[pivot.targetCol]);
       if (row === undefined) continue;
-      const key = pivotRow[morphIdCol];
+      // Same contract as manyToMany: attach the full pivot row under `pivot`,
+      // and copy the target per link so parents with different pivot values
+      // never share (or mutate) one target object.
+      const linked = { ...row, pivot: { ...pivotRow } };
+      const key = pivotRow[pivot.parentCol];
       const list = grouping.get(key);
-      if (list !== undefined) list.push(row);
-      else grouping.set(key, [row]);
+      if (list !== undefined) list.push(linked);
+      else grouping.set(key, [linked]);
     }
   }
   return groupByParent(parents, parentPk, grouping);

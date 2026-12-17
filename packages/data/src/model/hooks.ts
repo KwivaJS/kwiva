@@ -18,8 +18,18 @@ export interface HookContext {
 
 export type HooksMap = Partial<Record<ModelHook, HookHandler | HookHandler[]>>;
 
+/** Extra metadata carried alongside a lifecycle event. */
+export interface ModelEventMeta {
+  /** The model opted into the audit trail (`audited: true`). */
+  readonly audited?: boolean;
+  /** Primary-key attribute name (default `"id"`). */
+  readonly primaryKey?: string;
+  /** Pre-write snapshot (update events): field → value before the change. */
+  readonly before?: Record<string, unknown>;
+}
+
 /** One lifecycle event forwarded to `onModelEvent` subscribers. */
-export interface ModelEvent {
+export interface ModelEvent extends ModelEventMeta {
   readonly model: string;
   readonly hook: ModelHook;
   readonly payload: Record<string, unknown> | Array<Record<string, unknown>>;
@@ -52,7 +62,8 @@ export async function fireHooks(
   name: ModelHook,
   ctx: HookContext,
   payload: Record<string, unknown> | Array<Record<string, unknown>>,
-  model?: string
+  model?: string,
+  meta?: ModelEventMeta
 ): Promise<void> {
   const handlers = hooks[name];
   if (handlers !== undefined) {
@@ -62,7 +73,16 @@ export async function fireHooks(
   }
   if (model === undefined) return;
   for (const observer of modelEventHandlers) {
-    await observer({ model, hook: name, payload });
+    await observer({
+      model,
+      hook: name,
+      payload,
+      ...(meta?.audited === true ? { audited: true } : {}),
+      ...(meta?.primaryKey !== undefined
+        ? { primaryKey: meta.primaryKey }
+        : {}),
+      ...(meta?.before !== undefined ? { before: meta.before } : {}),
+    });
   }
 }
 

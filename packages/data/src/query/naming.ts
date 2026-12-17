@@ -55,7 +55,6 @@ export function fieldKey<F extends FieldsRecord>(
   bound: BoundModel,
   ref: FieldRefArg<F>
 ): { key: string; raw: boolean } {
-  void bound;
   if (typeof ref === "function") {
     const key = tryFieldKey(
       ref as unknown as (f: Record<string, string>) => unknown
@@ -63,7 +62,20 @@ export function fieldKey<F extends FieldsRecord>(
     if (key === undefined) throw new Error("invalid field reference");
     return { key, raw: false };
   }
-  return { key: ref as string, raw: true };
+  const key = ref as string;
+  // A declared field name (or a belongsTo/morphTo FK alias) is a field and is
+  // translated through the binding. Everything else is a raw column string.
+  if (bound.ir.fields[key] !== undefined) return { key, raw: false };
+  for (const relation of Object.values(bound.ir.relations)) {
+    if (relation.type === "belongsTo" && key === `${relation.name}Id`)
+      return { key, raw: false };
+    if (
+      relation.type === "morphTo" &&
+      (key === `${relation.name}Id` || key === `${relation.name}Type`)
+    )
+      return { key, raw: false };
+  }
+  return { key, raw: true };
 }
 
 /**
@@ -99,7 +111,11 @@ export function relName<F extends FieldsRecord>(ref: RelRefArg<F>): string {
 }
 
 /** Build field↔column maps from a compiled IR (FK aliases included). */
+const columnMaps = new WeakMap<ModelDefinition, ColumnMaps>();
+
 export function tableColumns(ir: ModelDefinition): ColumnMaps {
+  const cached = columnMaps.get(ir);
+  if (cached !== undefined) return cached;
   const byField = new Map<string, string>();
   const byColumn = new Map<string, string>();
   for (const field of Object.values(ir.fields)) {
@@ -121,5 +137,7 @@ export function tableColumns(ir: ModelDefinition): ColumnMaps {
         byColumn.set(typeColumn, `${relation.name}Type`);
     }
   }
-  return { byField, byColumn };
+  const maps = { byField, byColumn };
+  columnMaps.set(ir, maps);
+  return maps;
 }

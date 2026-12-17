@@ -4,13 +4,13 @@
 // Scoped with AsyncLocalStorage so concurrent requests never share a queue.
 // Outside a scope the task runs on the next microtask (fire-and-forget).
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "../context/async-storage";
 
 import { createLogger } from "../logger";
 
 export type AfterResponseTask = () => void | Promise<void>;
 
-const storage = new AsyncLocalStorage<AfterResponseTask[]>();
+const storage = createAsyncLocalStorage<AfterResponseTask[]>();
 
 const logger = createLogger();
 

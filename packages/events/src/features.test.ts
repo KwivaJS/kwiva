@@ -44,7 +44,7 @@ describe("queued events", () => {
 });
 
 describe("queued listeners", () => {
-  test("listener-level queue defers and retries", async () => {
+  test("without a queue driver the listener runs once in-process", async () => {
     const DeliveredEvent = defineEvent<{ id: string }>();
     let attempts = 0;
     const listener = defineListener({
@@ -60,7 +60,8 @@ describe("queued listeners", () => {
       await DeliveredEvent.emit({ id: "c" });
       expect(attempts).toBe(0);
     });
-    expect(attempts).toBe(2);
+    // One attempt: retries belong to the jobs runtime, not events.
+    expect(attempts).toBe(1);
   });
 });
 

@@ -26,6 +26,7 @@ export type {
   HookHandler,
   HooksMap,
   ModelEvent,
+  ModelEventMeta,
   ModelEventHandler,
 } from "./model/hooks";
 export {
@@ -88,6 +89,7 @@ export type {
   SearchModelOptions,
 } from "./search";
 export { db, getDb, transaction, upsert } from "./runtime";
+export type { TransactionBackoff, TransactionOptions } from "./runtime";
 export {
   createEventInboxStore,
   createEventOutboxStore,

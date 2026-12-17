@@ -10,7 +10,7 @@
 // `@kwiva/auth`, and core must not depend on auth (the package graph is
 // acyclic). Auth casts it to its own `PolicyRegistry`.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
 import type { User } from "./context";
 
@@ -32,7 +32,7 @@ export interface AuthScope {
   permissions?: unknown;
 }
 
-const storage = new AsyncLocalStorage<AuthScope>();
+const storage = createAsyncLocalStorage<AuthScope>();
 
 /** Run `fn` with `scope` visible to `currentAuth()` (sync or async). */
 export function runWithAuth<T>(scope: AuthScope, fn: () => T): T {

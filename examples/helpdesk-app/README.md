@@ -54,7 +54,7 @@ migrations, factories and seeders.
 
 | Feature                  | Where                                                          |
 | ------------------------ | -------------------------------------------------------------- |
-| App + kernel composition | `bootstrap/app.ts`                                             |
+| App + kernel composition | `src/bootstrap/app.ts`                                         |
 | Auth runtime + policies  | `bootstrap/policies.ts`, `src/app/auth/`, `src/config/auth.ts` |
 | Config sections          | `src/config/*.ts`                                              |
 | Feature modules          | `src/modules/*/module.ts`                                      |
@@ -81,7 +81,7 @@ an account; the first workspace is created from the signed-in home page.
 
 ## Composition
 
-`bootstrap/app.ts` is the only composition file. Its `defineApp({...})`
+`src/bootstrap/app.ts` is the only composition file. Its `defineApp({...})`
 declarations (migrations, auth policies, queue engine, event context, MCP
 tools/scope, page middleware) are applied by the shared `bootAppFromRoot`
 seam, so `kwiva dev`, `kwiva serve` and the tests boot the same app. There is

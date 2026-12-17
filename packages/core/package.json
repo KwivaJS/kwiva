@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/core",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Kwiva — defineApp, defineConfig, loadConfig, context, logger, errors, model IR.",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,6 +26,11 @@
       "types": "./dist/guards.d.ts",
       "import": "./dist/guards.js"
     },
+    "./values": {
+      "bun": "./src/values.ts",
+      "types": "./dist/values.d.ts",
+      "import": "./dist/values.js"
+    },
     "./bun-native": {
       "bun": "./src/bun-native.ts",
       "types": "./dist/bun-native.d.ts",
@@ -45,6 +50,11 @@
       "bun": "./src/standard-schema.ts",
       "types": "./dist/standard-schema.d.ts",
       "import": "./dist/standard-schema.js"
+    },
+    "./kernel": {
+      "bun": "./src/kernel.ts",
+      "types": "./dist/kernel.d.ts",
+      "import": "./dist/kernel.js"
     }
   },
   "files": [
@@ -59,7 +69,7 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },

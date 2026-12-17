@@ -14,7 +14,7 @@ import {
 import { definePage, notFound, redirect } from "../pages/define-page";
 import { pagesFromRegistry } from "../pages/pages";
 import { createPagesController } from "./server";
-import { renderPage } from "./renderer";
+import { renderPage } from "./page-route";
 
 function ctxFor(url: string, accept?: string): HttpContext {
   return {
@@ -101,8 +101,11 @@ describe("renderPage", () => {
       }
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    expect(await res.json()).toMatchObject({
+      version: 2,
+      status: 200,
       component: "/posts",
+      pattern: "/posts",
       url: "/posts",
       props: { n: 1 },
       head: {},

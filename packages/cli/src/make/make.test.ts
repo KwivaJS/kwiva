@@ -19,9 +19,10 @@ const AT = new Date(2026, 0, 2, 3, 4, 5);
 
 describe("make registry", () => {
   test("registers one generator per construct", () => {
-    expect(MAKE_KINDS).toHaveLength(20);
-    expect(new Set(MAKE_KINDS).size).toBe(20);
+    expect(MAKE_KINDS).toHaveLength(40);
+    expect(new Set(MAKE_KINDS).size).toBe(40);
     expect(isMakeKind("model")).toBe(true);
+    expect(isMakeKind("panel-resource")).toBe(true);
     expect(isMakeKind("nope")).toBe(false);
   });
 

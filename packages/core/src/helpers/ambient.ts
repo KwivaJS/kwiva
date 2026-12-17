@@ -5,7 +5,7 @@
 // alternative (a module-level mutable variable) would leak between concurrent
 // requests and tests. `auth()` reads the existing auth ALS directly.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "../context/async-storage";
 
 import { coerce } from "../config/env";
 import type { ConfigDefinition } from "../config/define-config";
@@ -14,7 +14,7 @@ import { currentRequest } from "../context/request-als";
 import type { User } from "../context/context";
 import { getPath, hasPath, type Path } from "./dot";
 
-const configStorage = new AsyncLocalStorage<ConfigDefinition>();
+const configStorage = createAsyncLocalStorage<ConfigDefinition>();
 
 /** Run `fn` with `config` visible to `config()` (sync or async). */
 export function provideConfig<T>(config: ConfigDefinition, fn: () => T): T {
@@ -51,6 +51,12 @@ export function env(): Readonly<Record<string, string | undefined>>;
 export function env(
   options: EnvOptions
 ): Readonly<Record<string, string | undefined>>;
+/** Typed read: the default determines the return type (non-nullish only). */
+export function env<T>(
+  key: string,
+  defaultValue: T extends null | undefined ? never : T,
+  options?: EnvOptions
+): T;
 export function env(
   key: string,
   defaultValue?: unknown,

@@ -9,6 +9,7 @@ import {
   discoverKind,
   discoverUnits,
 } from "../index";
+import { assembleGlobal } from "./assemble-global";
 
 describe("defineApp", () => {
   test("returns an AppDefinition record (not a server)", () => {
@@ -43,6 +44,30 @@ describe("derivePageRoute (ADR-0014)", () => {
 
   test("a lone index maps to the root", () => {
     expect(derivePageRoute("index.tsx")).toBe("/");
+  });
+});
+
+describe("assembleGlobal generated pages", () => {
+  test("discovers src/.kwiva/pages in addition to src/ui/pages", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kwiva-generated-pages-"));
+    try {
+      const appDir = join(root, "src", "ui", "pages");
+      mkdirSync(appDir, { recursive: true });
+      writeFileSync(join(appDir, "index.ts"), "export const HomePage = {};\n");
+      const generated = join(root, "src", ".kwiva", "pages", "panel");
+      mkdirSync(generated, { recursive: true });
+      writeFileSync(
+        join(generated, "index.ts"),
+        "export const PanelIndexPage = {};\n"
+      );
+      const registry = await assembleGlobal({ name: "test" } as never, root);
+      expect(registry.pages.map((unit) => unit.route).sort()).toEqual([
+        "/",
+        "/panel",
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

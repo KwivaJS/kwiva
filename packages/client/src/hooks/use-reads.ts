@@ -1,7 +1,7 @@
 // Data hooks — reads (M4, batch 4.4).
 //
 // Thin TanStack Query bindings over the typed client: each hook's `queryFn`
-// is the Eden-backed route call, keys derive from route id + arguments
+// is the route call, keys derive from route id + arguments
 // (identical calls share one entry). Full option passthrough (`staleTime`,
 // `gcTime`, `enabled`, … — re-exported as `QueryOptions`).
 

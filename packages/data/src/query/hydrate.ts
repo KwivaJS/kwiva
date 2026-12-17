@@ -22,8 +22,25 @@ export function normalizeValue(
       return value instanceof Date ? value : new Date(value as string);
     case "json":
       return typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    case "vector":
+      return parseVector(value);
     default:
       return value;
+  }
+}
+
+/**
+ * pgvector text form (`"[1,2,3]"`) → `number[]`. Drivers return the text
+ * representation; an already-parsed array passes through.
+ */
+export function parseVector(value: unknown): unknown {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string") return value;
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed : value;
+  } catch {
+    return value;
   }
 }
 

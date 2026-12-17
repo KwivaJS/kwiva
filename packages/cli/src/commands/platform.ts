@@ -5,35 +5,25 @@
 
 import {
   discoverAppKind,
-  discoverModules,
   KwivaError,
   type CommandIO,
   type ConfigDefinition,
 } from "@kwiva/core";
-import {
-  bunFileUrl,
-  bunJoinPath,
-  bunResolvePath,
-} from "@kwiva/core/bun-native";
 import {
   boundOf,
   configureDatabase,
   getDb,
   probeSearch,
   reindexSearch,
-  searchCapability,
   validateSearchConfig,
 } from "@kwiva/data";
 import {
   generateModelTools,
-  registerMcpTool,
   type McpConfig,
-  type McpTool,
   validateMcpConfig,
 } from "@kwiva/mcp";
 import { runStdio } from "@kwiva/mcp/server";
 import {
-  getStorage,
   initStorage,
   validateStorageConfig,
   type StorageConfig,
@@ -41,6 +31,7 @@ import {
 
 import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";
+import { loadCustomTools } from "./mcp-tools";
 
 function text(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -171,62 +162,6 @@ export async function searchReindexCommand(
   io.success(`reindexed ${count} searchable model(s)`);
 }
 
-/** Custom-tool folders: the global tree plus each feature module. */
-async function mcpToolFolders(root: string): Promise<string[]> {
-  const folders = ["src/app/mcp/tools"];
-  for (const scope of await discoverModules(root)) {
-    folders.push(`src/modules/${scope.name}/mcp/tools`);
-  }
-  return folders;
-}
-
-/** Load custom tools declared under the global and module `mcp/tools/`. */
-async function loadCustomTools(root: string): Promise<McpTool[]> {
-  const tools: McpTool[] = [];
-  const seen = new Map<string, string>();
-  const glob = new Bun.Glob("**/*.{ts,tsx}");
-  for (const folder of await mcpToolFolders(root)) {
-    const dir = bunResolvePath(root, folder);
-    let entries: string[] = [];
-    try {
-      entries = [...glob.scanSync(dir)];
-    } catch {
-      continue; // folder absent
-    }
-    for (const entry of entries.sort()) {
-      if (entry.endsWith(".test.ts")) continue;
-      const source = bunJoinPath(folder, entry);
-      const mod = (await import(bunFileUrl(bunJoinPath(dir, entry)))) as Record<
-        string,
-        unknown
-      >;
-      for (const [name, value] of Object.entries(mod)) {
-        if (typeof value !== "object" || value === null) continue;
-        const candidate = value as {
-          name?: unknown;
-          input?: unknown;
-          handler?: unknown;
-        };
-        if (
-          typeof candidate.name === "string" &&
-          candidate.input !== undefined &&
-          typeof candidate.handler === "function"
-        ) {
-          const previous = seen.get(candidate.name);
-          if (previous !== undefined) {
-            throw new Error(
-              `duplicate MCP tool "${candidate.name}" (${previous} vs ${source})`
-            );
-          }
-          seen.set(candidate.name, source);
-          tools.push(registerMcpTool(name, value as McpTool));
-        }
-      }
-    }
-  }
-  return tools;
-}
-
 // `kwiva mcp` — serve configured tools over stdio (auth "none"). */
 export async function mcpCommand(
   root: string,
@@ -279,93 +214,4 @@ export async function mcpPrintConfigCommand(
       2
     )
   );
-}
-
-/** `kwiva doctor` — validate all M11 config sections and report a summary. */
-export interface DoctorCheck {
-  readonly name: string;
-  readonly ok: boolean;
-  readonly detail?: string;
-}
-
-export async function doctorCommand(
-  root: string,
-  io: CommandIO = createOutput(),
-  json = false
-): Promise<void> {
-  const config = await loadAppConfig(root);
-  const checks: Array<{
-    name: string;
-    run: () => Promise<string | undefined>;
-  }> = [
-    {
-      name: "storage",
-      run: async () => {
-        const storage = initStorage(
-          validateStorageConfig(config["storage"] as StorageConfig | undefined)
-        );
-        await storage.disk().list({ limit: 1 });
-        return undefined;
-      },
-    },
-    {
-      name: "search",
-      run: async () => {
-        validateSearchConfig(config["search"] ?? {});
-        if (config["database"] === undefined) {
-          throw new KwivaError(
-            "BAD_REQUEST",
-            "search probe needs a database config section"
-          );
-        }
-        configureDatabase(
-          config["database"] as Parameters<typeof configureDatabase>[0]
-        );
-        const capability = await searchCapability(getDb());
-        if (!capability.supported) {
-          throw new KwivaError(
-            "BAD_REQUEST",
-            `search needs Postgres >= 12 (found ${capability.version})`
-          );
-        }
-        return `postgres ${capability.version}`;
-      },
-    },
-    {
-      name: "mcp",
-      run: async () => {
-        const validated = validateMcpConfig(config["mcp"] ?? {});
-        await discoverAppKind(root, "models");
-        const tools = [
-          ...generateModelTools({ config: validated }),
-          ...(await loadCustomTools(root)),
-        ];
-        return `${tools.length} tool(s)`;
-      },
-    },
-  ];
-  const results: DoctorCheck[] = [];
-  for (const check of checks) {
-    try {
-      const detail = await check.run();
-      results.push({
-        name: check.name,
-        ok: true,
-        ...(detail === undefined ? {} : { detail }),
-      });
-      if (!json)
-        io.line(
-          `ok    ${check.name}${detail === undefined ? "" : `\n      ${detail}`}`
-        );
-    } catch (error) {
-      results.push({ name: check.name, ok: false, detail: text(error) });
-      if (!json) io.error(`fail  ${check.name}: ${text(error)}`);
-    }
-  }
-  const failed = results
-    .filter((result) => !result.ok)
-    .map((result) => result.name);
-  if (json) io.json({ ok: failed.length === 0, checks: results });
-  if (failed.length > 0)
-    throw new KwivaError("BAD_REQUEST", `doctor: ${failed.join(", ")}`);
 }

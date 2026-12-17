@@ -3,6 +3,7 @@
 import type { CommandDefinition } from "@kwiva/core";
 
 import { loadAppCommands } from "../command";
+import { agentCommands } from "../commands/agent";
 import { builtinCommands } from "../commands/builtins";
 import { helpCommands } from "../commands/help";
 import { opsCommands } from "../commands/ops";
@@ -14,6 +15,7 @@ export async function allCommands(
 ): Promise<CommandDefinition[]> {
   return [
     ...builtinCommands,
+    ...agentCommands,
     ...opsCommands,
     ...helpCommands,
     ...makeCommands,

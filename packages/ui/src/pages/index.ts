@@ -20,6 +20,7 @@ export type {
 export {
   layoutComponent,
   layoutLoader,
+  layoutPatternSegments,
   layoutSegments,
   matchPath,
   resolveLayouts,

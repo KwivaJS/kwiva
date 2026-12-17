@@ -16,7 +16,7 @@ wrapper so the framework can evolve beneath stable APIs.
 
 ## The core loop
 
-1. **Declare an app.** `defineApp({ name })` in `bootstrap/app.ts` is the only
+1. **Declare an app.** `defineApp({ name })` in `src/bootstrap/app.ts` is the only
    wiring a developer writes — and it is two lines. Models, services,
    controllers, middleware, policies, jobs, events, tasks, commands, and
    pages are discovered from their default folders; providers and config come

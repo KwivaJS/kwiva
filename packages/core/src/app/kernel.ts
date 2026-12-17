@@ -1,20 +1,19 @@
-// Kernel — one additive composition entry point. Loads config, applies the
-// host-provided section initializer, discovers units, instantiates services,
-// and returns an ownership-based disposer. Core stays dependency-free: all
-// package-specific initialization is injected by the host runtime.
+// Kernel — the composition entry point, now backed by the Wave 2 app runtime.
+//
+// `createKernel` keeps its public `Kernel` shape but delegates boot, lifecycle
+// and disposal to `createApp`. Config loading, module discovery and the app
+// context are owned by the app instance; this file adds the legacy extras
+// (section initializers, module config, eager service factories, unit mounts).
 
 import type { ConfigDefinition } from "../config/define-config";
-import { createAppContext } from "../context/context";
 import type { AppContext, ServiceBag } from "../context/context";
-import { createLogger, type Logger } from "../logger/logger";
-import { loadConfig } from "../config/loader";
+import type { Logger } from "../logger/logger";
 
-import { assembleModules } from "./assemble-modules";
-import type { AppDefinition, Resolver } from "./define-app";
+import { createApp } from "./app";
+import type { AppDefinition } from "./define-app";
 import { bindServiceName, type ServiceFactory } from "./define-service";
 import { instantiateServices } from "./define-service";
 import type { UnitRegistry } from "./discover";
-import { moduleContextBags } from "./modules/context";
 import { applyModuleConfigs } from "./modules/config";
 import type { ModuleScope } from "./modules/types";
 
@@ -67,70 +66,57 @@ export async function createKernel<S extends ServiceBag = ServiceBag>(
   const root = options.root ?? process.cwd();
   const env =
     options.env ?? (process.env as Record<string, string | undefined>);
-  const config = await loadConfig("src/config", root, env);
-  options.applyConfigSections?.(config);
-
-  const app = options.app ?? { name: "app" };
-  const assembly = await assembleModules(app, root);
-  const registry = assembly.registry;
-  await applyModuleConfigs(
-    config,
-    assembly.modules.filter((scope) => !scope.source.startsWith("<")),
+  const app = createApp<S>(options.app ?? { name: "app" }, {
     root,
-    env
-  );
-  const moduleBags = moduleContextBags(assembly.modules);
-  const logger = options.logger ?? createLogger({ level: "error" });
-  const appCtx = createAppContext<S>(
-    config,
-    {} as S,
-    { ...(app.state ?? {}), ...moduleBags.state, ...(options.state ?? {}) },
-    {
-      ...(app.decorate ?? {}),
-      ...moduleBags.decorate,
-      ...(options.decorate ?? {}),
-    },
-    {
-      ...resolverRecord(app.resolve),
-      ...resolverRecord(moduleBags.resolve),
-      ...(options.resolve ?? {}),
-    },
-    logger
-  );
+    env,
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(options.disposers === undefined
+      ? {}
+      : { disposers: options.disposers }),
+  });
 
-  const factories: Record<string, ServiceFactory> = {};
-  for (const unit of registry.services) {
-    factories[unit.name] = unit.unit as ServiceFactory;
+  try {
+    await app.boot();
+    options.applyConfigSections?.(app.config);
+    await applyModuleConfigs(
+      app.config,
+      app.modules.filter((scope) => !scope.source.startsWith("<")),
+      root,
+      env
+    );
+    Object.assign(app.appCtx.state, options.state ?? {});
+    Object.assign(app.appCtx.decorate, options.decorate ?? {});
+    Object.assign(app.appCtx.resolve, options.resolve ?? {});
+
+    const factories: Record<string, ServiceFactory> = {};
+    for (const unit of app.registry.services) {
+      factories[unit.name] = unit.unit as ServiceFactory;
+    }
+    for (const [name, factory] of Object.entries(options.services ?? {})) {
+      factories[name] = factory as ServiceFactory;
+      bindServiceName(factory as ServiceFactory, name);
+    }
+    const services = instantiateServices(factories, app.appCtx) as S;
+    Object.assign(app.appCtx.services, services);
+
+    await options.mountUnits?.(app.registry, app.appCtx, root);
+
+    return {
+      appCtx: app.appCtx,
+      registry: app.registry,
+      config: app.config,
+      services,
+      macros: app.definition.macros ?? {},
+      modules: app.modules,
+      async dispose(): Promise<void> {
+        const report = await app.close();
+        if (report.errors.length > 0) {
+          throw new AggregateError(report.errors, "kernel disposal failed");
+        }
+      },
+    };
+  } catch (error) {
+    await app.close();
+    throw error;
   }
-  for (const [name, factory] of Object.entries(options.services ?? {})) {
-    factories[name] = factory as ServiceFactory;
-    bindServiceName(factory as ServiceFactory, name);
-  }
-  const services = instantiateServices(factories, appCtx) as S;
-  Object.assign(appCtx.services, services);
-
-  await options.mountUnits?.(registry, appCtx, root);
-
-  return {
-    appCtx,
-    registry,
-    config,
-    services,
-    macros: app.macros ?? {},
-    modules: assembly.modules,
-    async dispose(): Promise<void> {
-      for (const dispose of [...(options.disposers ?? [])].reverse()) {
-        await dispose();
-      }
-    },
-  };
-}
-
-/** Convert the declared `[name, resolver]` pairs into a context bag. */
-function resolverRecord(
-  entries: ReadonlyArray<[string, Resolver]> | undefined
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [name, resolver] of entries ?? []) out[name] = resolver;
-  return out;
 }

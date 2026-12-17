@@ -8,8 +8,24 @@ export type {
 } from "./define-migration";
 export { migrate, migrateStatus, migrateDown } from "./runner";
 export { migrateGenerate, generatableModels } from "./generate";
+export type { GenerateOptions, GeneratedModel } from "./generate";
 export type { DdlOp } from "./render";
-export type { LiveColumn, LiveCheck, LiveIndex } from "./introspect";
+export {
+  checkMatches,
+  checkValues,
+  nextMigrationName,
+  renderMigration,
+} from "./render";
+export type { RenderOptions } from "./render";
+export type {
+  LiveColumn,
+  LiveCheck,
+  LiveEnum,
+  LiveForeignKey,
+  LiveIndex,
+  LiveSchema,
+} from "./introspect";
+export { dropSearchable } from "./searchable";
 export { columnType, columnsFromIR, enumCheck } from "./ddl";
 export type { ColumnSpec, TableSpec, TableColumnBuilder } from "./ddl";
 export type { ForeignKeyOptions, MorphsOptions } from "./define-migration";
@@ -39,6 +55,8 @@ export type { CapabilityDecision } from "./capability";
 export type { QueueEntry } from "./phases";
 export type { AlterColumnBuilder } from "./ops/columns";
 export type { IndexOptions } from "./ops/indexes";
+export type { VectorIndexOptions, VectorMetric } from "./ops/vector";
+export { VECTOR_OPCLASS } from "./ops/vector";
 export type { ViewOptions } from "./ops/views";
 export type { PolicyOptions, PolicyCommand } from "./ops/rls";
 export type { CreateExtensionOptions } from "./ops/extensions";

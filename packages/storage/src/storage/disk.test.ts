@@ -45,7 +45,9 @@ describe("Disk", () => {
     const disk = new Disk(
       "memory",
       { driver: "memory" },
-      { scoped: true, prefix: "" }
+      { scoped: true, prefix: "" },
+      undefined,
+      { record: true }
     );
     await runWithTenant({ tenantId: "acme" }, () => disk.put("a.txt", "acme"));
     await runWithTenant({ tenantId: "globex" }, async () => {
@@ -62,7 +64,9 @@ describe("Disk", () => {
     const disk = new Disk(
       "memory",
       { driver: "memory" },
-      { scoped: true, prefix: "tenants" }
+      { scoped: true, prefix: "tenants" },
+      undefined,
+      { record: true }
     );
     await runWithTenant({ tenantId: "acme" }, () => disk.put("a.txt", "x"));
     expect(disk.calls().some((call) => call.key === "tenants/acme/a.txt")).toBe(
@@ -102,7 +106,9 @@ describe("Disk", () => {
     const disk = new Disk(
       "memory",
       { driver: "memory" },
-      { scoped: true, prefix: "tenants" }
+      { scoped: true, prefix: "tenants" },
+      undefined,
+      { record: true }
     );
     const tenantId = "acme/../globex";
     await runWithTenant({ tenantId }, () => disk.put("a.txt", "x"));

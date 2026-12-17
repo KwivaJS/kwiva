@@ -11,4 +11,5 @@ export {
   type BootedRoot,
   type BootAppRootOptions,
 } from "./boot-app-root";
+export { withBootedApp } from "./with-booted-app";
 export { applyConfigSections } from "./config-sections";

@@ -1,12 +1,18 @@
 // @kwiva/data — dialect domain: sealed drivers + config + db helper.
 export {
+  createDatabase,
   createKysely,
   configureDatabase,
+  installDatabase,
   getDatabaseConfig,
+  getDatabaseHandle,
   getKysely,
+  getPglite,
   closeDatabase,
   mapDbError,
+  pgErrorCode,
 } from "./kysely";
+export type { DatabaseHandle } from "./kysely";
 export { PostgresIntrospector } from "./kysely";
 export type {
   KyselyInstance,
@@ -19,8 +25,13 @@ export type {
   DeleteQueryBuilder,
   Transaction,
 } from "./kysely";
-export { createPgliteDb, createPgliteDialect } from "./pglite";
-export type { PgliteOptions } from "./pglite";
+export {
+  createPgliteDb,
+  createPgliteDialect,
+  createPgliteDialectFor,
+  createPgliteInstance,
+} from "./pglite";
+export type { PgliteOptions, PGlite } from "./pglite";
 export { createBunSqlDialect } from "./bun-sql";
 export type { BunSqlDialectConfig } from "./bun-sql";
 export { getDb, transaction, upsert, db } from "../runtime";

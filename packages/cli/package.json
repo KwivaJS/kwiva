@@ -1,6 +1,6 @@
 {
   "name": "@kwiva/cli",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Kwiva — kwiva binary: dev/build/test/migrate/seed/make:*/defineCommand.",
   "type": "module",
   "main": "./dist/index.js",
@@ -28,7 +28,7 @@
   },
   "scripts": {
     "build": "bun run ../../build.ts",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src"
   },
@@ -43,6 +43,7 @@
     "@kwiva/jobs": "workspace:*",
     "@kwiva/mail": "workspace:*",
     "@kwiva/mcp": "workspace:*",
+    "@kwiva/panel": "workspace:*",
     "@kwiva/storage": "workspace:*",
     "@kwiva/testing": "workspace:*",
     "@kwiva/ui": "workspace:*",

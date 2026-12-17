@@ -1,4 +1,6 @@
+export * from "./client/index.js";
 export * from "./controller/index.js";
+export * from "./health/index.js";
 export * from "./helpers/index.js";
 export * from "./middleware/index.js";
 export * from "./pipeline/index.js";

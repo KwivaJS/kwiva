@@ -10,14 +10,14 @@
 // `tenantKeyToken()` which percent-encodes the id into one injective,
 // path-safe segment (no lossy separator replacement).
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
 export interface TenantScope {
   /** The resolved tenant routing id (slug / tenant id). */
   tenantId: string;
 }
 
-const storage = new AsyncLocalStorage<TenantScope>();
+const storage = createAsyncLocalStorage<TenantScope>();
 
 /** Run `fn` with `scope` visible to `currentTenant()` (sync or async). */
 export function runWithTenant<T>(scope: TenantScope, fn: () => T): T {

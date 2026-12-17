@@ -11,7 +11,8 @@ export type CastType =
   | "array"
   | "date"
   | "dateTime"
-  | "bigint";
+  | "bigint"
+  | "vector";
 
 export type CastMap = Record<string, CastType>;
 
@@ -37,6 +38,8 @@ export function castValue(type: CastType, value: unknown): unknown {
       return typeof value === "string" ? value : String(value);
     case "json":
     case "array":
+      return typeof value === "string" ? JSON.parse(value) : value;
+    case "vector":
       return typeof value === "string" ? JSON.parse(value) : value;
     case "date":
     case "dateTime":
@@ -66,7 +69,9 @@ export function applyWriteCasts(
   for (const [field, type] of Object.entries(casts)) {
     const value = data[field];
     if (value === undefined || value === null) continue;
-    if (type === "json" || type === "array")
+    // json/array/vector values bind natively (see `toDriver`); only scalar
+    // coercions happen here.
+    if (type === "json" || type === "array" || type === "vector")
       data[field] = JSON.stringify(value);
     else if (type === "int" || type === "float")
       data[field] = castValue(type, value);

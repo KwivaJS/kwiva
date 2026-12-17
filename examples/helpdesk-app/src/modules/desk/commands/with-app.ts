@@ -7,7 +7,7 @@ const APP_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 /**
  * Boot the real application for a CLI command: config, kernel, services,
  * database migrations, auth, MCP and the queue are available inside `fn`
- * (all declared in `bootstrap/app.ts`), and every resource is disposed
+ * (all declared in `src/bootstrap/app.ts`), and every resource is disposed
  * afterwards. App commands are separate processes, so this is how they reach
  * the same service graph the HTTP server uses.
  */

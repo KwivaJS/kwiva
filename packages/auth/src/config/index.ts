@@ -1,4 +1,5 @@
-// @kwiva/auth — config domain: the `src/config/auth.ts` section type.
+// @kwiva/auth — config domain: the `src/config/auth.ts` section type,
+// provider descriptors, defaults and validation.
 
 export * from "./auth-config";
-export * from "./validate-auth-config";
+export { validateAuthConfig } from "./validate";

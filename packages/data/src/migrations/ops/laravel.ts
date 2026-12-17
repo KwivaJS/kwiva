@@ -93,7 +93,7 @@ function columnFromField(
 ): ColumnSpec {
   return {
     name: field.column,
-    type: columnType(field.kind),
+    type: columnType(field.kind, field.dimensions),
     nullable: field.nullable,
     ...(field.hasDefault === true ? { default: field.default } : {}),
     ...(field.kind === "enum" && field.enumValues !== undefined
@@ -151,7 +151,8 @@ function modelApi(ctx: OpBuildContext): Partial<LaravelApi> {
       });
     },
     dropIndex(table, name) {
-      push(queue, () => schema.dropIndex(name).on(table).execute());
+      void table; // Postgres DROP INDEX takes no table clause.
+      push(queue, () => schema.dropIndex(name).ifExists().execute());
     },
   };
 }

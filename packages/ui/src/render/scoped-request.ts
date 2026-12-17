@@ -16,8 +16,14 @@ function applyStaged(
   if (staged.size === 0) return response;
   const headers = new Headers(response.headers);
   for (const [name, values] of staged) {
-    if (values.length === 1) headers.set(name, values[0] as string);
-    else for (const value of values) headers.append(name, value);
+    // Cookie and negotiation headers are list-valued: append so upstream
+    // values (a proxy's `vary`, another cookie) survive instead of being
+    // replaced by a single staged value.
+    if (name === "set-cookie" || name === "vary") {
+      for (const value of values) headers.append(name, value);
+    } else {
+      headers.set(name, values[0] as string);
+    }
   }
   return new Response(response.body, {
     status: response.status,
@@ -26,8 +32,9 @@ function applyStaged(
   });
 }
 
-/** Capture staged headers for a render; `apply` puts them on any response. */
-export function scopedRequest(ctx: HttpContext): {
+/** Capture staged headers for a render; `apply` puts them on any response. */ export function scopedRequest(
+  ctx: HttpContext
+): {
   ctx: HttpContext;
   apply: (response: Response) => Response;
 } {
@@ -49,5 +56,17 @@ export function scopedRequest(ctx: HttpContext): {
       },
     } as HttpContext,
     apply: (response: Response) => applyStaged(staged, response),
+  };
+}
+
+/** Pathname and full URL (pathname + search) of the current request. */
+export function requestUrlOf(ctx: HttpContext): {
+  pathname: string;
+  url: string;
+} {
+  const parsed = new URL(ctx.request.url);
+  return {
+    pathname: parsed.pathname,
+    url: `${parsed.pathname}${parsed.search}`,
   };
 }

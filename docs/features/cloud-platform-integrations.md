@@ -476,7 +476,7 @@ Adapter rules:
 @kwiva/neon          -> @kwiva/core, @kwiva/deploy
 @kwiva/cloudflare    -> @kwiva/core, @kwiva/deploy
 @kwiva/vercel        -> @kwiva/core, @kwiva/deploy, @kwiva/http,
-                        @kwiva/data, @kwiva/storage, @kwiva/search,
+                        @kwiva/data, @kwiva/storage,
                         @kwiva/mcp, @kwiva/jobs, @kwiva/mail
 @kwiva/cloud         -> @kwiva/core, @kwiva/deploy, @kwiva/neon,
                         @kwiva/cloudflare, @kwiva/vercel, @kwiva/ai

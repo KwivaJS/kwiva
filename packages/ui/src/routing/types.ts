@@ -37,6 +37,18 @@ export interface RouteNode {
 export interface RouteTree {
   readonly nodes: readonly RouteNode[];
   readonly pageIds: readonly string[];
+  /**
+   * First-segment lookup for page matching. Positions index into `nodes`.
+   * All static-first pages outrank all non-static-first pages, so matching
+   * visits the static group then the dynamic list without changing order.
+   */
+  readonly index?: RouteIndex;
+}
+
+/** Compiled first-segment index of page nodes (positions into `nodes`). */
+export interface RouteIndex {
+  readonly static: Readonly<Record<string, readonly number[]>>;
+  readonly dynamic: readonly number[];
 }
 
 /** One matched node and its extracted params. */

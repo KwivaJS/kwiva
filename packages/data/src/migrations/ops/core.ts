@@ -8,7 +8,7 @@ import type { MigrationSchema } from "../define-migration";
 import type { ModelSearchField } from "@kwiva/core";
 import type { SearchableOptions, TableBuilder } from "../define-migration";
 import { applyAddColumn, applyTableSpec, escapeLiteral } from "./table";
-import { applySearchable } from "../searchable";
+import { applySearchable, dropSearchable } from "../searchable";
 import { exec, quoteIdent } from "./sql";
 import type { OpBuildContext } from "./context";
 
@@ -21,6 +21,7 @@ export type CoreApi = Pick<
   | "dropColumn"
   | "addComment"
   | "searchable"
+  | "dropSearchable"
   | "afterCommit"
 >;
 
@@ -75,6 +76,9 @@ export function makeCoreApi(ctx: OpBuildContext): CoreApi {
       opts?: SearchableOptions
     ) => {
       queue.push({ run: () => applySearchable(db, table, fields, opts) });
+    },
+    dropSearchable: (table: string) => {
+      queue.push({ run: () => dropSearchable(db, table) });
     },
     afterCommit: (op: import("../phases").MigrationOp) => {
       postCommit.push({

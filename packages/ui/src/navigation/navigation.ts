@@ -16,6 +16,11 @@ import type { Session } from "@kwiva/core";
 import type { PageSnapshot } from "../render/types";
 import type { DiscoveredLayout } from "../pages/layout-resolution";
 import {
+  layoutComponent,
+  layoutSegments,
+  type ResolvedLayout,
+} from "../pages/layout-resolution";
+import {
   compareRank,
   compileRoute,
   matchPattern,
@@ -282,8 +287,13 @@ export function renderPageState(
   const bundled = resolvePageForState(state, pages, tree);
   const params =
     state.params ?? matchPattern(bundled.pattern, pathnameOf(state.url)) ?? {};
+  const resolved =
+    state.layouts === undefined
+      ? undefined
+      : orderedLayouts(state.layouts, layouts);
   return composeTree(renderBoundaryContent(state, bundled.page), {
     layouts,
+    ...(resolved !== undefined ? { resolvedLayouts: resolved } : {}),
     pathname: pathnameOf(state.url),
     url: state.url,
     session: state.session,
@@ -293,6 +303,29 @@ export function renderPageState(
     queryState,
     ...(state.layoutData !== undefined ? { layoutData: state.layoutData } : {}),
   });
+}
+
+/**
+ * Map server-resolved layout paths to the bundled layout modules, preserving
+ * the server's chain order (root → deepest). Unknown paths are skipped (a
+ * stale manifest must not crash navigation).
+ */
+function orderedLayouts(
+  paths: readonly string[],
+  layouts: ReadonlyArray<DiscoveredLayout>
+): ResolvedLayout[] {
+  const byPath = new Map(layouts.map((layout) => [layout.path, layout]));
+  const resolved: ResolvedLayout[] = [];
+  for (const path of paths) {
+    const layout = byPath.get(path);
+    if (layout === undefined) continue;
+    resolved.push({
+      path: layout.path,
+      segments: layoutSegments(layout.path),
+      component: layoutComponent(layout.module, layout.path),
+    });
+  }
+  return resolved;
 }
 
 export { NavigationContext };

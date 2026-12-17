@@ -20,12 +20,17 @@ import type {
 import type { DatabaseHandle } from "@kwiva/data";
 import { migrate, type Migration } from "@kwiva/data";
 import type { AppServer, Controller, Middleware } from "@kwiva/http";
+import { dispatch } from "@kwiva/jobs";
 import {
   mountMcpController,
   toolProviderFromTools,
   validateMcpConfig,
   type McpConfig,
 } from "@kwiva/mcp";
+import {
+  resetNotificationDeliveryContext,
+  setNotificationDeliveryContext,
+} from "@kwiva/notifications";
 import {
   initWorkflows,
   isWorkflowDefinition,
@@ -141,7 +146,32 @@ async function installRuntimes(
   const unbind = events?.context?.(appCtx);
   if (typeof unbind === "function") disposers.push(unbind);
 
+  // Notifications deliver through the app's configured mail transport, the
+  // booted database, the jobs dispatcher and a signed-webhook secret. Mail is
+  // left to the channel's ambient transport resolution so boot never fails
+  // when no transport is configured.
+  const databaseHandle = (appCtx as { database?: DatabaseHandle }).database;
+  const webhookSecret = notificationWebhookSecret(config);
+  setNotificationDeliveryContext({
+    ...(databaseHandle === undefined ? {} : { database: databaseHandle }),
+    ...(webhookSecret === undefined ? {} : { webhookSecret }),
+    jobs: dispatch,
+  });
+  disposers.push(resetNotificationDeliveryContext);
+
   return jobsRuntime;
+}
+
+/** `notifications.webhookSecret`, else the webhook env var. */
+function notificationWebhookSecret(
+  config: ConfigDefinition
+): string | undefined {
+  const section = config["notifications"];
+  if (typeof section === "object" && section !== null) {
+    const value = (section as Record<string, unknown>)["webhookSecret"];
+    if (typeof value === "string") return value;
+  }
+  return process.env["NOTIFICATION_WEBHOOK_SECRET"];
 }
 
 /**

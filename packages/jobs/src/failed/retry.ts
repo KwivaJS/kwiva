@@ -1,4 +1,6 @@
-// Failed-job retry (Laravel `queue:retry`) (M6, batch 6.1).
+// Failed-job retry (Laravel `queue:retry`) (M6, batch 6.1; driver-based in
+// Wave 4). Works against any `FailedRegistry`; the process-global registry is
+// only the default.
 
 import type { Logger } from "@kwiva/core";
 
@@ -6,13 +8,16 @@ import { dispatch } from "../job/dispatch";
 import type { Job } from "../job/definition";
 import { decryptJobInput } from "../queue/crypto";
 import type { QueueEngine } from "../queue/engine";
-import { failedJobs, removeFailed } from "./registry";
+import { getFailedRegistry } from "./registry";
+import type { FailedRegistry } from "./registry";
 
 /** Options for `retryFailed` / `retryAllFailed`. */
 export interface RetryFailedOptions {
   readonly engine?: QueueEngine;
   readonly logger?: Logger;
   readonly now?: () => number;
+  /** Failed-job driver (default: the process-global memory registry). */
+  readonly registry?: FailedRegistry;
 }
 
 /**
@@ -27,7 +32,8 @@ export async function retryFailed(
   id: string,
   opts: RetryFailedOptions = {}
 ): Promise<string | null> {
-  const failed = failedJobs().find((entry) => entry.id === id);
+  const registry = opts.registry ?? getFailedRegistry();
+  const failed = (await registry.list()).find((entry) => entry.id === id);
   if (failed === undefined || failed.job === undefined) return null;
   // `AnyJob` erases the input to `never` (execution re-validates at
   // runtime); the cast restores dispatchability of the recorded pair.
@@ -38,7 +44,7 @@ export async function retryFailed(
     ...(opts.engine !== undefined ? { engine: opts.engine } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
-  removeFailed(id);
+  await registry.remove(id);
   return newId;
 }
 
@@ -49,9 +55,10 @@ export async function retryFailed(
 export async function retryAllFailed(
   opts: RetryFailedOptions = {}
 ): Promise<string[]> {
+  const registry = opts.registry ?? getFailedRegistry();
   const ids: string[] = [];
-  for (const failed of failedJobs()) {
-    const id = await retryFailed(failed.id, opts);
+  for (const failed of await registry.list()) {
+    const id = await retryFailed(failed.id, { ...opts, registry });
     if (id !== null) ids.push(id);
   }
   return ids;

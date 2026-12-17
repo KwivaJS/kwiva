@@ -23,6 +23,7 @@ export * from "./helpers";
 export * from "./kv";
 export * from "./logger";
 export * from "./rate-limit";
+export * from "./resilience";
 export * from "./store";
 export * from "./errors";
 export * from "./model";

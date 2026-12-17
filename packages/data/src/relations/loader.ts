@@ -5,14 +5,17 @@
 // resolves through one `whereIn` on the target PK; hasMany/hasOne through one
 // `whereIn` on the FK; manyToMany through the pivot table + one target query.
 
+import type { RelationDefinition } from "@kwiva/core";
+
 import { tenantFieldOf } from "../model/concerns/partition";
 import type { BoundModel } from "../model/define-model";
-import { resolveBinding } from "../query/compiler";
+import { resolveBinding, type ResolvedBinding } from "../query/compiler";
 import { loadBelongsTo } from "./belongs-to";
 import { loadHasMany } from "./has-many";
 import { loadManyToMany } from "./many-to-many";
 import { loadMorphMany, loadMorphTo, loadMorphToMany } from "./polymorphic";
 import { loadThrough } from "./through";
+import type { SubFilter } from "./plans";
 import { targetBinding } from "./shared";
 import type { LoadedRelation } from "./shared";
 
@@ -20,13 +23,15 @@ export type { LoadedRelation } from "./shared";
 
 /**
  * Load one relation for `parents` (plain hydrated data). Returns the target
- * bound (for instance wrapping) + per-parent results.
+ * bound (for instance wrapping) + per-parent results. `filter` carries the
+ * constraints captured from `.with(rel, q => ...)`.
  */
 export async function loadRelationData(
   bound: BoundModel,
   relName: string,
   parents: Array<Record<string, unknown>>,
-  tenantId?: string
+  tenantId?: string,
+  filter?: SubFilter
 ): Promise<LoadedRelation> {
   // Lazy loads have no query state to carry the tenant: inherit it from the
   // parent row so a `.load()` cannot silently cross tenants.
@@ -36,70 +41,104 @@ export async function loadRelationData(
   const { rel, target } = targetBinding(bound, relName);
   const binding = resolveBinding(target);
   if (parents.length === 0) return { target, rows: new Map<number, unknown>() };
-
-  if (rel.type === "belongsTo") {
-    const rows = await loadBelongsTo(
-      target,
-      binding,
-      relName,
-      parents,
-      tenantId
-    );
-    return { target, rows };
-  }
-
-  if (rel.type === "hasMany" || rel.type === "hasOne") {
-    const rows = await loadHasMany(
-      bound,
-      target,
-      binding,
-      relName,
-      rel.type,
-      parents,
-      tenantId
-    );
-    return { target, rows };
-  }
-
-  if (rel.type === "hasOneThrough" || rel.type === "hasManyThrough") {
-    const rows = await loadThrough(bound, binding, rel, parents, tenantId);
-    return { target, rows };
-  }
-
-  if (rel.type === "morphMany") {
-    const rows = await loadMorphMany(
-      bound,
-      binding,
-      rel,
-      relName,
-      parents,
-      tenantId
-    );
-    return { target, rows };
-  }
-
-  if (rel.type === "morphToMany") {
-    const rows = await loadMorphToMany(
+  // Bound the IN list / memory for very large parent collections.
+  const CHUNK = 1000;
+  if (parents.length <= CHUNK) {
+    const rows = await loadRows(
       bound,
       target,
       binding,
       rel,
       relName,
       parents,
-      tenantId
+      tenantId,
+      filter
     );
     return { target, rows };
   }
-
-  const rows = await loadManyToMany(
-    bound,
-    target,
-    binding,
-    rel,
-    parents,
-    tenantId
-  );
+  const rows = new Map<number, unknown>();
+  for (let start = 0; start < parents.length; start += CHUNK) {
+    const part = await loadRows(
+      bound,
+      target,
+      binding,
+      rel,
+      relName,
+      parents.slice(start, start + CHUNK),
+      tenantId,
+      filter
+    );
+    for (const [index, value] of part) rows.set(start + index, value);
+  }
   return { target, rows };
+}
+
+/** Dispatch one non-morphTo relation kind to its batched loader. */
+async function loadRows(
+  bound: BoundModel,
+  target: BoundModel,
+  binding: ResolvedBinding,
+  rel: RelationDefinition,
+  relName: string,
+  parents: Array<Record<string, unknown>>,
+  tenantId: string | undefined,
+  filter: SubFilter | undefined
+): Promise<Map<number, unknown>> {
+  switch (rel.type) {
+    case "belongsTo":
+      return loadBelongsTo(target, binding, relName, parents, tenantId, filter);
+    case "hasMany":
+    case "hasOne":
+      return loadHasMany(
+        bound,
+        target,
+        binding,
+        relName,
+        rel.type,
+        parents,
+        tenantId,
+        filter
+      );
+    case "hasOneThrough":
+    case "hasManyThrough":
+      return loadThrough(bound, binding, rel, parents, tenantId, filter);
+    case "morphMany":
+      return loadMorphMany(
+        bound,
+        binding,
+        rel,
+        relName,
+        parents,
+        tenantId,
+        filter
+      );
+    case "morphToMany":
+      return loadMorphToMany(
+        bound,
+        target,
+        binding,
+        rel,
+        relName,
+        parents,
+        tenantId,
+        filter
+      );
+    case "morphTo":
+      throw new Error(
+        `morphTo "${relName}" loads through the morph dispatcher`
+      );
+    default:
+      return loadManyToMany(
+        bound,
+        target,
+        binding,
+        rel,
+        relName,
+        parents,
+        tenantId,
+        filter
+      );
+  }
 }
 
 /** Dispatch a polymorphic owner relation, or undefined for other kinds. */

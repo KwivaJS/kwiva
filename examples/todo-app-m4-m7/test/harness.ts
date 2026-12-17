@@ -5,7 +5,7 @@
 // `requireAuth` middleware, but the engine is replaced by a cookie-seeded
 // lookup so no BA database schema is needed in the example.
 
-import { resetDefaultRegistry, type BetterAuthInstance } from "@kwiva/auth";
+import { resetDefaultRegistry, type AuthInstance } from "@kwiva/auth";
 import type { User } from "@kwiva/core";
 import { closeDatabase, resetRegistry } from "@kwiva/data";
 import { resetHub } from "@kwiva/http";
@@ -35,7 +35,7 @@ function seedUser(email: string, name?: string): User {
 }
 
 /** Fake BA instance: resolves `kwiva_session=<user id>` from the cookie. */
-function fakeAuthInstance(): BetterAuthInstance {
+function fakeAuthInstance(): AuthInstance {
   return {
     handler: (): Promise<Response> =>
       Promise.resolve(new Response(null, { status: 404 })),
@@ -56,7 +56,7 @@ function fakeAuthInstance(): BetterAuthInstance {
         };
       },
     },
-  } as unknown as BetterAuthInstance;
+  } as unknown as AuthInstance;
 }
 
 /** Extract the `kwiva_session=…` pair(s) from a response's `Set-Cookie`. */

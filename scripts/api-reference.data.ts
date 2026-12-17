@@ -54,6 +54,13 @@ export const FACTORY_ROWS: readonly FactoryRow[] = [
     make: "controller",
   },
   {
+    factory: "defineConversions",
+    pkg: "@kwiva/image",
+    signature: "defineConversions(map: ConversionMap): Conversions",
+    purpose: "Named image conversions; immutable registry with convert/store.",
+    location: "runtime registry in @kwiva/image",
+  },
+  {
     factory: "defineEvent",
     pkg: "@kwiva/events",
     signature: "defineEvent<T>(options?): KwivaEvent<T>",
@@ -73,6 +80,13 @@ export const FACTORY_ROWS: readonly FactoryRow[] = [
     signature: "defineGate<TResource>(options): Gate<TResource>",
     purpose: "Authorization gate (single ability check).",
     make: "gate",
+  },
+  {
+    factory: "defineHealthCheck",
+    pkg: "@kwiva/http",
+    signature: "defineHealthCheck(check: HealthCheckFn): HealthCheck",
+    purpose: "Liveness/readiness dependency probe.",
+    make: "health-check",
   },
   {
     factory: "defineIsland",
@@ -138,6 +152,14 @@ export const FACTORY_ROWS: readonly FactoryRow[] = [
     location: "src/modules/<scope>/module.ts (kwiva make:module)",
   },
   {
+    factory: "defineNotification",
+    pkg: "@kwiva/notifications",
+    signature:
+      "defineNotification<TData>(options: DefineNotificationOptions<TData>): NotificationDefinition<TData>",
+    purpose: "Multi-channel notification (mail, database, broadcast, webhook).",
+    make: "notification",
+  },
+  {
     factory: "definePage",
     pkg: "@kwiva/ui",
     signature: "definePage<Props>(options): Page<Props>",
@@ -161,7 +183,8 @@ export const FACTORY_ROWS: readonly FactoryRow[] = [
   {
     factory: "definePanelRelationManager",
     pkg: "@kwiva/panel",
-    signature: "definePanelRelationManager(options): PanelRelationManagerDescriptor",
+    signature:
+      "definePanelRelationManager(options): PanelRelationManagerDescriptor",
     purpose: "Relation tab, table and form.",
     make: "panel-relation-manager",
   },

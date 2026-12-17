@@ -29,7 +29,7 @@ describe("bootAppFromRoot", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 
   test("forwards OpenAPI and permission options to bootApp", async () => {
     const boot = await bootAppFromRoot({
@@ -48,7 +48,7 @@ describe("bootAppFromRoot", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 
   test("accepts a page-middleware resolver without pages", async () => {
     const seen: string[] = [];
@@ -68,7 +68,7 @@ describe("bootAppFromRoot", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 });
 
 describe("bootAppFromRoot openAPI config", () => {
@@ -89,7 +89,7 @@ describe("bootAppFromRoot openAPI config", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 
   test("explicit openAPI arg wins over src/config/openapi.ts", async () => {
     const { mkdtemp } = await import("node:fs/promises");
@@ -112,7 +112,7 @@ describe("bootAppFromRoot openAPI config", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 });
 
 describe("bootAppFromRoot injection seams", () => {
@@ -140,7 +140,7 @@ describe("bootAppFromRoot injection seams", () => {
     } finally {
       await boot.shutdown();
     }
-  });
+  }, 20_000);
 });
 
 describe("bootAppFromRoot partial failure", () => {

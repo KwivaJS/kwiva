@@ -6,7 +6,7 @@
 
 import { escapeHtml } from "@kwiva/core/html";
 
-import { renderDocument } from "./renderer";
+import { renderDocument } from "./document";
 
 export interface ErrorPageOptions {
   /** Document title (default `<status> <title>`). */

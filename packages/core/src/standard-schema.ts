@@ -77,13 +77,7 @@ export type SyncParseResult<T> =
   | { readonly state: "invalid"; readonly issues: ReadonlyArray<StandardIssue> }
   | { readonly state: "async" };
 
-function isThenable(value: unknown): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    typeof (value as { then?: unknown }).then === "function"
-  );
-}
+import { isThenable } from "./helpers";
 
 /**
  * Synchronous parse for schemas whose `validate` returns a result directly

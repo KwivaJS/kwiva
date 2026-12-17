@@ -366,7 +366,7 @@ export async function createCommand(
   const target = bunJoinPath(root, name);
   if (pathExistsSync(target)) throw new Error(`"${target}" already exists`);
   const folders = [
-    "bootstrap",
+    "src/bootstrap",
     "src/config",
     "src/app/models",
     "src/app/services",

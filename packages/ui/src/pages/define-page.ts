@@ -22,6 +22,8 @@ import type { HttpContext, Middleware } from "@kwiva/http";
  * plus per-layout loader results keyed by discovered layout path.
  */
 export type PageLoadContext = HttpContext & {
+  /** Validated search of the request (assigned before `beforeLoad`). */
+  readonly search?: Record<string, unknown>;
   readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
 };
 

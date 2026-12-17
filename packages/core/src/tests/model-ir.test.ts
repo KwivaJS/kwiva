@@ -97,6 +97,17 @@ const posts: ModelDefinition = {
       indexed: false,
       primaryKey: false,
     },
+    embedding: {
+      name: "embedding",
+      column: "embedding",
+      kind: "vector",
+      dimensions: 3,
+      nullable: true,
+      hasDefault: false,
+      unique: false,
+      indexed: false,
+      primaryKey: false,
+    },
   },
   relations: {
     author: {
@@ -158,6 +169,13 @@ const posts: ModelDefinition = {
     uniques: [["author", "slug"]],
     routes: true,
     primaryKey: "id",
+    rest: {
+      allowedFilters: ["status", "author.name"],
+      allowedSorts: ["publishedAt"],
+      allowedIncludes: ["author", "comments"],
+      allowedFields: ["id", "title", "status"],
+      maxPerPage: 50,
+    },
   },
   hooks: [
     { name: "beforeCreate" },

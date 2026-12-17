@@ -10,9 +10,9 @@ starting work.
 ## Milestones
 
 Milestones run from M0 (foundation) through M11 (data platform: storage,
-cache/KV, search, MCP); M12 (derivation — Studio and ui-kit) is next. Batch
-numbering is reintroduced when implementation begins; until then, reference the
-docset section that owns the change.
+cache/KV, search in `@kwiva/data`, MCP); M12 (derivation — `@kwiva/panel` and
+`@kwiva/ui-kit`) is next. Batch numbering is reintroduced when implementation
+begins; until then, reference the docset section that owns the change.
 
 ## Hard rules
 
@@ -80,3 +80,8 @@ bun test test/functionality/ --path-ignore-patterns="archive"
   `search`, and `mcp` sections), layouts, and the typed client are plain
   sections/folders (`src/config/*.ts`, `src/ui/layouts/`, `client`
   singleton), not factories.
+- Feature modules mirror the app tree under `src/modules/<scope>/` with one
+  `module.ts` per scope (`defineModule`, ADR-0108). Model, policy, gate and
+  event names stay globally unique; controller route ids and service keys are
+  scoped. `kwiva make:module <scope>` and `--module <scope>` scaffold module
+  units.

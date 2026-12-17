@@ -1,6 +1,8 @@
 // Module assembly (ADR-0108) — global units, module units, identity
 // projections, prefixes and collision checks in one deterministic pass.
 
+import { KwivaError } from "../errors/errors";
+
 import type { AppDefinition } from "./define-app";
 import { assembleGlobal } from "./assemble-global";
 import { DEFAULT_FOLDERS, type UnitKind } from "./discover";
@@ -15,6 +17,8 @@ import type {
   ModuleScope,
   ModuleUnitRegistry,
 } from "./modules/types";
+import { providerName } from "./providers/define-provider";
+import type { ProviderModule } from "./providers/graph";
 
 function emptyModuleUnits(): ModuleUnitRegistry {
   const units = {} as ModuleUnitRegistry;
@@ -48,6 +52,30 @@ function additiveModules(app: AppDefinition): ModuleScope[] {
 }
 
 /**
+ * Turn each module's declared providers into a visibility boundary. An
+ * export must be one of the module's own providers: exporting something a
+ * module does not own would silently expose another module's private token.
+ */
+function providerModulesOf(modules: readonly ModuleScope[]): ProviderModule[] {
+  const out: ProviderModule[] = [];
+  for (const scope of modules) {
+    const providers = scope.definition.providers ?? [];
+    const exports = scope.definition.exports ?? [];
+    for (const exported of exports) {
+      if (!providers.includes(exported)) {
+        throw new KwivaError(
+          "INTERNAL",
+          `module "${scope.name}" exports provider "${providerName(exported)}" it does not provide`
+        );
+      }
+    }
+    if (providers.length > 0)
+      out.push({ name: scope.name, providers, exports });
+  }
+  return out;
+}
+
+/**
  * Assemble an app with feature modules. Global discovery and additive arrays
  * run first; module units are appended, validated, projected and prefixed.
  */
@@ -73,5 +101,6 @@ export async function assembleModules(
     modules,
     units,
     registry: toRegistry(projectUnits(merged)),
+    providerModules: providerModulesOf(modules),
   };
 }

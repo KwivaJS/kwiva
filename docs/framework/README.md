@@ -23,6 +23,8 @@ change is documented before it is built.
 | `11-server.md`                | Request lifecycle, routing, middleware, auth, API design |
 | `12-ui.md`                    | Pages, layouts, rendering                                |
 | `13-workflows.md`             | Durable, resumable workflows                             |
+| `14-notifications.md`         | Notifications: channels, delivery context, fakes         |
+| `15-i18n.md`                  | Locales, catalogs, pluralization, request scope          |
 | `api-reference.md`            | Generated factory table and export index                 |
 | `migration-guide.md`          | 0.x → 1.0 upgrade checklist and breaking changes         |
 | `dependency-injection.md`     | Boot singletons, overrides, and per-request resolvers    |

@@ -39,6 +39,33 @@ describe("auto-REST mounting", () => {
     }
   });
 
+  test("an access contributor is consulted per request", async () => {
+    resetRegistry();
+    try {
+      const Todo = defineModel((f) => ({ id: f.id(), title: f.string() }), {
+        name: "Todo",
+      });
+      const seen: object[] = [];
+      const server = createServer({ port: 0 });
+      bootApp(server, {
+        appCtx: appCtx(),
+        models: [Todo as unknown as object],
+        openAPI: false,
+        autoRestAccess: (input) => {
+          seen.push(input.model);
+          return { fieldPolicy: { can: () => false } };
+        },
+      });
+      const res = await server.handle(
+        new Request("http://localhost/api/todos")
+      );
+      expect(res.status).toBe(401);
+      expect(seen).toEqual([Todo as unknown as object]);
+    } finally {
+      resetRegistry();
+    }
+  });
+
   test("anonymous requests are rejected", async () => {
     resetRegistry();
     try {

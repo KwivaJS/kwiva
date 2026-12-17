@@ -8,6 +8,15 @@ import type { HookHandler } from "../hooks";
 import { bindModelName } from "../register";
 import type { BoundModel } from "../types";
 
+/** Index declarations are part of the frozen IR once the model is bound. */
+function assertMutable(definition: ModelDefinition): void {
+  if (Object.isFrozen(definition)) {
+    throw new Error(
+      "model IR is immutable after registration — declare indexes in defineModel options or call .index()/.unique() before discovery binds the model"
+    );
+  }
+}
+
 export function createModelClass(
   definition: ModelDefinition,
   bound: BoundModel
@@ -20,6 +29,7 @@ export function createModelClass(
     }
 
     static index(columns: string[], name?: string): unknown {
+      assertMutable(definition);
       definition.indexes.push({
         columns,
         unique: false,
@@ -29,6 +39,7 @@ export function createModelClass(
     }
 
     static unique(columns: string[], name?: string): unknown {
+      assertMutable(definition);
       definition.indexes.push({
         columns,
         unique: true,
@@ -39,7 +50,11 @@ export function createModelClass(
 
     static hook(hook: ModelHook, handler: HookHandler): unknown {
       bound.hooks = mergeHooks(bound.hooks, hook, handler);
-      if (!definition.hooks.some((h) => h.name === hook))
+      // Hooks are runtime metadata; the IR only records them while mutable.
+      if (
+        !Object.isFrozen(definition) &&
+        !definition.hooks.some((h) => h.name === hook)
+      )
         definition.hooks.push({ name: hook });
       return ModelImpl;
     }

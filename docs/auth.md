@@ -43,16 +43,24 @@ served by BA at that mount.
 validated by `validateAuthConfig` through `loadConfig`.
 
 ```ts
-import { emailPassword, magicLink } from "@kwiva/auth";
+import {
+  emailPassword,
+  magicLink,
+  oauth,
+  plugin,
+  type AuthConfig,
+} from "@kwiva/auth";
 import { defineConfig, env } from "@kwiva/core";
 
-export default defineConfig({
+export default defineConfig<AuthConfig>({
   appName: "my-app",
-  driver: "better-auth",
-  basePath: "/api/auth",
   env: { secret: "BETTER_AUTH_SECRET" },
-  providers: [emailPassword(), magicLink()],
-  emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  providers: [
+    emailPassword({ minPasswordLength: 8 }),
+    magicLink({ expiresIn: 300 }),
+    oauth("github", { scope: ["read:user"] }),
+  ],
+  plugins: [plugin("organization", { creatorRole: "owner" })],
   session: {
     expiresIn: env("AUTH_SESSION_MAX_AGE", 604800),
     cookie: { secure: env("AUTH_COOKIE_SECURE", true), sameSite: "lax" },
@@ -75,49 +83,106 @@ export default defineConfig({
 ```
 
 Secrets are env **references** (`env.secret` is an env var name), never
-literal values. Production validation fails closed on: a missing secret,
-`test.testUtils: true`, a `testUtils` plugin, `session.cookie.secure: false`
-or `advanced.useSecureCookies: false`.
+literal values. OAuth credentials are env references too: `oauth("github")`
+defaults to `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+
+`driver` and `baseURL` were removed: Better Auth is the only engine, and it
+reads its public URL from `BETTER_AUTH_URL` (the browser client takes
+`client.baseURL`). Validation rejects both keys with a migration hint, and
+rejects unknown keys so a typo cannot silently do nothing.
+
+### Defaults
+
+`resolveAuthDefaults()` is pure and exported; `normalizeAuthConfig` applies it.
+
+| Key                                      | Default                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `appName`                                | `"Kwiva"`                                                          |
+| `basePath`                               | `"/api/auth"`                                                      |
+| `session.expiresIn`                      | 7 days (seconds)                                                   |
+| `session.updateAge`                      | 1 day                                                              |
+| `session.freshAge`                       | 1 day                                                              |
+| `session.cookie`                         | `httpOnly`, `path: "/"`, `sameSite: "lax"`, `secure` in production |
+| `rateLimit`                              | `10s / 100` in production, disabled in development                 |
+| `rateLimit.enabled`                      | `false` unless production                                          |
+| `advanced.database.joins`                | `true`                                                             |
+| `advanced.useSecureCookies`              | mirrors the environment (true in production)                       |
+| `emailPassword.minPasswordLength`        | `8`                                                                |
+| `emailPassword.autoSignIn`               | `true`                                                             |
+| `emailPassword.requireEmailVerification` | `false`                                                            |
 
 ### Section reference
 
-| Key                 | Meaning                                                                          |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `appName`           | Name shown by BA.                                                                |
-| `driver`            | Only `"better-auth"`; native Kwiva auth was removed.                             |
-| `basePath`          | Handler mount path (default `/api/auth`).                                        |
-| `baseURL`           | Public URL advertised to BA.                                                     |
-| `env`               | Env var names (`secret`, provider credentials).                                  |
-| `providers`         | Source-compatible descriptors (`emailPassword()`, `magicLink()`, `oauth(name)`). |
-| `emailAndPassword`  | Password identity, reset sender callback, min length.                            |
-| `socialProviders`   | OAuth providers with `clientIdEnv` / `clientSecretEnv`.                          |
-| `emailVerification` | Verification sender and sign-up behavior.                                        |
-| `session`           | Lifetimes, cookie cache, cookie attributes.                                      |
-| `secondaryStorage`  | `"kv"`, `{ kind: "kv" }` or `{ kind: "redis", urlEnv }`.                         |
-| `rateLimit`         | BA window/max, storage and per-path rules.                                       |
-| `trustedOrigins`    | Allowed origins for CSRF/origin checks.                                          |
-| `advanced`          | Database joins, IP headers, secure cookies, id generation.                       |
-| `plugins`           | Kwiva plugin descriptors (see below).                                            |
-| `authorization`     | Ability map, roles, policies, admin/org settings.                                |
-| `client`            | Generated client options.                                                        |
-| `test`              | Test-only switches, rejected in production.                                      |
+| Key                                                      | Meaning                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `appName`                                                | Name shown by the engine.                                                                         |
+| `basePath`                                               | Handler mount path (default `/api/auth`).                                                         |
+| `env`                                                    | Env var names (`secret`, provider credentials).                                                   |
+| `providers`                                              | Login methods, each with its own options (`emailPassword`, `magicLink`, `oauth`, `passkey`, ...). |
+| `plugins`                                                | Capabilities (`admin`, `organization`, `twoFactor`, billing, test utils).                         |
+| `emailVerification`                                      | Verification sender, expiry and sign-up behavior.                                                 |
+| `session`                                                | Lifetimes, cookie cache, cookie attributes, database persistence.                                 |
+| `secondaryStorage`                                       | `"kv"`, `{ kind: "kv" }` or `{ kind: "redis", urlEnv }`.                                          |
+| `rateLimit`                                              | Window/max, storage and per-path rules.                                                           |
+| `trustedOrigins`                                         | Allowed origins for CSRF/origin checks.                                                           |
+| `advanced`                                               | Database ids/joins, cookies, IP headers, background tasks.                                        |
+| `authorization`                                          | Ability map, roles, policies, admin/org settings.                                                 |
+| `user` / `account` / `verification`                      | Model names and engine behavior; custom user fields.                                              |
+| `hooks` / `telemetry` / `disabledPaths` / `experimental` | Engine extras.                                                                                    |
+| `client`                                                 | Browser client options.                                                                           |
+| `test`                                                   | Test-only switches, rejected in production.                                                       |
 
-## Plugins
+## Providers
 
-Plugins are selected by descriptor, never by importing BA:
+Login methods own their configuration:
 
 ```ts
-plugins: [
-  { kind: "twoFactor" },
-  { kind: "organization", options: { creatorRole: "owner" } },
-  { kind: "passkey" },
+providers: [
+  emailPassword({ minPasswordLength: 8, requireEmailVerification: true }),
+  magicLink({ expiresIn: 300 }),
+  oauth("github", { scope: ["read:user"] }),
+  passkey(),
 ];
 ```
 
-`buildPlugins` maps descriptors to BA server and client plugins in a
-deterministic order (identity first, admin/org next, billing last,
-`testUtils` last). Duplicate kinds are rejected by validation. Kinds without
-an implementation in the installed BA version are reported as `skipped` and
+Each factory returns a descriptor (`{ kind, options }`) and can be called with
+no arguments. `emailPassword()` fills the engine's email/password fields;
+`oauth()` fills social providers; plugin-backed providers (magic link, email
+OTP, passkey, username, phone, anonymous, one-tap, SIWE, one-time token,
+generic OAuth, API key, bearer, JWT, multi-session) are folded into plugin
+descriptors. Capabilities stay in `plugins`; a login method in that list is
+rejected.
+
+## Policy decision helpers
+
+Policy rules return booleans; `allow()` and `deny()` name the intent:
+
+```ts
+import { allow, definePolicy, deny } from "@kwiva/auth";
+
+export const PostPolicy = definePolicy({
+  update: (user, post) => (post.authorId === user.id ? allow() : deny()),
+});
+```
+
+## Plugins
+
+Plugins are selected by descriptor, never by importing the engine:
+
+```ts
+import { plugin } from "@kwiva/auth";
+
+plugins: [
+  plugin("twoFactor"),
+  plugin("organization", { creatorRole: "owner" }),
+  plugin("admin", { defaultRole: "user" }),
+];
+```
+
+`buildPlugins` maps descriptors to engine server and client plugins in a
+deterministic order (identity first, admin/org next, billing last, `testUtils`
+last). Duplicate kinds are rejected by validation. Kinds without an
+implementation in the installed engine version are reported as `skipped` and
 are descriptor-only.
 
 **Supported at cutover:** email/password, email verification/reset,
@@ -215,12 +280,15 @@ when supported.
 
 ## Migration from native Kwiva auth
 
-- `auth.driver: "core"` is invalid: native auth was removed.
+- `auth.driver` is removed: Better Auth is the only engine.
+- `auth.baseURL` is removed: use `BETTER_AUTH_URL` (or `client.baseURL`).
+- `auth.emailAndPassword` and `auth.socialProviders` are removed: use
+  `providers: [emailPassword({ ... })]` and `oauth("github", { ... })`.
 - `session.secret` (HMAC) is replaced by the `BETTER_AUTH_SECRET` env ref.
-- `register.createUser` is removed; sign-up goes through BA.
-- `emailPassword()` maps to `emailAndPassword`; `magicLink()` to the plugin;
-  `oauth(name)` to `socialProviders`.
+- `register.createUser` is removed; sign-up goes through the engine.
+- `magicLink()` is now a provider (plugin-backed); `oauth(name)` fills social
+  providers.
 - Native login/register/logout controllers and session endpoints are gone;
-  use the BA handler at `basePath`.
+  use the engine handler at `basePath`.
 - Native session/user stores and password hashing are gone.
 - `createRateLimiter` moved to `@kwiva/core`.

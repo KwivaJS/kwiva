@@ -5,9 +5,8 @@
 
 import { KwivaError } from "@kwiva/core";
 
-import { sql } from "../dialect/kysely";
+import { getDatabaseConfig, getPglite, sql } from "../dialect/kysely";
 
-import { getPglite } from "../dialect/pglite";
 import type { AnyDb } from "./runner";
 
 /** Which driver family is underneath Kysely. */
@@ -70,8 +69,17 @@ export async function probeCapabilities(
     .execute()) as Array<VersionRow>;
   const version = versionRow[0]?.version ?? "";
   const versionNum = numRow[0]?.v ?? 0;
+  const configured = getDatabaseConfig()?.driver;
   const info: EngineInfo = {
-    kind: kind ?? (getPglite() !== undefined ? "pglite" : "postgres"),
+    kind:
+      kind ??
+      (configured === "postgres"
+        ? "postgres"
+        : configured === "pglite"
+          ? "pglite"
+          : getPglite() !== undefined
+            ? "pglite"
+            : "postgres"),
     version,
     major: majorOf(versionNum, version),
     versionNum,

@@ -100,6 +100,7 @@ describe("jobs", () => {
         ownerEmail: "owner@example.com",
       } satisfies SendTodoNoticeInput,
       logger: createLogger({ level: "error" }),
+      signal: new AbortController().signal,
     };
 
     let released = false;

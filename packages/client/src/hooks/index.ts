@@ -44,3 +44,4 @@ export { useConnectionState, useWsSubscription } from "./use-ws";
 export type { WsSubscriptionOptions, WsSubscriptionResult } from "./use-ws";
 export { useForm } from "./use-form";
 export type { FormErrors, UseFormOptions, UseFormResult } from "./use-form";
+export { useLocale } from "./use-locale";

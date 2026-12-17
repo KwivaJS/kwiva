@@ -10,6 +10,8 @@ import {
   type StoredFile as EngineStoredFile,
 } from "files-sdk";
 
+import { isRecord } from "@kwiva/core";
+
 import type { ResolvedDiskConfig } from "../config/storage";
 import { StorageError, type StorageErrorCode } from "./errors";
 import type {
@@ -60,10 +62,6 @@ const CODE_MAP: Readonly<Record<string, StorageErrorCode>> = {
   Unauthorized: "STORAGE_UNAVAILABLE",
   Provider: "STORAGE_UNAVAILABLE",
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /** Map a FilesError (or unknown throw) to the Kwiva storage taxonomy. */
 export function mapFilesError(error: unknown): StorageError {

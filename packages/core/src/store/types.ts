@@ -1,12 +1,12 @@
 // StoreDriver — the shared sealed seam for `cache` and `kv` (ADR-0019).
 //
-// Both stores speak to one opaque key/value contract; values are serialized
-// by the caller (cache / kv). Drivers never see raw JS values, so `memory`
-// and `file` are interchangeable and a future `redis` adapter slots in
-// without changing either facade.
+// Both stores speak to one opaque key/value contract; the memory driver keeps
+// raw values, external drivers own their codec. Drivers never leak engine
+// types, so `memory` and `file` are interchangeable and a future `redis`
+// adapter slots in without changing either facade.
 import type { EnvRefs } from "../config/env";
 import type { StoreDriver as StoreDriverType } from "./store-contract";
-export type StoreDriver = StoreDriverType;
+export type StoreDriver<T = unknown> = StoreDriverType<T>;
 export type { StoreEntry } from "./store-contract";
 
 export type StoreDriverName =
@@ -20,6 +20,8 @@ export interface CacheConfig {
   driver?: StoreDriverName | string;
   /** Composed as `{prefix}:` before section keys. Default `kwiva`. */
   prefix?: string;
+  /** Tenant id for this instance; overrides the ambient tenant scope. */
+  tenant?: string;
   /** Default TTL in milliseconds (60_000). `0` disables expiry. */
   defaultTtl?: number;
   /** Keep tag indexes (invalidateTags). Default true. */
@@ -40,6 +42,8 @@ export interface KvConfig {
   driver?: StoreDriverName | string;
   /** Nest of all keys under `{prefix}:{namespace}:`. Default `app`. */
   namespace?: string;
+  /** Tenant id for this instance; overrides the ambient tenant scope. */
+  tenant?: string;
   /** Default TTL in milliseconds (300_000). `0` disables expiry. */
   defaultTtl?: number;
   file?: { dir?: string };

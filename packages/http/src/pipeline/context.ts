@@ -19,14 +19,14 @@ import {
   type User,
 } from "@kwiva/core";
 
+import { trackWaitUntil } from "./wait-until";
+
 import { stream, type StreamOptions, type StreamSetup } from "../stream";
 import type { ContractRawInput } from "../controller/define-contract";
-import { getServerConfig } from "../server/options";
+import { clientIpOf, type RequestIpSource } from "./client-ip";
 
-/** Minimal Bun server surface for deriving the client address. */
-export interface RequestIpSource {
-  requestIP(request: Request): { address: string } | null;
-}
+export { clientIpOf };
+export type { RequestIpSource };
 
 export interface HttpInput {
   params: Record<string, string>;
@@ -53,6 +53,11 @@ export type HttpContext = RequestContextWith<{
   bound: Record<string, unknown>;
   /** Client address (proxy headers honored) — rate limiting + logging. */
   ip: string;
+  requestId?: string;
+  /** Resolved API version assigned by `apiVersioning()` (read `apiVersion(ctx)`). */
+  apiVersion?: string;
+  /** Wire bytes captured by the opt-in `rawBody()` seam (read `rawBodyOf(ctx)`). */
+  rawBody?: Uint8Array;
   /** Set one response header (applied by the pipeline finalizer). */
   header(name: string, value: string): void;
   /** Merge response headers. */
@@ -73,22 +78,22 @@ const KWIVA = Symbol.for("kwiva.ctx");
 export { applyHeaders, hasHeaders } from "./headers";
 import { headersOfCtx, stageHeader } from "./headers";
 
-/** Read the per-request Kwiva ctx stashed on the Elysia context. */
-export function tryGetKwiva(elysiaCtx: object): HttpContext | undefined {
-  return (elysiaCtx as Record<symbol, unknown>)[KWIVA] as
+/** Read the per-request Kwiva ctx stashed on the engine context. */
+export function tryGetKwiva(engineCtx: object): HttpContext | undefined {
+  return (engineCtx as Record<symbol, unknown>)[KWIVA] as
     HttpContext | undefined;
 }
 
-export function getKwiva(elysiaCtx: object): HttpContext {
-  const existing = tryGetKwiva(elysiaCtx);
+export function getKwiva(engineCtx: object): HttpContext {
+  const existing = tryGetKwiva(engineCtx);
   if (existing === undefined)
     throw new Error("Kwiva context not initialized for this request");
   return existing;
 }
 
-/** Stash the Kwiva ctx on the Elysia context for later phases. */
-export function stashKwiva(elysiaCtx: object, ctx: HttpContext): void {
-  (elysiaCtx as Record<symbol, unknown>)[KWIVA] = ctx;
+/** Stash the Kwiva ctx on the engine context for later phases. */
+export function stashKwiva(engineCtx: object, ctx: HttpContext): void {
+  (engineCtx as Record<symbol, unknown>)[KWIVA] = ctx;
 }
 
 export { KWIVA };
@@ -131,7 +136,7 @@ export function headersRecord(
   return out;
 }
 
-export interface ElysiaContextLike {
+export interface EngineContextLike {
   request?: Request;
   params?: Record<string, string | undefined>;
   query?: QueryValues;
@@ -140,7 +145,7 @@ export interface ElysiaContextLike {
   server?: RequestIpSource | null;
 }
 
-export interface ElysiaContextSource {
+export interface EngineContextSource {
   request?: Request;
   params?: Record<string, string | undefined>;
   query?: QueryValues;
@@ -149,13 +154,17 @@ export interface ElysiaContextSource {
   server?: RequestIpSource | null;
 }
 
-/** Keep defined params only (drop `undefined` from the Elysia record). */
+/** Keep defined params only (drop `undefined` from the engine record). */
 export function paramsOf(
   params: Record<string, string | undefined> | undefined
 ): Record<string, string> {
   const out: Record<string, string> = {};
   if (params === undefined || params === null) return out;
-  for (const [key, value] of Object.entries(params)) {
+  // for-in avoids the intermediate entry array Object.entries allocates;
+  // hasOwn keeps the own-property semantics (inherited keys are not params).
+  for (const key in params) {
+    if (!Object.hasOwn(params, key)) continue;
+    const value = params[key];
     if (value !== undefined) out[key] = value;
   }
   return out;
@@ -204,12 +213,14 @@ export function splitInput(input: unknown): {
     );
   }
   const record = input as Record<string, unknown>;
-  // Valibot: `.entries`; Zod: `.shape` (getter or object).
+  // Valibot: `.entries`; Zod: `.shape` (getter or object); plain section
+  // objects `{ query, params, body }` (framework-generated REST schemas).
   const entries =
     (record["entries"] as Record<string, unknown> | undefined) ??
     (typeof record["shape"] === "function"
       ? ((record as { shape(): unknown }).shape() as Record<string, unknown>)
-      : (record["shape"] as Record<string, unknown> | undefined));
+      : (record["shape"] as Record<string, unknown> | undefined)) ??
+    (SECTION_KEYS.some((key) => key in record) ? record : undefined);
   if (entries === undefined || typeof entries !== "object") {
     throw new Error(
       "route input must be an object schema with body/query/params/headers/cookie sections"
@@ -256,14 +267,14 @@ export function definedOverrides(
 }
 
 export function sourceOf(
-  elysiaCtx: object
+  engineCtx: object
 ): Required<
   Pick<
-    ElysiaContextSource,
+    EngineContextSource,
     "request" | "params" | "query" | "body" | "store" | "server"
   >
 > {
-  const raw = elysiaCtx as unknown as Partial<ElysiaContextSource>;
+  const raw = engineCtx as unknown as Partial<EngineContextSource>;
   return {
     request: raw.request ?? new Request("http://localhost"),
     params: raw.params ?? {},
@@ -274,32 +285,31 @@ export function sourceOf(
   };
 }
 
-/** Build the Kwiva ctx from an Elysia route context + validated input. */
+/** Build the Kwiva ctx from an engine route context + validated input. */
 export function buildCtx(
-  elysia: ElysiaContextLike,
+  source: EngineContextLike,
   app: AppContext,
   input: HttpInput
 ): HttpContext {
-  const request = elysia.request ?? new Request("http://localhost");
+  const request = source.request ?? new Request("http://localhost");
   const base = createContext(request, app);
-  const pending = new Set<Promise<unknown>>();
   const params: Record<string, string> = {};
-  for (const [key, value] of Object.entries(elysia.params ?? {})) {
+  for (const [key, value] of Object.entries(source.params ?? {})) {
     if (value !== undefined) params[key] = value;
   }
   const ctx: HttpContext = {
     ...base,
     params,
-    query: elysia.query ?? {},
-    body: elysia.body,
+    query: source.query ?? {},
+    body: source.body,
     input,
     headers: headersOf(request),
     cookies: cookiesOf(request),
     session: null,
     user: null,
     bound: {},
-    ip: clientIpOf(request, elysia.server),
-    store: (elysia.store ?? {}) as Record<string, unknown>,
+    ip: clientIpOf(request, source.server),
+    store: (source.store ?? {}) as Record<string, unknown>,
     header: (name: string, value: string) => {
       stageHeader(headersOfCtx(ctx), name, value);
     },
@@ -337,60 +347,14 @@ export function buildCtx(
           request.headers.get("last-event-id") ?? options?.lastEventId,
       }),
     waitUntil: (promise: Promise<unknown>) => {
-      pending.add(promise);
-      allPending.add(promise);
-      void promise
-        .catch((error: unknown) => {
-          app.logger.error("waitUntil task failed", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        })
-        .finally(() => {
-          pending.delete(promise);
-          allPending.delete(promise);
-        });
+      trackWaitUntil(ctx, promise, app.logger);
     },
   };
-  pendingByCtx.set(ctx, pending);
   return ctx;
 }
 
-/**
- * Client address. Proxy headers are honoured only when `server.trustProxy`
- * is enabled; otherwise the socket address from the Bun server is used.
- */
-export function clientIpOf(
-  request: Request,
-  server?: RequestIpSource | null
-): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const real = request.headers.get("x-real-ip");
-  if (getServerConfig().trustProxy === true) {
-    if (forwarded !== null && forwarded !== "")
-      return forwarded.split(",")[0]!.trim();
-    if (real !== null && real !== "") return real;
-  }
-  const address = server?.requestIP(request)?.address;
-  if (address !== undefined) return address;
-  // No socket address (in-process handle / edge): headers are the only source.
-  if (forwarded !== null && forwarded !== "")
-    return forwarded.split(",")[0]!.trim();
-  return real !== null && real !== "" ? real : "unknown";
-}
-
-const pendingByCtx = new WeakMap<object, Set<Promise<unknown>>>();
-/** Every pending waitUntil task across requests (for coordinated shutdown). */
-const allPending = new Set<Promise<unknown>>();
-
-/** Drain pending `waitUntil` tasks (tests + graceful shutdown). */
-export async function drainWaitUntil(ctx: HttpContext): Promise<void> {
-  const pending = pendingByCtx.get(ctx);
-  if (pending === undefined) return;
-  await Promise.allSettled(pending);
-}
-
-/** Drain every pending waitUntil task in the process (graceful shutdown). */
-export async function drainAllWaitUntil(): Promise<void> {
-  if (allPending.size === 0) return;
-  await Promise.allSettled([...allPending]);
-}
+export {
+  drainAllWaitUntil,
+  drainWaitUntil,
+  trackWaitUntil,
+} from "./wait-until";

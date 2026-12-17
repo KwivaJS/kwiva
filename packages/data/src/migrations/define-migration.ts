@@ -12,6 +12,7 @@ import type { AlterColumnBuilder } from "./ops/columns";
 import type { CreateExtensionOptions } from "./ops/extensions";
 import type { IndexOptions } from "./ops/indexes";
 import type { PolicyOptions } from "./ops/rls";
+import type { VectorIndexOptions } from "./ops/vector";
 import type { ViewOptions } from "./ops/views";
 
 /** Options for a `searchable` migration op (ADR-0020 D2). */
@@ -34,6 +35,8 @@ export interface ColumnBuilder {
   nullable(): ColumnBuilder;
   unique(): ColumnBuilder;
   default(value: unknown): ColumnBuilder;
+  /** Raw SQL default expression (e.g. `gen_random_uuid()`). */
+  defaultRaw(expression: string): ColumnBuilder;
   references(table: string, column?: string): ColumnBuilder;
   comment(text: string): ColumnBuilder;
   /** Derive the referenced table/column from a related model. */
@@ -69,7 +72,7 @@ export interface ColumnTypeBuilder {
   /** Case-insensitive text (`citext`, requires the citext extension). */
   citext(): ColumnBuilder;
   /** pgvector column (`vector(n)`, requires the vector extension). */
-  vector(dimensions: number): ColumnBuilder;
+  vector(dimensions?: number): ColumnBuilder;
   /** `integer generated always as identity`. */
   identity(): ColumnBuilder;
   /** `bigint generated always as identity`. */
@@ -92,6 +95,8 @@ export interface TableBuilder {
   softDeletes(column?: string): void;
   /** `{name}_id` + `{name}_type` (Laravel `morphs`). */
   morphs(name: string, options?: MorphsOptions): void;
+  /** Composite primary key over the named columns (pivot tables). */
+  primary(columns: string[]): void;
   addColumn(name: string, build: (column: ColumnTypeBuilder) => void): void;
   addForeignKey(
     columns: string[],
@@ -152,12 +157,16 @@ export interface MigrationSchema {
     fields: ModelSearchField[],
     opts?: SearchableOptions
   ): void;
+  /** Drop the search vector column + GIN index (inverse of `searchable`). */
+  dropSearchable(table: string): void;
   /** Use the search fields declared on the model IR. */
   addSearchableForModel(model: object, opts?: SearchableOptions): void;
 
   // --- PostgreSQL advanced surface -------------------------------------
   /** `CREATE EXTENSION` (gated on the engine's available extensions). */
   createExtension(name: string, options?: CreateExtensionOptions): void;
+  /** Alias of `createExtension`; `db.extension("vector")` guards pgvector. */
+  extension(name: string, options?: CreateExtensionOptions): void;
   /** `DROP EXTENSION`. */
   dropExtension(name: string, options?: { ifExists?: boolean }): void;
   /** `ALTER COLUMN` type / null / default / identity change. */
@@ -171,6 +180,16 @@ export interface MigrationSchema {
    * commit (`CREATE INDEX CONCURRENTLY`).
    */
   createIndex(table: string, columns: string[], options?: IndexOptions): void;
+  /**
+   * pgvector index sugar over `createIndex`: `vectorIndex(table, column,
+   * { type: "hnsw", metric: "cosine" })` → `using hnsw (column
+   * vector_cosine_ops)`.
+   */
+  vectorIndex(
+    table: string,
+    column: string,
+    options?: VectorIndexOptions
+  ): void;
   /** `CREATE [OR REPLACE] [MATERIALIZED] VIEW`. */
   createView(name: string, query: string, options?: ViewOptions): void;
   /** `REFRESH MATERIALIZED VIEW [CONCURRENTLY]`. */

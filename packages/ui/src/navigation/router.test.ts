@@ -10,10 +10,12 @@ import {
   hydrateApp,
   invalidateRoute,
   Link,
+  parseSeed,
   readRouteCache,
   routeCacheKey,
   RouterEvents,
   scopeRouteCache,
+  useBlocker,
   writeRouteCache,
   type BundledPage,
   type RoutePath,
@@ -36,7 +38,7 @@ function setupDom(url: string): void {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
   invalidateRoute();
   document.body.innerHTML =
-    '<div id="root"><div><p>start:Ready</p><a href="/pending">/pending</a><a href="/fast">/fast</a><a href="/missing">/missing</a><a href="/redirect">/redirect</a></div></div>';
+    '<div id="root"><div><p>start:Ready</p><a href="/pending">/pending</a><a href="/fast">/fast</a><a href="/missing">/missing</a><a href="/redirect">/redirect</a><a href="/guarded">/guarded</a></div></div>';
 }
 
 function teardownDom(): void {
@@ -73,7 +75,13 @@ function page(
   return { pattern: `/${label}`, page: definition as never };
 }
 
-const START = page("start", ["/pending", "/fast", "/missing", "/redirect"]);
+const START = page("start", [
+  "/pending",
+  "/fast",
+  "/missing",
+  "/redirect",
+  "/guarded" as RoutePath,
+]);
 const NOT_FOUND: BundledPage = {
   pattern: "/404",
   page: definePage({
@@ -87,6 +95,15 @@ const PAGES: BundledPage[] = [
   page("fast"),
   page("about"),
   NOT_FOUND,
+  {
+    pattern: "/guarded",
+    page: definePage({
+      render: () => {
+        useBlocker(() => true);
+        return createElement("p", null, "guarded");
+      },
+    }) as never,
+  },
 ];
 
 function seed(): void {
@@ -347,6 +364,82 @@ describe("history restore", () => {
     } finally {
       globalThis.fetch = realFetch;
     }
+  });
+
+  test("an active blocker prevents a popstate restore", async () => {
+    setupDom("http://localhost/start");
+    seed();
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request) =>
+      envelope(
+        "/guarded",
+        String(input),
+        "Guarded"
+      )) as unknown as typeof fetch;
+    const events = new RouterEvents();
+    const blocked: string[] = [];
+    events.on("blocked", ({ url }) => blocked.push(url));
+    let unmount: (() => void) | undefined;
+    try {
+      await act(async () => {
+        unmount = hydrateApp({ pages: PAGES, events });
+      });
+      await click("/guarded");
+      expect(document.getElementById("root")?.textContent).toContain("guarded");
+      // A foreign entry without an index: the blocker must still be consulted.
+      window.history.replaceState(
+        {
+          __kwiva: {
+            version: 1,
+            url: "/start",
+            pattern: "/start",
+            data: { title: "Restored" },
+          },
+        },
+        "",
+        "/start"
+      );
+      await act(async () => {
+        window.dispatchEvent(
+          new (window as unknown as { Event: typeof Event }).Event("popstate")
+        );
+      });
+      expect(blocked).toEqual(["/start"]);
+      expect(document.getElementById("root")?.textContent).toContain("guarded");
+      expect(document.getElementById("root")?.textContent).not.toContain(
+        "start:Restored"
+      );
+      await act(async () => {
+        unmount?.();
+      });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});
+
+describe("seed validation", () => {
+  test("rejects unsupported versions and malformed fields", () => {
+    expect(() => parseSeed({ version: 99, props: {}, session: null })).toThrow(
+      /seed version/
+    );
+    expect(() =>
+      parseSeed({ version: 2, props: {}, session: null, matches: "nope" })
+    ).toThrow(/matches/);
+    expect(() => parseSeed({ props: {}, session: null, url: 7 })).toThrow(
+      /url/
+    );
+    expect(() => parseSeed("not a seed")).toThrow(/invalid seed/);
+  });
+
+  test("accepts legacy and v2 seeds", () => {
+    expect(parseSeed({ props: { a: 1 }, session: null }).props).toEqual({
+      a: 1,
+    });
+    expect(
+      parseSeed({ version: 2, props: {}, session: null, matches: { p: {} } })
+        .version
+    ).toBe(2);
   });
 });
 

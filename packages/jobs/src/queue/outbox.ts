@@ -10,6 +10,7 @@ import type { AnyJob } from "../job/definition";
 import { validateJobInput } from "../job/validation";
 import { getDefaultEngine } from "./default";
 import { encryptJobInput, getJobCipher } from "./crypto";
+import type { JobCipher } from "./crypto";
 import type { QueueEngine } from "./engine";
 
 /** One durable outbox row (job input already validated). */
@@ -79,6 +80,8 @@ export interface EnqueueOutboxOptions {
   readonly now?: () => number;
   readonly encrypted?: boolean;
   readonly store?: OutboxStore;
+  /** Cipher override (defaults to the process-global one). */
+  readonly cipher?: JobCipher;
 }
 
 /** Validate + append to the outbox. Returns the row id. */
@@ -91,7 +94,7 @@ export async function enqueueOutbox<TInput>(
   const clock = options.now ?? Date.now;
   const at = clock();
   const encrypted = options.encrypted ?? job.encrypted;
-  const cipher = getJobCipher();
+  const cipher = options.cipher ?? getJobCipher();
   if (encrypted && cipher === undefined) {
     throw new Error(
       `job "${job.queue}": encrypted outbox record requires a job cipher`
@@ -136,7 +139,7 @@ export async function drainOutbox(
   const rows = await active.pending(options.limit);
   let published = 0;
   for (const row of rows) {
-    engine.enqueue({
+    await engine.enqueue({
       job: row.job,
       input: row.input,
       queue: row.queue,

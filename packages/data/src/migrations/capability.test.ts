@@ -1,3 +1,8 @@
+// The capability probe runs against whatever engine the suite is using:
+// in-memory PGlite by default, or a real PostgreSQL when
+// KWIVA_TEST_DATABASE_URL is set. Assertions follow the probed engine instead
+// of assuming the bundled PGlite version.
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { KwivaError } from "@kwiva/core";
 import { probeCapabilities, requireCapability } from "./capability";
@@ -10,35 +15,45 @@ describe("capability model", () => {
   });
   afterAll(teardownTestDb);
 
-  test("probes PG18 + available extensions on the real engine", async () => {
+  test("probes the real engine and its extensions", async () => {
     const engine = await probeCapabilities(getDb() as never);
-    expect(engine.major).toBeGreaterThanOrEqual(18);
+    expect(engine.major).toBeGreaterThanOrEqual(12);
     expect(engine.availableExtensions.has("plpgsql")).toBe(true);
-    expect(engine.kind).toBe("pglite");
+    expect(["pglite", "postgres"]).toContain(engine.kind);
   });
 
-  test("native uuidv7 capability passes on PG18", async () => {
+  test("native uuidv7 capability follows the server version", async () => {
     const engine = await probeCapabilities(getDb() as never);
-    expect(() =>
-      requireCapability(engine, { minMajor: 18 }, "uuidv7()")
-    ).not.toThrow();
+    const attempt = () =>
+      requireCapability(engine, { minMajor: 18 }, "uuidv7()");
+    if (engine.major >= 18) expect(attempt).not.toThrow();
+    else expect(attempt).toThrow(KwivaError);
   });
 
-  test("extension-backed feature fails descriptively on PGLite", async () => {
+  test("extension-backed feature honors availability", async () => {
+    const engine = await probeCapabilities(getDb() as never);
+    const attempt = () =>
+      requireCapability(
+        engine,
+        { minMajor: 12, extensions: ["citext"] },
+        "citext"
+      );
+    if (engine.availableExtensions.has("citext")) expect(attempt).not.toThrow();
+    else expect(attempt).toThrow(KwivaError);
+  });
+
+  test("unsupportedBy fails for the actual driver", async () => {
     const engine = await probeCapabilities(getDb() as never);
     expect(() =>
       requireCapability(
         engine,
-        { minMajor: 18, extensions: ["citext"] },
-        "citext"
+        { minMajor: 0, unsupportedBy: [engine.kind] },
+        "x"
       )
     ).toThrow(KwivaError);
-  });
-
-  test("unsupportedBy driver fails", async () => {
-    const engine = await probeCapabilities(getDb() as never);
-    expect(() =>
-      requireCapability(engine, { minMajor: 0, unsupportedBy: ["pglite"] }, "x")
-    ).toThrow(KwivaError);
+    const other = engine.kind === "pglite" ? "postgres" : "pglite";
+    expect(
+      requireCapability(engine, { minMajor: 0, unsupportedBy: [other] }, "x")
+    ).toBe("run");
   });
 });

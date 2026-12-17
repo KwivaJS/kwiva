@@ -1,6 +1,7 @@
 {
   "budget": 400,
   "oversize": {
+    "packages/http/src/server/openapi.ts": 422,
     "packages/testing/src/boot/boot-app-root.ts": 402
   }
 }

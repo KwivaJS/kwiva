@@ -12,8 +12,15 @@ import { modelOf, stateOf } from "../state";
 
 export interface AggregateMethods<F extends FieldsRecord, R = RowOf<F>> {
   count(): Promise<number>;
-  max<K extends keyof RowOf<F>>(ref: FieldRefArg<F, K>): Promise<number | null>;
-  sum<K extends keyof RowOf<F>>(ref: FieldRefArg<F, K>): Promise<number | null>;
+  min<K extends keyof RowOf<F>>(
+    ref: FieldRefArg<F, K>
+  ): Promise<NumericResult | null>;
+  max<K extends keyof RowOf<F>>(
+    ref: FieldRefArg<F, K>
+  ): Promise<NumericResult | null>;
+  sum<K extends keyof RowOf<F>>(
+    ref: FieldRefArg<F, K>
+  ): Promise<NumericResult | null>;
   avg<K extends keyof RowOf<F>>(ref: FieldRefArg<F, K>): Promise<number | null>;
   pluck<K extends keyof RowOf<F>>(
     ref: FieldRefArg<F, K>
@@ -35,6 +42,7 @@ export const aggregateMethods: AggregateMethods<any> = {
         orderBys: [],
         limitValue: undefined,
         offsetValue: undefined,
+        lockMode: undefined,
       })
         .select(
           (eb: {
@@ -53,17 +61,24 @@ export const aggregateMethods: AggregateMethods<any> = {
     });
   },
 
+  async min(
+    this: QueryBuilder<any>,
+    ref: FieldRefArg<any>
+  ): Promise<NumericResult | null> {
+    return aggregate(this, "min", fieldKey(modelOf(this), ref).key);
+  },
+
   async max(
     this: QueryBuilder<any>,
     ref: FieldRefArg<any>
-  ): Promise<number | null> {
+  ): Promise<NumericResult | null> {
     return aggregate(this, "max", fieldKey(modelOf(this), ref).key);
   },
 
   async sum(
     this: QueryBuilder<any>,
     ref: FieldRefArg<any>
-  ): Promise<number | null> {
+  ): Promise<NumericResult | null> {
     return aggregate(this, "sum", fieldKey(modelOf(this), ref).key);
   },
 
@@ -71,7 +86,12 @@ export const aggregateMethods: AggregateMethods<any> = {
     this: QueryBuilder<any>,
     ref: FieldRefArg<any>
   ): Promise<number | null> {
-    return aggregate(this, "avg", fieldKey(modelOf(this), ref).key);
+    const value = await aggregate(
+      this,
+      "avg",
+      fieldKey(modelOf(this), ref).key
+    );
+    return value === null ? null : Number(value);
   },
 
   async pluck(this: QueryBuilder<any>, ref: any): Promise<any[]> {
@@ -83,9 +103,6 @@ export const aggregateMethods: AggregateMethods<any> = {
       const rows = (await compileSelect(getDb(), binding, {
         ...scopedState(binding, stateOf(this)),
         selects: [{ field: column, raw: true }],
-        orderBys: [],
-        limitValue: undefined,
-        offsetValue: undefined,
       }).execute()) as Array<Record<string, unknown>>;
       return rows.map((row) => row[column]);
     });
@@ -95,16 +112,16 @@ export const aggregateMethods: AggregateMethods<any> = {
     this: QueryBuilder<any>,
     ref: FieldRefArg<any>
   ): Promise<unknown> {
-    const rows = await this.limit(1).pluck(ref);
+    const rows = await this.clone().limit(1).pluck(ref);
     return (rows[0] as unknown) ?? null;
   },
 };
 
 async function aggregate(
   qb: QueryBuilder<any>,
-  fn: "max" | "min" | "sum" | "avg",
+  fn: "min" | "max" | "sum" | "avg",
   field: string
-): Promise<number | null> {
+): Promise<NumericResult | null> {
   const binding = resolveBinding(modelOf(qb));
   const column = binding.columns.get(field) ?? field;
   return executeMapped(async () => {
@@ -114,6 +131,7 @@ async function aggregate(
       orderBys: [],
       limitValue: undefined,
       offsetValue: undefined,
+      lockMode: undefined,
     })
       .select(
         (eb: {
@@ -127,6 +145,20 @@ async function aggregate(
       .executeTakeFirst()) as unknown as
       { v: string | number | bigint | null } | undefined;
     if (row === undefined || row.v === null) return null;
-    return Number(row.v);
+    // avg is fractional; the others keep int8 precision beyond 2^53.
+    return fn === "avg" ? Number(row.v) : numericResult(row.v);
   });
+}
+
+/** A numeric driver value: safe integers as numbers, large integers as bigint. */
+export type NumericResult = number | bigint;
+
+function numericResult(value: string | number | bigint): NumericResult {
+  if (typeof value === "bigint") return value;
+  if (typeof value === "number") return value;
+  if (/^-?\d+$/.test(value)) {
+    const asNumber = Number(value);
+    return Number.isSafeInteger(asNumber) ? asNumber : BigInt(value);
+  }
+  return Number(value);
 }

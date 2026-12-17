@@ -1,5 +1,5 @@
-// The client singleton — proxy calls over Eden against a real server
-// (in-process instance transport; no network).
+// The client singleton — proxy calls over the native fetch transport against
+// a real server (in-process instance transport; no network).
 
 import { describe, expect, test } from "bun:test";
 
@@ -11,7 +11,6 @@ import {
   client,
   initClient,
   resetClient,
-  walkTreaty,
   type CallOptions,
   type RouteMap,
 } from "./client";
@@ -284,12 +283,24 @@ describe("client", () => {
     }
   });
 
-  test("treaty drift raises a clear ClientRequestError", () => {
-    expect(() =>
-      walkTreaty({ posts: {} }, ["posts", "missing"], "PostsController.get")
-    ).toThrow(ClientRequestError);
-    expect(() =>
-      walkTreaty({ posts: {} }, ["posts", "missing"], "PostsController.get")
-    ).toThrow(/does not match the treaty tree at "missing"/);
+  test("route-map drift raises a clear ClientRequestError", async () => {
+    boot();
+    try {
+      const missing = (await callRoute("PostsController.get", {
+        params: {},
+      }).catch((error: unknown) => error)) as ClientRequestError;
+      expect(missing).toBeInstanceOf(ClientRequestError);
+      expect(missing.code).toBe("VALIDATION");
+      expect(missing.message).toContain('missing path param "id"');
+
+      const extra = (await callRoute("PostsController.get", {
+        params: { id: "1", slug: "x" },
+      }).catch((error: unknown) => error)) as ClientRequestError;
+      expect(extra).toBeInstanceOf(ClientRequestError);
+      expect(extra.code).toBe("VALIDATION");
+      expect(extra.message).toContain('unknown path param "slug"');
+    } finally {
+      resetClient();
+    }
   });
 });

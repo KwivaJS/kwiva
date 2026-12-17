@@ -1,8 +1,8 @@
 // Browser-reachable code (client, ui render) must not import the root
 // `@kwiva/core` barrel: it re-exports Bun filesystem helpers and the
 // `node:async_hooks` context exception (ADR decision 12.12). Subpaths
-// (`@kwiva/core/guards`, `/html`, `/errors`, `/standard-schema`) are safe.
-// Type-only imports are erased and therefore allowed; `ui/render/server.ts`
+// (`@kwiva/core/guards`, `/values`, `/html`, `/errors`, `/standard-schema`) are
+// safe. Type-only imports are erased and therefore allowed; `ui/render/server.ts`
 // is server-only and documented as never entering a browser bundle.
 
 import { readdir, readFile } from "node:fs/promises";
@@ -11,8 +11,13 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 
 const ROOT = join(import.meta.dir, "../..");
-const PACKAGES = ["client", "ui"] as const;
-const SERVER_ONLY = new Set(["packages/ui/src/render/server.ts"]);
+const PACKAGES = ["client", "ui", "ui-kit", "panel"] as const;
+const SERVER_ONLY = new Set([
+  "packages/ui/src/render/server.ts",
+  // Build-time and bootstrap code: never part of a browser bundle.
+  "packages/panel/src/build/",
+  "packages/panel/src/server/",
+]);
 
 async function* sourceFiles(dir: string): AsyncGenerator<string> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -42,7 +47,7 @@ describe("browser-safe core imports", () => {
         join(ROOT, "packages", pkg, "src")
       )) {
         const relative = file.slice(ROOT.length + 1).replace(/\\/g, "/");
-        if (SERVER_ONLY.has(relative)) continue;
+        if ([...SERVER_ONLY].some((part) => relative.includes(part))) continue;
         const source = await readFile(file, "utf8");
         const lines = source.split("\n");
         for (let i = 0; i < lines.length; i++) {

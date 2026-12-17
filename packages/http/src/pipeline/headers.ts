@@ -63,3 +63,18 @@ export function hasHeaders(ctx: object): boolean {
   const bag = headerBag.get(ctx);
   return bag !== undefined && bag.size > 0;
 }
+
+/**
+ * Staged headers as a `Headers` instance (for WebSocket upgrades, which send
+ * their handshake response headers through Bun). Undefined when none staged.
+ */
+export function stagedHeaders(ctx: object): Headers | undefined {
+  const bag = headerBag.get(ctx);
+  if (bag === undefined || bag.size === 0) return undefined;
+  const headers = new Headers();
+  for (const [name, values] of bag) {
+    if (values.length === 1) headers.set(name, values[0] as string);
+    else for (const value of values) headers.append(name, value);
+  }
+  return headers;
+}

@@ -318,7 +318,7 @@ describe("module config and kernel", () => {
 });
 
 describe("loadAppDefinition", () => {
-  test("falls back to a name-only definition without bootstrap/app.ts", async () => {
+  test("falls back to a name-only definition without an app definition", async () => {
     const root = makeRoot();
     try {
       expect(await loadAppDefinition(root, "fallback")).toEqual({
@@ -329,17 +329,31 @@ describe("loadAppDefinition", () => {
     }
   });
 
-  test("imports the app record from bootstrap/app.ts", async () => {
+  test("imports the app record from src/bootstrap/app.ts", async () => {
     const root = makeRoot();
     try {
       write(
         root,
-        "bootstrap/app.ts",
+        "src/bootstrap/app.ts",
         'export const app = { name: "loaded", modules: [] };\n'
       );
       const app = await loadAppDefinition(root);
       expect(app.name).toBe("loaded");
       expect(app.modules).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("ignores a root-level bootstrap/app.ts", async () => {
+    const root = makeRoot();
+    try {
+      write(
+        root,
+        "bootstrap/app.ts",
+        'export const app = { name: "legacy" };\n'
+      );
+      expect((await loadAppDefinition(root, "fallback")).name).toBe("fallback");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

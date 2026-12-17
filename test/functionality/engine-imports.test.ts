@@ -1,7 +1,7 @@
 // Engine-seal boundary test (ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013).
 // Hard rule (AGENTS.md): app code imports only @kwiva/*; every engine is
 // imported only inside the single @kwiva/* package that wraps it. This test
-// enforces that by scanning packages/*/src/**/*.ts.
+// enforces that by scanning packages/*/src/**/*.{ts,tsx}.
 
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
@@ -15,11 +15,17 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@standard-schema/utils": ["packages/core"],
   // `valibot` is an http-engine dependency only; core/client dropped theirs in R1.
   valibot: ["packages/http"],
-  elysia: ["packages/http"],
-  "@elysia/openapi": ["packages/http"],
   "@valibot/to-json-schema": ["packages/http"],
-  "@scalar/types": ["packages/http"],
-  "@elysia/eden": ["packages/client"],
+  // Outbound HTTP client and header utilities are sealed to @kwiva/http.
+  ofetch: ["packages/http"],
+  negotiator: ["packages/http"],
+  "proxy-addr": ["packages/http"],
+  etag: ["packages/http"],
+  fresh: ["packages/http"],
+  "mime-types": ["packages/http"],
+  "range-parser": ["packages/http"],
+  "ipaddr.js": ["packages/http"],
+  rou3: ["packages/http"],
   "@tanstack/react-query": ["packages/client"],
   "@tanstack/query-core": ["packages/client"],
   "@tanstack/query-persist-client-core": ["packages/client"],
@@ -32,8 +38,24 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   "@electric-sql/pglite": ["packages/data"],
   "bun:sql": ["packages/data"],
   bun: ["packages/data"],
-  react: ["packages/ui", "packages/client", "packages/auth"], // useSession is auth-domain surface; react stays peer-only
-  "react-dom": ["packages/ui", "packages/client"],
+  react: [
+    "packages/ui",
+    "packages/client",
+    "packages/auth",
+    "packages/ui-kit",
+    "packages/panel",
+  ], // useSession is auth-domain surface; react stays peer-only
+  "react-dom": ["packages/ui", "packages/client", "packages/ui-kit"],
+  // M12 visual layer: every UI engine is sealed in @kwiva/ui-kit.
+  "@base-ui/react": ["packages/ui-kit"],
+  "@phosphor-icons/react": ["packages/ui-kit"],
+  "@tanstack/react-table": ["packages/ui-kit"],
+  "@tanstack/react-virtual": ["packages/ui-kit"],
+  "@dnd-kit/core": ["packages/ui-kit"],
+  "@dnd-kit/utilities": ["packages/ui-kit"],
+  recharts: ["packages/ui-kit"],
+  cmdk: ["packages/ui-kit"],
+  motion: ["packages/ui-kit"],
   "@clack/core": ["packages/cli"],
   "@clack/prompts": ["packages/cli"],
   leven: ["packages/cli"],
@@ -50,6 +72,8 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   // M11 sealed engines. `files-sdk` covers its `files-sdk/*` subpath adapters;
   // `@keyv/*` covers the sqlite/redis/postgres adapters loaded by core.
   "files-sdk": ["packages/storage"],
+  // Image processing is sealed in @kwiva/image (ADR-0143).
+  sharp: ["packages/image"],
   "@modelcontextprotocol/server": ["packages/mcp"],
   "better-auth": ["packages/auth"],
   "@better-auth/kysely-adapter": ["packages/auth"],
@@ -106,7 +130,7 @@ function importsOf(source: string): string[] {
 async function sourceFiles(): Promise<string[]> {
   const files: string[] = [];
   for (const root of ["packages"]) {
-    const glob = new Bun.Glob("**/*.ts");
+    const glob = new Bun.Glob("**/*.{ts,tsx}");
     for await (const entry of glob.scan({ cwd: root, absolute: false })) {
       const normalized = `${root}/${entry}`.replace(/\\/g, "/");
       if (IGNORED.some((part) => normalized.includes(part))) continue;

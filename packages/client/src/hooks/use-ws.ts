@@ -28,6 +28,17 @@ import {
   type WsSocketStatus,
 } from "./connection";
 import { getClientSnapshot } from "../client";
+import { canonicalArgs } from "../route-codec";
+
+/**
+ * Order-stable JSON key: object keys are sorted (arrays keep their order), so
+ * an equal value with different key order does not restart the effect.
+ */
+function stableKey(value: unknown): string {
+  return JSON.stringify(
+    value === undefined ? null : canonicalArgs(value as Record<string, unknown>)
+  );
+}
 
 export interface WsSubscriptionOptions {
   query?: Record<string, string>;
@@ -59,27 +70,19 @@ export function useWsSubscription(
   const socketRef = useRef<{ send(data: unknown): void; close(): void } | null>(
     null
   );
-  const argsKey = JSON.stringify(args ?? null);
-  const queryKey = JSON.stringify(opts.query ?? null);
-  const reconnectKey = JSON.stringify(opts.reconnect ?? null);
-  const protocolsKey = JSON.stringify(opts.protocols ?? null);
+  const argsKey = stableKey(args);
+  const queryKey = stableKey(opts.query);
+  const reconnectKey = stableKey(opts.reconnect);
+  const protocolsKey = stableKey(opts.protocols);
   const webSocket = opts.webSocket;
 
   useEffect(() => {
     let wsUrl: string | undefined;
     let routes: Record<string, { method: string; path: string }>;
-    let configured:
-      | {
-          enabled?: boolean;
-          delay?: number | ((info: { attempt: number }) => number);
-          maxAttempts?: number;
-        }
-      | undefined;
     try {
       const snapshot = getClientSnapshot();
       wsUrl = snapshot.wsUrl;
       routes = snapshot.routes;
-      configured = snapshot.reconnect;
     } catch (error: unknown) {
       setError(error instanceof Error ? error : new Error(String(error)));
       setStatus("error");
@@ -98,10 +101,10 @@ export function useWsSubscription(
       baseUrl: wsUrl,
       routes,
       query: queryKey === "null" ? undefined : JSON.parse(queryKey),
-      reconnect: {
-        ...configured,
-        ...(reconnectKey === "null" ? {} : JSON.parse(reconnectKey)),
-      },
+      reconnect:
+        reconnectKey === "null"
+          ? undefined
+          : (JSON.parse(reconnectKey) as Partial<ReconnectPolicy>),
       protocols: protocolsKey === "null" ? undefined : JSON.parse(protocolsKey),
       webSocket,
       handlers: {

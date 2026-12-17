@@ -3,7 +3,12 @@
 
 import type { HttpContext } from "@kwiva/http";
 
-import type { PageHead } from "../pages/define-page";
+import {
+  PageBadRequest,
+  PageNotFound,
+  PageRedirect,
+  type PageHead,
+} from "../pages/define-page";
 import type { HydrationSeed, RouteEnvelopeV2 } from "./types";
 
 /** JSON response carrying v2 fields plus legacy v1 aliases. */
@@ -22,13 +27,13 @@ export function jsonEnvelope(
 
 /** v2 envelope for an unmatched route or a notFound control flow. */
 export function notFoundEnvelope(
-  pathname: string,
+  url: string,
   routeId = "not-found"
 ): RouteEnvelopeV2 {
   return {
     version: 2,
     status: 404,
-    url: pathname,
+    url,
     routeId,
     pattern: "/404",
     params: {},
@@ -40,7 +45,7 @@ export function notFoundEnvelope(
 
 /** v2 envelope for a redirect control flow. */
 export function redirectEnvelope(
-  pathname: string,
+  url: string,
   routeId: string,
   status: RouteEnvelopeV2["status"],
   search: Record<string, unknown>,
@@ -49,9 +54,9 @@ export function redirectEnvelope(
   return {
     version: 2,
     status,
-    url: pathname,
+    url,
     routeId,
-    pattern: pathname,
+    pattern: url,
     params: {},
     search,
     head: {},
@@ -60,9 +65,32 @@ export function redirectEnvelope(
   };
 }
 
+/** The HTTP outcome of a control-flow error, or `undefined` for real errors. */
+export interface ControlFlow {
+  readonly status: RouteEnvelopeV2["status"];
+  readonly redirect?: string;
+  readonly notFound?: boolean;
+}
+
+/**
+ * Map a `redirect()` / `notFound()` / `badRequest()` throw to its HTTP
+ * outcome. Real errors return `undefined` and keep propagating.
+ */
+export function controlFlowOf(error: unknown): ControlFlow | undefined {
+  if (error instanceof PageRedirect) {
+    return {
+      status: error.status as RouteEnvelopeV2["status"],
+      redirect: error.path,
+    };
+  }
+  if (error instanceof PageNotFound) return { status: 404, notFound: true };
+  if (error instanceof PageBadRequest) return { status: 400 };
+  return undefined;
+}
+
 /** Build the v2 envelope for a successfully loaded route. */
 export function buildEnvelope(
-  pathname: string,
+  url: string,
   pattern: string,
   leafId: string,
   params: Record<string, string>,
@@ -71,12 +99,13 @@ export function buildEnvelope(
   props: unknown,
   head: PageHead,
   session: HttpContext["session"],
-  layoutData?: Readonly<Record<string, Record<string, unknown>>>
+  layoutData?: Readonly<Record<string, Record<string, unknown>>>,
+  layoutPaths?: readonly string[]
 ): RouteEnvelopeV2 {
   return {
     version: 2,
     status,
-    url: pathname,
+    url,
     routeId: leafId,
     pattern,
     params,
@@ -90,29 +119,45 @@ export function buildEnvelope(
     ],
     ...(session !== undefined ? { session } : {}),
     ...(layoutData !== undefined ? { layoutData } : {}),
+    ...(layoutPaths !== undefined && layoutPaths.length > 0
+      ? { layouts: layoutPaths }
+      : {}),
   };
 }
 
+/** Inputs for the document hydration seed. */
+export interface BuildSeedInput {
+  /** Current URL (pathname + search). */
+  readonly url: string;
+  /** Matched route pattern. */
+  readonly pattern: string;
+  readonly routeId: string;
+  readonly props: Record<string, unknown>;
+  /** Validated search, so the first paint sees the same values as a visit. */
+  readonly search: Record<string, unknown>;
+  readonly session: HttpContext["session"];
+  readonly head: PageHead;
+  readonly queryState?: unknown;
+  readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+  /** Layout chain paths (root → deepest) for client composition. */
+  readonly layouts?: readonly string[];
+}
+
 /** Build the early hydration seed for a document response. */
-export function buildSeed(
-  pathname: string,
-  pattern: string,
-  leafId: string,
-  props: Record<string, unknown>,
-  session: HttpContext["session"],
-  head: PageHead,
-  queryState?: unknown,
-  layoutData?: Readonly<Record<string, Record<string, unknown>>>
-): HydrationSeed {
+export function buildSeed(input: BuildSeedInput): HydrationSeed {
   return {
     version: 2,
-    url: pathname,
-    component: pattern,
-    props,
-    session,
-    head: head as unknown as Record<string, unknown>,
-    matches: { [leafId]: props },
-    ...(queryState !== undefined ? { query: queryState } : {}),
-    ...(layoutData !== undefined ? { layoutData } : {}),
+    url: input.url,
+    component: input.pattern,
+    props: input.props,
+    search: input.search,
+    session: input.session,
+    head: input.head as unknown as Record<string, unknown>,
+    matches: { [input.routeId]: input.props },
+    ...(input.queryState !== undefined ? { query: input.queryState } : {}),
+    ...(input.layoutData !== undefined ? { layoutData: input.layoutData } : {}),
+    ...(input.layouts !== undefined && input.layouts.length > 0
+      ? { layouts: input.layouts }
+      : {}),
   };
 }

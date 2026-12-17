@@ -1,12 +1,21 @@
-// Elysia server bootstrap — the only place the `elysia` engine is
-// instantiated for serving (ADR-0011). Route compilation (controller/),
-// the lifecycle mapping (pipeline/), and WS routes mount onto the instance
-// created here. `app.handle` is the web-standard entry the dev edge and
-// tests invoke; `mount()` is the plugin slot the M4 toolchain uses.
+// Server bootstrap — Kwiva owns Bun.serve (listen/handle/close) and serves
+// every controller, auto-REST, page, docs and WebSocket route through the
+// engine in `../engine/`. `mountFetch` is the only external-handler seam; the
+// request fallback is the contract 404.
 
-import { Elysia } from "elysia";
-
-import { drainAllWaitUntil } from "../pipeline/context";
+import type { RouteDefinition } from "../controller/define-controller";
+import {
+  createKernel,
+  type HttpKernel,
+  type KernelServer,
+} from "../engine/server";
+import { notFound } from "../engine/errors";
+import { drainAllWaitUntil, type HttpContext } from "../pipeline/context";
+import {
+  handleWsClose,
+  handleWsMessage,
+  openConnection,
+} from "../websocket/connection";
 import type { ServerLimits } from "./options";
 
 export interface ServerOptions extends ServerLimits {
@@ -25,18 +34,102 @@ export interface AppServer {
   /** Web-standard entry: serve one request without listening. */
   handle(request: Request): Promise<Response>;
   /**
-   * Mount a plugin onto the underlying engine (internal/dev mount point;
-   * owned by the M4 toolchain and the CLI — app code never calls this).
+   * Mount a raw fetch handler under a path prefix (engine-neutral plugin
+   * slot, e.g. an external auth handler). Matched after Kwiva routes.
    */
-  mount(plugin: unknown): AppServer;
+  mountFetch(
+    prefix: string,
+    handler: (request: Request) => Response | Promise<Response>
+  ): AppServer;
+  /**
+   * Install the fallback for requests no route matches: it runs before the
+   * default 404 and never for a 405 (a matched path with a wrong method).
+   */
+  setFallback(
+    handler: (request: Request) => Response | Promise<Response>
+  ): AppServer;
 }
 
-/** Create the HTTP server (Elysia-powered, sealed behind @kwiva/http). */
+/** Data carried on each Bun WebSocket connection. */
+export interface WsData {
+  kwiva: HttpContext;
+  route: RouteDefinition;
+}
+
+interface ServerState {
+  readonly kernel: HttpKernel;
+  bun?: Bun.Server<WsData>;
+  /** Unmatched-request fallback (default: the contract 404). */
+  fallback: (request: Request) => Response | Promise<Response>;
+}
+
+const states = new WeakMap<AppServer, ServerState>();
+
+function stateOf(server: AppServer): ServerState {
+  const state = states.get(server);
+  if (state === undefined) throw new Error("unknown server instance");
+  return state;
+}
+
+/** Internal: the HTTP kernel behind an AppServer (boot/mount code only). */
+export function engineOf(server: AppServer): HttpKernel {
+  return stateOf(server).kernel;
+}
+
+/** Bun WebSocket handlers bridged to the connection state machine. */
+function websocketHandler(): Bun.WebSocketHandler<WsData> {
+  return {
+    open(ws) {
+      openConnection(ws, ws.data.kwiva.context, ws.data.route);
+    },
+    message(ws, message) {
+      handleWsMessage(ws, message);
+    },
+    close(ws) {
+      handleWsClose(ws);
+    },
+  };
+}
+
+/** Start Bun.serve with the kernel fetch handler; returns the bound port. */
+function listen(
+  state: ServerState,
+  limits: ServerLimits,
+  port: number
+): number {
+  const bun = Bun.serve<WsData>({
+    port,
+    ...(limits.hostname !== undefined ? { hostname: limits.hostname } : {}),
+    ...(limits.maxRequestBodySize !== undefined
+      ? { maxRequestBodySize: limits.maxRequestBodySize }
+      : {}),
+    ...(limits.idleTimeout !== undefined
+      ? { idleTimeout: limits.idleTimeout }
+      : {}),
+    ...(limits.reusePort !== undefined ? { reusePort: limits.reusePort } : {}),
+    ...(limits.development !== undefined
+      ? { development: limits.development }
+      : {}),
+    fetch: (request, bunServer) =>
+      state.kernel.handle(
+        request,
+        bunServer as unknown as KernelServer,
+        state.fallback
+      ),
+    websocket: websocketHandler(),
+  });
+  state.bun = bun;
+  return bun.port ?? port;
+}
+
+/** Create the HTTP server (Bun-backed, sealed behind @kwiva/http). */
 export function createServer(options: ServerOptions = {}): AppServer {
-  const elysia = new Elysia();
   const { port: _port, ...limits } = options;
+  const state: ServerState = {
+    kernel: createKernel(),
+    fallback: () => notFound(),
+  };
   let currentPort = options.port ?? 3000;
-  let listening = false;
 
   const api: AppServer = {
     get port() {
@@ -46,82 +139,34 @@ export function createServer(options: ServerOptions = {}): AppServer {
       return `http://localhost:${currentPort}`;
     },
     async start(port = currentPort) {
-      currentPort = port;
-      elysia.listen({ port, ...limits });
-      listening = true;
-      const engine = (elysia as unknown as { server?: UpgradeServer }).server;
-      if (engine !== undefined) {
-        patchUpgradeHeaders(engine);
-        if (typeof engine.port === "number") currentPort = engine.port;
+      if (state.bun === undefined) {
+        currentPort = listen(state, limits, port);
       }
       return api;
     },
     async stop() {
-      if (listening) {
-        await elysia.stop();
-        listening = false;
-      }
+      const bun = state.bun;
+      if (bun === undefined) return;
+      state.bun = undefined;
+      await bun.stop(true);
     },
     async shutdown() {
       await drainAllWaitUntil();
-      if (listening) {
-        await elysia.stop();
-        listening = false;
-      }
+      await api.stop();
     },
-    handle(request: Request): Promise<Response> {
-      return elysia.handle(request);
+    async handle(request) {
+      const response = await state.kernel.handle(request, null, state.fallback);
+      return response ?? notFound();
     },
-    mount(plugin: unknown) {
-      elysia.use(plugin as never);
+    mountFetch(prefix, handler) {
+      state.kernel.addRaw(prefix, handler);
+      return api;
+    },
+    setFallback(handler) {
+      state.fallback = handler;
       return api;
     },
   };
-  instances.set(api, elysia);
+  states.set(api, state);
   return api;
-}
-
-const instances = new WeakMap<object, Elysia>();
-
-/** The Bun server surface used here (port + WebSocket upgrade). */
-interface UpgradeServer {
-  readonly port?: number;
-  upgrade(
-    request: Request,
-    options?: { headers?: unknown; data?: unknown }
-  ): boolean;
-}
-
-const patchedUpgrades = new WeakSet<object>();
-
-/**
- * Bun 1.4 rejects Elysia RC's plain-object upgrade headers ("must be a Headers
- * or an object"); a Headers instance carrying the same values is accepted.
- */
-function patchUpgradeHeaders(server: UpgradeServer): void {
-  if (patchedUpgrades.has(server)) return;
-  patchedUpgrades.add(server);
-  const original = server.upgrade.bind(server);
-  server.upgrade = (request, options) => {
-    const headers = options?.headers;
-    if (
-      headers !== undefined &&
-      headers !== null &&
-      !(headers instanceof Headers) &&
-      !Array.isArray(headers)
-    ) {
-      options = {
-        ...options,
-        headers: new Headers(headers as Record<string, string>),
-      };
-    }
-    return original(request, options);
-  };
-}
-
-/** Internal: the Elysia instance behind an AppServer (boot/mount code only). */
-export function getElysia(server: AppServer): Elysia {
-  const elysia = instances.get(server);
-  if (elysia === undefined) throw new Error("unknown server instance");
-  return elysia;
 }

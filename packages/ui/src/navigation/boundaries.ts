@@ -1,6 +1,6 @@
 // Local route boundaries — 400/404/500 envelopes render in place.
 
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentType, type ReactElement } from "react";
 
 import type { Page } from "../pages/define-page";
 import type { PageState } from "./navigation";
@@ -30,5 +30,9 @@ export function renderBoundaryContent(
   if (state.boundary === "pending") {
     return page.pendingComponent?.() ?? message("Loading…");
   }
-  return page.render(state.props);
+  // As an element, the page gets its own fiber: hooks work and boundaries catch.
+  return createElement(
+    page.render as ComponentType<Record<string, unknown>>,
+    state.props
+  );
 }

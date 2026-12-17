@@ -7,11 +7,28 @@
 // hooks. `react` is a peer-only dependency for the client hooks.
 
 export {
+  anonymous,
+  apiKey,
+  bearer,
+  emailOtp,
   emailPassword,
+  genericOAuth,
+  jwt,
   magicLink,
+  multiSession,
   normalizeAuthConfig,
   oauth,
+  oneTap,
+  passkey,
+  phoneNumber,
+  plugin,
+  resolveAuthDefaults,
+  siwe,
+  username,
   validateAuthConfig,
+  oneTimeToken,
+  authPagePlan,
+  DEFAULT_AUTH_PAGES,
 } from "./config";
 export type {
   AuthAbilityMapping,
@@ -20,18 +37,25 @@ export type {
   AuthClientConfig,
   AuthConfig,
   AuthCookieOptions,
+  AuthDefaultsOptions,
+  AuthFeatureKind,
   AuthPluginConfig,
   AuthPluginKind,
-  AuthProviderConfig,
+  AuthProviderDescriptor,
+  AuthProviderKind,
+  AuthProviderOptions,
   AuthRateLimitConfig,
   AuthSessionConfig,
   AuthTestConfig,
+  EmailOtpProviderOptions,
   EmailPasswordConfig,
-  EmailPasswordProviderConfig,
+  EmailPasswordProviderOptions,
   EmailVerificationConfig,
-  MagicLinkProviderConfig,
+  MagicLinkProviderOptions,
   NormalizedAuthConfig,
-  OAuthProviderConfig,
+  OAuthProviderOptions,
+  ProviderPluginOptions,
+  ResolvedAuthDefaults,
   SecondaryStorageConfig,
   SocialProviderConfig,
 } from "./config";
@@ -49,9 +73,11 @@ export type {
 } from "./middleware";
 
 export {
+  allow,
   can,
   cannot,
   definePolicy,
+  deny,
   installPermissionChecker,
   policyBa,
   splitAbility,
@@ -104,7 +130,6 @@ export type {
 } from "./client";
 
 export {
-  buildBetterAuthOptions,
   createBetterAuthInstance,
   createKvSecondaryStorage,
   createSecondaryStorage,
@@ -117,8 +142,8 @@ export {
   withAuthScope,
 } from "./server";
 export type {
+  AuthInstance,
   AuthSessionResult,
-  BetterAuthInstance,
   SecondaryStorage,
 } from "./server";
 

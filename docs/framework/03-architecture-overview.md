@@ -7,7 +7,7 @@ code sits on top and sees only the factory surface.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Application  (src/config/, bootstrap/app.ts, src/**,        │
+│  Application  (src/config/, src/bootstrap/app.ts, src/**,      │
 │                database/)                                    │
 │    imports @kwiva/* factories only                           │
 ├──────────────────────────────────────────────────────────────┤
@@ -74,8 +74,8 @@ The package graph is strictly acyclic (ADR-0009). The current direction:
 
 ```
 @kwiva/core   ← data, http, auth, client, ui, jobs, events, mail,
-                storage, search, mcp, cli
-@kwiva/data   ← http, search, mcp, cli
+                storage, mcp, workflows, cli
+@kwiva/data   ← http, mcp, cli (owns FTS config, searchAcross and reindex)
 @kwiva/events ← http
 @kwiva/http   ← auth, client, ui, mcp, cli (route + page serving)
 @kwiva/auth   ← mcp, cli
@@ -84,8 +84,8 @@ The package graph is strictly acyclic (ADR-0009). The current direction:
 @kwiva/jobs, @kwiva/mail ← cli
 @kwiva/workflows ← cli, testing (workflows depends only on core)
 @kwiva/storage ← cli
-@kwiva/search  ← cli
 @kwiva/mcp     ← cli
+@kwiva/ui-kit  — no @kwiva/* deps; panel, cms, auth and apps depend on it
 @kwiva/cli    (entry point)
 ```
 
@@ -94,7 +94,7 @@ so extraction, rather than circular imports, resolves any near-cycle.
 
 ## App bootstrapping
 
-`bootstrap/app.ts` calls `defineApp({ name })`. `@kwiva/core` discovers
+`src/bootstrap/app.ts` calls `defineApp({ name })`. `@kwiva/core` discovers
 `src/config/*.ts` (env overrides applied), `defineApp` discovers models,
 services, controllers, middleware, policies, jobs, events, tasks, commands,
 and pages from their default folders (ADR-0013), then assembles: the logger

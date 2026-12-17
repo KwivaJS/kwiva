@@ -36,6 +36,30 @@ export {
   request,
   today,
 } from "./ambient";
+export {
+  first,
+  isDefined,
+  isNil,
+  isThenable,
+  omit,
+  once,
+  pick,
+  toArray,
+} from "./generic";
+export { clamp, integer, numeric, type NumericOptions } from "./numeric";
+export {
+  DAY,
+  HOUR,
+  MINUTE,
+  SECOND,
+  WEEK,
+  days,
+  hours,
+  minutes,
+  seconds,
+  sleep,
+  weeks,
+} from "./time";
 export { abort, abortIf, abortUnless } from "./abort";
 export { dd, dump, DumpError, info, logger } from "./dump";
 export { parsePath, walkPath } from "./dot";

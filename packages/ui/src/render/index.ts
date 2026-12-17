@@ -4,26 +4,25 @@
 // through the `@kwiva/ui/server` subpath (`src/server.ts`), never through this
 // barrel — pulling it here would drag `@kwiva/http` into browser bundles.
 
-export {
-  escapeHtml,
-  renderDocument,
-  renderHead,
-  renderNotFound,
-  renderPage,
-  serializeSeed,
-} from "./renderer";
+export { renderHead, renderNotFound } from "./renderer";
 export {
   documentEpilogue,
   documentPrologue,
   documentPrologueWithSeed,
+  escapeHtml,
+  renderDocument,
+  serializeSeed,
 } from "./document";
+export { renderPage } from "./page-route";
 export { assetTags, assetUrl, parseAssetManifest } from "./assets";
 export type { AssetManifest, AssetTags } from "./assets";
 export { renderRoute, type RenderRouteOptions } from "./route";
 export { renderErrorPage } from "./errors";
 export type { ErrorPageOptions } from "./errors";
-export { streamPage } from "./stream";
-export type { StreamPageOptions } from "./stream";
+export { streamPage, renderTreeToString } from "./stream";
+export type { RenderTreeOptions, StreamPageOptions } from "./stream";
+export { ErrorBoundary, StreamBoundary, Suspense } from "./suspense";
+export type { StreamBoundaryProps } from "./suspense";
 export type {
   HydrationSeed,
   QueryRendering,

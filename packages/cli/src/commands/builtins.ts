@@ -16,8 +16,8 @@ import {
 import { buildCommand } from "./build";
 import { devCommand } from "./dev";
 import { startApp } from "../server/serve";
+import { doctorCommand } from "./doctor";
 import {
-  doctorCommand,
   mcpCommand,
   mcpPrintConfigCommand,
   searchReindexCommand,
@@ -25,6 +25,8 @@ import {
   storageSyncCommand,
 } from "./platform";
 import { platformPanelCommands } from "./panel";
+import { maintenanceCommands } from "./maintenance";
+import { langCommands } from "./lang";
 import { testCommand } from "./test";
 import {
   workflowsInspectCommand,
@@ -46,9 +48,11 @@ function numberOption(value: unknown, name: string): number | undefined {
 
 export const builtinCommands: ReadonlyArray<CommandDefinition> = [
   ...platformPanelCommands,
+  ...maintenanceCommands,
+  ...langCommands,
   defineCommand({
     signature:
-      "dev {--port=3000} {--host=} {--max-body=} {--idle-timeout=} {--reuse-port}",
+      "dev {--port=3000} {--host=} {--max-body=} {--idle-timeout=} {--reuse-port} {--proxy=}",
     description: "Start the dev server with HMR",
     help: "Watches src/ and rebuilds the client bundle on change.",
     handle: async (ctx) => {
@@ -69,6 +73,10 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
         ...(maxBody === undefined ? {} : { maxRequestBodySize: maxBody }),
         ...(idleTimeout === undefined ? {} : { idleTimeout }),
         ...(ctx.options["reuse-port"] === true ? { reusePort: true } : {}),
+        ...(typeof ctx.options["proxy"] === "string" &&
+        ctx.options["proxy"] !== ""
+          ? { devProxy: ctx.options["proxy"] }
+          : {}),
       });
     },
   }),
@@ -101,7 +109,7 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
     },
   }),
   defineCommand({
-    signature: "build {--out=} {--minify}",
+    signature: "build {--out=} {--minify} {--prerender}",
     description: "Emit the production client bundle",
     handle: async (ctx) => {
       const out = ctx.options["out"];
@@ -109,6 +117,7 @@ export const builtinCommands: ReadonlyArray<CommandDefinition> = [
       await buildCommand(root(), {
         ...(typeof out === "string" ? { outDir: out } : {}),
         minify,
+        prerender: ctx.options["prerender"] === true,
         io: ctx.io,
       });
     },

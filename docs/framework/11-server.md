@@ -157,6 +157,14 @@ The builder exposes one method per HTTP verb (ADR-0007):
 | PUT    | `api.put(path, route)`    |
 | PATCH  | `api.patch(path, route)`  |
 | DELETE | `api.delete(path, route)` |
+| QUERY  | `api.query(path, route)`  |
+
+`QUERY` is the safe, body-carrying query method: put query criteria in the
+request body and advertise the accepted media types with `Accept-Query`
+(`appendAcceptQuery`). `requireQueryContentType(request, accepted)` returns the
+matched base media type and rejects a missing (400), malformed (422) or
+unsupported (415, with `Accept-Query`) content type. `QUERY` routes are omitted
+from the OpenAPI document because OpenAPI 3.1 has no path-item field for them.
 
 Each call takes a path and a `route`, where a route is either a handler or a
 route-options object:
@@ -207,6 +215,26 @@ api.post("/", { contract: createPost, handler: createPostHandler });
   `input`/`output` schemas keep working untyped (backward compatible).
 - Contracts live in `src/app/http/contracts/` and are imported by
   controllers — plain modules, not discovered units.
+
+### Deriving contract variants
+
+`partial`, `pick`, `omit`, and `merge` derive a contract from another one
+without restating its sections (ADR-0015; `partialOf`/`pickOf`/`omitOf`/
+`mergeOf` are aliases):
+
+```ts
+const updatePost = partial(createPost); // every section optional
+const showPost = pick(createPost, { params: true, body: ["title"] });
+const publicPost = omit(createPost, { body: ["secret"], cookie: true });
+const upsertPost = merge(createPost, { params: v.object({ id: v.string() }) });
+```
+
+Key lists accept dot paths (`"profile.email"`) for nested objects. Derivation
+works on Valibot object schemas and plain object shapes
+(`{ title: v.string() }`) and returns a normal contract (`splitInput`, typed
+handlers and OpenAPI keep working); any other Standard Schema throws
+`ValidationError`. The response schema is only replaced when you pass one
+explicitly: `partial(createPost, { output: postPatch })`.
 
 ### Paths and parameters
 
@@ -581,6 +609,58 @@ app → controller → route → handler.
 - `rateLimit({ max, windowMs, key })` — fixed-window per client (`ctx.ip`);
   sets `X-RateLimit-*`, returns `429` with `Retry-After` when exhausted.
   In-memory per process (use a shared store for multi-instance deployments).
+- `secureHeaders(options?)` — HSTS, `X-Content-Type-Options`,
+  `X-Frame-Options` (DENY by default), `Referrer-Policy` and
+  `Permissions-Policy`; each header can be overridden or disabled with `false`.
+- `csp({ directives, nonce })` — serializes camelCase or kebab-case
+  `Content-Security-Policy` directives. `nonce` may be a fixed string, a
+  resolver, or `true` for a per-request nonce; `cspNonceFor(ctx)` reads it in
+  the renderer so inline scripts carry the same value.
+- `compress({ threshold, types })` — negotiates `Accept-Encoding` with
+  `negotiator` and gzip/deflate-encodes string and byte bodies above the
+  threshold; sets `Vary: Accept-Encoding` and skips SSE/streams.
+- `apiVersioning({ versions, defaultVersion })` — resolves the API version
+  from `/api/v2` → `application/vnd.kwiva.v2+json` → `X-API-Version` →
+  default; unknown explicit versions are `400`. `apiVersion(ctx)` reads it,
+  deprecated entries add `Deprecation`/`Sunset`, and `versionedGroup()` mounts
+  versioned groups.
+- `signed({ secret })` / `signedUrl(path, params, { secret, expires })` —
+  HMAC-SHA256 over method + path + expiry + selected params; query
+  (`expires`, `signature`) or header (`x-kwiva-signature`) form; tamper and
+  expiry are one `403`.
+- `idempotency({ ttl, lockTtl, waitMs })` — `Idempotency-Key` scoped by actor
+  - method + route; replays stored responses, `409` while in flight (cache
+    lock), `422` on a different fingerprint; 24 h default TTL.
+- `webhook(url, payload, { secret, event })` /
+  `verifyWebhook(ctx, { secret, tolerance })` / `rawBody({ maxBytes })` —
+  signed outbound webhooks with a dispatcher seam, inbound verification over
+  the captured wire bytes (1 MiB cap), ordinary routes unchanged.
+- `maintenance({ store, allow, retryAfter, internalSecret })` — `503` with
+  `Retry-After`, JSON/HTML by Accept, bypassing health probes, Panel,
+  configured IPs/CIDRs and signed internal calls. CLI: `kwiva down`, `up`,
+  `maintenance:status`.
+
+`server.trustProxy` honours forwarded headers; `server.trustedProxies` takes a
+CIDR list and resolves the client address through the trusted hops.
+
+Additional exported middleware:
+
+- `requestId({ header, generate })` — reuses or generates an id, echoes it,
+  and exposes it as `ctx.requestId`.
+- `timeout(ms, { status })` — races the handler and returns `504` by default.
+- `trailingSlash({ mode: "trim" | "add", status })` — redirects to the
+  normalized path, preserving the query.
+- `ipRestriction({ allow, deny })` — CIDR allow/deny lists (`ipaddr.js`).
+- `serverTiming()` + `timingFor(ctx)` — records named durations and stages a
+  `Server-Timing` header.
+- `earlyHints(links)` — stages `Link: <url>; rel=preload` hints.
+- `basicAuth({ verify } | { users })` — HTTP Basic authentication.
+
+JSON-RPC and request utilities share the same barrel: `jsonRpc({ methods })`
+serves JSON-RPC 2.0 (single and batch requests, notifications and the standard
+error codes); `setChunkedCookie`/`getChunkedCookie`/`deleteChunkedCookie` split
+oversized cookies into ~4 KB chunks; `requestFingerprint(ctx)` hashes the
+client address, method, path and user agent for abuse checks.
 
 ### Request and response helpers
 
@@ -814,17 +894,62 @@ user fail closed.
 ### Auth providers
 
 The auth config section (`src/config/auth.ts`) configures identity as
-`AuthConfig`: `{ providers, session: { secret, maxAge, cookie } }` plus the
-optional `register` (`createUser` hook + password minimum — presence enables
-`POST /auth/register`), `remember` (lifetime + cookie overrides), and
-`rateLimit.login` (window override) subsections.
-Providers are descriptors — `emailPassword()`, `magicLink()`,
-`oauth(provider)` — each carrying optional `resolveUser`/`verify` hooks
-consumed by `attempt()`; `oauth()` is descriptor-only, flows land in M8.
-`loadConfig` validates the section via `validateAuthConfig`. Sessions,
-password hashing (scrypt, stored in `user.password` by convention), and
-verification flows surface as framework APIs only, sealed inside
-`@kwiva/auth`.
+`AuthConfig` (ADR-0141). Better Auth is the sole engine and stays sealed
+inside `@kwiva/auth`:
+
+```ts
+export default defineConfig<AuthConfig>({
+  env: { secret: "BETTER_AUTH_SECRET" },
+  providers: [
+    emailPassword({ minPasswordLength: 8 }),
+    magicLink({ expiresIn: 300 }),
+    oauth("github", { scope: ["read:user"] }),
+  ],
+  plugins: [plugin("organization", { creatorRole: "owner" })],
+});
+```
+
+- `providers` are login methods, each owning its options; `oauth()`
+  credentials are env var names (`GITHUB_CLIENT_ID` by default).
+- `plugins` are capabilities (`admin`, `organization`, `twoFactor`, billing).
+- `session`, `rateLimit`, `advanced`, `user`, `account`, `verification` and
+  the rest are typed sections with defaults from `resolveAuthDefaults()`.
+- `driver` and `baseURL` are gone; the engine reads `BETTER_AUTH_URL`.
+
+`loadConfig` validates the section via `validateAuthConfig` (unknown keys,
+removed keys, duplicate providers, insecure production cookies and
+test-only switches are rejected). Sessions, password hashing and verification
+flows surface as framework APIs only, sealed inside `@kwiva/auth`.
+
+## Outbound HTTP client
+
+`http()` in `@kwiva/http` is the framework's outbound client, backed by the
+sealed `ofetch` engine. Framework code (webhook notifications) and app code use
+it through the same `@kwiva/*` import.
+
+```ts
+import { http } from "@kwiva/http";
+
+const user = await http("https://api.example.com/users/1")
+  .withToken(token)
+  .timeout(5_000)
+  .retry(3, { backoffMs: 200 })
+  .throw()
+  .json<User>();
+
+const text = await http("https://api.example.com/ping").get().text();
+```
+
+- Non-2xx responses are returned by default; `.throw()` raises `HttpError`
+  with the status and parsed data.
+- `retry(n, { backoffMs, jitter, when })` retries 5xx and network failures by
+  default, never 4xx.
+- Pending request: `get/post/put/patch/delete/head`, `withHeaders`,
+  `withToken`, `timeout`, `retry`, `throw`, `raw`, `json<T>()`, `text()`.
+- Fakes: `http.fake(handler)`, `http.assertSent(predicate)`,
+  `http.assertSentCount(n)`, `http.assertNothingSent()`, `http.restore()`.
+- `serverFetch(path, init)` calls the app's own routes in-process (installed
+  during boot); it throws `KwivaError("CAPABILITY")` outside a booted app.
 
 ## API design
 
@@ -1105,6 +1230,11 @@ api.get("/data", {
 });
 ```
 
+Multipart uploads validate with `file({ mime, maxBytes, extensions })`,
+`files({ ... , min, max })` and the `formFile`/`formFiles` readers. `File`
+schemas have no JSON Schema representation, so document multipart fields
+manually as `{ type: "string", format: "binary" }` in OpenAPI.
+
 ## OpenAPI
 
 ### Spec rendering
@@ -1252,6 +1382,28 @@ headers.
 Session-dependent responses must stay dynamic. The framework refuses to
 cache `Set-Cookie` responses. The pattern: cached public shell +
 `useResource`-driven private fragments.
+
+## Health checks
+
+`defineHealthCheck` units in `src/app/health/` feed the liveness/readiness
+routes the boot seam mounts when checks or a `health` config section exist:
+
+- `GET /health` and `/health/live` — liveness; never touches dependencies.
+- `GET /health/ready` — runs every check concurrently with a per-check
+  timeout and returns `{ status, checks }` as 200 or 503.
+
+```ts
+// src/app/health/database-check.ts
+import { databaseCheck, defineHealthCheck } from "@kwiva/http";
+
+export const DatabaseCheck = defineHealthCheck(databaseCheck());
+```
+
+`databaseCheck()` and `cacheCheck()` are built in; any function returning
+`boolean` or `{ ok, detail? }` can be wrapped. A thrown error or timeout is a
+failed check, never a rejected batch. Paths, timeout and error status come from
+`src/config/health.ts` (`validateHealthConfig`); `createHealthController`
+mounts the same routes manually.
 
 ## MCP
 

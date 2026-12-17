@@ -21,8 +21,11 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `STORAGE_*` family and `SEARCH_NOT_CONFIGURED`, mapped to HTTP statuses by
   `@kwiva/http`), logger (`logger` from the
   wrapper), lifecycle hooks, the cache facade (`Cache`, `initCache`,
-  `getCache`, `resetCache`, `CacheSetOptions`, `CacheWrapOptions`), the KV
-  facade (`Kv`, `KvView`, `initKv`, `getKv`, `resetKv`, `KvSetOptions`), store
+  `getCache`, `resetCache`, `CacheSetOptions`, `CacheWrapOptions`, `Lock`,
+  `LockHandle`, `LockOptions`, `FencingToken`), the KV
+  facade (`Kv`, `KvView`, `initKv`, `getKv`, `resetKv`, `KvSetOptions`, the mount
+  API `Kv.mount`/`unmount`/`mounts`/`disconnectMounts` with `KvMountConfig` and
+  `KvMountOptions`), store
   contracts (`StoreDriver`, `StoreEntry`, `createStore`, `KeyvStore`,
   `createKeyvDriver`, `CacheConfig`, `KvConfig`, `StoreDriverName`), env-ref
   validation helpers (`checkEnvRefs`, `readEnvRef`, `EnvRefs`) so config files
@@ -38,6 +41,15 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `dump`, `dd`, `DumpError`, `info`, `logger`, `dataGet`, `dataSet`, `dataFill`,
   `dataForget`, `dataHas`, `head`, `last`, `collect`, `Collection` and its
   curated Enumerable subset. Ambient state uses ALS only — no globals.
+  App feature modules (ADR-0108) add `defineModule`, `isModuleDefinition`,
+  `MODULE_ROOT`, `moduleFolder`/`moduleFolderFor`/`moduleKindFolder`/
+  `moduleRelativeFolder`, `discoverModules`, `discoverModuleUnits`,
+  `discoverAppKind`, `assembleModules`, `joinRoutePath`, `loadAppDefinition`,
+  `unitKey`/`scopedName`/`unitSource`, and the `ModuleDefinition`/
+  `ModuleScope`/`ModuleRegistry`/`ModuleAssembly`/`ModuleUnitRegistry`/
+  `ScopedRegisteredUnit` types, and the resilience helpers
+  (`circuitBreaker`, `bulkhead`, `CircuitOpenError`, `BulkheadFullError`,
+  `CircuitBreaker`, `Bulkhead` and their options/stats types, ADR-0146).
 
 ## @kwiva/http — HTTP, routing, pipeline, WebSocket
 
@@ -54,7 +66,24 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `broadcastEvent`, `emitAndBroadcast` (domain-event bridge), `v`
   (valibot builders re-exported so app code imports only `@kwiva/*`), and
   Scalar OpenAPI docs (`mountOpenAPI`, `manifestReferences`, `modelSchemas`);
-  `redirect`, `back`, `away` free-function HTTP helpers (ADR-0023).
+  `redirect`, `back`, `away` free-function HTTP helpers (ADR-0023), the
+  health surface (`defineHealthCheck`, `runHealthChecks`, `databaseCheck`,
+  `cacheCheck`, `healthResponse`, `createHealthHandler`,
+  `createHealthController`, `validateHealthConfig`), and the opt-in client
+  resilience wrappers (`withBreaker`, `withBulkhead`, `withResilience`,
+  `RequestResilienceOptions`), and the request-safety middleware
+  (`apiVersioning`/`apiVersion`/`versionedGroup`, `signed`/`signedUrl`/
+  `hasValidSignature`, `idempotency`, `webhook`/`verifyWebhook`,
+  `rawBody`/`rawBodyOf`, `maintenance` and its cache/KV/file stores,
+  ADR-0145), the route-rule and HTTP-cache layer (`compileRouteRules`,
+  `resolveRouteRules`, `routeRulesFor`, `applyRouteRulePrePass`, `cached`,
+  `cachedHandler`, `invalidateRoute`), the server middleware (`secureHeaders`,
+  `csp`/`cspNonceFor`, `compress`, `requestId`, `timeout`, `trailingSlash`,
+  `ipRestriction`, `serverTiming`/`timingFor`, `earlyHints`, `basicAuth`,
+  `jsonRpc`, `setChunkedCookie`/`getChunkedCookie`/`deleteChunkedCookie`,
+  `requestFingerprint`), static asset serving (`serveAsset`), proxy helpers
+  (`proxy`, `proxyRequest`, `getProxyRequestHeaders`) and multipart file
+  schemas (`file`, `files`, `formFile`, `formFiles`).
 
 ## @kwiva/data — persistence
 
@@ -70,7 +99,11 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `websearch_to_tsquery`/`ts_rank`/`ts_headline`, the migration DSL op
   `db.searchable(table, fields, { language? })` (stored generated
   `search_vector` + GIN index), and `reindexSearch`. This is SQL inside the
-  only SQL-writing package — not a new engine import.
+  only SQL-writing package — not a new engine import. Also owns per-model REST
+  query allowlists (ADR-0072): the `rest` model option (`allowedFilters`,
+  `allowedSorts`, `allowedIncludes`, `allowedFields`, `maxPerPage`) enforced by
+  the auto-REST query parser, which reports unknown or disallowed input as
+  `VALIDATION` (422) with per-field issues.
 - **Depends on**: `@kwiva/core`.
 - **Public surface**: `defineModel`, `defineMigration`, `defineSeeder`,
   `db` helpers (incl. the `db.searchable(...)` migration op), `DatabaseConfig`,
@@ -221,6 +254,54 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `MailConfig` (the `src/config/mail.ts` section type with `transport` plus env
   references, ADR-0013).
 
+## @kwiva/notifications — multi-channel notifications
+
+- **Owns**: `defineNotification` (channel declarations plus mail/database/
+  broadcast/webhook content builders), the `notify()` delivery path, the
+  injectable `NotificationDeliveryContext` (mail transport, database handle or
+  writer, broadcaster, webhook sender/secret, jobs dispatcher, delivery
+  override), the four channel implementations, the `notifications` table name,
+  signed webhook helpers, the queued webhook job, and the `fakeNotifications`
+  test surface. The delivery context is installed by the shared boot seam from
+  the app's database, jobs dispatcher and `notifications.webhookSecret` (or
+  `NOTIFICATION_WEBHOOK_SECRET`); mail resolves from the ambient transport when
+  the context does not carry one.
+- **Depends on**: `@kwiva/core`, `@kwiva/data`, `@kwiva/events`,
+  `@kwiva/http`, `@kwiva/jobs`, `@kwiva/mail`.
+- **Public surface**: `defineNotification`, `eraseNotification`,
+  `NOTIFICATION_CHANNELS`, `notify`, `setNotificationDeliveryContext` /
+  `getNotificationDeliveryContext` / `resetNotificationDeliveryContext`,
+  `NotificationDeliveryError`, channel helpers (`deliverMail`,
+  `deliverDatabase`, `deliverBroadcast`, `deliverWebhook`, `sendWebhook`,
+  `signWebhook`, `DeliverWebhookJob`, `NOTIFICATIONS_TABLE`,
+  `WEBHOOK_SIGNATURE_HEADER`), the notification/content/context types, and the
+  fakes (`fakeNotifications`, `assertSent`, `assertSentOn`,
+  `assertNothingSent`, `restoreNotifications`).
+
+## @kwiva/i18n — translation catalogs and locale scope
+
+- **Owns**: the `locale` config section type (`LocaleConfig`: `default`,
+  `supported`, `fallback`, `catalogs`, `resolve`, `cookie`, `query`) and
+  `validateLocaleConfig`; catalog loading/flattening from
+  `src/lang/<locale>/<namespace>.ts`; the runtime facade (`initI18n`,
+  `getI18n`, `resetI18n`, `setLocale`, `currentLocale`, `runWithLocale`); the
+  translation helpers (`translate`/`trans`/`__`, `choice`, `hasTranslation`,
+  `translator`) with `:param` interpolation and `Intl.PluralRules`; the
+  request resolver (`localeFromRequest`, `parseAcceptLanguage`) and a
+  structurally typed `localeMiddleware` that never imports `@kwiva/http`.
+  Native `Intl` is the only engine.
+- **Depends on**: nothing (no `@kwiva/*` dependency).
+- **Public surface**: `loadCatalogs`, `flattenCatalog`, `isPluralForms`,
+  `DEFAULT_CATALOGS_DIR`, `validateLocaleConfig`, `canonicalLocaleTag`,
+  `isValidLocaleTag`, `DEFAULT_RESOLVE_ORDER`, `DEFAULT_COOKIE_NAME`,
+  `DEFAULT_QUERY_NAME`, `initI18n`, `getI18n`, `resetI18n`, `setLocale`,
+  `currentLocale`, `runWithLocale`, `ambientLocale`, `matchLocale`,
+  `supportedLocales`, `localeChain`, `normalizeLocale`, `translate`, `trans`,
+  `__`, `choice`, `hasTranslation`, `translator`, `interpolate`,
+  `pluralCategory`, `pluralRules`, `selectPlural`, `localeFromRequest`,
+  `localeMiddleware`, `parseAcceptLanguage`, and the catalog/config/runtime/
+  request types.
+
 ## @kwiva/storage — files and disks (ADR-0018)
 
 - **Owns**: the files-sdk v3 engine, imported only in
@@ -236,7 +317,10 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   Kwiva-owned (`StorageError`).
 - **Depends on**: `@kwiva/core`.
 - **Public surface**: `storage`, `Storage`, `initStorage`, `getStorage`,
-  `resetStorage`, `Disk`, `assetUrl`, `clearAssetManifestCache`,
+  `resetStorage`, `Disk`, `assetUrl`, `createServerAssets`, `withServerAssets`,
+  `serverAssetDiskName`, `SERVER_ASSET_PREFIX`, `DEFAULT_SERVER_ASSET`,
+  `DEFAULT_SERVER_ASSET_ROOT`, `ServerAssetConfig`, `ServerAssetsConfig`,
+  `clearAssetManifestCache`,
   `validateStorageConfig`, `STORAGE_DRIVERS`, `DEFAULT_LOCAL_ROOT`,
   config types (`StorageConfig`, `DiskConfig`, `ResolvedDiskConfig`,
   `ResolvedStorageConfig`, `StorageDriver`, `StorageTenantConfig`,
@@ -247,6 +331,45 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `StorageError`/`isStorageError`/`storageCodeOf`/`StorageErrorCode`, and the
   test fakes `FakeDisk`, `FakeStorage`, `UploadAssertionOptions` with
   `assertUploaded`, `assertExists`, `assertMissing`, `assertDeleted`.
+
+## @kwiva/image — image processing and conversions (ADR-0143)
+
+- **Owns**: the sharp engine, imported only in
+  `src/engine/sharp-adapter.ts`. `image(source)` accepts a path,
+  `Uint8Array`/`ArrayBuffer`, or `Blob` (`Bun.file` is a Blob) and chains
+  `resize`, `crop`, `cover`, `contain`, `format`, `quality`, `toBuffer`,
+  `store(diskOrName, key)`, and `metadata()`. Inputs are capped at 20 MiB and
+  40 MP by default (overridable per pipeline) with decompression-bomb guards.
+  `defineConversions({ thumb: { width, height, fit, format, quality } })`
+  returns an immutable registry with `convert`/`store`; `useConversions`
+  activates one for the standalone `convert` and `storeConversion` helpers.
+- **Depends on**: `@kwiva/core`, `@kwiva/storage`.
+- **Public surface**: `image`, `defineConversions`, `convert`,
+  `storeConversion`, `useConversions`, `getConversions`,
+  `DEFAULT_IMAGE_LIMITS`, `IMAGE_FORMATS`, `IMAGE_POSITIONS`, the facade
+  types (`Image`, `ImageSource`, `ImageFormat`, `ImagePosition`,
+  `ImageMetadata`, `ImageLimits`, `ImageOptions`, `ResizeOptions`,
+  `CropOptions`, `ContainOptions`, `Conversion`, `ConversionFit`,
+  `ConversionMap`, `ConversionOptions`, `ConversionStoreOptions`,
+  `Conversions`), and `ImageError`/`isImageError`/`imageCodeOf`/
+  `ImageErrorCode`.
+
+## @kwiva/audit — audit trail (ADR-0142)
+
+- **Owns**: the audit event contract (`AuditEvent`, `AuditInput`,
+  `AuditSubject`), redaction before hashing/storage, field diffs, SHA-256 hash
+  chaining with verification, the tenant-scoped query API (actor/action/
+  subject/time, limit + cursor), retention pruning with chain anchors, the
+  `audit()` runtime helper, the `audited` model preset over `@kwiva/data`
+  lifecycle events, the `audit` config section, and the single `audit_events`
+  table.
+- **Depends on**: `@kwiva/core`, `@kwiva/data`, `@kwiva/jobs`.
+- **Public surface**: `createAuditLog`, `initAudit`, `audit`, `getAuditLog`,
+  `resetAudit`, `pruneAudit`, `auditModel`, `createMemoryAuditStore`,
+  `createModelAuditStore`, `installModelAudit`, `auditUnits`, `auditPruneJob`,
+  `validateAuditConfig`, `DEFAULT_AUDIT_CONFIG`, `redactValue`, `diffValues`,
+  `canonicalize`, `hashEvent`, `verifyAuditChain`, and their types. No `defineX`
+  factory: a config section plus runtime helpers (ADR-0139 D1).
 
 ## @kwiva/mcp — agent tools over MCP v2 (ADR-0021)
 
@@ -338,7 +461,9 @@ must remain acyclic (ADR-0009); new exports land here and in the feature catalog
   `planConstruct`/`writeConstruct`, `MAKE_TARGETS`); the config boot seam
   (`loadAppConfig`/`applyConfigSections`); and the command functions
   `doctorCommand`, `storageSyncCommand`, `storageClearCommand`,
-  `searchReindexCommand`, `mcpCommand`, `mcpPrintConfigCommand`.
+  `searchReindexCommand`, `mcpCommand`, `mcpPrintConfigCommand`, and the
+  maintenance commands `down`, `up`, `maintenance:status`
+  (`maintenanceCommands`).
 
 ## Config-selected provider adapter packages
 
@@ -368,16 +493,18 @@ These packages do not exist yet. They follow `docs/features/panel.md` and
 `docs/features/ui-kit.md`; the superseded Studio and Admin plans are not
 separate packages.
 
-| Package               | Owns                                                                                                  | Depends on                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `@kwiva/ui-kit`       | shadcn-derived component source, Tailwind tokens, Phosphor registry, tables, views, charts, CSS build | `@kwiva/core` (logger); React is a peer dependency         |
-| `@kwiva/panel`        | `definePanel*` factories, manifests, generated screens, dashboards, actions, ops screens, audit seam  | core, ui, ui-kit, client, auth, http, data, events, jobs   |
-| `@kwiva/panel/server` | Panel controller, config validation, runners, adapters, policies, tenant scope, redacted audit sink   | core, http, data, auth, events, jobs, storage, search, mcp |
+| Package               | Owns                                                                                                                                  | Depends on                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `@kwiva/ui-kit`       | shadcn-derived Base UI component source, Tailwind tokens, Phosphor registry, motion, tables, views, charts, auth patterns, CSS source | none; React/React DOM are peer dependencies                     |
+| `@kwiva/panel`        | `definePanel*` factories, manifests, generated screens, dashboards, actions, ops screens, audit explorer                              | core, ui, ui-kit, client, auth, http, data, events, jobs, audit |
+| `@kwiva/panel/server` | Panel controller, config validation, runners, adapters, policies, tenant scope, audit explorer over `@kwiva/audit`                    | core, http, data, auth, events, jobs, storage, mcp, mail, audit |
 
 `@kwiva/ui-kit` public subpaths: `.`, `/tokens`, `/forms`, `/table`, `/charts`,
-`/views`, `/icons`, `/build`, and `styles.css`. It has no Panel, CMS or Cloud
-dependency. `@kwiva/ui` depends on `@kwiva/ui-kit`; never the reverse. UI
-components are plain React exports, not `defineX` constructs.
+`/views`, `/icons`, `/auth`, `/build`, and `styles.css`. It has **no
+`@kwiva/*` dependency**: `@kwiva/panel`, `@kwiva/cms`, `@kwiva/auth` and app code
+depend on it; `@kwiva/ui` does not. Tailwind is compiled by the app's local
+`@tailwindcss/cli`, not by the CLI package. UI components are plain React
+exports, not `defineX` constructs.
 
 `@kwiva/panel` public subpaths: `.`, `/manifest`, `/server`, `/ops`, and
 `/build`. Default base path is `/panel`; one manifest and one route tree per
@@ -404,7 +531,7 @@ every edge-fronted topology, including Vercel compute.
 
 ## Graph invariants
 
-- `@kwiva/core` is the root; everything depends on it.
+- `@kwiva/core` is the root for framework packages with kernel needs; `@kwiva/ui-kit` is the sole exception and has zero `@kwiva/*` dependencies.
 - Nothing depends on `@kwiva/cli`; only `@kwiva/cli` and `@kwiva/testing`
   depend on `@kwiva/ui` (serving pages in dev / booting pages in tests —
   app and other framework packages never do). `@kwiva/cli` also depends on
@@ -413,18 +540,25 @@ every edge-fronted topology, including Vercel compute.
   depend on it for the worker command and config validation. It never
   depends on data, http, cli, or testing.
 - The M11 packages keep the graph acyclic: `@kwiva/storage` depends only on
-  core; `@kwiva/mcp` on core, http, auth, and data. `@kwiva/cli` depends on
-  both (`storage`, `mcp`) in addition to the packages it already scripts — it
-  is the entry point, so nothing depends on it. `@kwiva/core` still has zero
-  `@kwiva/*` deps.
+  core; `@kwiva/mcp` on core, http, auth, and data; search config, `searchAcross`
+  and reindex live in `@kwiva/data` (no `@kwiva/search` package). `@kwiva/cli`
+  depends on storage, mcp and data in addition to the packages it already
+  scripts — it is the entry point, so nothing depends on it. `@kwiva/core`
+  still has zero `@kwiva/*` deps.
+- `@kwiva/audit` depends only on core, data and jobs; `@kwiva/image` on core
+  and storage. Both keep ownership inward: audit queries through `@kwiva/data`
+  (no second SQL writer), and sharp is sealed inside `@kwiva/image`.
 - Config-selected adapters depend inward only: `auth` depends on
   core/data/http; `jobs-pg-boss` on jobs; and each mail provider on mail. They
   never define public framework constructs.
-- M12 keeps the graph acyclic: `@kwiva/ui-kit` depends only on core; `@kwiva/ui`
-  depends on ui-kit; Panel depends on ui-kit and app-facing framework packages
-  but never on cli, testing, cloud, provider packages or CMS. `@kwiva/cli` may
-  depend on `panel/manifest` and `panel/build`; `@kwiva/testing` may depend on
-  `panel/server` for the shared boot seam; `@kwiva/cms` depends on Panel.
+- M12 keeps the graph acyclic: `@kwiva/ui-kit` has no `@kwiva/*` deps;
+  `@kwiva/ui` does not depend on ui-kit. Panel depends on ui-kit and app-facing
+  framework packages but never on cli, testing, cloud, provider packages or
+  CMS. `@kwiva/cli` may depend on `panel/manifest`, `panel/build` and
+  `panel/server` for commands; `@kwiva/testing` may depend on `panel/server`
+  for the shared boot seam; `@kwiva/cms` depends on Panel and ui-kit.
+  `@kwiva/panel` and `@kwiva/testing` also depend on `@kwiva/audit` for the
+  shared audit log (ADR-0142); nothing depends on Panel's deprecated aliases.
 - Proposed provider packages also depend only on core and deploy. `@kwiva/cloud`
   may depend on all provider packages; `@kwiva/cli` is the only package that may
   depend on the whole graph.

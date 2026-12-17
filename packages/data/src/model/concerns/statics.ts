@@ -17,6 +17,8 @@ const QUERY_STATICS = [
   "whereBetween",
   "whereLike",
   "search",
+  "nearest",
+  "selectDistance",
   "orderBy",
   "limit",
   "offset",
@@ -25,6 +27,16 @@ const QUERY_STATICS = [
   "with",
   "withTrashed",
   "onlyTrashed",
+  "forUpdate",
+  "forShare",
+  "groupBy",
+  "having",
+  "union",
+  "unionAll",
+  "withCte",
+  "selectWindow",
+  "whereJson",
+  "whereJsonContains",
   "tenant",
   "scope",
   "withoutGlobalScopes",
@@ -40,6 +52,7 @@ const QUERY_STATICS = [
   // terminals + mutations + aggregates
   "all",
   "get",
+  "paginate",
   "first",
   "firstOrFail",
   "find",
@@ -57,6 +70,7 @@ const QUERY_STATICS = [
   "chunkById",
   "lazy",
   "cursor",
+  "min",
   "max",
   "sum",
   "avg",
@@ -85,9 +99,8 @@ export function attachStatics(
   statics["observe"] = (handlers: unknown) => {
     for (const [name, handler] of Object.entries(handlers as HooksMap)) {
       for (const fn of Array.isArray(handler) ? handler : [handler]) {
+        // Runtime metadata only: the IR is a frozen contract after binding.
         bound.hooks = mergeHooks(bound.hooks, name as ModelHook, fn);
-        if (!bound.ir.hooks.some((h) => h.name === name))
-          bound.ir.hooks.push({ name: name as ModelHook });
       }
     }
     return target;
@@ -97,9 +110,10 @@ export function attachStatics(
   // and sibling scopes attached (scope-first chaining to any depth).
   for (const [name, fn] of Object.entries(scopes)) {
     statics[name] = (...args: unknown[]) => {
-      const qb = new QueryBuilder<any>(bound).withScopes(scopes);
-      const out = fn(qb, ...args);
-      return out ?? qb;
+      const draft = new QueryBuilder<any>(bound).withScopes(scopes).asMutable();
+      const out = fn(draft, ...args);
+      const result = out ?? draft;
+      return result instanceof QueryBuilder ? result.clone() : result;
     };
   }
 }

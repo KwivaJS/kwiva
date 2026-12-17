@@ -14,6 +14,7 @@ import {
   resolveLayouts,
   type DiscoveredLayout,
   type LayoutLoad,
+  type ResolvedLayout,
 } from "../pages/layout-resolution";
 
 /** Per-layout results keyed by discovered layout path. */
@@ -26,21 +27,23 @@ interface LoaderEntry {
 
 /**
  * Run the matched layout chain's loaders in parallel. Returns `undefined`
- * when no layout in scope declares a `load`.
+ * when no layout in scope declares a `load`. Pass `resolved` when the caller
+ * already resolved the chain for this request (one resolution per request).
  */
 export async function loadLayoutData(
   ctx: HttpContext,
   layouts: ReadonlyArray<DiscoveredLayout> | undefined,
-  pathname: string
+  pathname: string,
+  resolved?: ReadonlyArray<ResolvedLayout>
 ): Promise<LayoutData | undefined> {
   if (layouts === undefined || layouts.length === 0) return undefined;
   const byPath = new Map(layouts.map((layout) => [layout.path, layout]));
   const entries: LoaderEntry[] = [];
-  for (const resolved of resolveLayouts(pathname, layouts)) {
-    const discovered = byPath.get(resolved.path);
+  for (const layout of resolved ?? resolveLayouts(pathname, layouts)) {
+    const discovered = byPath.get(layout.path);
     const load =
       discovered === undefined ? undefined : layoutLoader(discovered.module);
-    if (load !== undefined) entries.push({ path: resolved.path, load });
+    if (load !== undefined) entries.push({ path: layout.path, load });
   }
   if (entries.length === 0) return undefined;
   const results = await Promise.all(

@@ -15,6 +15,10 @@ export interface RouteSnapshot {
   readonly search?: Record<string, unknown>;
   readonly data?: unknown;
   readonly layoutData?: Readonly<Record<string, Record<string, unknown>>>;
+  /** Layout chain paths (root → deepest) resolved by the server. */
+  readonly layouts?: readonly string[];
+  /** Monotonic history position, used to revert blocked back/forward. */
+  readonly index?: number;
   readonly head?: Record<string, unknown>;
   readonly scrollY?: number;
 }
@@ -67,6 +71,13 @@ export function readSnapshot(state: unknown): RouteSnapshot | undefined {
             Record<string, unknown>
           >,
         }
+      : {}),
+    ...(Array.isArray(candidate["layouts"]) &&
+    candidate["layouts"].every((entry) => typeof entry === "string")
+      ? { layouts: candidate["layouts"] as string[] }
+      : {}),
+    ...(typeof candidate["index"] === "number"
+      ? { index: candidate["index"] }
       : {}),
     ...(record(candidate["head"]) !== undefined
       ? { head: record(candidate["head"]) as Record<string, unknown> }

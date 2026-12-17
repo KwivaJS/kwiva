@@ -84,7 +84,7 @@ export interface SsrQueryContext {
 }
 
 // Hop-by-hop / request-framing headers that must not follow an in-process
-// call: Eden builds the request line and body itself.
+// call: the transport builds the request line and body itself.
 const OMITTED_HEADERS = new Set([
   "connection",
   "content-length",

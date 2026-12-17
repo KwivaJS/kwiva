@@ -16,6 +16,8 @@ import type {
 import { BackendPostgres } from "openworkflow/postgres";
 
 import type { WorkflowsConfig } from "../config";
+import { createPgliteBackend } from "./pglite-backend";
+import type { PgliteLike } from "./pglite-sql";
 
 export type OwClient = OpenWorkflow;
 export type OwWorker = Worker;
@@ -84,10 +86,19 @@ export function adaptWorkflowHandle<Output>(
   return handle as unknown as AdaptedWorkflowHandle<Output>;
 }
 
-/** Create the Postgres durable backend (migrations run on connect). */
+/** Create the durable backend for the configured engine. */
 export async function createBackend(
-  config: WorkflowsConfig
+  config: WorkflowsConfig,
+  pglite?: PgliteLike
 ): Promise<OwBackend> {
+  if (config.backend === "pglite") {
+    if (pglite === undefined) {
+      throw new ValidationError(
+        "workflows: the pglite backend needs a PGLite instance (pass pglite to initWorkflows)"
+      );
+    }
+    return createPgliteBackend({ pglite, ...config.pglite });
+  }
   if (config.postgres.url.length === 0) {
     throw new ValidationError("workflows.postgres.url is required");
   }

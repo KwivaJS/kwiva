@@ -20,6 +20,8 @@ export interface DevCommandOptions {
   maxRequestBodySize?: number;
   idleTimeout?: number;
   reusePort?: boolean;
+  /** Proxy unmatched requests to this origin during development. */
+  devProxy?: string;
   io?: CommandIO;
 }
 
@@ -182,7 +184,10 @@ export async function devCommand(
   root: string,
   options: DevCommandOptions = {}
 ): Promise<void> {
-  await bunWriteText(serveFile(root), emitServeFile(limitsOf(options)));
+  await bunWriteText(
+    serveFile(root),
+    emitServeFile(limitsOf(options), options.devProxy)
+  );
   await buildClientBundle(root);
   bumpGeneration(distDir(root));
 

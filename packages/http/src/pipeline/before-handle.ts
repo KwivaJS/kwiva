@@ -1,8 +1,7 @@
-// Before-handle — the pipeline pre-pass compiled onto one Elysia
-// `beforeHandle` per route: build the Kwiva ctx, validate input, run the
-// middleware pre-pass, contract authorization, route hooks, and app
-// resolvers (inside the stashed auth scope). `wrapHandler` reuses the stashed
-// ctx for the handler pass.
+// Before-handle — the handle-phase pre-pass compiled per route: build the
+// Kwiva ctx, validate input, run the middleware pre-pass, contract
+// authorization, route hooks, and app resolvers (inside the stashed auth
+// scope). `wrapHandler` reuses the stashed ctx for the handler pass.
 
 import {
   authScopeOf,
@@ -34,11 +33,18 @@ import {
   buildCtx,
 } from "./context";
 import { resolveBody, validateInput } from "./input";
-import { validateOutput } from "./after-handle";
+import { validateOutput } from "../engine/validation";
+import { applyResolvers, runMiddleware } from "../engine/middleware";
 import { resolveBindings } from "./binding";
 import { toSSEResponse } from "../stream";
-
-export const CONTINUE = Symbol.for("kwiva.continue");
+import {
+  applyRouteRulePrePass,
+  attachRouteRules,
+  cacheRuleOf,
+  resolveRouteRules,
+  routeRulesFor,
+} from "../server/route-rules";
+import { cachedHandler } from "../server/http-cache";
 
 /** Route-level work resolved once at mount instead of on every request. */
 export interface CompiledPass {
@@ -70,44 +76,6 @@ export function compilePass(
     state: app.state,
     decorate: app.decorate,
   };
-}
-
-/** Run the middleware pre-pass; returns a Response to short-circuit or null. */
-export async function runMiddleware(
-  steps: Middleware[],
-  ctx: HttpContext
-): Promise<Response | null> {
-  for (const middleware of steps) {
-    let continued = false;
-    const result = await middleware.step(ctx, (extended) => {
-      continued = true;
-      if (extended !== undefined && typeof extended === "object") {
-        Object.assign(ctx, extended);
-      }
-      return CONTINUE as unknown;
-    });
-    if (result instanceof Response) return applyHeaders(ctx, result);
-    if (!continued) {
-      throw new KwivaError(
-        "INTERNAL",
-        "middleware returned without calling next() or producing a Response"
-      );
-    }
-  }
-  return null;
-}
-
-/** Run per-request app resolvers into the ctx bag (shared by HTTP + WS). */
-export async function applyResolvers(
-  kwiva: HttpContext,
-  resolvers: Array<[string, unknown]> | undefined
-): Promise<void> {
-  if (resolvers === undefined) return;
-  const bag = kwiva as unknown as Record<string, unknown>;
-  for (const [key, resolver] of resolvers) {
-    const fn = resolver as (ctx: HttpContext) => unknown;
-    bag[key] = await fn(kwiva);
-  }
 }
 
 /** Middleware → bindings → authorization → hooks → resolvers (inside context scope). */
@@ -167,10 +135,10 @@ export function compileBeforeHandle(
   route: RouteDefinition,
   app: AppContext,
   resolvers: Array<[string, unknown]> | undefined
-): (elysiaCtx: object) => Promise<Response | void> {
+): (engineCtx: object) => Promise<Response | void> {
   const compiled = compilePass(route, app, resolvers);
-  return async (elysiaCtx: object) => {
-    const source = sourceOf(elysiaCtx);
+  return async (engineCtx: object) => {
+    const source = sourceOf(engineCtx);
     const runPipeline = async (): Promise<Response | void> => {
       source.body = await resolveBody(source);
       const prepare = compiled.prepare;
@@ -195,11 +163,19 @@ export function compileBeforeHandle(
         app,
         input
       );
-      stashKwiva(elysiaCtx, kwiva);
+      stashKwiva(engineCtx, kwiva);
       if (compiled.state !== undefined)
         Object.assign(kwiva.store, compiled.state);
       if (compiled.decorate !== undefined)
         Object.assign(kwiva, compiled.decorate);
+      // Route rules: cors → headers → redirect → proxy. The cache phase wraps
+      // the handler in `wrapHandler`, so it runs after these short-circuits
+      // and immediately before the route handler. Rules stay readable
+      // downstream through `routeRulesFor(ctx)`.
+      const rules = resolveRouteRules(app, route, source.request);
+      attachRouteRules(kwiva, rules);
+      const ruleResponse = await applyRouteRulePrePass(kwiva, rules);
+      if (ruleResponse !== undefined) return applyHeaders(kwiva, ruleResponse);
       // Everything after ctx construction runs inside the ambient app-context
       // scope, so middleware, hooks, resolvers and handlers can call
       // `loadService(Factory)` without threading the context through.
@@ -218,11 +194,11 @@ export function wrapHandler(
   route: RouteDefinition,
   app: AppContext,
   _resolvers: Array<[string, unknown]> | undefined
-): (elysiaCtx: object) => Promise<unknown> {
+): (engineCtx: object) => Promise<unknown> {
   void app;
   void _resolvers;
-  return async (elysiaCtx: object) => {
-    const kwiva = getKwiva(elysiaCtx);
+  return async (engineCtx: object) => {
+    const kwiva = getKwiva(engineCtx);
     // Re-enter the stashed auth scope around the handler (ambient checks).
     // After-response tasks (deferred dispatch, queued listeners) drain once
     // the handler produced its result.
@@ -274,11 +250,16 @@ export function wrapHandler(
         );
       return value === undefined ? null : value;
     };
+    // Cache phase: between the rule pre-pass and the handler. A hit replays
+    // without running the handler; a miss stores the shaped response.
+    const cacheRule = cacheRuleOf(routeRulesFor(kwiva));
+    const run =
+      cacheRule === undefined || cacheRule === false
+        ? runHandler
+        : () => cachedHandler(() => runHandler(), cacheRule)(kwiva);
     return runWithAfterResponse(() =>
       provideConfig(kwiva.context.config, () =>
-        runWithRequest(kwiva.request, () =>
-          runWithContext(kwiva.context, runHandler)
-        )
+        runWithRequest(kwiva.request, () => runWithContext(kwiva.context, run))
       )
     );
   };

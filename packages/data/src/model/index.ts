@@ -27,6 +27,11 @@ export type {
   AnyRelation,
 } from "./fields";
 export { resolveModel, registeredModels, resetRegistry } from "./register";
+export type {
+  ModelRegistry,
+  ModelTarget,
+  RegisteredModelName,
+} from "./registry";
 export {
   clearModelEventHandlers,
   fireHooks,
@@ -39,5 +44,6 @@ export type {
   HookHandler,
   HooksMap,
   ModelEvent,
+  ModelEventMeta,
   ModelEventHandler,
 } from "./hooks";

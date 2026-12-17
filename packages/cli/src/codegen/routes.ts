@@ -9,7 +9,11 @@
 
 import { assembleApp, loadAppDefinition } from "@kwiva/core";
 import { bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
-import { layoutSegments, pagesFromRegistry } from "@kwiva/ui";
+import {
+  layoutPatternSegments,
+  layoutSegments,
+  pagesFromRegistry,
+} from "@kwiva/ui";
 
 import { scanLayoutFiles, templateParams } from "./route-tree";
 
@@ -75,7 +79,9 @@ function layoutId(relative: string): string {
 /** Root layout (`root.ts`) is `/`; mirrors become `/admin`, `/admin/users`. */
 function layoutPath(relative: string): string {
   const segments = layoutSegments(posix(relative));
-  return segments.length === 0 ? "/" : `/${segments.join("/")}`;
+  return segments.length === 0
+    ? "/"
+    : `/${layoutPatternSegments(segments).join("/")}`;
 }
 
 function emitDescriptor(descriptor: Descriptor): string {
@@ -191,7 +197,10 @@ export function emitRoutes(
     .filter((page) => page.source !== ADDITIVE)
     .map((page) => {
       const id = pageId(page);
-      return { id, importPath: `../ui/pages/${id}` };
+      // The entry lives in `src/.kwiva/`, so every source resolves as
+      // `../<app-relative path without src/>` (global pages and modules alike).
+      const importPath = `../${withoutExtension(page.source).replace(/^src\//, "")}`;
+      return { id, importPath };
     });
   const layoutEntries: ModuleEntry[] = layouts.map((layout) => {
     const relative = withoutExtension(layout);
@@ -228,7 +237,7 @@ export function emitRoutes(
 }
 
 /** Collect page pattern + app-relative source (additive pages included). */
-async function collectRoutePages(root: string): Promise<RoutePage[]> {
+export async function collectRoutePages(root: string): Promise<RoutePage[]> {
   const registry = await assembleApp(
     await loadAppDefinition(root, "codegen"),
     root
@@ -247,11 +256,28 @@ async function collectRoutePages(root: string): Promise<RoutePage[]> {
   }));
 }
 
-/** Write `src/.kwiva/routes.gen.ts`. */
+/**
+ * Entry-facing page list (informational comments in `entry.client.tsx`).
+ * Derived from the same collection as the manifest, so it cannot drift.
+ */
+export function entryPagesOf(
+  pages: ReadonlyArray<RoutePage>
+): Array<{ pattern: string; importPath: string }> {
+  return pages
+    .filter((page) => page.source !== ADDITIVE)
+    .map((page) => ({
+      pattern: page.pattern,
+      importPath: `../${withoutExtension(page.source).replace(/^src\//, "")}`,
+    }))
+    .sort((a, b) => (a.pattern < b.pattern ? -1 : 1));
+}
+
+/** Write `src/.kwiva/routes.gen.ts` (collects pages when not provided). */
 export async function writeRoutes(
-  root: string
+  root: string,
+  collected?: ReadonlyArray<RoutePage>
 ): Promise<{ file: string; pages: number; layouts: number }> {
-  const pages = await collectRoutePages(root);
+  const pages = collected ?? (await collectRoutePages(root));
   const layouts = scanLayoutFiles(root);
   const file = bunJoinPath(root, "src", ".kwiva", "routes.gen.ts");
   await bunWriteText(file, emitRoutes(pages, layouts));

@@ -1,4 +1,7 @@
 // Iteration actions — `chunk`, `lazy`, `cursor` (offset/PK paging).
+//
+// Builders are immutable: every clause returns a new builder, so each page
+// must be built from the returned value or the query never advances.
 
 import type { RowOf } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";
@@ -27,6 +30,8 @@ export const iterateMethods: IterateMethods<any> = {
     size: number,
     fn: (rows: Array<InstanceRow<any>>) => void | Promise<void>
   ): Promise<void> {
+    if (!Number.isInteger(size) || size < 1)
+      throw new Error("chunk: size must be a positive integer");
     let offset = 0;
     for (;;) {
       const page = await cloneBuilder(this).offset(offset).limit(size).get();
@@ -42,11 +47,14 @@ export const iterateMethods: IterateMethods<any> = {
     size: number,
     fn: (rows: Array<InstanceRow<any>>) => void | Promise<void>
   ): Promise<void> {
+    if (!Number.isInteger(size) || size < 1)
+      throw new Error("chunkById: size must be a positive integer");
     const pk = primaryKeyField(modelOf(this).ir);
     let last: unknown = undefined;
     for (;;) {
-      const page = cloneBuilder(this);
-      if (last !== undefined) page.where(pk as never, ">", last as never);
+      let page = cloneBuilder(this);
+      if (last !== undefined)
+        page = page.where(pk as never, ">", last as never);
       const batch = await page
         .orderBy(pk as never, "asc")
         .limit(size)
@@ -78,8 +86,9 @@ export const iterateMethods: IterateMethods<any> = {
     const pk = primaryKeyField(modelOf(this).ir);
     let last: unknown = undefined;
     for (;;) {
-      const page = cloneBuilder(this);
-      if (last !== undefined) page.where(pk as never, ">", last as never);
+      let page = cloneBuilder(this);
+      if (last !== undefined)
+        page = page.where(pk as never, ">", last as never);
       const batch = await page
         .orderBy(pk as never, "asc")
         .limit(100)

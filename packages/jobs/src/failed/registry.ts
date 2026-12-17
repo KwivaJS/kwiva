@@ -1,8 +1,11 @@
-// Failed-job registry (M6, batch 6.1).
+// Failed-job registry (M6, batch 6.1; driver-based in Wave 4).
 //
-// Module-level append-only log of terminally failed jobs (retries exhausted
-// or input invalid). Query with `failedJobs()`, age out with `pruneFailed()`.
-// The worker records here; `clearFailed()` exists for test isolation.
+// A `FailedRegistry` is the driver interface: the worker records terminal
+// failures through it and operators query/prune/retry from it. The default
+// driver is in-memory (dev/test); a durable driver (database-backed in
+// `@kwiva/jobs-pg-boss`) can be passed to a worker or job runtime. The
+// module-level helpers below are the deprecated process-global facade over
+// the default in-memory driver.
 
 import { KwivaError } from "@kwiva/core";
 
@@ -25,7 +28,61 @@ export interface FailedJob {
   readonly failedAt: number;
 }
 
-const registry: FailedJob[] = [];
+/**
+ * Pluggable failed-job store. Methods may be synchronous (memory driver) or
+ * asynchronous (database driver); callers always `await` the result.
+ */
+export interface FailedRegistry {
+  record(failure: FailedJob): FailedJob | Promise<FailedJob>;
+  list(): FailedJob[] | Promise<FailedJob[]>;
+  remove(id: string): FailedJob | undefined | Promise<FailedJob | undefined>;
+  /** Drop failures at or before `now - olderThanMs`; returns the count. */
+  prune(olderThanMs: number, now?: number): number | Promise<number>;
+  clear(): void | Promise<void>;
+}
+
+/** In-memory registry (synchronous results). */
+export interface MemoryFailedRegistry extends FailedRegistry {
+  record(failure: FailedJob): FailedJob;
+  list(): FailedJob[];
+  remove(id: string): FailedJob | undefined;
+  prune(olderThanMs: number, now?: number): number;
+  clear(): void;
+}
+
+/** Create an isolated in-memory failed registry. */
+export function createMemoryFailedRegistry(): MemoryFailedRegistry {
+  const entries: FailedJob[] = [];
+  return {
+    record(failure: FailedJob): FailedJob {
+      entries.push(failure);
+      return failure;
+    },
+    list(): FailedJob[] {
+      return [...entries];
+    },
+    remove(id: string): FailedJob | undefined {
+      const index = entries.findIndex((entry) => entry.id === id);
+      if (index === -1) return undefined;
+      const [removed] = entries.splice(index, 1);
+      return removed;
+    },
+    prune(olderThanMs: number, now: number = Date.now()): number {
+      const cutoff = now - olderThanMs;
+      const before = entries.length;
+      for (let index = entries.length - 1; index >= 0; index -= 1) {
+        const entry = entries[index];
+        if (entry !== undefined && entry.failedAt <= cutoff) {
+          entries.splice(index, 1);
+        }
+      }
+      return before - entries.length;
+    },
+    clear(): void {
+      entries.length = 0;
+    },
+  };
+}
 
 /** Summarize any thrown value into log-safe failure fields. */
 export function describeFailure(error: unknown): {
@@ -41,15 +98,30 @@ export function describeFailure(error: unknown): {
   return { error: String(error) };
 }
 
-/** Append a failed job to the registry. */
+let registry: MemoryFailedRegistry = createMemoryFailedRegistry();
+
+/** The process-global registry (deprecated: pass one explicitly instead). */
+export function getFailedRegistry(): FailedRegistry {
+  return registry;
+}
+
+/** Restore a fresh in-memory registry (tests). */
+export function resetFailedRegistry(): void {
+  registry = createMemoryFailedRegistry();
+}
+
+// ---------------------------------------------------------------------------
+// Deprecated process-global facade (kept for existing sync callers).
+// ---------------------------------------------------------------------------
+
+/** Append a failed job to the default registry. */
 export function recordFailed(job: FailedJob): FailedJob {
-  registry.push(job);
-  return job;
+  return registry.record(job);
 }
 
 /** Snapshot of failed jobs, oldest first. */
 export function failedJobs(): FailedJob[] {
-  return [...registry];
+  return registry.list();
 }
 
 /**
@@ -57,31 +129,18 @@ export function failedJobs(): FailedJob[] {
  * removed record, or undefined for unknown ids.
  */
 export function removeFailed(id: string): FailedJob | undefined {
-  const index = registry.findIndex((entry) => entry.id === id);
-  if (index === -1) return undefined;
-  const [removed] = registry.splice(index, 1);
-  return removed;
+  return registry.remove(id);
 }
 
-/**
- * Drop failures at or before `now - olderThanMs`. Returns the pruned count.
- */
+/** Drop failures at or before `now - olderThanMs`. Returns the pruned count. */
 export function pruneFailed(
   olderThanMs: number,
   now: number = Date.now()
 ): number {
-  const cutoff = now - olderThanMs;
-  const before = registry.length;
-  for (let index = registry.length - 1; index >= 0; index -= 1) {
-    const entry = registry[index];
-    if (entry !== undefined && entry.failedAt <= cutoff) {
-      registry.splice(index, 1);
-    }
-  }
-  return before - registry.length;
+  return registry.prune(olderThanMs, now);
 }
 
 /** Empty the registry (tests only). */
 export function clearFailed(): void {
-  registry.length = 0;
+  registry.clear();
 }

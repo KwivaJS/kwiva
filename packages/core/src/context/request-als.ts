@@ -2,9 +2,9 @@
 // `request()` helper. `@kwiva/http` establishes the scope around each request;
 // core stays engine-free and only holds the ALS primitive.
 
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncLocalStorage } from "./async-storage";
 
-const storage = new AsyncLocalStorage<Request>();
+const storage = createAsyncLocalStorage<Request>();
 
 /** Run `fn` with `request` visible to `request()` (sync or async). */
 export function runWithRequest<T>(request: Request, fn: () => T): T {
