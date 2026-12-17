@@ -29,7 +29,7 @@ async function packOverrides(
   }
   const overrides: Record<string, string> = {};
   for (const file of readdirSync(tarballs)) {
-    const match = /^kwiva-(.+)-([0-9][^-]*)\.tgz$/.exec(file);
+    const match = /^kwivajs-(.+)-([0-9][^-]*)\.tgz$/.exec(file);
     if (match === null) continue;
     overrides[`@kwivajs/${match[1]}`] = `file:../tarballs/${file}`;
   }
