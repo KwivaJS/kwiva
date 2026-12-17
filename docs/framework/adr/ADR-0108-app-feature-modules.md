@@ -18,7 +18,7 @@ ad-hoc wiring:
 2. What URL namespace does the feature own?
 3. How do two features avoid identity and route collisions?
 
-`docs/plans/modules.md` proposed app feature modules and explicitly rejected a
+App feature modules were proposed externally and explicitly rejected a
 new package: composition and discovery already live in `@kwivajs/core`
 (ADR-0009, ADR-0013, ADR-0014), and every package above the kernel already
 depends on core.

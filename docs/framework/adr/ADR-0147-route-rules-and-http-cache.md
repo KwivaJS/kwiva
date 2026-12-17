@@ -128,5 +128,4 @@ by tests.
 ## Related
 
 - ADR-0011 (HTTP engine), ADR-0019 (cache/KV facade), ADR-0145 (request
-  safety middleware), `docs/framework/11-server.md#caching`,
-  `docs/plans/framework-parity-adaptation.md` (PAR-041/042).
+  safety middleware), `docs/framework/11-server.md#caching`.

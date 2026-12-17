@@ -69,15 +69,10 @@ Postgres full-text search declared on models, and MCP v2 tools behind
 
 ## Release planning
 
-The v1 contract is described by the readiness artifacts under
-`../engineering/v1-readiness/`: the version decision and breaking-change list
-([20](../../engineering/v1-readiness/20-breaking-api-recommendations.md)), the
-published deferred/rejected scope
-([21](../../engineering/v1-readiness/21-deferred-features.md)), the readiness
-scorecard ([22](../../engineering/v1-readiness/22-v1-readiness-scorecard.md)),
-and the benchmark plan and recorded results
-([23](../../engineering/v1-readiness/23-performance-benchmark-plan.md), root
-`bench/` harness via `bun run bench`).
+The v1 contract is described by the ADRs in `adr/` and the upgrade checklist
+in `migration-guide.md`. Deferred and rejected scope stays recorded in those
+ADRs and in `07-feature-catalog.md`. Performance is measured by the root
+`bench/` harness via `bun run bench`.
 
 ## Related docs
 

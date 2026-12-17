@@ -93,8 +93,7 @@ repeat fetch. The seed carries the initial `url`, `component`, `props`, and
   (state-preserving HMR) remains behind the dev-server seam.
 
 **Related**: ADR-0014 (deferral realized here), ADR-0012 and ADR-0016
-(transport), ADR-0013 (layouts stay app code), `docs/framework/12-ui.md`,
-`docs/phases/M4-ui.md`.
+(transport), ADR-0013 (layouts stay app code), `docs/framework/12-ui.md`.
 
 ## Amendment (R2 refinement)
 

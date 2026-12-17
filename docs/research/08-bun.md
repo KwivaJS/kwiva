@@ -33,7 +33,7 @@ Bun is a fast JavaScript runtime (WebKit JavaScriptCore), package manager, test 
 ## Constraints & Caveats
 
 - **Edge**: Bun is available as an official Vercel Functions runtime and is the
-  product-DX default in `docs/features/cloud-platform-integrations.md`. Bun is
+  product-DX default for Kwiva's cloud targets. Bun is
   not available inside Cloudflare Workers (workerd); that edge uses its native
   runtime. Kwiva apps stay web-standard so code is portable across both.
 - **AVX2**: single-binary target requires AVX2-capable hosts (documented in deploy guide).

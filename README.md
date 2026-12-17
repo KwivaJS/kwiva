@@ -150,8 +150,6 @@ lives in this repository:
 - [`examples/helpdesk-app`](examples/helpdesk-app) — the reference application:
   tenancy, SSR, policies, events, jobs, mail, storage, search, MCP, durable
   workflows and feature modules.
-- [`examples/todo-app-m4-m7`](examples/todo-app-m4-m7) — a smaller app covering
-  the core request/database/client path.
 
 ## Testing
 

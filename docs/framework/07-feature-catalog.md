@@ -1175,7 +1175,8 @@ Docs: `11-server.md#mcp`, `06-package-map.md#kwivamcp`, ADR-0021.
 separate Studio and Admin plans. All 18 factories ship with matching `make:`
 generators (ADR-0009). Const names carry the suffix below; descriptors are
 discovered from their default folders and compiled into one `PanelManifest`.
-Full contracts are in `docs/features/panel.md`.
+Full contracts are in the Panel ADRs (ADR-0066–ADR-0079) and
+`06-package-map.md`.
 
 | Factory                      | Suffix            | Folder                        | Generator                           |
 | ---------------------------- | ----------------- | ----------------------------- | ----------------------------------- |
@@ -1204,8 +1205,8 @@ Full contracts are in `docs/features/panel.md`.
 UI components and icons come from `@kwivajs/ui-kit` and are not `defineX`
 constructs.
 
-Docs: `docs/features/panel.md`, `docs/features/ui-kit.md`,
-`06-package-map.md#proposed-m12-product-packages`, ADR-0066–ADR-0079.
+Docs: `06-package-map.md#proposed-m12-product-packages`, ADR-0066–ADR-0079,
+ADR-0120–ADR-0131.
 
 ## `kwiva make:*` generators
 

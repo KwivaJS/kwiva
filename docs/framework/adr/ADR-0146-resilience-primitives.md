@@ -157,5 +157,4 @@ client barrel; no middleware or server files change):
   implementing the primitives support it.
 
 **Related**: ADR-0009 (defineX surface), ADR-0019 (cache/KV and atomic
-primitives), ADR-0023 (plain helper functions), ADR-0025 (numbering),
-`docs/plans/framework-parity-adaptation.md` (PAR-027).
+primitives), ADR-0023 (plain helper functions), ADR-0025 (numbering).

@@ -489,9 +489,9 @@ secret store. None exports an app-facing `defineX` factory or `make:` target.
 
 ## Proposed M12 product packages
 
-These packages do not exist yet. They follow `docs/features/panel.md` and
-`docs/features/ui-kit.md`; the superseded Studio and Admin plans are not
-separate packages.
+These packages do not exist yet. They follow the Panel and UI-kit ADRs
+(ADR-0066–ADR-0079, ADR-0120–ADR-0131); the superseded Studio and Admin plans
+are not separate packages.
 
 | Package                 | Owns                                                                                                                                  | Depends on                                                      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -513,8 +513,8 @@ CRUD API. `@kwivajs/cms` depends on Panel; Panel never depends on CMS.
 
 ## Proposed cloud packages
 
-These packages do not exist yet. They follow `docs/features/cloud.md` and the
-three-provider source of truth in `docs/features/cloud-platform-integrations.md`.
+These packages do not exist yet. They follow the cloud ADRs
+(ADR-0026–ADR-0065) and the three-provider source of truth those ADRs record.
 
 | Package               | Owns                                                                                           | Depends on                             |
 | --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------- |

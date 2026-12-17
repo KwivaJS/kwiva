@@ -2,8 +2,7 @@
 
 Kwiva ships one recommended topology: a **Bun server** running the app's
 composition root, a built client bundle, and a reverse proxy in front. There is
-no preset system and no portability layer — Bun is the runtime (R-13,
-[21](../../engineering/v1-readiness/21-deferred-features.md)).
+no preset system and no portability layer — Bun is the runtime (R-13).
 
 ## Topology
 
@@ -113,8 +112,7 @@ does not leak a listening process.
 - [ ] Proxy trusts forwarded headers only at the ingress.
 - [ ] `/health` responds 200 without auth.
 - [ ] `SIGTERM` drains and exits; process manager waits for exit.
-- [ ] No public performance claim without identical-hardware measurement
-      ([23](../engineering/v1-readiness/23-performance-benchmark-plan.md)).
+- [ ] No public performance claim without identical-hardware measurement.
 
 Cross-references: [11-server.md](11-server.md),
 [project-structure.md](project-structure.md),

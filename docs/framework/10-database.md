@@ -1161,9 +1161,8 @@ withApp(async (app) => {
 
 The v1 data contract is the feature set **already implemented and tested**. It
 is frozen for the 1.0 release: no new ORM feature enters v1 without an ADR that
-amends this section (see `engineering/v1-readiness/19-v1-feature-recommendations.md`,
-R-12). Runtime-only refinements that do not change the model IR or public types
-remain ordinary minor changes.
+amends this section (R-12). Runtime-only refinements that do not change the
+model IR or public types remain ordinary minor changes.
 
 ### In scope for v1
 
@@ -1184,7 +1183,7 @@ remain ordinary minor changes.
 | Casts are runtime-only; the IR stores field kinds, not cast functions   | Frozen IR — keep cast behavior in `@kwivajs/data`                                  |
 | Global scopes are not injected into `whereHas` sub-selects              | Explicit cross-model filters stay explicit (decision log 12.17)                    |
 | `morphTo` existence filters and aggregates over through relations throw | Rejected shapes never emit incorrect SQL (12.16)                                   |
-| Nested `morphTo` paths are not expanded                                 | Deferred to 1.x (see [21](../../engineering/v1-readiness/21-deferred-features.md)) |
+| Nested `morphTo` paths are not expanded                                 | Deferred to 1.x                                                                    |
 | Multi-value response headers (`Set-Cookie`) are not merged by name      | Known limitation, 1.x minor                                                        |
 | No second SQL construction system; Kysely is the only compiler          | Hard rule, never in core                                                           |
 

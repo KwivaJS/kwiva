@@ -11,9 +11,9 @@ scope: @kwivajs/panel, docs
 
 Two earlier plans split the back office: the Studio plan owned generated screens,
 and the Admin plan owned composition and navigation. Both reserved ADR blocks and
-both described packages that do not exist in source. `docs/features/panel.md` now
-defines one back-office product, so keeping two packages (or two sets of reserved
-decisions) would duplicate taxonomy, manifests and security seams.
+both described packages that do not exist in source. One back-office product is
+now defined, so keeping two packages (or two sets of reserved decisions) would
+duplicate taxonomy, manifests and security seams.
 
 ADR-0025 already merged the Studio (ADR-0066–ADR-0073) and Admin
 (ADR-0074–ADR-0079) blocks into a single Panel block. This ADR records the
@@ -29,9 +29,8 @@ D2 — No compatibility shims. No `@kwivajs/studio` or `@kwivajs/admin` package,
 re-export or deprecated subpath is created, and no source directory is kept for
 either name.
 
-D3 — `docs/features/studio.md` and `docs/features/admin.md` remain as historical
-rationale with superseded banners pointing at `docs/features/panel.md`; they are
-not implementation contracts.
+D3 — The Studio and Admin plans are superseded and retired; their rationale
+survives only in this ADR's context, and they are not implementation contracts.
 
 D4 — Panel is an opt-in route tree inside a Kwiva app, not a separately deployed
 admin application and not a hosted control plane. It reads the app's models,

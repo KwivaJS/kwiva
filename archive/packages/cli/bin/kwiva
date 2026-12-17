@@ -1,5 +1,0 @@
-#!/usr/bin/env bun
-// @kwiva/cli — `kwiva` binary entry. B004: Clack-powered CLI shell.
-import { run } from "../src/index.js"
-
-process.exitCode = await run()

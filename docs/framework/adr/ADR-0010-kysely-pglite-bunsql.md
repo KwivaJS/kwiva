@@ -95,5 +95,5 @@ shutdown live in `@kwivajs/data`; apps pick a driver in config, not in code.
 - Length-limited strings, `LISTEN`/`NOTIFY` features, and non-Postgres drivers
   are explicitly deferred to later additive work.
 
-**Related**: ADR-0003 (superseded), ADR-0009, `docs/plans/kysely-pglite-bunsql.md`,
-`docs/framework/10-database.md`, `docs/phases/M2-data.md`
+**Related**: ADR-0003 (superseded), ADR-0009,
+`docs/framework/10-database.md`

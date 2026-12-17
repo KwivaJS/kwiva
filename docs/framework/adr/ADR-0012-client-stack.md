@@ -90,5 +90,5 @@ package (`import { defineClient } from '@kwivajs/client'`).
 
 **Related**: ADR-0006 (superseded by ADR-0013), ADR-0009, ADR-0011, ADR-0013,
 `docs/research/06-tanstack-query.md`,
-`docs/research/04-tanstack-router.md` (unchanged), `docs/plans/elysia-stack-revision.md`,
+`docs/research/04-tanstack-router.md` (unchanged),
 `docs/framework/09-client.md`

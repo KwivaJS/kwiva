@@ -237,8 +237,7 @@
     instead of cloning.
   - `@kwivajs/core`: `RequestContext.response` keeps its public type but is now a
     lazy `Response` (no per-request placeholder allocation).
-  - Evidence: `engineering/v1-readiness/phase2-results.md` (five-run medians,
-    A/B/A drift check, no parity claims).
+  - Evidence: five-run medians with an A/B/A drift check (no parity claims).
 
 ## 0.2.0
 

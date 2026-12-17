@@ -1,6 +1,6 @@
 // Local replica of the CI pipeline. Run with `bun run ci`. Exits non-zero if
 // any stage fails, so it behaves like the CI gate on a developer machine.
-// Stages are aligned to the milestone gates in docs/phases/00-master-plan.md.
+// Stages mirror the pre-merge gate documented in AGENTS.md.
 
 import { $ } from "bun";
 import { readdirSync } from "node:fs";
@@ -30,7 +30,7 @@ const stages: Array<{ name: string; run: () => Promise<unknown> }> = [
   { name: "build", run: () => $`bun run build` },
   {
     name: "functionality (test/functionality)",
-    run: () => $`bun test test/functionality/ --path-ignore-patterns="archive"`,
+    run: () => $`bun test test/functionality/`,
   },
 ];
 

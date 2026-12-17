@@ -3,8 +3,7 @@
 This guide covers moving a Kwiva 0.x app to the 1.0 contract. The changes are
 deliberately small: the 23-factory surface, folder conventions and model IR
 stay the same. Each item below is a change you may need to make; the release
-version decision is recorded in
-[20](../../engineering/v1-readiness/20-breaking-api-recommendations.md).
+version decision is recorded in the ADRs under `adr/`.
 
 ## 1. Update dependencies
 
@@ -116,8 +115,8 @@ layer and no multi-runtime portability promise.
 
 M12 Studio/ui-kit, cloud/CMS/AI feature specs, decorator DI, module graphs,
 GraphQL in core, multi-value `Set-Cookie` headers and nested `morphTo` paths
-are deferred or rejected. The full list with reconsideration criteria is in
-[21](../../engineering/v1-readiness/21-deferred-features.md).
+are deferred or rejected. The ADRs and `07-feature-catalog.md` record each
+with its reconsideration criteria.
 
 ## 10. Auth: native Kwiva auth → Better Auth
 

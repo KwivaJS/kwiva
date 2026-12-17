@@ -3,9 +3,7 @@
 This repository is the implementation of the Kwiva framework. The specification
 lives in the docset under `docs/framework/`. The engineering conventions are in
 `docs/engineering-coding-standard.md`; archived research rationale is kept under
-`docs/research/`. The current execution plan (R0 guardrails, R1 refactor,
-R2 catalog completion, R4 CLI track) is `docs/r1-r2-r3.md` — check it before
-starting work.
+`docs/research/`.
 
 ## Milestones
 

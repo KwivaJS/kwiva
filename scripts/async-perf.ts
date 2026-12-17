@@ -2,7 +2,7 @@
 //
 // Reproducible, machine-tolerant budgets for @kwivajs/events and @kwivajs/jobs.
 // This is a regression gate, not a capacity claim: budgets are deliberately
-// far below measured values (see docs/async-review/17-performance-and-scalability.md).
+// far below measured values so shared runners do not flip them.
 // Run: `bun run perf:async`. Not part of `ci` to avoid flaky shared runners.
 
 import { performance } from "node:perf_hooks";

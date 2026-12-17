@@ -1,3 +1,0 @@
-Invoice #1042
-Amount: $49.00
-Status: failed to render

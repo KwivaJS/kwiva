@@ -70,7 +70,7 @@ jobs:
       # Windows-specific path handling, process spawning and CLI behaviour are
       # not exercised by the Linux job; this is the smoke gate for them.
       - run: bun run typecheck
-      - run: bun test test/functionality/ --path-ignore-patterns="archive"
+      - run: bun test test/functionality/
 
   release-probe:
     runs-on: ubuntu-latest

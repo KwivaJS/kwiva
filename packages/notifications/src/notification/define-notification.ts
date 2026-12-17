@@ -1,5 +1,4 @@
-// defineNotification — multi-channel notification factory
-// (docs/plans/framework-parity-adaptation.md#W1-05).
+// defineNotification — multi-channel notification factory.
 //
 // The `const` declaration IS the notification identity: `defineNotification`
 // takes no string name argument, and by convention the const name ends with

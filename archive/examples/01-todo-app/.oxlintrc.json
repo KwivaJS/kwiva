@@ -1,3 +1,0 @@
-{
-	"ignorePatterns": ["storage/**", "**/.kwiva/**", "node_modules/**"]
-}

@@ -100,8 +100,7 @@ This ADR **supersedes ADR-0001 and ADR-0002**, and supersedes the
   pattern when M5 lands (`docs/research/09-better-auth.md`).
 
 **Related**: ADR-0001 (superseded), ADR-0002 (superseded), ADR-0004,
-ADR-0006, ADR-0007, ADR-0009, ADR-0012,
-`docs/plans/elysia-stack-revision.md`, `docs/research/07-elysia.md`
+ADR-0006, ADR-0007, ADR-0009, ADR-0012, `docs/research/07-elysia.md`
 
 ## Amendment (V1 page dispatch)
 
