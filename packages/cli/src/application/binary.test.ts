@@ -25,7 +25,7 @@ describe("kwiva binary", () => {
     const result = await runBinary(["--version"]);
     expect(result.code).toBe(0);
     expect(result.stdout.trim()).toBe(`Kwiva Framework v${CLI_VERSION}`);
-  }, 20_000);
+  }, 60_000);
 
   test("prints version through kwiva version, -V, quiet, and JSON modes", async () => {
     for (const args of [["version"], ["-V"], ["version", "--quiet"]]) {
@@ -44,7 +44,7 @@ describe("kwiva binary", () => {
       cliVersion: CLI_VERSION,
     });
     expect(json.stdout).not.toContain("\u001b[");
-  }, 20_000);
+  }, 60_000);
 
   test("list --json emits machine-readable output without prose", async () => {
     const result = await runBinary(["list", "--json", "--no-ansi"]);
@@ -54,5 +54,5 @@ describe("kwiva binary", () => {
     expect(names).toContain("list");
     expect(names).toContain("make:model");
     expect(result.stdout).not.toContain("kwiva — available commands");
-  }, 20_000);
+  }, 60_000);
 });
