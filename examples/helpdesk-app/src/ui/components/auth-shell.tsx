@@ -17,7 +17,7 @@ export function AuthShell({
 }) {
   return (
     <section className="mx-auto grid w-full max-w-5xl items-center gap-10 py-4 lg:grid-cols-[1fr_minmax(0,26rem)] lg:py-10">
-      <div className="relative hidden min-h-[30rem] flex-col justify-between overflow-hidden rounded-2xl border bg-muted/40 p-8 lg:flex">
+      <div className="relative hidden min-h-120 flex-col justify-between overflow-hidden rounded-2xl border bg-muted/40 p-8 lg:flex">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--color-muted),transparent_60%)]" />
         <div className="relative space-y-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
