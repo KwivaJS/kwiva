@@ -72,12 +72,17 @@ const TEST = `import { expect, test } from "bun:test";
 import { withApp } from "@kwivajs/testing";
 
 test("GET / renders the welcome page", async () => {
-  await withApp(async ({ http }) => {
-    const response = await http.get("/");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain("Kwiva");
-  });
+  // The app's own database config boots first (auth needs it); the harness
+  // does not open a second database on top.
+  await withApp(
+    async ({ http }) => {
+      const response = await http.get("/");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("text/html");
+      expect(await response.text()).toContain("Kwiva");
+    },
+    { configureDb: true, db: false }
+  );
 });
 `;
 
@@ -178,6 +183,7 @@ export default defineConfig({
   appName: ${JSON.stringify(name)},
   env: { secret: "BETTER_AUTH_SECRET" },
   providers: [emailPassword({ minPasswordLength: 8 })],
+  trustedOrigins: ["http://localhost:3000"],
 });
 `,
     "src/app/http/controllers/welcome.ts": WELCOME,
@@ -188,6 +194,6 @@ export default defineConfig({
     "README.md": readme(name),
     ".gitignore": "node_modules/\ndist/\nsrc/.kwiva/\n.env\n*.log\n",
     ".env.example":
-      "PORT=3000\n# Generate with: kwiva key:generate\nAPP_KEY=\n# Better Auth signing secret (required in production).\nBETTER_AUTH_SECRET=\n",
+      "PORT=3000\n# Generate with: kwiva key:generate\nAPP_KEY=\n# Public URL of this app (Better Auth callbacks and redirects).\nBETTER_AUTH_URL=http://localhost:3000\n# Better Auth signing secret, 32+ characters (required in production).\n# Generate with: openssl rand -base64 32\nBETTER_AUTH_SECRET=\n",
   };
 }

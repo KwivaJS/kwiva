@@ -38,7 +38,9 @@ export function createMcpServerHandler(options: McpServerOptions): McpHandler {
       'mcp.resolveScope is required when mcp.auth is "session" or "bearer" — an anonymous scope is not a safe default'
     );
   }
-  const engine = createEngineFetch(makeRegistrarFactory(options));
+  const engine = createEngineFetch(makeRegistrarFactory(options), {
+    responseMode: options.config.responseMode,
+  });
   return {
     fetch(request: Request): Promise<Response> {
       if (request.method === "GET" || request.method === "HEAD") {

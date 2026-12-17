@@ -19,6 +19,20 @@ describe("validateMcpConfig", () => {
     expect(config.transport).toBe("stdio");
   });
 
+  test("carries responseMode and resolveScope through", () => {
+    const resolveScope = () => ({ user: { id: "u-1" } });
+    const config = validateMcpConfig({
+      responseMode: "json",
+      resolveScope,
+    });
+    expect(config.responseMode).toBe("json");
+    expect(config.resolveScope).toBe(resolveScope);
+    expect(validateMcpConfig().responseMode).toBe("auto");
+    expect(() =>
+      validateMcpConfig({ responseMode: "bogus" as never })
+    ).toThrow(/responseMode/);
+  });
+
   test("copies opt-in lists and rejects a relative route", () => {
     const config = validateMcpConfig({
       route: "/agent",

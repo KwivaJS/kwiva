@@ -1,7 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
 
-import { getTransport, resetTransport } from "@kwivajs/mail";
-import { installResendTransport } from "@kwivajs/mail-resend";
+import {
+  createTransportFromConfig,
+  getTransport,
+  resetMailConfig,
+  resetTransport,
+  setMailConfig,
+  setTransport,
+} from "@kwivajs/mail";
+import { ResendTransport } from "@kwivajs/mail-resend";
 
 interface Captured {
   readonly authorization: string | null;
@@ -39,59 +46,70 @@ function fakeResend(): {
 
 const fake = fakeResend();
 
-afterAll(() => {
+afterEach(() => {
+  resetMailConfig();
   resetTransport();
+});
+
+afterAll(() => {
   fake.stop();
 });
 
 describe("@kwivajs/mail-resend", () => {
-  test("sends through the registered Resend transport", async () => {
-    const uninstall = installResendTransport({
+  test("sends through the Resend transport", async () => {
+    const transport = new ResendTransport({
       apiKey: "re_test_key",
       from: "desk@example.com",
       baseUrl: fake.baseUrl,
     });
-    try {
-      expect(getTransport().name).toBe("resend");
-      await getTransport().send({
-        to: ["customer@example.com"],
-        subject: "Ticket #1 updated",
-        body: "We replied to your ticket.",
-        html: "<p>We replied to your ticket.</p>",
-      });
-      const captured = fake.captured();
-      expect(captured?.path).toBe("/emails");
-      expect(captured?.authorization).toBe("Bearer re_test_key");
-      expect(captured?.body).toMatchObject({
-        from: "desk@example.com",
-        to: ["customer@example.com"],
-        subject: "Ticket #1 updated",
-      });
-    } finally {
-      uninstall();
-      resetTransport();
-    }
+    setTransport(transport);
+    expect(getTransport().name).toBe("resend");
+    await getTransport().send({
+      to: ["customer@example.com"],
+      subject: "Ticket #1 updated",
+      body: "We replied to your ticket.",
+      html: "<p>We replied to your ticket.</p>",
+    });
+    const captured = fake.captured();
+    expect(captured?.path).toBe("/emails");
+    expect(captured?.authorization).toBe("Bearer re_test_key");
+    expect(captured?.body).toMatchObject({
+      from: "desk@example.com",
+      to: ["customer@example.com"],
+      subject: "Ticket #1 updated",
+    });
   });
 
   test("a mailable From wins over the transport default", async () => {
-    const uninstall = installResendTransport({
+    const transport = new ResendTransport({
       apiKey: "re_test_key",
       from: "desk@example.com",
       baseUrl: fake.baseUrl,
     });
+    await transport.send({
+      to: ["customer@example.com"],
+      subject: "Direct",
+      body: "hello",
+      from: "agent@example.com",
+    });
+    expect(fake.captured()?.body).toMatchObject({
+      from: "agent@example.com",
+    });
+  });
+
+  test("mail.transport: resend selects it from config", () => {
+    const previous = process.env["RESEND_API_KEY"];
+    process.env["RESEND_API_KEY"] = "re_test_key";
     try {
-      await getTransport().send({
-        to: ["customer@example.com"],
-        subject: "Direct",
-        body: "hello",
-        from: "agent@example.com",
+      setMailConfig({
+        transport: "resend",
+        from: "desk@example.com",
+        env: { apiKey: "RESEND_API_KEY" },
       });
-      expect(fake.captured()?.body).toMatchObject({
-        from: "agent@example.com",
-      });
+      expect(createTransportFromConfig()?.name).toBe("resend");
     } finally {
-      uninstall();
-      resetTransport();
+      if (previous === undefined) delete process.env["RESEND_API_KEY"];
+      else process.env["RESEND_API_KEY"] = previous;
     }
   });
 });

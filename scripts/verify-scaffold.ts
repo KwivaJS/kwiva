@@ -45,7 +45,11 @@ async function probeServer(
 ): Promise<void> {
   const child = Bun.spawn([...command], {
     cwd,
-    env: { ...process.env, PORT: String(port) },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      BETTER_AUTH_URL: `http://localhost:${String(port)}`,
+    },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -112,6 +116,13 @@ try {
   await $`bun ${kwiva} new demo`.cwd(install);
 
   const demo = join(install, "demo");
+  // Fill the env the scaffold's `.env.example` documents: Better Auth needs a
+  // base URL and a 32+ character secret to boot without warnings.
+  writeFileSync(
+    join(demo, ".env"),
+    "BETTER_AUTH_URL=http://localhost:3000\n" +
+      "BETTER_AUTH_SECRET=verify-scaffold-development-secret-32-chars\n"
+  );
   const manifestPath = join(demo, "package.json");
   const manifest = JSON.parse(await Bun.file(manifestPath).text()) as {
     dependencies: Record<string, string>;
@@ -145,9 +156,9 @@ try {
   );
   await probeServer(
     demo,
-    ["bun", "bootstrap/server.ts"],
+    [kwiva, "serve", "--port", "39118"],
     39118,
-    "bootstrap/server.ts"
+    "kwiva serve"
   );
   process.stdout.write(
     "\nverify:scaffold: fresh app installs, tests and serves.\n"

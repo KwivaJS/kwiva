@@ -58,17 +58,17 @@ migrations, factories and seeders.
 | ------------------------ | ------------------------------------------------------------------------ |
 | App + kernel composition | `src/bootstrap/app.ts`                                                   |
 | Auth runtime + policies  | `bootstrap/policies.ts`, `src/app/auth/`, `src/config/auth.ts`           |
-| Config sections          | `src/config/*.ts` (incl. `audit.ts`, `locale.ts`, `panel.ts`)             |
+| Config sections          | `src/config/*.ts` (incl. `audit.ts`, `locale.ts`, `pages.ts`, `panel.ts`) |
 | Feature modules          | `src/modules/*/module.ts`                                                |
 | Models, auto REST, FTS   | `src/modules/*/models/`, `src/database/migrations/`                      |
 | Services + tenancy       | `src/modules/*/services/`                                                |
 | Policies/gates           | `src/modules/*/policies/`                                                |
 | Custom workflow routes   | `src/modules/*/http/`                                                    |
 | Events + bus + listeners | `src/modules/desk/events/`, `src/modules/desk/listeners/`                |
-| Mail                     | `src/modules/desk/mail/`, `src/bootstrap/mail.ts`                         |
+| Mail                     | `src/modules/desk/mail/`, `src/config/mail.ts`                            |
 | Jobs/tasks               | `src/modules/desk/jobs/`, `src/modules/desk/tasks/`                      |
 | Durable workflows        | `src/modules/desk/workflows/`, `src/config/workflows.ts`                 |
-| MCP tools                | `src/modules/desk/mcp/tools/`                                            |
+| MCP tools + scope        | `src/modules/desk/mcp/tools/`, `src/config/mcp.ts`                       |
 | CLI commands             | `src/modules/desk/commands/`                                             |
 | Notifications            | `src/app/notifications/`, `src/app/models/notification.ts`               |
 | Panel back office        | `src/app/panel/`, `src/config/panel.ts`, `src/ui/layouts/panel/`          |

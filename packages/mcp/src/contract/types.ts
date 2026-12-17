@@ -159,6 +159,14 @@ export interface McpHandler {
   fetch(request: Request): Promise<Response>;
 }
 
+/**
+ * Response shaping for one MCP HTTP exchange (ADR-0021 D1):
+ * - `auto` (default) upgrades to SSE only when the exchange needs it,
+ * - `sse` always streams,
+ * - `json` never streams, so mid-call notifications are dropped.
+ */
+export type McpResponseMode = "auto" | "sse" | "json";
+
 /** Handle for a running stdio MCP server. */
 export interface McpStdioHandle {
   close(): Promise<void>;

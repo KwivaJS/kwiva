@@ -27,6 +27,7 @@ import {
   validateStorageConfig,
   withServerAssets,
 } from "@kwivajs/storage";
+import { validatePagesConfig } from "@kwivajs/ui/server";
 import { validateWorkflowsConfig } from "@kwivajs/workflows";
 
 /** Validate every known section and apply the process-wide ones. */
@@ -78,6 +79,8 @@ export function applyConfigSections(config: ConfigDefinition): void {
   }
   const panel = config["panel"];
   if (panel !== undefined) validatePanelConfig(panel);
+  const pages = config["pages"];
+  if (pages !== undefined) validatePagesConfig(pages);
   const openapi = config["openapi"];
   if (openapi !== undefined) validateOpenApiConfig(openapi);
 }

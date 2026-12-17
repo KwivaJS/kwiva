@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import type { McpRegistrarFactory } from "../contract/types";
 import { createMcpFetch } from "./mcp-adapter";
 
 async function rpc(
@@ -26,6 +27,46 @@ async function rpc(
 }
 
 describe("mcp-adapter", () => {
+  test("json responseMode is opt-in; the default keeps notifications", () => {
+    const factory: McpRegistrarFactory = (registrar) => {
+      registrar.registerTool(
+        "ping",
+        { description: "Ping tool", inputJsonSchema: { type: "object" } },
+        async () => ({ content: [{ type: "text", text: "pong" }] })
+      );
+    };
+    const warn = console.warn;
+    const warnings: string[] = [];
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args.map(String).join(" "));
+    };
+    try {
+      createMcpFetch(factory);
+      expect(warnings).toEqual([]);
+      createMcpFetch(factory, { responseMode: "json" });
+      expect(warnings.some((line) => line.includes("responseMode"))).toBe(true);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
+  test("every response mode still serves tool calls", async () => {
+    const factory: McpRegistrarFactory = (registrar) => {
+      registrar.registerTool(
+        "ping",
+        { description: "Ping tool", inputJsonSchema: { type: "object" } },
+        async () => ({ content: [{ type: "text", text: "pong" }] })
+      );
+    };
+    for (const responseMode of ["auto", "sse", "json"] as const) {
+      const handler = createMcpFetch(factory, { responseMode });
+      const listed = await rpc(handler, "tools/list");
+      const tools = (listed["result"] as { tools: Array<{ name: string }> })
+        .tools;
+      expect(tools.map((tool) => tool.name)).toEqual(["ping"]);
+    }
+  });
+
   test("registers a tool and advertises its JSON Schema", async () => {
     const handler = createMcpFetch((registrar) => {
       registrar.registerTool(

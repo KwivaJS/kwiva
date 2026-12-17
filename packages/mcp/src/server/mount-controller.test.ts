@@ -59,6 +59,18 @@ describe("mountMcpController", () => {
     ).toThrow(/resolveScope is required/);
   });
 
+  test("config-provided resolveScope satisfies the auth requirement", async () => {
+    const controller = mountMcpController(
+      { enabled: true, resolveScope },
+      { tools: [], middleware: [authMiddleware] }
+    );
+    const { request, body } = rpcRequest("tools/list");
+    const response = (await controller.routes[0]!.handler!(
+      context(request, body)
+    )) as Response;
+    expect(response.status).toBe(200);
+  });
+
   test("session auth requires auth middleware on the mount", () => {
     expect(() =>
       mountMcpController({ enabled: true }, { tools: [], resolveScope })

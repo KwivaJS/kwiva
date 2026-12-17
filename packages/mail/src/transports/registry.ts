@@ -35,9 +35,10 @@ export function resetMailTransports(): void {
  * when config is absent or names an unknown provider.
  */
 export function createTransportFromConfig(): Transport | undefined {
-  const name = getMailConfig()?.transport;
+  const config = getMailConfig();
+  const name = config?.transport;
   if (name === undefined) return undefined;
   if (name === "memory") return new MemoryTransport();
   if (name === "console") return new ConsoleTransport();
-  return registered.get(name)?.create();
+  return registered.get(name)?.create(config);
 }

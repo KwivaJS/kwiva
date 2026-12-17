@@ -1858,8 +1858,7 @@
   ],
   "packages/mail-resend/src/index.ts": [
     "ResendTransport",
-    "ResendTransportOptions",
-    "installResendTransport"
+    "ResendTransportOptions"
   ],
   "packages/mail/src/index.ts": [
     "Address",
@@ -1919,6 +1918,7 @@
     "McpJsonField",
     "McpRegistrarFactory",
     "McpRequestScope",
+    "McpResponseMode",
     "McpSchemaIssue",
     "McpSchemaJsonConverter",
     "McpSchemaResult",
@@ -2985,9 +2985,12 @@
     "writeSnapshot"
   ],
   "packages/ui/src/server.ts": [
+    "PageMiddlewareFactory",
+    "PagesConfig",
     "PagesControllerOptions",
     "createPagesController",
-    "discoverLayouts"
+    "discoverLayouts",
+    "validatePagesConfig"
   ],
   "packages/workflows/src/index.ts": [
     "AnyWorkflowDefinition",

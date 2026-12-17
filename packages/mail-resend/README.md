@@ -3,8 +3,8 @@
 Opt-in [Resend](https://resend.com) transport for [`@kwivajs/mail`](../mail).
 The `resend` SDK is sealed inside this package.
 
-`@kwivajs/mail` ships memory and console transports and built-in SMTP. Install
-this adapter to deliver through Resend.
+`@kwivajs/mail` ships memory and console transports and built-in SMTP. Add this
+adapter to deliver through Resend.
 
 ## Install
 
@@ -14,22 +14,42 @@ bun add @kwivajs/mail-resend
 
 ## Usage
 
-### Install the transport
+### Select it in config
+
+Importing the package registers the `"resend"` transport; `src/config/mail.ts`
+selects it by name and names the env key — never the secret:
 
 ```ts
-import { installResendTransport } from "@kwivajs/mail-resend";
+// src/config/mail.ts
+import { defineConfig, env } from "@kwivajs/core";
+import "@kwivajs/mail-resend"; // registers the "resend" transport
 
-const uninstall = installResendTransport({
-  apiKey: process.env.RESEND_API_KEY!,
-  from: "hello@example.com", // default From when a mailable omits one
+export default defineConfig({
+  transport: env("MAIL_TRANSPORT", "resend"),
+  from: env("MAIL_FROM", "hello@example.com"),
+  env: { apiKey: "RESEND_API_KEY" },
 });
-
-// later
-uninstall();
 ```
 
-`installResendTransport` registers the `"resend"` transport and makes it the
-active default; the returned function unregisters it.
+The adapter reads its API key from the env var named by `mail.env.apiKey`
+(falling back to `RESEND_API_KEY`) and its default sender from `mail.from`.
+Boot resolves the configured transport, so no bootstrap installer is needed.
+The memory transport stays the hermetic default when Resend is not configured.
+
+### Direct construction
+
+`ResendTransport` is public for cases config cannot express (a proxy base URL
+in tests, a per-message transport):
+
+```ts
+import { ResendTransport } from "@kwivajs/mail-resend";
+
+const transport = new ResendTransport({
+  apiKey: process.env.RESEND_API_KEY!,
+  from: "hello@example.com",
+  baseUrl: "http://localhost:4010", // tests/proxies only
+});
+```
 
 ### Options
 
@@ -44,33 +64,6 @@ interface ResendTransportOptions {
 }
 ```
 
-### Select it in config
-
-`src/config/mail.ts` names the transport and the env key — never the secret:
-
-```ts
-// src/config/mail.ts
-import { defineConfig, env } from "@kwivajs/core";
-
-export default defineConfig({
-  from: { address: "hello@example.com", name: "My App" },
-  transport: "resend",
-  env: { apiKey: "RESEND_API_KEY" },
-});
-```
-
-Config names the transport; install the adapter in the app bootstrap entry
-(or test setup) so the `"resend"` transport is registered:
-
-```ts
-// bootstrap/mail.ts
-import { installResendTransport } from "@kwivajs/mail-resend";
-
-export const disposeMail = installResendTransport({
-  apiKey: process.env.RESEND_API_KEY!,
-});
-```
-
 ### Attachments
 
 Resend requires in-memory attachments: use `Attachment.fromData(...)`, not
@@ -78,8 +71,7 @@ Resend requires in-memory attachments: use `Attachment.fromData(...)`, not
 
 ## Main exports
 
-`installResendTransport`, `ResendTransport`, and the
-`ResendTransportOptions` type.
+`ResendTransport` and the `ResendTransportOptions` type.
 
 ## Documentation
 

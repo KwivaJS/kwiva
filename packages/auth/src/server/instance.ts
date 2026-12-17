@@ -52,7 +52,8 @@ export function resolveAuthSecret(config: AuthConfig): string {
       "Better Auth requires BETTER_AUTH_SECRET in production (auth.env.secret)"
     );
   }
-  return "kwiva-local-development-secret";
+  // Better Auth wants 32+ characters; this is a dev-only fallback.
+  return "kwiva-local-development-only-secret-do-not-use-in-production";
 }
 
 function resolveSocialProviders(

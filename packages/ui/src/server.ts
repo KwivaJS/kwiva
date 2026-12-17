@@ -5,3 +5,5 @@
 // unchanged.
 
 export * from "./render/server";
+export { validatePagesConfig } from "./pages/config";
+export type { PageMiddlewareFactory, PagesConfig } from "./pages/config";

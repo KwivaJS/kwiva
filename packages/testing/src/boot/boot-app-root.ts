@@ -36,6 +36,7 @@ import {
 import { policiesFromModules, registerPolicies } from "@kwivajs/auth";
 import type { AuthInstance } from "@kwivajs/auth";
 import type { AssetManifest } from "@kwivajs/ui";
+import type { PagesConfig } from "@kwivajs/ui/server";
 
 import {
   bootControllers,
@@ -185,6 +186,23 @@ export function makeShutdown(
   };
 }
 
+/**
+ * Effective page-middleware resolver: explicit boot option, then the app
+ * declaration, then `src/config/pages.ts`.
+ */
+export function resolvePageMiddleware(
+  options: Pick<BootAppRootOptions, "pageMiddleware">,
+  app: Pick<AppDefinition, "pageMiddleware">,
+  config: ConfigDefinition
+): BootAppRootOptions["pageMiddleware"] {
+  const section = config["pages"] as PagesConfig | undefined;
+  return (
+    options.pageMiddleware ??
+    (app.pageMiddleware as BootAppRootOptions["pageMiddleware"]) ??
+    (section?.middleware as BootAppRootOptions["pageMiddleware"])
+  );
+}
+
 /** Models for auto-exposed REST routes (explicit list wins). */
 function modelsFor(
   options: BootAppRootOptions,
@@ -284,9 +302,7 @@ async function composeAppUnits(
   const { controller: pagesController, count: pageCount } =
     await pagesControllerFor(registry, root, {
       ...options,
-      pageMiddleware:
-        options.pageMiddleware ??
-        (app.pageMiddleware as BootAppRootOptions["pageMiddleware"]),
+      pageMiddleware: resolvePageMiddleware(options, app, config),
     });
   return { controllers, policies, pagesController, pageCount };
 }

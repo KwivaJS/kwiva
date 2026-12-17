@@ -3,6 +3,9 @@
 
 import { KwivaError } from "@kwivajs/core";
 
+import type { McpResponseMode } from "../contract/types";
+import type { McpScopeResolver } from "../server/factory";
+
 export interface McpConfig {
   enabled?: boolean;
   route?: string;
@@ -14,6 +17,16 @@ export interface McpConfig {
   scopes?: string[];
   /** Refuse calls without a resolved tenant (multi-tenant apps). */
   requireTenant?: boolean;
+  /**
+   * Resolve caller/tenant scope. A config-level alternative to the
+   * `defineApp` `mcp.resolveScope` declaration (the declaration wins).
+   */
+  resolveScope?: McpScopeResolver;
+  /**
+   * HTTP response shaping: `auto` (default), `sse`, or `json`.
+   * `json` drops mid-call notifications; subscription streams stay SSE.
+   */
+  responseMode?: McpResponseMode;
 }
 
 /** Fully resolved config consumed by the server/transport layer. */
@@ -27,6 +40,8 @@ export interface ValidatedMcpConfig {
   readOnly: boolean;
   scopes: string[];
   requireTenant: boolean;
+  resolveScope?: McpScopeResolver;
+  responseMode: McpResponseMode;
 }
 
 /** Defaults applied before validation. */
@@ -40,6 +55,7 @@ export const DEFAULT_MCP_CONFIG: ValidatedMcpConfig = {
   readOnly: false,
   scopes: [],
   requireTenant: false,
+  responseMode: "auto",
 };
 
 /**
@@ -61,6 +77,17 @@ export function validateMcpConfig(config: McpConfig = {}): ValidatedMcpConfig {
   if (!route.startsWith("/")) {
     throw new KwivaError("BAD_REQUEST", 'mcp.route must start with "/"');
   }
+  const responseMode = config.responseMode ?? DEFAULT_MCP_CONFIG.responseMode;
+  if (
+    responseMode !== "auto" &&
+    responseMode !== "sse" &&
+    responseMode !== "json"
+  ) {
+    throw new KwivaError(
+      "BAD_REQUEST",
+      'mcp.responseMode must be "auto", "sse" or "json"'
+    );
+  }
   return {
     enabled: config.enabled ?? DEFAULT_MCP_CONFIG.enabled,
     route,
@@ -71,5 +98,9 @@ export function validateMcpConfig(config: McpConfig = {}): ValidatedMcpConfig {
     readOnly: config.readOnly ?? DEFAULT_MCP_CONFIG.readOnly,
     scopes: [...(config.scopes ?? [])],
     requireTenant: config.requireTenant ?? DEFAULT_MCP_CONFIG.requireTenant,
+    responseMode,
+    ...(config.resolveScope === undefined
+      ? {}
+      : { resolveScope: config.resolveScope }),
   };
 }

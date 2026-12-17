@@ -481,11 +481,11 @@ secret store. None exports an app-facing `defineX` factory or `make:` target.
 
 ### @kwivajs/mail-resend
 
-- **Owns**: the sealed Resend engine and HTTP mail transport. Selected with
-  `mail.transport: "resend"` plus env references.
+- **Owns**: the sealed Resend engine and HTTP mail transport. Registers itself
+  on import; selected with `mail.transport: "resend"` plus env references.
 - **Depends on**: `@kwivajs/mail`.
-- **Public surface**: `ResendTransport`, `installResendTransport`, and option
-  types. No `defineResendTransport` or `defineMailTransport`.
+- **Public surface**: `ResendTransport` and its option type. No
+  `defineResendTransport` or `defineMailTransport`.
 
 ## Proposed M12 product packages
 

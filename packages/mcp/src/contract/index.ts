@@ -7,6 +7,7 @@ export type {
   McpInput,
   McpJsonField,
   McpRegistrarFactory,
+  McpResponseMode,
   McpSchemaIssue,
   McpSchemaJsonConverter,
   McpSchemaResult,

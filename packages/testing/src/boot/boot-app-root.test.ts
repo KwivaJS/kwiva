@@ -13,7 +13,7 @@ import {
 import { defineController, defineMiddleware } from "@kwivajs/http";
 import { dirname, join } from "node:path";
 
-import { bootAppFromRoot } from "./boot-app-root";
+import { bootAppFromRoot, resolvePageMiddleware } from "./boot-app-root";
 
 const ROOT = join(dirname(import.meta.dir), "tests", "fixtures", "app");
 
@@ -73,6 +73,29 @@ describe("bootAppFromRoot", () => {
       await boot.shutdown();
     }
   }, 20_000);
+});
+
+describe("resolvePageMiddleware", () => {
+  const middleware = defineMiddleware(async () => undefined);
+  const fromOption = () => [middleware];
+  const fromApp = () => [middleware];
+  const configMiddleware = () => [middleware];
+  const config = { pages: { middleware: configMiddleware } };
+
+  test("precedence is boot option > app declaration > config section", () => {
+    expect(
+      resolvePageMiddleware(
+        { pageMiddleware: fromOption },
+        { pageMiddleware: fromApp },
+        config
+      )
+    ).toBe(fromOption);
+    expect(resolvePageMiddleware({}, { pageMiddleware: fromApp }, config)).toBe(
+      fromApp
+    );
+    expect(resolvePageMiddleware({}, {}, config)).toBe(configMiddleware);
+    expect(resolvePageMiddleware({}, {}, {})).toBeUndefined();
+  });
 });
 
 describe("bootAppFromRoot openAPI config", () => {

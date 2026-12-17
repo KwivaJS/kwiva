@@ -1,10 +1,12 @@
 // @kwivajs/mail-resend — Resend transport sealed in this package.
 // App code imports only @kwivajs/*; the `resend` engine never escapes.
+//
+// The adapter registers itself on import, so `src/config/mail.ts` selects it
+// by name (`transport: "resend"`) and no bootstrap installer is needed.
 
 import {
   registerMailTransport,
-  setTransport,
-  unregisterMailTransport,
+  type MailConfig,
   type OutgoingMessage,
   type Transport,
 } from "@kwivajs/mail";
@@ -76,16 +78,27 @@ export class ResendTransport implements Transport {
   }
 }
 
-/** Register and select Resend as the active transport; returns an uninstaller. */
-export function installResendTransport(
-  options: ResendTransportOptions
-): () => void {
-  registerMailTransport({
-    name: "resend",
-    create: () => new ResendTransport(options),
-  });
-  setTransport(new ResendTransport(options));
-  return () => {
-    unregisterMailTransport("resend");
-  };
+/** Read the API key through `mail.env.apiKey`, then `RESEND_API_KEY`. */
+function resolveApiKey(config: MailConfig | undefined): string {
+  const ref = config?.env?.["apiKey"];
+  const fromRef = ref === undefined ? undefined : process.env[ref];
+  return fromRef ?? process.env["RESEND_API_KEY"] ?? "";
 }
+
+// `mail.transport: "resend"` resolves this definition at boot; the env ref
+// (or RESEND_API_KEY) supplies the secret and `mail.from` the default sender.
+registerMailTransport({
+  name: "resend",
+  create: (config) => {
+    const apiKey = resolveApiKey(config);
+    if (apiKey === "") {
+      throw new Error(
+        "Resend transport requires an API key (mail.env.apiKey or RESEND_API_KEY)"
+      );
+    }
+    return new ResendTransport({
+      apiKey,
+      ...(config?.from === undefined ? {} : { from: config.from }),
+    });
+  },
+});

@@ -1,11 +1,19 @@
 import { defineConfig, env } from "@kwivajs/core";
 
-// `mail` — owned by @kwivajs/mail (MailConfig). Memory transport is hermetic;
-// set MAIL_TRANSPORT=smtp (with the env vars named below) to opt into a real
-// provider. No credential values live in this file. MAIL_* overrides apply.
+// Importing the adapter registers the "resend" transport; config selects it.
+// The memory transport is the hermetic default, so dev, CI and tests need no
+// credentials. Set RESEND_API_KEY (and optionally MAIL_TRANSPORT) to opt in.
+import "@kwivajs/mail-resend";
+
+// `mail` — owned by @kwivajs/mail (MailConfig). No credential values live in
+// this file: `env` holds the ENV VAR NAMES the adapters read. MAIL_* overrides
+// apply on top.
 export default defineConfig({
-  /** memory | console | a registered provider name. */
-  transport: env("MAIL_TRANSPORT", "memory"),
+  /** memory | console | resend | a registered provider name. */
+  transport: env(
+    "MAIL_TRANSPORT",
+    process.env["RESEND_API_KEY"] ? "resend" : "memory"
+  ),
   /** Default From address when a mailable omits one. */
   from: env("MAIL_FROM", "helpdesk@example.com"),
   /** Env var names read by provider adapters (values stay in the environment). */
@@ -14,6 +22,6 @@ export default defineConfig({
     port: "MAIL_PORT",
     username: "MAIL_USERNAME",
     password: "MAIL_PASSWORD",
-    apiKey: "MAIL_API_KEY",
+    apiKey: "RESEND_API_KEY",
   },
 });

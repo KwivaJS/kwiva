@@ -23,9 +23,12 @@ the v1 monolith; it is the right engine.
 
 - Only `packages/mcp/src/mcp/mcp-adapter.ts` imports `@modelcontextprotocol/*`.
 - Pin `^2`. v1 is not installed anywhere.
-- `createMcpHandler(factory)` is used (per-request, stateless); `responseMode`
-  pinned to `"json"` (no mid-call SSE needed in v1 MCP surfaces);
-  `registerTool` only.
+- `createMcpHandler(factory)` is used (per-request, stateless); `registerTool`
+  only. `responseMode` is config-driven (`mcp.responseMode`): `"auto"` by
+  default (SSE only when the exchange needs it, so mid-call notifications are
+  preserved), `"sse"` to always stream, and `"json"` as an explicit opt-in for
+  clients that cannot stream (it drops mid-call notifications; subscription
+  streams are still served over SSE).
 
 ### D2 — Transports
 

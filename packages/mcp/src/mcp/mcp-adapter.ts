@@ -15,6 +15,7 @@ import type {
   McpFactoryContext,
   McpHandler,
   McpRegistrarFactory,
+  McpResponseMode,
   McpStdioHandle,
   McpToolCallback,
   McpToolRegistration,
@@ -102,10 +103,24 @@ export async function createMcpServer(
   return server;
 }
 
+/** Response-shaping options for the HTTP engine bridge. */
+export interface McpFetchOptions {
+  /**
+   * `auto` (default) streams only when needed, `sse` always streams, and
+   * `json` never streams (mid-call notifications are dropped).
+   */
+  responseMode?: McpResponseMode;
+}
+
 /** Wrap a Kwiva registrar factory in a web-standard, stateless MCP handler. */
-export function createMcpFetch(factory: McpRegistrarFactory): McpHandler {
+export function createMcpFetch(
+  factory: McpRegistrarFactory,
+  options: McpFetchOptions = {}
+): McpHandler {
   const handler = createMcpHandler(makeEngineFactory(factory), {
-    responseMode: "json",
+    ...(options.responseMode === undefined
+      ? {}
+      : { responseMode: options.responseMode }),
   });
   return {
     fetch(request: Request): Promise<Response> {

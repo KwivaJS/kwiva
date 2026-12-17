@@ -84,6 +84,13 @@ export interface WithAppOptions {
   name?: string;
   /** Fresh in-memory PGLite lifecycle (default `true`; `false` skips it). */
   db?: boolean;
+  /**
+   * Configure the database from the app's `src/config/database.ts` during
+   * boot (default `false`; the harness's own `db` lifecycle owns it). Set
+   * this with `db: false` when a boot-time runtime (auth, workflows) needs a
+   * database before the test body runs.
+   */
+  configureDb?: boolean;
   /** Explicit route map for the test client. */
   routes?: RouteMap;
   /** Base URL for the in-process client (default `"http://localhost"`). */
@@ -129,7 +136,7 @@ function bootOptions(cwd: string, options: WithAppOptions): BootAppRootOptions {
     root: cwd,
     name: options.name ?? "test",
     mountModelRoutes: options.db ?? true,
-    configureDb: false,
+    configureDb: options.configureDb ?? false,
     ...(options.services !== undefined ? { services: options.services } : {}),
     ...(options.state !== undefined ? { state: options.state } : {}),
     ...(options.decorate !== undefined ? { decorate: options.decorate } : {}),

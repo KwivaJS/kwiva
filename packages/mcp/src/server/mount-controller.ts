@@ -87,8 +87,17 @@ export function mountMcpController(
   if (!validated.enabled) {
     return defineController({ routes: () => {} });
   }
+  const {
+    providers: _providers,
+    middleware,
+    resolveScope: declaredScope,
+    ...serverOptions
+  } = options;
+  // The defineApp declaration is an override; the config section is the
+  // default source (so `src/config/mcp.ts` can own the scope resolver).
+  const resolveScope = declaredScope ?? validated.resolveScope;
   if (validated.auth !== "none") {
-    if (options.resolveScope === undefined) {
+    if (resolveScope === undefined) {
       throw new KwivaError(
         "BAD_REQUEST",
         'mcp.resolveScope is required when mcp.auth is "session" or "bearer" — an anonymous scope is not a safe default'
@@ -102,9 +111,9 @@ export function mountMcpController(
     }
   }
   const tools = registerMcpTools(toolsOf(options));
-  const { providers: _providers, middleware, ...serverOptions } = options;
   const handler = createMcpServerHandler({
     ...serverOptions,
+    ...(resolveScope === undefined ? {} : { resolveScope }),
     config: validated,
     tools,
   });

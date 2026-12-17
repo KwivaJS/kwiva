@@ -77,9 +77,10 @@ import { MemoryTransport, setTransport } from "@kwivajs/mail";
 setTransport(new MemoryTransport());
 ```
 
-`SmtpTransport` is built in. Resend is installed from `@kwivajs/mail-resend`
-(`installResendTransport({ apiKey })`) or selected in config; the package
-registers itself under the `"resend"` transport name.
+`SmtpTransport` is built in. Resend comes from `@kwivajs/mail-resend`:
+importing the package registers the `"resend"` transport, and
+`mail.transport: "resend"` selects it (the adapter reads the API key from
+`mail.env.apiKey`, or `RESEND_API_KEY`, and the sender from `mail.from`).
 
 ## Configuration
 

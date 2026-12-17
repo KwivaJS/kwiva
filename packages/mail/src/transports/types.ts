@@ -1,5 +1,7 @@
 // Mail transport seam + address/attachment helpers.
 
+import type { MailConfig } from "../mail/config";
+
 /** A rendered mail ready for (or just passed to) a transport. */
 export interface OutgoingMessage {
   to: string[];
@@ -95,8 +97,12 @@ export interface Transport {
 export interface MailTransportDefinition {
   /** Provider identity, e.g. `resend` or `smtp`. */
   readonly name: string;
-  /** Create a transport instance from the definition. */
-  create(): Transport;
+  /**
+   * Create a transport instance. Receives the applied `MailConfig` so an
+   * adapter can read its env refs and default sender without a bootstrap
+   * installer.
+   */
+  create(config?: MailConfig): Transport;
 }
 
 /** Normalize a provider definition for the internal transport registry. */
