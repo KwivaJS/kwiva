@@ -1,4 +1,4 @@
-# @kwiva/mail
+# @kwivajs/mail
 
 ## 1.0.0
 
@@ -16,7 +16,7 @@
   makes `MailConfig.transport` select providers at boot, config-driven transport
   installation in the shared boot seam, and route-envelope builders extracted so
   the route renderer stays within the size budget.
-- e4210f4: Add the `MailTransportDefinition` contract, the sealed `@kwiva/mail-resend`
+- e4210f4: Add the `MailTransportDefinition` contract, the sealed `@kwivajs/mail-resend`
   provider package and the in-package SMTP transport. Select a transport with
   `mail.transport` in `src/config/mail.ts`; each transport reads its credentials
   from environment variables or Cloud secrets through internal installers. No
@@ -32,7 +32,7 @@
   `defineCommand` moved into core; and uniform provider installers for Better
   Auth, pg-boss, Resend and SMTP.
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
@@ -46,7 +46,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -74,7 +74,7 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0
 
 ## 0.2.0
 
@@ -86,7 +86,7 @@
 ### Patch Changes
 
 - 511f51f: R1: split the mail, templates, and transports modules into domain folders;
-  `escapeHtml` now re-exports the shared `@kwiva/core` helper. Public barrel
+  `escapeHtml` now re-exports the shared `@kwivajs/core` helper. Public barrel
   unchanged.
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
@@ -94,7 +94,7 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
+  - @kwivajs/core@0.2.0
 
 ## 0.1.0
 
@@ -108,11 +108,11 @@
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
-  - @kwiva/core@0.1.1
+  - @kwivajs/core@0.1.1
 
 ## 0.0.1
 
 ### Patch Changes
 
 - Updated dependencies [eb99db8]
-  - @kwiva/core@0.1.0
+  - @kwivajs/core@0.1.0

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { User } from "#/modules/workspace/models/user";
 import { bootServer, request, teardown } from "./harness";
-import type { BootedRoot } from "@kwiva/testing/boot";
+import type { BootedRoot } from "@kwivajs/testing/boot";
 
 let app: BootedRoot;
 

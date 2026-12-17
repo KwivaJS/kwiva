@@ -9,22 +9,22 @@
 // (runtime maps + `RouteTree`/`PageTree` interfaces + the
 // `ClientRegister` augmentation that types the singleton).
 
-import { assembleApp, loadAppDefinition, loadConfig } from "@kwiva/core";
-import { isRecord } from "@kwiva/core/guards";
+import { assembleApp, loadAppDefinition, loadConfig } from "@kwivajs/core";
+import { isRecord } from "@kwivajs/core/guards";
 import {
   bunJoinPath,
   bunRelativePath,
   bunWriteText,
-} from "@kwiva/core/bun-native";
-import { boundOf, registeredModels, restRoutes } from "@kwiva/data";
+} from "@kwivajs/core/bun-native";
+import { boundOf, registeredModels, restRoutes } from "@kwivajs/data";
 import {
   bindRouteIds,
   v,
   type Controller,
   type RouteDefinition,
-} from "@kwiva/http";
-import { PANEL_RPC_ROUTES } from "@kwiva/panel/build";
-import { pagesFromRegistry } from "@kwiva/ui";
+} from "@kwivajs/http";
+import { PANEL_RPC_ROUTES } from "@kwivajs/panel/build";
+import { pagesFromRegistry } from "@kwivajs/ui";
 
 import { introspect, type IntrospectedType } from "./introspect";
 
@@ -336,7 +336,7 @@ export function emitRouteTree(
     "",
     `export const layoutFiles: string[] = ${JSON.stringify([...layouts].sort())};`,
     "",
-    'declare module "@kwiva/client" {',
+    'declare module "@kwivajs/client" {',
     "  interface ClientRegister {",
     "    routes: RouteTree;",
     "  }",

@@ -1,7 +1,7 @@
 // URL-keyed route data cache (client runtime, engine-free).
 //
 // Native `Map` + timestamps only: no TanStack Query import (engine seal) and
-// no `node:*`. `@kwiva/client` may bridge this cache into its query client;
+// no `node:*`. `@kwivajs/client` may bridge this cache into its query client;
 // until then it powers soft-visit freshness and hover prefetch de-duplication.
 
 /** Default freshness window for a cached route (30s). */

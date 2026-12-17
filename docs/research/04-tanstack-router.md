@@ -1,7 +1,7 @@
 # Research — TanStack Router (v1)
 
 **Source**: https://tanstack.com/router (docs), live research 2026-09-08
-**Relevance**: **Reference only** (ADR-0005, ADR-0016) — the ergonomics model for `@kwiva/router` (owned, zero dependency).
+**Relevance**: **Reference only** (ADR-0005, ADR-0016) — the ergonomics model for `@kwivajs/router` (owned, zero dependency).
 
 ## Why Router (not Start)
 
@@ -19,7 +19,7 @@ TanStack Router is the fully client+server routing library. **TanStack Start** i
 
 ## SSR Primitives (documented — the pattern our renderer mirrors)
 
-The SSR utility shape (`createRequestHandler`, `defaultRenderHandler`, `defaultStreamHandler`, `renderRouterToStream`, `RouterClient` hydration) is the reference for `@kwiva/react`'s SSR orchestration:
+The SSR utility shape (`createRequestHandler`, `defaultRenderHandler`, `defaultStreamHandler`, `renderRouterToStream`, `RouterClient` hydration) is the reference for `@kwivajs/react`'s SSR orchestration:
 
 - `createRequestHandler` takes a **web-standard Request**, returns a web-standard Response promise — the exact boundary our owned HTTP pipeline provides.
 - Streaming dehydration/hydration for late data (stream data alongside markup) — mirrored by our `stream(promise)` deferreds.
@@ -46,4 +46,4 @@ Kwiva implements these natively so upstream API drift is contained (the library 
 
 ## Version Tracking
 
-Track Router v1 ergonomics each release (as a reference) — adopt good ideas into `@kwiva/router` through ADRs; no version pin exists because there is no dependency.
+Track Router v1 ergonomics each release (as a reference) — adopt good ideas into `@kwivajs/router` through ADRs; no version pin exists because there is no dependency.

@@ -1,7 +1,7 @@
 // Prompt surface backed by @clack/prompts (ADR-0134). Prompts degrade to
 // defaults in non-interactive runs rather than hanging a CI job.
 
-import { KwivaError, type CommandInput } from "@kwiva/core";
+import { KwivaError, type CommandInput } from "@kwivajs/core";
 import {
   confirm as clackConfirm,
   isCancel,

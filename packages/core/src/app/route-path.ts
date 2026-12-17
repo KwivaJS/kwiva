@@ -1,6 +1,6 @@
 // Route-path joining — the single home for composing a prefix with a path.
 //
-// `@kwiva/http`'s controller builder and `@kwiva/core`'s module system both
+// `@kwivajs/http`'s controller builder and `@kwivajs/core`'s module system both
 // need identical semantics (module prefix + controller/page path), so the
 // pure helper lives in core and http imports it.
 

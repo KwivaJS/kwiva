@@ -2,7 +2,7 @@
 title: ADR-0127 — CSS first; motion only where necessary
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0127 — CSS first; motion only where necessary

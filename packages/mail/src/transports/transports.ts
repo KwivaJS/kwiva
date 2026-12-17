@@ -6,7 +6,7 @@
 // transports: each implements `Transport` in its own file in this folder, and
 // no delivery engine may be imported outside it (engine seal, ADR-0009).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { Transport } from "./types";
 

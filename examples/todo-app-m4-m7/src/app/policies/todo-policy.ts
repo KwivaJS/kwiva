@@ -1,5 +1,5 @@
-import { definePolicy } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
+import { definePolicy } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
 
 /** The resource shape the rules read (a Todo model instance satisfies it). */
 export interface TodoResource {

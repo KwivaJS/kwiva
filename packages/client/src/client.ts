@@ -1,14 +1,14 @@
 // The `client` singleton — typed proxy over the app's routes (M4, 4.3).
 //
 // Config-built, no factory (ADR-0013): `import { client } from
-// "@kwiva/client"` after boot wires it via `initClient` (config section +
+// "@kwivajs/client"` after boot wires it via `initClient` (config section +
 // generated route map). Transport is native `fetch` over the generated route
 // map (ADR-0012), sealed here: the proxy resolves a route id to its method
 // and path template (`client.PostsController.get({ params })`), so app code
 // never touches the transport.
 
-import { type ErrorCode } from "@kwiva/core/errors";
-import { isRecord } from "@kwiva/core/guards";
+import { type ErrorCode } from "@kwivajs/core/errors";
+import { isRecord } from "@kwivajs/core/guards";
 
 import { toClientError } from "./client-errors";
 import { buildRouteUrl, ClientRequestError } from "./route-codec";

@@ -1,23 +1,23 @@
-// @kwiva/ui/server — Bun-native server-only page serving (M4, batch 4.6).
+// @kwivajs/ui/server — Bun-native server-only page serving (M4, batch 4.6).
 //
-// `createPagesController` compiles discovered pages into ONE `@kwiva/http`
+// `createPagesController` compiles discovered pages into ONE `@kwivajs/http`
 // fallback route: Elysia keeps serving controllers, WS and static assets,
 // while page precedence is decided by the owned ranked matcher. Pages still
 // ride the same `Controller` surface for middleware and errors.
 // `discoverLayouts` scans `src/ui/layouts/`. Imported by boot code
-// (`@kwiva/cli`) — never by browser bundles.
+// (`@kwivajs/cli`) — never by browser bundles.
 
 import {
   bunFileUrl,
   bunJoinPath,
   bunResolvePath,
   bunWalkFiles,
-} from "@kwiva/core/bun-native";
+} from "@kwivajs/core/bun-native";
 import {
   defineController,
   type Controller,
   type HttpContext,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import { renderRoute } from "./route";
 import type { RenderOptions } from "./renderer";

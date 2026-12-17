@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { currentBatchId, runWithBatch } from "@kwiva/core";
+import { currentBatchId, runWithBatch } from "@kwivajs/core";
 
 import {
   batchProgress,

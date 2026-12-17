@@ -9,7 +9,7 @@ import type {
   ConversionStoreOptions,
   Conversions,
 } from "./types";
-import type { Disk, UploadResult } from "@kwiva/storage";
+import type { Disk, UploadResult } from "@kwivajs/storage";
 import type { ImageSource } from "../image/types";
 
 function isConversions(

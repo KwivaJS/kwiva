@@ -2,7 +2,7 @@
 title: ADR-0075 — Typed metrics and import/export jobs
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/jobs, @kwiva/data
+scope: @kwivajs/panel, @kwivajs/jobs, @kwivajs/data
 ---
 
 # ADR-0075 — Typed metrics and import/export jobs
@@ -24,7 +24,7 @@ D2 — There is no raw SQL escape hatch and no string-expression metric. The met
 RPC rejects non-typed aggregation, and aggregates are served by `POST metrics`,
 not by the list endpoint.
 
-D3 — Imports and exports run as queued `@kwiva/jobs` jobs (import, export, digest,
+D3 — Imports and exports run as queued `@kwivajs/jobs` jobs (import, export, digest,
 pruning): chunked transactions, idempotency keys, dry run and validation,
 progress and per-row results, and an error-report CSV.
 
@@ -40,8 +40,8 @@ through the same `loadAppDefinition` path as app units. Internal models declare
 explicit names, `routes: false`, no permission, no search and their own tables;
 they are never exposed through auto-REST.
 
-D7 — Persistence is created through `@kwiva/data` migrations, never raw SQL.
-Migration authorship stays in `@kwiva/data`.
+D7 — Persistence is created through `@kwivajs/data` migrations, never raw SQL.
+Migration authorship stays in `@kwivajs/data`.
 
 D8 — Retention pruning covers audit, notifications, exports, imports, revisions
 and action requests. User export and deletion include Panel's user-scoped rows.
@@ -82,7 +82,7 @@ Trade-offs:
   [§12.7 Imports and exports](../../features/panel.md#127-imports-and-exports),
   [§12.8 Dashboards and analytics](../../features/panel.md#128-dashboards-and-analytics)
 - [ADR-0010](ADR-0010-kysely-pglite-bunsql.md) (query builder),
-  [ADR-0020](ADR-0020-search-postgres-fts.md) (Postgres FTS in `@kwiva/data`),
+  [ADR-0020](ADR-0020-search-postgres-fts.md) (Postgres FTS in `@kwivajs/data`),
   [ADR-0009](ADR-0009-definex-surface-covenant.md)
 - Gates: `engine-imports.test.ts`, `size-budget.test.ts`
 - Verification: V-09, V-10, V-11, V-12

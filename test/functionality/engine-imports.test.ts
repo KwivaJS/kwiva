@@ -1,6 +1,6 @@
 // Engine-seal boundary test (ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013).
-// Hard rule (AGENTS.md): app code imports only @kwiva/*; every engine is
-// imported only inside the single @kwiva/* package that wraps it. This test
+// Hard rule (AGENTS.md): app code imports only @kwivajs/*; every engine is
+// imported only inside the single @kwivajs/* package that wraps it. This test
 // enforces that by scanning packages/*/src/**/*.{ts,tsx}.
 
 import { describe, expect, test } from "bun:test";
@@ -16,7 +16,7 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   // `valibot` is an http-engine dependency only; core/client dropped theirs in R1.
   valibot: ["packages/http"],
   "@valibot/to-json-schema": ["packages/http"],
-  // Outbound HTTP client and header utilities are sealed to @kwiva/http.
+  // Outbound HTTP client and header utilities are sealed to @kwivajs/http.
   ofetch: ["packages/http"],
   negotiator: ["packages/http"],
   "proxy-addr": ["packages/http"],
@@ -46,7 +46,7 @@ const ENGINE_OWNERS: Record<string, string[]> = {
     "packages/panel",
   ], // useSession is auth-domain surface; react stays peer-only
   "react-dom": ["packages/ui", "packages/client", "packages/ui-kit"],
-  // M12 visual layer: every UI engine is sealed in @kwiva/ui-kit.
+  // M12 visual layer: every UI engine is sealed in @kwivajs/ui-kit.
   "@base-ui/react": ["packages/ui-kit"],
   "@phosphor-icons/react": ["packages/ui-kit"],
   "@tanstack/react-table": ["packages/ui-kit"],
@@ -72,7 +72,7 @@ const ENGINE_OWNERS: Record<string, string[]> = {
   // M11 sealed engines. `files-sdk` covers its `files-sdk/*` subpath adapters;
   // `@keyv/*` covers the sqlite/redis/postgres adapters loaded by core.
   "files-sdk": ["packages/storage"],
-  // Image processing is sealed in @kwiva/image (ADR-0143).
+  // Image processing is sealed in @kwivajs/image (ADR-0143).
   sharp: ["packages/image"],
   "@modelcontextprotocol/server": ["packages/mcp"],
   "better-auth": ["packages/auth"],

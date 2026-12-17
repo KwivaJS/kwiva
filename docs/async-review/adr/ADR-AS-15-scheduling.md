@@ -1,7 +1,7 @@
 # ADR-AS-15 — Scheduling
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

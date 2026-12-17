@@ -1,16 +1,16 @@
-# @kwiva/workflows
+# @kwivajs/workflows
 
 Durable, resumable workflows for Kwiva. A workflow survives a crash or deploy,
 can pause for hours or months, waits for signals, and replays its steps
 deterministically.
 
 OpenWorkflow and Postgres are sealed inside this package. Use `defineWorkflow`
-when work must be durable; use `@kwiva/jobs` for ordinary queued work.
+when work must be durable; use `@kwivajs/jobs` for ordinary queued work.
 
 ## Install
 
 ```bash
-bun add @kwiva/workflows
+bun add @kwivajs/workflows
 ```
 
 ## What it owns
@@ -35,7 +35,7 @@ bun add @kwiva/workflows
 
 ```ts
 // src/app/workflows/send-welcome-email.ts
-import { defineWorkflow } from "@kwiva/workflows";
+import { defineWorkflow } from "@kwivajs/workflows";
 
 export const SendWelcomeEmailWorkflow = defineWorkflow(
   { name: "send-welcome-email" },
@@ -69,7 +69,7 @@ import {
   cancelWorkflowRun,
   rerunWorkflowRun,
   sendWorkflowSignal,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 await cancelWorkflowRun(handle.workflowRun.id);
 await rerunWorkflowRun(handle.workflowRun.id, { fromStep: "fetch-user" });
@@ -98,7 +98,7 @@ database.
 ### Testing
 
 ```ts
-import { withWorkflows } from "@kwiva/workflows";
+import { withWorkflows } from "@kwivajs/workflows";
 import { SendWelcomeEmailWorkflow } from "../src/app/workflows/send-welcome-email";
 
 test("send welcome email", async () => {
@@ -118,7 +118,7 @@ both. Production state is always Postgres.
 
 ```ts
 // src/config/workflows.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   backend: "postgres",

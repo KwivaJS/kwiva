@@ -2,7 +2,7 @@
 // live callbacks/refs stay on the compiled pass.
 
 import { describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineController } from "../controller/define-controller";

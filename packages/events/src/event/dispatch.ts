@@ -1,7 +1,7 @@
 // Event dispatch — fan-out (`emit`) and first-response (`emitUntil`) over a
 // registry snapshot, wrapping listener failures as typed framework errors.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { EventEnvelope } from "./envelope";
 import type { EventHandlerFn } from "./subscribers";

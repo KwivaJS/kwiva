@@ -13,7 +13,7 @@ Verified state:
 
 - `defineListener({ queue })` calls the driver when installed, otherwise falls
   back to `afterResponse` + in-process retry.
-- **No framework boot code or example installs the driver.** No `@kwiva/*`
+- **No framework boot code or example installs the driver.** No `@kwivajs/*`
   package imports both events and jobs to wire it.
 - The payload is mapped 1:1; **no event metadata** is propagated (there is
   none), and no tenant/actor/trace context is added.
@@ -24,7 +24,7 @@ Verified state:
 - Retry semantics become the job's (`tries`, `backoff`), but the in-process
   fallback uses its own fixed/exponential helper.
 
-Conclusion: an event listener *can* enqueue a job safely only if the driver is
+Conclusion: an event listener _can_ enqueue a job safely only if the driver is
 wired and the job is idempotent. Today the bridge is a seam, not a feature.
 
 ## 2. Event → workflow integration
@@ -43,7 +43,7 @@ defers it. A user can hand-write a listener that calls `workflow.start()`, but:
 
 Supported only by composition:
 
-- A workflow step may call `dispatch()` from `@kwiva/jobs` (ADR-0140 D6).
+- A workflow step may call `dispatch()` from `@kwivajs/jobs` (ADR-0140 D6).
 - A job handler may import the workflow runtime and start a workflow, but job
   handlers receive no `AppContext` and the workflow runtime is process-global.
 - The scheduler dispatches tasks as jobs; workflows have their own schedule
@@ -76,34 +76,34 @@ A handler can import `emit` and publish events, but:
 
 ## 5. Architectural boundaries
 
-| Concept | Intended | Current reality |
-| --- | --- | --- |
-| Events | communication contract | in-process emitter, no envelope or durability |
-| Jobs | execution unit | in-process queue by default, durable adapter optional |
-| Workflows | orchestration unit | durable engine owned by OpenWorkflow |
-| Queue | execution mechanism | memory Map / pg-boss mirror |
-| Workflow persistence | durability mechanism | OpenWorkflow tables |
-| Realtime | delivery mechanism | HTTP websocket bridge fed by broadcast metadata |
+| Concept              | Intended               | Current reality                                       |
+| -------------------- | ---------------------- | ----------------------------------------------------- |
+| Events               | communication contract | in-process emitter, no envelope or durability         |
+| Jobs                 | execution unit         | in-process queue by default, durable adapter optional |
+| Workflows            | orchestration unit     | durable engine owned by OpenWorkflow                  |
+| Queue                | execution mechanism    | memory Map / pg-boss mirror                           |
+| Workflow persistence | durability mechanism   | OpenWorkflow tables                                   |
+| Realtime             | delivery mechanism     | HTTP websocket bridge fed by broadcast metadata       |
 
 Responsibility deviations found:
 
-1. `@kwiva/jobs` owns the only outbox, although reliable **event** publication
+1. `@kwivajs/jobs` owns the only outbox, although reliable **event** publication
    is the missing capability.
-2. `@kwiva/events` owns a retry loop (`listener/retry.ts`) that duplicates what
+2. `@kwivajs/events` owns a retry loop (`listener/retry.ts`) that duplicates what
    the job engine already does.
-3. `@kwiva/workflows` owns a schedule mechanism while `@kwiva/jobs` owns
+3. `@kwivajs/workflows` owns a schedule mechanism while `@kwivajs/jobs` owns
    another; neither is distributed.
 4. The scheduler wraps tasks as ad-hoc jobs, so task identity and failure
    history are lost in the job record.
 
 ## 6. Findings
 
-| ID | Severity | Finding | Evidence |
-| --- | --- | --- | --- |
-| X-01 | HIGH | Events→jobs bridge is an unwired global seam with no metadata propagation | `queue-driver.ts`; repo grep |
-| X-07 | HIGH | Events→workflows is entirely absent | ADR-0140 D6 |
-| X-08 | HIGH | Nested workflow-step × job retries can multiply executions; no idempotency link | `run-attempt.ts`; `execution.js` retry paths |
-| X-09 | HIGH | Workflow-generated events can duplicate on replay or be lost after commit | replay model + in-process bus |
-| X-10 | MEDIUM | Outbox lives in jobs while its needed consumer is events | `jobs/src/queue/outbox.ts` |
-| X-11 | MEDIUM | Two independent schedulers with different guarantees | `schedule/scheduler.ts`; OpenWorkflow schedules |
-| X-12 | POSITIVE | The package graph stays acyclic and the boundaries are conceptually sound | `package.json` files; Mermaid graph in doc 00 |
+| ID   | Severity | Finding                                                                         | Evidence                                        |
+| ---- | -------- | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| X-01 | HIGH     | Events→jobs bridge is an unwired global seam with no metadata propagation       | `queue-driver.ts`; repo grep                    |
+| X-07 | HIGH     | Events→workflows is entirely absent                                             | ADR-0140 D6                                     |
+| X-08 | HIGH     | Nested workflow-step × job retries can multiply executions; no idempotency link | `run-attempt.ts`; `execution.js` retry paths    |
+| X-09 | HIGH     | Workflow-generated events can duplicate on replay or be lost after commit       | replay model + in-process bus                   |
+| X-10 | MEDIUM   | Outbox lives in jobs while its needed consumer is events                        | `jobs/src/queue/outbox.ts`                      |
+| X-11 | MEDIUM   | Two independent schedulers with different guarantees                            | `schedule/scheduler.ts`; OpenWorkflow schedules |
+| X-12 | POSITIVE | The package graph stays acyclic and the boundaries are conceptually sound       | `package.json` files; Mermaid graph in doc 00   |

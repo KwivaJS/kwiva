@@ -1,6 +1,6 @@
 // Soft-visit envelope reader — v2 with legacy v1 fields for one major.
 
-import { isRecord } from "@kwiva/core/guards";
+import { isRecord } from "@kwivajs/core/guards";
 
 import type { PageSnapshot } from "../render/types";
 

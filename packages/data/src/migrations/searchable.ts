@@ -9,7 +9,7 @@ import {
   SEARCH_LANGUAGE_PATTERN,
   toSnakeCase,
   type ModelSearchField,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { sql } from "../dialect/kysely";
 import type { SearchableOptions } from "./define-migration";

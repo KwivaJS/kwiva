@@ -10,7 +10,7 @@ import {
   currentTransactionId,
   onTransactionCommit,
   onTransactionRollback,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { getConnectionPriority, getDefaultEngine } from "../queue/default";
 import { encryptJobInput, getJobCipher } from "../queue/crypto";

@@ -1,4 +1,4 @@
-// @kwiva/image image domain: the `image(source)` facade, limits and errors.
+// @kwivajs/image image domain: the `image(source)` facade, limits and errors.
 export { image } from "./pipeline";
 export { IMAGE_FORMATS, IMAGE_POSITIONS } from "./types";
 export type {

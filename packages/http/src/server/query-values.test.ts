@@ -3,7 +3,7 @@
 // collapse to the last value remain admissible by the `QueryValues` type.
 
 import { describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { defineController } from "../controller/define-controller";
 import { bootApp } from "./boot";

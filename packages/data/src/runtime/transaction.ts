@@ -23,7 +23,7 @@ import {
   KwivaError,
   runInTransaction,
   sleep,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { getKysely, mapDbError } from "../dialect/kysely";
 import { errorCodeOf } from "../query/state";
@@ -89,7 +89,7 @@ export function getDb(): AnyDb {
  * safely. Kysely transactions are builder-style (`.transaction().execute`).
  *
  * The outermost call establishes the ambient transaction scope
- * (`@kwiva/core`): `onTransactionCommit` callbacks (e.g. `afterCommit`
+ * (`@kwivajs/core`): `onTransactionCommit` callbacks (e.g. `afterCommit`
  * dispatches) flush after the driver commits, rollback callbacks on throw.
  * A savepoint gets its own scope: callbacks registered inside it are adopted
  * by the parent on success and flushed on rollback, so a rolled-back

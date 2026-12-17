@@ -7,8 +7,8 @@ import {
   flushTransactionCommit,
   runInTransaction,
   runWithAfterResponse,
-} from "@kwiva/core";
-import type { DispatchFn } from "@kwiva/jobs";
+} from "@kwivajs/core";
+import type { DispatchFn } from "@kwivajs/jobs";
 
 import { defineNotification } from "../notification/define-notification";
 import type { NotificationDefinition } from "../notification/types";

@@ -1,4 +1,4 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 // `cache` — core section (CacheConfig). Memory driver is hermetic; adapter
 // connection details live in env (names in `env`, never literal secrets).

@@ -14,8 +14,8 @@
 
 import type { ReactElement } from "react";
 
-import type { StandardSchema } from "@kwiva/core";
-import type { HttpContext, Middleware } from "@kwiva/http";
+import type { StandardSchema } from "@kwivajs/core";
+import type { HttpContext, Middleware } from "@kwivajs/http";
 
 /**
  * Load context: the full pipeline ctx (params, session/user when authed),

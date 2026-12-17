@@ -6,7 +6,7 @@
 // and delegates to `renderRoute`, so both entries share every behavior
 // (including staged response headers and control-flow mapping).
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 import type { Page } from "../pages/define-page";
 import type { DiscoveredPage } from "../pages/pages";

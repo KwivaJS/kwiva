@@ -1,16 +1,16 @@
-# @kwiva/jobs-pg-boss
+# @kwivajs/jobs-pg-boss
 
-Opt-in durable queue engine for [`@kwiva/jobs`](../jobs), backed by
+Opt-in durable queue engine for [`@kwivajs/jobs`](../jobs), backed by
 [pg-boss](https://github.com/timgit/pg-boss). Jobs survive restarts and are
 shared across processes through Postgres.
 
-`@kwiva/jobs` ships an in-process memory driver. Install this adapter when
+`@kwivajs/jobs` ships an in-process memory driver. Install this adapter when
 queued work must be durable or drained by separate workers.
 
 ## Install
 
 ```bash
-bun add @kwiva/jobs-pg-boss
+bun add @kwivajs/jobs-pg-boss
 ```
 
 ## Usage
@@ -18,7 +18,7 @@ bun add @kwiva/jobs-pg-boss
 ### Install the engine
 
 ```ts
-import { installPgBossQueue } from "@kwiva/jobs-pg-boss";
+import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
 
 const dispose = installPgBossQueue({
   connectionString: process.env.DATABASE_URL,
@@ -60,7 +60,7 @@ A durable engine needs `pglite`, `connectionString`, or `DATABASE_URL`.
 
 ```ts
 // src/config/jobs.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   driver: env("JOBS_DRIVER", "pg-boss"),
@@ -75,8 +75,8 @@ entry (production and dev server), like `examples/helpdesk-app`:
 
 ```ts
 // bootstrap/server.ts
-import { getPglite } from "@kwiva/data";
-import { installPgBossQueue } from "@kwiva/jobs-pg-boss";
+import { getPglite } from "@kwivajs/data";
+import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
 
 const url = process.env.DATABASE_URL;
 const disposeQueue =
@@ -87,7 +87,7 @@ For tests, `pglite` keeps the queue hermetic and in-process:
 
 ```ts
 import { PGlite } from "@electric-sql/pglite";
-import { installPgBossQueue } from "@kwiva/jobs-pg-boss";
+import { installPgBossQueue } from "@kwivajs/jobs-pg-boss";
 
 const dispose = installPgBossQueue({ pglite: new PGlite() });
 ```
@@ -96,7 +96,7 @@ const dispose = installPgBossQueue({ pglite: new PGlite() });
 
 - Postgres (or PGLite) reachable from the worker.
 - pg-boss owns its schema; create the database before first start.
-- Run a worker (`kwiva queue:work` or `startWorker` from `@kwiva/jobs`) to
+- Run a worker (`kwiva queue:work` or `startWorker` from `@kwivajs/jobs`) to
   drain queues.
 
 ## Main exports

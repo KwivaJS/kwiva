@@ -3,7 +3,7 @@
 // Resource-specific checks stay server-side (`load` computes booleans and
 // passes them as page props); `useCan` reads the seeded map. Sources, in
 // precedence order: explicit `abilities` prop → React context (seeded by the
-// page provider in `@kwiva/ui`, M4) → the ambient module map
+// page provider in `@kwivajs/ui`, M4) → the ambient module map
 // (`setAmbientAbilities`, SSR/tests) → false.
 //
 // `react` is a peer-only dependency here (never bundled by the framework).

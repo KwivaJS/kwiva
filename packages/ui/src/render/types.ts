@@ -1,6 +1,6 @@
 // Shared renderer types.
 
-import type { Session } from "@kwiva/core";
+import type { Session } from "@kwivajs/core";
 
 /**
  * Internal contract for the fields the hydration seed, the soft-visit envelope
@@ -28,9 +28,9 @@ export interface PageSnapshot {
 }
 
 /**
- * Opaque query-rendering seam supplied by `@kwiva/client`.
+ * Opaque query-rendering seam supplied by `@kwivajs/client`.
  *
- * `@kwiva/ui` owns only the per-render lifecycle: create an isolated client,
+ * `@kwivajs/ui` owns only the per-render lifecycle: create an isolated client,
  * let a discovery render start supported query hooks, flush them, dehydrate
  * the cache into the hydration seed, and hand the client/state to layouts.
  * The query engine itself never enters this package.
@@ -59,7 +59,7 @@ export interface HydrationSeed extends PageSnapshot {
   version?: 2;
   /** Per-route data keyed by route id (v2). */
   matches?: Readonly<Record<string, unknown>>;
-  /** Dehydrated query state from `@kwiva/client` (v2), opaque to the UI. */
+  /** Dehydrated query state from `@kwivajs/client` (v2), opaque to the UI. */
   query?: unknown;
   props: unknown;
   /** Auth session (layouts + `usePage` read it without a round-trip). */

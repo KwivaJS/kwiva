@@ -35,7 +35,7 @@ Listening → Closing → Closed`, with `Booting → Failed`; transitions are
 5. **One provider runtime per app instance, one request scope per request.**
    `resolveGraph` → `createProviderRuntime` → `runtime.createScope(...)` per
    request, disposed in `finally` (`app.ts:169-188,209-234`).
-6. **HTTP engine neutrality.** The kernel core imports only `@kwiva/core` and
+6. **HTTP engine neutrality.** The kernel core imports only `@kwivajs/core` and
    its own modules, and speaks Fetch types (`engine/server.ts:6-15`). Bun's
    server surface is injected as `KernelServer` (`server.ts:17-24`).
 7. **Compile once, dispatch many.** `compileRoute` freezes schemas, chain, hooks,

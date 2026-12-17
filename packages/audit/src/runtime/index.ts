@@ -1,4 +1,4 @@
-// @kwiva/audit — runtime domain: init, ambient helper, prune entry point.
+// @kwivajs/audit — runtime domain: init, ambient helper, prune entry point.
 export {
   audit,
   getAuditLog,

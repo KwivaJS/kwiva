@@ -1,4 +1,4 @@
-import { defineTask } from "@kwiva/jobs";
+import { defineTask } from "@kwivajs/jobs";
 
 import { Todo } from "../models/todo";
 

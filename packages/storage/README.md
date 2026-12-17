@@ -1,15 +1,15 @@
-# @kwiva/storage
+# @kwivajs/storage
 
 Object storage for Kwiva: one disk API over local, memory, S3, GCS, Azure and
 Vercel Blob, with tenant scoping, signed URLs and a fake for tests.
 
 The Files SDK is sealed inside this package. Application code imports
-`@kwiva/storage` and never a cloud SDK.
+`@kwivajs/storage` and never a cloud SDK.
 
 ## Install
 
 ```bash
-bun add @kwiva/storage
+bun add @kwivajs/storage
 ```
 
 Cloud drivers are optional peer dependencies — install only the SDK for the
@@ -42,7 +42,7 @@ bun add @vercel/blob
 
 ```ts
 // src/config/storage.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   default: "uploads",
@@ -60,7 +60,7 @@ come from env or the cloud secret store — config never holds literals.
 ### Read and write
 
 ```ts
-import { assetUrl, storage } from "@kwiva/storage";
+import { assetUrl, storage } from "@kwivajs/storage";
 
 const result = await storage.disk("uploads").put("invoices/1.pdf", body);
 const file = await storage.disk("uploads").get("invoices/1.pdf");
@@ -90,7 +90,7 @@ const upload = await storage
 ### Tests
 
 ```ts
-import { initStorage, storage } from "@kwiva/storage";
+import { initStorage, storage } from "@kwivajs/storage";
 
 initStorage({ disks: { uploads: { driver: "memory" } } });
 storage.fake(); // recording disk: assertUploaded / assertMissing / …

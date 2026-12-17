@@ -1,6 +1,6 @@
-import { loadService } from "@kwiva/core";
-import { defineJob } from "@kwiva/jobs";
-import { v } from "@kwiva/http";
+import { loadService } from "@kwivajs/core";
+import { defineJob } from "@kwivajs/jobs";
+import { v } from "@kwivajs/http";
 
 import { requireAppContext } from "#/app/context";
 import { TicketService } from "#/modules/desk/services/ticket-service";

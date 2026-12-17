@@ -1,4 +1,4 @@
-// @kwiva/notifications — testing domain: the notification fake.
+// @kwivajs/notifications — testing domain: the notification fake.
 export {
   assertNothingSent,
   assertSent,

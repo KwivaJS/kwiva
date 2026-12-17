@@ -1,13 +1,13 @@
 # Authentication and authorization
 
-`@kwiva/auth` is the app-facing auth package. Better Auth (BA) is the sole
+`@kwivajs/auth` is the app-facing auth package. Better Auth (BA) is the sole
 auth engine and is sealed inside it: application code imports only
-`@kwiva/*`, never `better-auth` or `@better-auth/*`. Kwiva keeps the stable
+`@kwivajs/*`, never `better-auth` or `@better-auth/*`. Kwiva keeps the stable
 surfaces around the engine:
 
 - config normalization and validation for `src/config/auth.ts`;
 - Elysia mounting of the BA handler;
-- session → `@kwiva/core` `AuthScope` mapping;
+- session → `@kwivajs/core` `AuthScope` mapping;
 - `requireAuth` / `guestOnly` middleware;
 - row-aware policies and gates, composed over BA admin/organization ACL;
 - client hooks (`useSession`, `useCan`);
@@ -49,8 +49,8 @@ import {
   oauth,
   plugin,
   type AuthConfig,
-} from "@kwiva/auth";
-import { defineConfig, env } from "@kwiva/core";
+} from "@kwivajs/auth";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig<AuthConfig>({
   appName: "my-app",
@@ -158,7 +158,7 @@ rejected.
 Policy rules return booleans; `allow()` and `deny()` name the intent:
 
 ```ts
-import { allow, definePolicy, deny } from "@kwiva/auth";
+import { allow, definePolicy, deny } from "@kwivajs/auth";
 
 export const PostPolicy = definePolicy({
   update: (user, post) => (post.authorId === user.id ? allow() : deny()),
@@ -170,7 +170,7 @@ export const PostPolicy = definePolicy({
 Plugins are selected by descriptor, never by importing the engine:
 
 ```ts
-import { plugin } from "@kwiva/auth";
+import { plugin } from "@kwivajs/auth";
 
 plugins: [
   plugin("twoFactor"),
@@ -229,7 +229,7 @@ delegates to `userHasPermission` or `hasPermission`.
 
 `secondaryStorage` lets BA keep sessions, verification values and rate-limit
 counters outside the main database. The adapter is Kwiva-owned
-(`createKvSecondaryStorage`) and backed by `@kwiva/core` KV with TTL, prefixing
+(`createKvSecondaryStorage`) and backed by `@kwivajs/core` KV with TTL, prefixing
 and `get` / `getAndDelete` / `increment` / `set` / `delete`. Redis is never
 imported by app code: when the selector names Redis, the app's
 `src/config/kv.ts` chooses the driver and core owns the connection.
@@ -239,13 +239,13 @@ imported by app code: when the selector names Redis, the app's
 BA's rate limiter guards BA endpoints (`rateLimit` config; production defaults
 10s / 100 requests, development disabled unless enabled). Server-side
 `instance.api` calls are not rate-limited. The generic fixed-window limiter
-used by MCP tool traffic lives in `@kwiva/core` (`createRateLimiter`,
+used by MCP tool traffic lives in `@kwivajs/core` (`createRateLimiter`,
 `defaultRateLimiter`).
 
 ## Client
 
 ```ts
-import { createKwivaAuthClient } from "@kwiva/auth";
+import { createKwivaAuthClient } from "@kwivajs/auth";
 
 const auth = createKwivaAuthClient({ baseURL: "/api/auth" });
 const { user, session, isLoading, refresh } = auth.useSession();
@@ -270,8 +270,8 @@ identity and redirects (or 409s) authenticated ones.
 
 This is a greenfield cutover: old Kwiva auth tables are not migrated. BA owns
 `user`, `session`, `account` and `verification`, plus enabled plugin tables.
-BA writes through `@better-auth/kysely-adapter` over `@kwiva/data`'s
-`getKysely()`, so `@kwiva/data` remains the only SQL-writing package.
+BA writes through `@better-auth/kysely-adapter` over `@kwivajs/data`'s
+`getKysely()`, so `@kwivajs/data` remains the only SQL-writing package.
 
 Generate schema SQL with the BA CLI through the Kwiva wrapper and apply it
 through Kwiva migrations. Dev/test may use the programmatic migration path;
@@ -291,4 +291,4 @@ when supported.
 - Native login/register/logout controllers and session endpoints are gone;
   use the engine handler at `basePath`.
 - Native session/user stores and password hashing are gone.
-- `createRateLimiter` moved to `@kwiva/core`.
+- `createRateLimiter` moved to `@kwivajs/core`.

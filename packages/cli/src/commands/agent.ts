@@ -10,9 +10,15 @@ import {
   type CommandDefinition,
   type CommandIO,
   type ParsedOptionValue,
-} from "@kwiva/core";
-import { bunReadText, bunWriteText } from "@kwiva/core/bun-native";
+} from "@kwivajs/core";
+import { bunReadText, bunWriteText } from "@kwivajs/core/bun-native";
 
+import {
+  benchmarkApp,
+  LOCAL_ORIGIN,
+  runsOf,
+  type BenchmarkResult,
+} from "./agent-benchmark";
 import {
   compareSnapshots,
   hasRouteParams,
@@ -23,6 +29,8 @@ import {
 } from "../server/prerender";
 
 export type { SnapshotDiff, SnapshotEntry } from "../server/prerender";
+export { benchmarkApp };
+export type { BenchmarkResult };
 
 /** A booted app handle; the default adapter wraps `bootAppFromRoot`. */
 export interface AgentApp {
@@ -37,18 +45,6 @@ export interface AgentRuntime {
   readonly root?: () => string;
 }
 
-/** In-process dispatch timing summary. */
-export interface BenchmarkResult {
-  readonly path: string;
-  readonly runs: number;
-  readonly mean: number;
-  readonly p50: number;
-  readonly p95: number;
-  readonly min: number;
-  readonly max: number;
-}
-
-const LOCAL_ORIGIN = "http://localhost";
 const SELECTED_HEADERS = [
   "content-type",
   "content-length",
@@ -62,7 +58,7 @@ const VOLATILE_HEADERS = new Set(["date", "age", "x-request-id", "set-cookie"]);
 const defaultRuntime: AgentRuntime = {
   root: () => process.cwd(),
   boot: async (root) => {
-    const { bootAppFromRoot } = await import("@kwiva/testing/boot");
+    const { bootAppFromRoot } = await import("@kwivajs/testing/boot");
     const booted = await bootAppFromRoot({ root, name: "agent" });
     return {
       manifest: booted.manifest,
@@ -258,49 +254,6 @@ function printDiff(io: CommandIO, diff: SnapshotDiff, json: boolean): void {
     );
   }
 }
-function percentile(sorted: ReadonlyArray<number>, percent: number): number {
-  if (sorted.length === 0) return 0;
-  const rank = Math.ceil((percent / 100) * sorted.length) - 1;
-  return sorted[Math.min(sorted.length - 1, Math.max(0, rank))]!;
-}
-
-const rounded = (value: number): number => Math.round(value * 1000) / 1000;
-
-/** Time `runs` in-process dispatches of `path` (body fully consumed). */
-export async function benchmarkApp(
-  app: AgentApp,
-  path: string,
-  runs: number
-): Promise<BenchmarkResult> {
-  const samples: number[] = [];
-  for (let index = 0; index < runs; index += 1) {
-    const started = performance.now();
-    const response = await app.handle(new Request(`${LOCAL_ORIGIN}${path}`));
-    await response.arrayBuffer();
-    samples.push(performance.now() - started);
-  }
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = samples.reduce((sum, value) => sum + value, 0);
-  return {
-    path,
-    runs,
-    mean: rounded(total / Math.max(1, samples.length)),
-    p50: rounded(percentile(sorted, 50)),
-    p95: rounded(percentile(sorted, 95)),
-    min: rounded(sorted[0] ?? 0),
-    max: rounded(sorted[sorted.length - 1] ?? 0),
-  };
-}
-
-function runsOf(value: ParsedOptionValue): number {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const runs = raw === undefined ? 1000 : Number(raw);
-  if (!Number.isInteger(runs) || runs <= 0) {
-    throw new KwivaError("BAD_REQUEST", "--runs must be a positive integer");
-  }
-  return Math.min(runs, 1_000_000);
-}
-
 function requestCommand(runtime: AgentRuntime): CommandDefinition {
   return defineCommand({
     signature: "request <path> {--method=GET} {--json=} {--header=*} {--body=}",

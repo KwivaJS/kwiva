@@ -5,8 +5,12 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { assembleApp } from "@kwiva/core";
-import { buildTree, pagesFromRegistry, type RouteDescriptor } from "@kwiva/ui";
+import { assembleApp } from "@kwivajs/core";
+import {
+  buildTree,
+  pagesFromRegistry,
+  type RouteDescriptor,
+} from "@kwivajs/ui";
 
 import { scanLayoutFiles } from "./route-tree";
 import { emitRoutes, type RoutePage, writeRoutes } from "./routes";
@@ -53,8 +57,8 @@ function emittedDescriptors(source: string): RouteDescriptor[] {
 describe("emitRoutes (fixture)", () => {
   test("emits descriptors, ranked tree, lazy modules, and not-found", async () => {
     const emitted = emitRoutes(await fixturePages(), scanLayoutFiles(FIXTURE));
-    expect(emitted).toContain('import { buildTree } from "@kwiva/ui";');
-    expect(emitted).toContain('declare module "@kwiva/ui"');
+    expect(emitted).toContain('import { buildTree } from "@kwivajs/ui";');
+    expect(emitted).toContain('declare module "@kwivajs/ui"');
     expect(emitted).toContain("interface RegisteredPages");
     expect(emitted).toContain('"/posts": { params: {} }');
     expect(emitted).toContain(

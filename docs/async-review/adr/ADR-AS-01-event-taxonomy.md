@@ -1,7 +1,7 @@
 # ADR-AS-01 — Event taxonomy
 
 - **Status**: Proposed (async review, 2026-12-11)
-- **Scope**: `@kwiva/events`
+- **Scope**: `@kwivajs/events`
 
 ## Context
 
@@ -32,7 +32,7 @@ abstractions would fragment the API.
 Option 3. `defineEvent({ kind?, delivery: "local" | "durable" })`; `kind` is
 `domain | integration | application` and defaults from `delivery`
 (`integration` for durable, `domain` otherwise). Realtime stays a broadcast
-option consumed by `@kwiva/http`.
+option consumed by `@kwivajs/http`.
 
 ## Rationale
 

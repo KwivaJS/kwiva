@@ -2,7 +2,7 @@
 // Defaults are cloned (never shared), sections are validated exhaustively,
 // and cross-section rules run last.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 import { DEFAULT_PANEL_CONFIG, type PanelConfig } from "../../config";
 import { fail } from "./checks";

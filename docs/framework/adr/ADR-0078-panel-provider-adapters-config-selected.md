@@ -2,7 +2,7 @@
 title: ADR-0078 — Provider adapters are config-selected
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/core, @kwiva/cli
+scope: @kwivajs/panel, @kwivajs/core, @kwivajs/cli
 ---
 
 # ADR-0078 — Provider adapters are config-selected
@@ -32,14 +32,14 @@ Panel behavior (route, mode, branding, navigation, features, limits), not
 drivers.
 
 D4 — No provider adapter is a public Panel construct. Provider packages
-(`@kwiva/neon`, `@kwiva/cloudflare`, `@kwiva/cloud`) are not Panel dependencies,
+(`@kwivajs/neon`, `@kwivajs/cloudflare`, `@kwivajs/cloud`) are not Panel dependencies,
 and no provider SDK is imported.
 
 D5 — Engine builders stay internal to the package that owns the engine. Panel
-imports capabilities through `@kwiva/*` packages, never engines directly.
+imports capabilities through `@kwivajs/*` packages, never engines directly.
 
-D6 — The `@kwiva/*` graph stays acyclic, and `@kwiva/core` never depends on
-`@kwiva/panel`.
+D6 — The `@kwivajs/*` graph stays acyclic, and `@kwivajs/core` never depends on
+`@kwivajs/panel`.
 
 ## Consequences
 

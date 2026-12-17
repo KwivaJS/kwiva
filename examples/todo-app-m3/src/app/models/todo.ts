@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 export const Todo = defineModel(
   (f) => ({

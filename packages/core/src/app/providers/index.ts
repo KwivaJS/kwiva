@@ -1,4 +1,4 @@
-// @kwiva/core — providers domain (Wave 1 kernel, runtime in Wave 2).
+// @kwivajs/core — providers domain (Wave 1 kernel, runtime in Wave 2).
 //
 // Wave 2 wires this into `createApp` (`src/kernel.ts` subpath entry); the main
 // `src/index.ts` barrel is unchanged.

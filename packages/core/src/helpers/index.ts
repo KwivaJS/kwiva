@@ -1,4 +1,4 @@
-// @kwiva/core — Laravel-shaped helpers (ADR-0023). All explicit imports;
+// @kwivajs/core — Laravel-shaped helpers (ADR-0023). All explicit imports;
 // nothing is written to globalThis.
 export {
   blank,

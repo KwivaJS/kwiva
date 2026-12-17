@@ -1,4 +1,4 @@
-// @kwiva/auth — server domain: BA instance, mounting, session mapping,
+// @kwivajs/auth — server domain: BA instance, mounting, session mapping,
 // secondary storage. The Better Auth engine is sealed inside this package.
 
 export * from "./instance";

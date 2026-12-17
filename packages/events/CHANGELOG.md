@@ -1,4 +1,4 @@
-# @kwiva/events
+# @kwivajs/events
 
 ## 1.0.0
 
@@ -45,7 +45,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -73,7 +73,7 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0
 
 ## 0.2.0
 
@@ -84,15 +84,15 @@
   `validateEventsConfig` for `src/config/events.ts` (driver enum + prefix).
 - 511f51f: R2b Wave 2: identity, deferred work, and event plumbing.
 
-  `@kwiva/auth` adds signed single-use tokens, password reset, email
+  `@kwivajs/auth` adds signed single-use tokens, password reset, email
   verification, magic links, TOTP two-factor with recovery codes, API tokens,
-  PKCE OAuth clients, and password confirmation. `@kwiva/core` adds the
+  PKCE OAuth clients, and password confirmation. `@kwivajs/core` adds the
   after-response scope (`afterResponse` / `runWithAfterResponse`) used by
-  queued work. `@kwiva/http` opens that scope around every handler.
-  `@kwiva/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
-  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwiva/events`
+  queued work. `@kwivajs/http` opens that scope around every handler.
+  `@kwivajs/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
+  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwivajs/events`
   honors `queued` events/listeners with retries and adds `defineSubscriber`.
-  `@kwiva/data` emits model lifecycle events through `onModelEvent`.
+  `@kwivajs/data` emits model lifecycle events through `onModelEvent`.
 
 ### Patch Changes
 
@@ -104,13 +104,13 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
+  - @kwivajs/core@0.2.0
 
 ## 0.1.0
 
 ### Minor Changes
 
-- c1148ef: Laravel-modelled events: defineListener units with auto-subscription, handle/failed/shouldHandle and queue metadata; emitUntil/emitIf/emitUnless dispatch control; Standard Schema payload validation; declarative broadcasting (broadcastOn/broadcastAs/broadcastWith/broadcastWhen) mapped by the @kwiva/http bridge; fakeEvents testing fakes with assertions.
+- c1148ef: Laravel-modelled events: defineListener units with auto-subscription, handle/failed/shouldHandle and queue metadata; emitUntil/emitIf/emitUnless dispatch control; Standard Schema payload validation; declarative broadcasting (broadcastOn/broadcastAs/broadcastWith/broadcastWhen) mapped by the @kwivajs/http bridge; fakeEvents testing fakes with assertions.
 - 868888c: Initial package implementation.
 
 ### Patch Changes
@@ -118,11 +118,11 @@
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
-  - @kwiva/core@0.1.1
+  - @kwivajs/core@0.1.1
 
 ## 0.0.1
 
 ### Patch Changes
 
 - Updated dependencies [eb99db8]
-  - @kwiva/core@0.1.0
+  - @kwivajs/core@0.1.0

@@ -1,7 +1,7 @@
 # Research — Better Auth
 
 **Source**: better-auth docs/research 2026-09-08
-**Relevance**: **Hidden engine** (ADR-0009, ADR-0016) — authN behind `@kwiva/auth` (`defineAuth`). App code never imports `better-auth`.
+**Relevance**: **Hidden engine** (ADR-0009, ADR-0016) — authN behind `@kwivajs/auth` (`defineAuth`). App code never imports `better-auth`.
 
 ## What It Is
 
@@ -15,12 +15,12 @@ Better Auth is a framework-agnostic TypeScript authentication library with a typ
 - **Client**: `createAuthClient` typed client mirroring server config; hooks for subscription.
 - **Server helpers**: `auth.api.*` endpoints; route mounting (`auth.handler`).
 
-## Integration Pattern (what `@kwiva/auth` mirrors)
+## Integration Pattern (what `@kwivajs/auth` mirrors)
 
 The Elysia integration is the documented pattern Kwiva's wiring follows (conceptually — with the owned pipeline):
 
 ```ts
-// reference pattern (Elysia docs) — Kwiva equivalent is @kwiva/auth internals
+// reference pattern (Elysia docs) — Kwiva equivalent is @kwivajs/auth internals
 const auth = betterAuth({ appName, emailAndPassword: { enabled: true }, ... })
 app
   .mount('/api/auth', auth.handler)          // routes
@@ -32,7 +32,7 @@ app
 
 ## Kwiva Integration Points
 
-1. **Wiring**: `@kwiva/auth` configures Better Auth with Kwiva defaults (app name, session strategy, cookie names, base redirects) inside `defineAuth` (`src/app/http/auth.ts`).
+1. **Wiring**: `@kwivajs/auth` configures Better Auth with Kwiva defaults (app name, session strategy, cookie names, base redirects) inside `defineAuth` (`src/app/http/auth.ts`).
 2. **SSR**: Kwiva injects session into router context so loaders/pages see `session` (protect routes declaratively via `beforeLoad`).
 3. **Launching**: `kwiva make:auth` scaffolds the auth definition + login/register pages conforming to Kwiva conventions.
 4. **Tenancy**: sync with the orgs/tenant plugin → `mode: 'org'` in `src/config/tenancy.ts` (`platform/03-tenancy.md`).

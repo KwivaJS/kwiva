@@ -5,8 +5,8 @@
 // has been applied is immutable; do not change an old model and expect its
 // already-applied migration to follow.
 
-import { KwivaError } from "@kwiva/core";
-import type { ModelDefinition } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
+import type { ModelDefinition } from "@kwivajs/core";
 
 import { boundOf, resolveModel } from "../../model/register";
 import { fkColumn, indexName } from "../../query/naming";

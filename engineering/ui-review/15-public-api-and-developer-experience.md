@@ -28,7 +28,7 @@ consistency / composability / testability / safety / longevity.
 | `useBlocker`                                                     | Good concept; not honored on popstate; identity churn.                                                                                      |
 | `createVisit`                                                    | Powerful low-level API; the runtime type `VisitRuntime` is large and internal-ish.                                                          |
 | `createRouterTimeline`                                           | Devtools log, justified as a small read-only utility.                                                                                       |
-| `prefetchRoute`                                                  | Clear, but unwired and executes loaders. Name collides with `@kwiva/client`'s.                                                              |
+| `prefetchRoute`                                                  | Clear, but unwired and executes loaders. Name collides with `@kwivajs/client`'s.                                                            |
 | `hydrateIslands` / `disposeIslands`                              | Clear; incompatible with root hydration as used.                                                                                            |
 | `renderIsland`                                                   | Clear; duplicates props.                                                                                                                    |
 | `serializeSeed`                                                  | Clear; no size limit; seed shape is implicit.                                                                                               |
@@ -38,7 +38,7 @@ consistency / composability / testability / safety / longevity.
 ## 2. Cross-cutting DX issues
 
 - **Two `prefetchRoute` and two `invalidateRoute` symbols** in different packages
-  (`@kwiva/ui`, `@kwiva/client`, `@kwiva/http`). Autocomplete cannot tell them
+  (`@kwivajs/ui`, `@kwivajs/client`, `@kwivajs/http`). Autocomplete cannot tell them
   apart.
 - **Generated types are split** across `route-tree.gen.ts` and
   `routes.gen.ts`, both augmenting different packages.

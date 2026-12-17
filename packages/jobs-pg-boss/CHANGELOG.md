@@ -1,4 +1,4 @@
-# @kwiva/jobs-pg-boss
+# @kwivajs/jobs-pg-boss
 
 ## 0.1.0
 
@@ -6,7 +6,7 @@
 
 - 7279845: Wave 6 of the architecture redesign: an additive `DurableQueueEngine` contract
   implemented by pg-boss with real lease/retry/fail and awaited persistence;
-  federated search moved into `@kwiva/data` with typed hits, weights and cursor
+  federated search moved into `@kwivajs/data` with typed hits, weights and cursor
   pagination; one `PageSnapshot`
   contract, one `composeTree` and shared head semantics across server and client
   rendering; plus workspace-protocol internal dependencies and removal of the
@@ -17,7 +17,7 @@
   factory filter; `getPglite()` for sharing the embedded database; the
   `createEventBus` barrel export; and pg-boss's native PGLite adapter with an
   async queue disposer.
-- e4210f4: Add the opt-in `@kwiva/jobs-pg-boss` durable queue engine. It mirrors pg-boss
+- e4210f4: Add the opt-in `@kwivajs/jobs-pg-boss` durable queue engine. It mirrors pg-boss
   jobs into a synchronous `QueueEngine`, persists enqueue/ack/fail in the
   background, and can hydrate locked jobs back through a stable job registry.
 
@@ -38,7 +38,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies [911ae72]
@@ -48,4 +48,4 @@
 - Updated dependencies
 - Updated dependencies [db3c281]
 - Updated dependencies [170b6d2]
-  - @kwiva/jobs@1.0.0
+  - @kwivajs/jobs@1.0.0

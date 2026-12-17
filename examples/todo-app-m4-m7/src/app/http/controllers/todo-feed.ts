@@ -1,5 +1,5 @@
-import { defineController } from "@kwiva/http";
-import type { WsContext } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
+import type { WsContext } from "@kwivajs/http";
 
 import { RequireAuth } from "../../auth/middleware";
 

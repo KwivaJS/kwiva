@@ -2,7 +2,7 @@
 title: ADR-0145 — HTTP request safety: versioning, signed requests, idempotency, webhooks, raw body and maintenance
 status: Accepted
 date: 2026-12-16
-scope: @kwiva/http, @kwiva/cli
+scope: @kwivajs/http, @kwivajs/cli
 ---
 
 # ADR-0145 — HTTP request safety
@@ -10,13 +10,13 @@ scope: @kwiva/http, @kwiva/cli
 ## Context
 
 Framework parity wave W4 adds five request-safety capabilities to
-`@kwiva/http`: API versioning, signed routes, idempotent requests, webhook
+`@kwivajs/http`: API versioning, signed routes, idempotent requests, webhook
 verification with raw-body access, and maintenance mode with CLI controls.
 They share three constraints:
 
 - **No new engines or package edges.** HMAC and hashing use Web Crypto;
   storage uses the existing `cache`/`kv` facades (ADR-0019); the CLI and
-  `@kwiva/http` already depend on each other through the app graph.
+  `@kwivajs/http` already depend on each other through the app graph.
 - **Middleware is a pre-pass.** `next()` continues the chain and returns a
   sentinel, so a middleware cannot observe the handler's response. Anything
   that must persist a response needs a post-pass hook.
@@ -121,8 +121,8 @@ x-kwiva-event: <event>
 x-kwiva-id: <delivery id>
 ```
 
-`dispatcher(request)` is the retry/queue seam: `@kwiva/http` takes a function
-instead of adding a `@kwiva/jobs` dependency. The default dispatcher is `fetch`.
+`dispatcher(request)` is the retry/queue seam: `@kwivajs/http` takes a function
+instead of adding a `@kwivajs/jobs` dependency. The default dispatcher is `fetch`.
 
 Inbound `verifyWebhook(ctx, { secret, tolerance?, now? })` (or the pure
 `verifyWebhookBytes(body, headers, options)`) recomputes the signature over the
@@ -198,7 +198,7 @@ use the features, and adds no new public pipeline phase.
 - Public barrel additions must be recorded in the barrel-surface snapshot by
   the release step (the snapshot is orchestrator-owned).
 - No new package edges: HMAC/SHA-256 are Web Crypto, storage is
-  `@kwiva/core`, and the CLI consumes `@kwiva/http` as before.
+  `@kwivajs/core`, and the CLI consumes `@kwivajs/http` as before.
 
 **Related**: ADR-0009 (engine seals), ADR-0019 (cache/KV and locks), ADR-0025
 (numbering), ADR-0133/ADR-0135 (CLI shell and command bus), ADR-0139 (public

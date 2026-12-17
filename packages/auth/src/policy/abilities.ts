@@ -6,7 +6,7 @@
 // `whereCan` scopes a result set by a policy (query-level filtering applied
 // per row — the data layer cannot depend on auth, so filtering is pure).
 
-import { ForbiddenError, type User } from "@kwiva/core";
+import { ForbiddenError, type User } from "@kwivajs/core";
 
 import { checkGate, type Gate } from "../gate/define-gate";
 import { ambientPolicy, ambientScope } from "./ambient";

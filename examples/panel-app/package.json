@@ -15,18 +15,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kwiva/auth": "workspace:*",
-    "@kwiva/client": "workspace:*",
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/http": "workspace:*",
-    "@kwiva/panel": "workspace:*",
-    "@kwiva/testing": "workspace:*",
-    "@kwiva/ui": "workspace:*",
-    "@kwiva/ui-kit": "workspace:*"
+    "@kwivajs/auth": "workspace:*",
+    "@kwivajs/client": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/http": "workspace:*",
+    "@kwivajs/panel": "workspace:*",
+    "@kwivajs/testing": "workspace:*",
+    "@kwivajs/ui": "workspace:*",
+    "@kwivajs/ui-kit": "workspace:*"
   },
   "devDependencies": {
-    "@kwiva/cli": "workspace:*",
+    "@kwivajs/cli": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "react": "^19.1.0",

@@ -2,7 +2,7 @@
 title: ADR-0137 — App-owned database handle and coordinated shutdown
 status: Accepted
 date: 2026-12-04
-scope: @kwiva/core, @kwiva/data, @kwiva/http, @kwiva/testing
+scope: @kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/testing
 ---
 
 # ADR-0137 — App-owned database handle and coordinated shutdown
@@ -19,10 +19,10 @@ runtime caller, so SIGTERM could drop pending work.
 
 D1 — `AppContext` gains an optional, structural `database?: DatabaseSeam`
 (`core/src/context/context.ts`, rule 2: shape without behavior). Core gains no
-`@kwiva/*` dependency.
+`@kwivajs/*` dependency.
 
-D2 — `getKysely()` in `@kwiva/data` resolves the handle from the current
-`@kwiva/core` app-context scope (`currentContext()?.database`) first; the
+D2 — `getKysely()` in `@kwivajs/data` resolves the handle from the current
+`@kwivajs/core` app-context scope (`currentContext()?.database`) first; the
 process-wide `configureDatabase()` instance is a **deprecated compatibility
 shim** for CLI commands, seeds and tests that run outside a kernel scope.
 

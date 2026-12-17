@@ -1,5 +1,5 @@
-// Automatic SSR query hydration — real `@kwiva/client` hooks through the
-// `@kwiva/ui` renderer, with the query engine sealed behind the adapter.
+// Automatic SSR query hydration — real `@kwivajs/client` hooks through the
+// `@kwivajs/ui` renderer, with the query engine sealed behind the adapter.
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
@@ -11,7 +11,7 @@ import {
   resetClient,
   useList,
 } from "./index";
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 import {
   definePage,
   pageTree,
@@ -20,7 +20,7 @@ import {
   renderRoute,
   type DiscoveredLayout,
   type LayoutProps,
-} from "@kwiva/ui";
+} from "@kwivajs/ui";
 
 interface PostsBody {
   readonly items: string[];

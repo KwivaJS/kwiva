@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /**
  * Better Auth's core schema (`user`, `session`, `account`, `verification`).

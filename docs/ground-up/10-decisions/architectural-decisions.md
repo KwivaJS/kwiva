@@ -68,7 +68,7 @@ record is not slower than separate ALS entries.
 
 ## AD-G9. Testing is not the boot seam
 
-**Context.** `@kwiva/testing/boot` runs production boot for the CLI.
+**Context.** `@kwivajs/testing/boot` runs production boot for the CLI.
 **Decision.** Boot belongs to the kernel; testing provides the harness and fakes.
 **Consequences.** The CLI depends on the kernel, testing shrinks.
 **Alternatives.** Keep as is (rejected: wrong ownership).

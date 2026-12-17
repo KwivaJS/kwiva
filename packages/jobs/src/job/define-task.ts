@@ -6,8 +6,8 @@
 //
 // `kwiva task <name>` CLI wiring is DEFERRED to M8 (needs the CLI package).
 
-import { createLogger } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { createLogger } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import { assertFunction } from "../config/assert";
 

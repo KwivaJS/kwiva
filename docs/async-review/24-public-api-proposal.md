@@ -8,7 +8,7 @@ Names are proposals; semantics are the point.
 ### 1.1 Defining an event
 
 ```ts
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 export interface UserRegisteredPayload {
   userId: string;
@@ -18,7 +18,7 @@ export interface UserRegisteredPayload {
 export const UserRegistered = defineEvent<UserRegisteredPayload>({
   name: "user.registered",
   schema: userRegisteredSchema, // Standard Schema
-  delivery: "local",            // default: in-process
+  delivery: "local", // default: in-process
 });
 ```
 
@@ -49,7 +49,7 @@ export const OrderPlaced = defineEvent<OrderPlacedV2Payload>({
 ### 1.3 Publishing an event
 
 ```ts
-import { emit, publish } from "@kwiva/events";
+import { emit, publish } from "@kwivajs/events";
 
 // Local: awaited in-process delivery
 await emit(UserRegistered, { userId, email });
@@ -61,7 +61,7 @@ await publish(OrderPlaced, { orderId, total: 4200, currency: "USD" });
 ### 1.4 Registering listeners
 
 ```ts
-import { defineListener } from "@kwiva/events";
+import { defineListener } from "@kwivajs/events";
 
 export const SendWelcomeEmail = defineListener({
   on: UserRegistered,
@@ -102,8 +102,8 @@ In parallel mode all listeners run concurrently and every failure is reported
 ### 1.6 Transaction-aware publication
 
 ```ts
-import { transaction } from "@kwiva/data";
-import { emit, publish } from "@kwiva/events";
+import { transaction } from "@kwivajs/data";
+import { emit, publish } from "@kwivajs/events";
 
 await transaction(async () => {
   const order = await orders.insert({ ... });
@@ -121,7 +121,7 @@ export const QueueReceipt = defineListener({
   on: OrderPlaced,
   handle: async (event) => {
     await dispatch(SendReceipt, event.payload, {
-      metadata: event.metadata,      // tenant/actor/trace travel with the job
+      metadata: event.metadata, // tenant/actor/trace travel with the job
       idempotencyKey: `receipt:${event.payload.orderId}`,
     });
   },
@@ -131,12 +131,17 @@ export const QueueReceipt = defineListener({
 ### 1.8 Event-triggered workflows
 
 ```ts
-export const EscalateTicket = defineWorkflow({
-  name: "ticket.escalation",
-  version: "2",
-  schema: escalationInput,
-  triggerOn: TicketEscalated, // mounted by the runtime through the bus
-}, async ({ input, step }) => { /* ... */ });
+export const EscalateTicket = defineWorkflow(
+  {
+    name: "ticket.escalation",
+    version: "2",
+    schema: escalationInput,
+    triggerOn: TicketEscalated, // mounted by the runtime through the bus
+  },
+  async ({ input, step }) => {
+    /* ... */
+  }
+);
 ```
 
 The runtime starts one run per event with `idempotencyKey = envelope.id`, so a
@@ -147,7 +152,7 @@ redelivered event cannot start a second run.
 ### 2.1 Defining a job
 
 ```ts
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 
 export const SendReceipt = defineJob({
   name: "mail.send-receipt",
@@ -194,7 +199,12 @@ export const ChargeCard = defineJob({
   input: chargeSchema,
   retries: {
     max: 5,
-    backoff: { type: "exponential", baseMs: 1_000, maxMs: 30_000, jitter: true },
+    backoff: {
+      type: "exponential",
+      baseMs: 1_000,
+      maxMs: 30_000,
+      jitter: true,
+    },
     retryOn: (error) =>
       error instanceof RetryableError || error instanceof TimeoutError,
   },
@@ -244,10 +254,15 @@ export const SendReceipt = defineJob({
 ### 2.8 Cancelling and inspecting jobs
 
 ```ts
-const job = await getJob(id);          // status, attempts, lastError, timeline
-await cancelJob(id);                   // pending or running (abort + release)
-const failed = await listJobs({ queue: "mail", status: "failed", tenantId, limit: 20 });
-await retryJob(failed[0].id);           // audited admin action
+const job = await getJob(id); // status, attempts, lastError, timeline
+await cancelJob(id); // pending or running (abort + release)
+const failed = await listJobs({
+  queue: "mail",
+  status: "failed",
+  tenantId,
+  limit: 20,
+});
+await retryJob(failed[0].id); // audited admin action
 ```
 
 ## 3. Workflows
@@ -255,18 +270,21 @@ await retryJob(failed[0].id);           // audited admin action
 ### 3.1 Defining a workflow
 
 ```ts
-import { defineWorkflow } from "@kwiva/workflows";
+import { defineWorkflow } from "@kwivajs/workflows";
 
-export const TicketEscalation = defineWorkflow({
-  name: "ticket.escalation",
-  version: "2",
-  schema: escalationInput,
-  retryPolicy: { maximumAttempts: 3 },
-  concurrency: { key: (input) => `tenant:${input.tenantId}`, limit: 2 },
-}, async ({ input, step, run }) => {
-  const ticket = await step.run("load", () => loadTicket(input.ticketId));
-  return ticket;
-});
+export const TicketEscalation = defineWorkflow(
+  {
+    name: "ticket.escalation",
+    version: "2",
+    schema: escalationInput,
+    retryPolicy: { maximumAttempts: 3 },
+    concurrency: { key: (input) => `tenant:${input.tenantId}`, limit: 2 },
+  },
+  async ({ input, step, run }) => {
+    const ticket = await step.run("load", () => loadTicket(input.ticketId));
+    return ticket;
+  }
+);
 ```
 
 ### 3.2 Triggering a workflow
@@ -274,7 +292,10 @@ export const TicketEscalation = defineWorkflow({
 ```ts
 const handle = await TicketEscalation.start(
   { ticketId, tenantId },
-  { idempotencyKey: `escalate:${ticketId}`, deadlineAt: new Date(Date.now() + 3_600_000) }
+  {
+    idempotencyKey: `escalate:${ticketId}`,
+    deadlineAt: new Date(Date.now() + 3_600_000),
+  }
 );
 const result = await handle.result({ timeoutMs: 60_000 });
 ```
@@ -283,14 +304,23 @@ const result = await handle.result({ timeoutMs: 60_000 });
 
 ```ts
 const ticket = await step.run("load-ticket", () => loadTicket(input.ticketId));
-const customer = await step.run("load-customer", () => loadCustomer(ticket.customerId));
+const customer = await step.run("load-customer", () =>
+  loadCustomer(ticket.customerId)
+);
 ```
 
 ### 3.4 Configuring step retries
 
 ```ts
 await step.run(
-  { name: "charge-card", retryPolicy: { maximumAttempts: 5, initialInterval: "1s", backoffCoefficient: 2 } },
+  {
+    name: "charge-card",
+    retryPolicy: {
+      maximumAttempts: 5,
+      initialInterval: "1s",
+      backoffCoefficient: 2,
+    },
+  },
   () => chargeCard(input.payment)
 );
 ```
@@ -339,7 +369,11 @@ if (!approval.data.approved) return "rejected";
 A webhook or UI handler sends it:
 
 ```ts
-await sendWorkflowSignal({ signal: `ticket:${ticketId}`, data: { by, approved }, idempotencyKey });
+await sendWorkflowSignal({
+  signal: `ticket:${ticketId}`,
+  data: { by, approved },
+  idempotencyKey,
+});
 ```
 
 ### 3.9 Cancellation
@@ -369,11 +403,13 @@ not re-run.
 ### 3.11 Compensation
 
 ```ts
-import { useCompensation } from "@kwiva/workflows";
+import { useCompensation } from "@kwivajs/workflows";
 
 const compensate = useCompensation(step);
 const reservation = await step.run("reserve", () => reserveStock(input));
-compensate.add(() => step.run("release-stock", () => releaseStock(reservation)));
+compensate.add(() =>
+  step.run("release-stock", () => releaseStock(reservation))
+);
 const payment = await step.run("charge", () => charge(input));
 compensate.add(() => step.run("refund", () => refund(payment)));
 // If any later step throws, compensations run in reverse: refund, then release.

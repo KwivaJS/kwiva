@@ -9,7 +9,7 @@
 // this module wires them together and is the stable import path for the
 // model type surface.
 
-import type { IndexDefinition } from "@kwiva/core";
+import type { IndexDefinition } from "@kwivajs/core";
 
 import { makeFieldsApi } from "./fields";
 import type {
@@ -35,7 +35,7 @@ import type {
   ScopeMapOf,
   SystemFields,
 } from "./types";
-import type { RelationKind } from "@kwiva/core";
+import type { RelationKind } from "@kwivajs/core";
 
 export function defineModel<
   F extends FieldsRecord,

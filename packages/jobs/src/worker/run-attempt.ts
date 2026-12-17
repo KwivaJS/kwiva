@@ -5,8 +5,8 @@
 // success. Failures are returned un-emitted so the caller decides between
 // retrying (backoff/release) and terminal `failed`.
 
-import { createLogger, ValidationError } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { createLogger, ValidationError } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import { computeBackoffDelay, executeJobOnce } from "../job/execution";
 import type { AnyJob, Job } from "../job/definition";
@@ -32,7 +32,7 @@ export interface RetryRunOptions {
   readonly id?: string;
   readonly queue?: string;
   /** Boundary context captured at dispatch, handed to the handler. */
-  readonly metadata?: import("@kwiva/core").ExecutionMetadata;
+  readonly metadata?: import("@kwivajs/core").ExecutionMetadata;
   /** Cancellation signal: aborts the attempt and any backoff sleep. */
   readonly signal?: AbortSignal;
 }
@@ -72,7 +72,7 @@ interface AttemptRef {
   readonly id: string;
   readonly queue: string;
   readonly logger: Logger;
-  readonly metadata?: import("@kwiva/core").ExecutionMetadata;
+  readonly metadata?: import("@kwivajs/core").ExecutionMetadata;
 }
 
 /** Outcome of one attempt (events emitted; failure not yet terminal). */
@@ -92,7 +92,7 @@ export async function runAttempt(
     queue: string;
     attempt: number;
     logger: Logger;
-    metadata?: import("@kwiva/core").ExecutionMetadata;
+    metadata?: import("@kwivajs/core").ExecutionMetadata;
     signal?: AbortSignal;
   }
 ): Promise<AttemptOutcome> {
@@ -181,7 +181,12 @@ export async function executeAttemptPolicy(
     if (signal?.aborted) throw signal.reason;
     const err = outcome.error;
     if (err instanceof BatchCancelledError) {
-      return { kind: "terminal", error: err, attempts: attempt, cancelled: true };
+      return {
+        kind: "terminal",
+        error: err,
+        attempts: attempt,
+        cancelled: true,
+      };
     }
     if (err instanceof JobReleaseError && releases < job.tries) {
       releases += 1;

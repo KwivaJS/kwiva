@@ -21,7 +21,7 @@ import { RouterEvents, mergePreserved } from "./navigation/navigation";
 import { parseSeed } from "./navigation/hydration";
 import { installScrollRestoration } from "./navigation/scroll";
 import { serializeSeed } from "./render/document";
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 function ctxFor(url: string): HttpContext {
   return {

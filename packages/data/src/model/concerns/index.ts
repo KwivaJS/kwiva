@@ -1,4 +1,4 @@
-// @kwiva/data — model concerns (partition/system-fields/indexes/class/statics).
+// @kwivajs/data — model concerns (partition/system-fields/indexes/class/statics).
 export { partitionFields, ensureImplicitPk } from "./partition";
 export type { PartitionedFields } from "./partition";
 export { injectSystemFields } from "./system-fields";

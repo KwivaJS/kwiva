@@ -7,7 +7,7 @@ Status: Accepted
 `createPagesController` registers one Elysia GET route per page pattern plus
 `/*`, all pointing at the same handler, which re-matches with the owned
 matcher. Rendering returns a `Response` directly. Headers are staged both by
-`@kwiva/http` and by `render/scoped-request.ts`. Negotiation is a substring
+`@kwivajs/http` and by `render/scoped-request.ts`. Negotiation is a substring
 check on `Accept` with no `Vary`.
 
 ## Problem

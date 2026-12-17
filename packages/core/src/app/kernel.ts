@@ -36,7 +36,7 @@ export interface KernelOptions<S extends ServiceBag = ServiceBag> {
   readonly applyConfigSections?: (config: ConfigDefinition) => void;
   /**
    * Mount discovered work units after the app context is ready (injected by
-   * the host runtime, e.g. `@kwiva/events` attaches discovered listeners).
+   * the host runtime, e.g. `@kwivajs/events` attaches discovered listeners).
    */
   readonly mountUnits?: (
     registry: UnitRegistry,
@@ -47,7 +47,7 @@ export interface KernelOptions<S extends ServiceBag = ServiceBag> {
   readonly disposers?: ReadonlyArray<() => void | Promise<void>>;
 }
 
-/** A composed kernel, ready to hand to `@kwiva/http`'s `bootApp`. */
+/** A composed kernel, ready to hand to `@kwivajs/http`'s `bootApp`. */
 export interface Kernel<S extends ServiceBag = ServiceBag> {
   readonly appCtx: AppContext<S>;
   readonly registry: UnitRegistry;

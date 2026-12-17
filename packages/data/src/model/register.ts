@@ -10,7 +10,7 @@
 // assignable to a general `Model` parameter. Binding state travels on the
 // model itself (`bindName`), read back via `boundOf`.
 
-import { toSnakeCase } from "@kwiva/core";
+import { toSnakeCase } from "@kwivajs/core";
 import pluralize from "pluralize";
 
 import type { BoundModel } from "./types";

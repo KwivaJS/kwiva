@@ -1,7 +1,7 @@
 // `kwiva build` — route tree + split client bundle into `dist/` (M4, V4).
 
-import type { CommandIO } from "@kwiva/core";
-import { bunJoinPath, bunWalkFiles } from "@kwiva/core/bun-native";
+import type { CommandIO } from "@kwivajs/core";
+import { bunJoinPath, bunWalkFiles } from "@kwivajs/core/bun-native";
 
 import { createOutput } from "../io/output";
 import { buildClientBundle, cleanBuildOutput } from "../server/build";

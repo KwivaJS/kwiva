@@ -7,7 +7,7 @@ intended to be the broadest current reference app: every shipped framework
 feature through M11/R2b has a concrete, exercised role. It is deliberately more
 complex than the existing todo examples.
 
-`@kwiva/panel` and `@kwiva/ui-kit` are proposed M12 work and are out of scope.
+`@kwivajs/panel` and `@kwivajs/ui-kit` are proposed M12 work and are out of scope.
 
 ## 1. Product shape
 
@@ -33,7 +33,7 @@ Package: `examples/helpdesk-app`, private, version `0.1.0`.
 
 | Model        | Purpose                | Notable options and relations                                                                           |
 | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `User`       | Identity               | `hasMany(Membership)`, `hasMany(Ticket)`; password scrypt hash via `@kwiva/auth`                        |
+| `User`       | Identity               | `hasMany(Membership)`, `hasMany(Ticket)`; password scrypt hash via `@kwivajs/auth`                      |
 | `Workspace`  | Tenant root            | `hasMany(Membership)`, `hasMany(Ticket)`, slug, settings JSON                                           |
 | `Membership` | User-to-workspace role | `belongsTo(User)`, `belongsTo(Workspace)`, role `owner \| agent \| viewer`                              |
 | `Ticket`     | Main entity            | workspace, requester, assignee; `tenantField`, `softDelete`, `audit`, `search`, `permission: "tickets"` |
@@ -336,13 +336,13 @@ Cross-tenant reads must return 404 or empty results, never leak data.
 - `TicketPolicy`: `list`, `read`, `create`, `update`, `delete`, `assign`, `comment`
 - Gates in `src/app/policies/`: workspace owner/agent/viewer checks
 
-Abilities are plural-tolerant, matching `@kwiva/auth`.
+Abilities are plural-tolerant, matching `@kwivajs/auth`.
 
 ### Auth
 
 - data-backed `UserStore` over the `User` model
 - `hashPassword` / `verifyPassword`
-- register/login/logout/me using `@kwiva/auth` controllers
+- register/login/logout/me using `@kwivajs/auth` controllers
 - session middleware on both API and page routes
 - WebSocket upgrade uses the same session resolution
 
@@ -359,7 +359,7 @@ CLI's generated client entry falls back to `window.location.origin`.
 Two `env()` forms are used in this example:
 
 ```ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 // Most sections: keyed form. Laravel-style coercion, default only when UNSET.
 //   "42" -> 42, "true" -> true, "false" -> false, "empty" -> "", unset -> default
@@ -597,8 +597,8 @@ Stop after each phase for review.
    instantiate services or initialize M11 sections fully.
 2. **MCP HTTP is not auto-mounted.** Mount `createMcpServerHandler(...)` manually.
    `auth: "none"` is not acceptable.
-3. **Page modules stay isomorphic.** No runtime imports of `@kwiva/core`,
-   `@kwiva/data`, auth internals, or engines from page files. Use type-only
+3. **Page modules stay isomorphic.** No runtime imports of `@kwivajs/core`,
+   `@kwivajs/data`, auth internals, or engines from page files. Use type-only
    service imports via `ctx.context.services`.
 4. **Auto REST collisions avoided.** Auto CRUD stays on `/api/{model}`; custom
    workflows live under `/api/desk`.
@@ -608,7 +608,7 @@ Stop after each phase for review.
 6. **Error envelope shape:** `error.fields`, not a flattened field map.
 7. **Mail is raw HTML.** Do not expect markdown rendering.
 8. **No engine imports outside owners.** App code imports only framework-facing
-   `@kwiva/*` packages plus React peers.
+   `@kwivajs/*` packages plus React peers.
 9. **No framework API changes.** Model IR stays frozen/additive; no ADR
    amendment or barrel export changes needed.
 10. **Pre-flight working tree check.** Re-check `git status`, `git log`, and

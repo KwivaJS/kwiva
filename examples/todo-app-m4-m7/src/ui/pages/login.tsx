@@ -1,4 +1,4 @@
-import { definePage } from "@kwiva/ui";
+import { definePage } from "@kwivajs/ui";
 import type { FormEvent } from "react";
 
 // Progressive-enhancement login: the form is server-rendered HTML; the
@@ -27,7 +27,7 @@ async function submitLogin(event: FormEvent<HTMLFormElement>): Promise<void> {
 }
 
 // LoginPage — `/login`. Guest-only enforcement is injected at boot (see
-// `bootstrap/server.ts`): pages stay free of `@kwiva/auth` runtime imports so
+// `bootstrap/server.ts`): pages stay free of `@kwivajs/auth` runtime imports so
 // the client bundle never meets `node:crypto`.
 export const LoginPage = definePage({
   head: { title: "Sign in — Kwiva" },

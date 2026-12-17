@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `mcp` — owned by @kwiva/mcp (McpConfig). HTTP transports require session or
+// `mcp` — owned by @kwivajs/mcp (McpConfig). HTTP transports require session or
 // bearer auth; "none" is stdio-only. MCP_* overrides apply on top.
 //
 // The app mounts its own tools from `src/modules/desk/mcp/tools/`; generated

@@ -3,7 +3,7 @@
 // core: match (static map / radix), then run the compiled pipeline. WebSocket
 // handshakes reuse the same pipeline and upgrade through the Bun server.
 
-import type { AppContext } from "@kwiva/core";
+import type { AppContext } from "@kwivajs/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
 import type { HttpContext } from "../pipeline/context";

@@ -1,4 +1,4 @@
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 
 // DeskModule — ticketing, discussion, attachments, search, events, jobs,
 // tasks, MCP tools and the `/w/:slug` UI. No `prefix`: API controllers keep

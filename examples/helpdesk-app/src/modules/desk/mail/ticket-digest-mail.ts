@@ -1,5 +1,5 @@
-import { escapeHtml } from "@kwiva/core";
-import { defineMail, renderString } from "@kwiva/mail";
+import { escapeHtml } from "@kwivajs/core";
+import { defineMail, renderString } from "@kwivajs/mail";
 
 import { mailData } from "./html";
 

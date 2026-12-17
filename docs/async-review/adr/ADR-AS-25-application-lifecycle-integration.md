@@ -1,7 +1,7 @@
 # ADR-AS-25 — Application lifecycle integration
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/core`, `@kwiva/cli`, `@kwiva/events`, `@kwiva/jobs`, `@kwiva/workflows`
+- **Scope**: `@kwivajs/core`, `@kwivajs/cli`, `@kwivajs/events`, `@kwivajs/jobs`, `@kwivajs/workflows`
 
 ## Context
 

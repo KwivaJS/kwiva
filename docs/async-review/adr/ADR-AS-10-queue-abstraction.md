@@ -1,7 +1,7 @@
 # ADR-AS-10 — Queue abstraction
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

@@ -1,5 +1,5 @@
 // Reference auth shell: split marketing column + 380px card. Presentation
-// only; @kwiva/auth owns sessions, redirects and providers.
+// only; @kwivajs/auth owns sessions, redirects and providers.
 
 import type { ReactNode } from "react";
 

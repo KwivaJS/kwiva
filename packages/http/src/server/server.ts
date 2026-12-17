@@ -122,7 +122,7 @@ function listen(
   return bun.port ?? port;
 }
 
-/** Create the HTTP server (Bun-backed, sealed behind @kwiva/http). */
+/** Create the HTTP server (Bun-backed, sealed behind @kwivajs/http). */
 export function createServer(options: ServerOptions = {}): AppServer {
   const { port: _port, ...limits } = options;
   const state: ServerState = {

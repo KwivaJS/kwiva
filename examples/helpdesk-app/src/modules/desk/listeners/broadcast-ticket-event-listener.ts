@@ -1,5 +1,5 @@
-import { defineListener } from "@kwiva/events";
-import { broadcastEvent } from "@kwiva/http";
+import { defineListener } from "@kwivajs/events";
+import { broadcastEvent } from "@kwivajs/http";
 
 import { AttachmentAddedEvent } from "#/modules/desk/events/attachment-added";
 import { TicketAssignedEvent } from "#/modules/desk/events/ticket-assigned";
@@ -8,7 +8,7 @@ import { TicketCreatedEvent } from "#/modules/desk/events/ticket-created";
 import { TicketPriorityChangedEvent } from "#/modules/desk/events/ticket-priority-changed";
 import { TicketStatusChangedEvent } from "#/modules/desk/events/ticket-status-changed";
 
-// The events package stays transport-agnostic: @kwiva/http owns the only
+// The events package stays transport-agnostic: @kwivajs/http owns the only
 // events → WebSocket edge. `broadcastOn` declares the private topic on the
 // event; the per-workspace override is the concrete channel clients join.
 const channelFor = (workspaceId: string): string =>

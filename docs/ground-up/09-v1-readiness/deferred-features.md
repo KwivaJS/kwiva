@@ -4,7 +4,7 @@
 
 | Feature                             | Current state                             | Why deferred                                                    | Revisit trigger                                          |
 | ----------------------------------- | ----------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
-| `@kwiva/workflows` runtime          | Complete over OpenWorkflow, overlaps jobs | One durable engine is enough; two doubles lifecycle/ops surface | Jobs stable + a real long-running orchestration use case |
+| `@kwivajs/workflows` runtime        | Complete over OpenWorkflow, overlaps jobs | One durable engine is enough; two doubles lifecycle/ops surface | Jobs stable + a real long-running orchestration use case |
 | Panel product completeness          | 0.0.1, memory persistence, stubs          | Not framework v1; product-level                                 | A user-facing admin release                              |
 | UI-kit polish and tests             | 0.0.1, 2 test files, unused modules       | Presentation layer, no framework blocker                        | When panel or a kit consumer ships                       |
 | Single SSR pipeline in `ui`         | Two pipelines exist                       | Only if it risks v1; otherwise M6                               | Immediately if pages ship in v1                          |

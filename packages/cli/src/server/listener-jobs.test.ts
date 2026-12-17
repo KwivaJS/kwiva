@@ -10,16 +10,15 @@ import {
   installEventBus,
   registerMountedListener,
   type MountedListener,
-} from "@kwiva/events";
-import { createMemoryQueue, executeJobOnce } from "@kwiva/jobs";
+} from "@kwivajs/events";
+import { createMemoryQueue, executeJobOnce } from "@kwivajs/jobs";
 
 import { composeListenerJobs } from "./listener-jobs";
 
 interface Call {
   readonly data: Record<string, unknown>;
   readonly overrides:
-    | { readonly source?: string; readonly envelope?: unknown }
-    | undefined;
+    { readonly source?: string; readonly envelope?: unknown } | undefined;
 }
 
 afterEach(() => disposeEventBus());

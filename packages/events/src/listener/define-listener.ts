@@ -15,7 +15,7 @@ import {
   retryDelay,
   type AppContext,
   type Logger,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { EventBus, MountableListener } from "../bus";
 import { runAfterCommit } from "../bus/transaction";
@@ -134,10 +134,7 @@ const logger = createLogger({ level: "warn" });
  * Document the degraded fallback once per listener: without a jobs driver the
  * queued listener runs in-process and is not retried or durable.
  */
-function warnInProcessFallback(state: {
-  name: string;
-  warned: boolean;
-}): void {
+function warnInProcessFallback(state: { name: string; warned: boolean }): void {
   if (state.warned) return;
   state.warned = true;
   logger.warn(

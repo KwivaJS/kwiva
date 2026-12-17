@@ -5,7 +5,7 @@ import {
   mailTable,
   renderMarkdown,
   renderString,
-} from "@kwiva/mail";
+} from "@kwivajs/mail";
 
 // Data is a type alias so it satisfies `Record<string, unknown>`.
 export type TodoCreatedNotice = {

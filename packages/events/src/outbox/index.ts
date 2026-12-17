@@ -1,4 +1,4 @@
-// @kwiva/events outbox domain: durable publication, relay, inbox dedupe.
+// @kwivajs/events outbox domain: durable publication, relay, inbox dedupe.
 export type {
   EventInboxStatus,
   EventInboxStore,
@@ -10,10 +10,7 @@ export {
   createMemoryEventOutboxStore,
   outboxRecord,
 } from "./memory";
-export type {
-  MemoryEventInboxStore,
-  MemoryEventOutboxStore,
-} from "./memory";
+export type { MemoryEventInboxStore, MemoryEventOutboxStore } from "./memory";
 export {
   getEventOutboxStore,
   publish,

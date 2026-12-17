@@ -1,4 +1,4 @@
-# @kwiva/data
+# @kwivajs/data
 
 ## 1.0.0
 
@@ -13,20 +13,20 @@
 
 - 7279845: Wave 6 of the architecture redesign: an additive `DurableQueueEngine` contract
   implemented by pg-boss with real lease/retry/fail and awaited persistence;
-  federated search moved into `@kwiva/data` with typed hits, weights and cursor
+  federated search moved into `@kwivajs/data` with typed hits, weights and cursor
   pagination; one `PageSnapshot`
   contract, one `composeTree` and shared head semantics across server and client
   rendering; plus workspace-protocol internal dependencies and removal of the
   parked `.moon/` toolchain.
-- 66db855: Replace `@kwiva/auth` internals with Better Auth (ADR-0141) and remove the
-  `@kwiva/auth-better-auth` package. Better Auth and `@better-auth/*` are now
-  sealed engines of `@kwiva/auth`; native session, password, login/register
+- 66db855: Replace `@kwivajs/auth` internals with Better Auth (ADR-0141) and remove the
+  `@kwivajs/auth-better-auth` package. Better Auth and `@better-auth/*` are now
+  sealed engines of `@kwivajs/auth`; native session, password, login/register
   controller, token/reset/2FA/magic-link/OAuth code is removed. Kwiva keeps its
   authorization APIs and composes them over BA admin/organization ACL.
   `src/config/auth.ts` is BA-backed and validated by `validateAuthConfig`
-  (fail-closed in production). The generic rate limiter moved to `@kwiva/core`.
+  (fail-closed in production). The generic rate limiter moved to `@kwivajs/core`.
   This is a breaking cutover with greenfield data only; see `docs/auth.md` and
-  the migration guide. `@kwiva/data` exposes `getKysely` for the sealed provider.
+  the migration guide. `@kwivajs/data` exposes `getKysely` for the sealed provider.
 - aeec933: Remove `registerModel` from the public data surface. Discovered models are bound automatically through `bindName` during discovery, and programmatic models can pass `name` to `defineModel`.
 - e54653a: Add the `helpdesk-app` reference example and the additive framework seams it
   needs: `openAPI`, `enforceAutoRestPermissions` and `pageMiddleware` options on
@@ -68,19 +68,19 @@
   `getDatabaseConfig` exported.
 - db3c281: v1 Phase 1 — release integrity, app-owned database, graceful shutdown (ADR-0136/0137).
 
-  - `@kwiva/core`: `AppContext.database?: DatabaseSeam` (structural, no new
-    `@kwiva/*` dependency). `DatabaseSeam` is additive.
-  - `@kwiva/data`: `getKysely()` resolves the app-owned handle from the current
+  - `@kwivajs/core`: `AppContext.database?: DatabaseSeam` (structural, no new
+    `@kwivajs/*` dependency). `DatabaseSeam` is additive.
+  - `@kwivajs/data`: `getKysely()` resolves the app-owned handle from the current
     app-context scope first; `configureDatabase()` becomes a deprecated shim.
-  - `@kwiva/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
+  - `@kwivajs/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
     `AppServer.shutdown()` drains `waitUntil` work then stops Elysia.
-  - `@kwiva/testing`: `bootAppFromRoot` installs the configured database handle
+  - `@kwivajs/testing`: `bootAppFromRoot` installs the configured database handle
     and exposes `BootedRoot.shutdown()`; `src/config/openapi.ts` section;
     additive `WithAppContext.http` verb helpers.
-  - `@kwiva/cli`: published `files` now include `src` alongside `bin/kwiva`
+  - `@kwivajs/cli`: published `files` now include `src` alongside `bin/kwiva`
     (full packed-install proof and the rest of the package graph are in
     `v1-packaging.md`).
-  - `@kwiva/ui`: removed an unused `RouteTree` import.
+  - `@kwivajs/ui`: removed an unused `RouteTree` import.
   - Repo gates: `bun run ci` now runs lint and example typecheck/test; ratchet
     baselines no longer self-heal (`KWIVA_UPDATE_BASELINES=1` to create);
     browser-reachable core-root imports are gated.
@@ -92,7 +92,7 @@
 - The migration column DSL gains `defaultRaw(expression)` for database-generated
   defaults such as `gen_random_uuid()`.
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
@@ -106,7 +106,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -134,27 +134,27 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0
 
 ## 0.2.0
 
 ### Minor Changes
 
-- 511f51f: Add the `@kwiva/data/testing` subpath exporting `setupTestDb`,
+- 511f51f: Add the `@kwivajs/data/testing` subpath exporting `setupTestDb`,
   `teardownTestDb`, `truncateAll`, `registerFixtures`, and `syncSchema` so the
   app test harness can wire the isolated in-memory PGLite lifecycle without
   reaching into private helpers.
 - 511f51f: M11 data platform: storage, cache/KV, search and MCP.
 
-  `@kwiva/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
+  `@kwivajs/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
   invalidation and single-flight `wrap`, plus additive model-IR search options and
-  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwiva/data` adds
+  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwivajs/data` adds
   `db.searchable(...)`, `.search()` with ranked/highlighted results and
-  `reindexSearch`. `@kwiva/storage` is a new package exposing disks over the
+  `reindexSearch`. `@kwivajs/storage` is a new package exposing disks over the
   sealed Files SDK (local/memory/s3/gcs/azure/vercel-blob, signed URLs, tenant
-  prefixes, fakes). `@kwiva/search` validates config and federates searches.
-  `@kwiva/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
-  audit semantics. `@kwiva/http` maps the new error codes and `@kwiva/cli` adds
+  prefixes, fakes). `@kwivajs/search` validates config and federates searches.
+  `@kwivajs/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
+  audit semantics. `@kwivajs/http` maps the new error codes and `@kwivajs/cli` adds
   `storage:sync`, `storage:clear`, `search:reindex`, `mcp`, `mcp:print-config`,
   `doctor` and `make:mcp-tool`.
 
@@ -178,22 +178,22 @@
 - 511f51f: R2b Wave 1: relations depth. Core gains the `hasOneThrough` / `hasManyThrough`
   and `morphTo` / `morphMany` / `morphToMany` relation kinds plus
   `throughModel` / `morphName` / `firstKey` / `secondKey` on
-  `RelationDefinition` (additive). `@kwiva/data` loads them batched — one read
+  `RelationDefinition` (additive). `@kwivajs/data` loads them batched — one read
   on the through table and one on the target (never N+1) — and resolves morph
   owners per row. DDL generation emits nullable `{relation}_id` +
   `{relation}_type` columns for `morphTo`, typed as `{relation}Id` /
   `{relation}Type`.
 - 511f51f: R2b Wave 2: identity, deferred work, and event plumbing.
 
-  `@kwiva/auth` adds signed single-use tokens, password reset, email
+  `@kwivajs/auth` adds signed single-use tokens, password reset, email
   verification, magic links, TOTP two-factor with recovery codes, API tokens,
-  PKCE OAuth clients, and password confirmation. `@kwiva/core` adds the
+  PKCE OAuth clients, and password confirmation. `@kwivajs/core` adds the
   after-response scope (`afterResponse` / `runWithAfterResponse`) used by
-  queued work. `@kwiva/http` opens that scope around every handler.
-  `@kwiva/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
-  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwiva/events`
+  queued work. `@kwivajs/http` opens that scope around every handler.
+  `@kwivajs/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
+  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwivajs/events`
   honors `queued` events/listeners with retries and adds `defineSubscriber`.
-  `@kwiva/data` emits model lifecycle events through `onModelEvent`.
+  `@kwivajs/data` emits model lifecycle events through `onModelEvent`.
 
 ### Patch Changes
 
@@ -207,7 +207,7 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
+  - @kwivajs/core@0.2.0
 
 ## 0.1.1
 
@@ -218,7 +218,7 @@
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
 - Updated dependencies [1935cf5]
-  - @kwiva/core@0.1.1
+  - @kwivajs/core@0.1.1
 
 ## 0.1.0
 
@@ -229,4 +229,4 @@
 ### Patch Changes
 
 - Updated dependencies [eb99db8]
-  - @kwiva/core@0.1.0
+  - @kwivajs/core@0.1.0

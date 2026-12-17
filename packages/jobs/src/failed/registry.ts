@@ -3,11 +3,11 @@
 // A `FailedRegistry` is the driver interface: the worker records terminal
 // failures through it and operators query/prune/retry from it. The default
 // driver is in-memory (dev/test); a durable driver (database-backed in
-// `@kwiva/jobs-pg-boss`) can be passed to a worker or job runtime. The
+// `@kwivajs/jobs-pg-boss`) can be passed to a worker or job runtime. The
 // module-level helpers below are the deprecated process-global facade over
 // the default in-memory driver.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { AnyJob } from "../job/definition";
 

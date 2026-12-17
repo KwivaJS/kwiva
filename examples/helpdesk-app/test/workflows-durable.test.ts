@@ -6,7 +6,7 @@
 // database engine itself.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { closeDatabase, configureDatabase, getPglite } from "@kwiva/data";
+import { closeDatabase, configureDatabase, getPglite } from "@kwivajs/data";
 import {
   defineWorkflow,
   initWorkflows,
@@ -16,7 +16,7 @@ import {
   startWorker,
   tickWorkflows,
   type WorkflowsConfig,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 const SECTION = {
   backend: "pglite",

@@ -1,5 +1,5 @@
 // Name transforms for `kwiva make:*` generators (kebab files, Pascal consts).
-// Case conversion is delegated to `change-case`, sealed in @kwiva/cli. The
+// Case conversion is delegated to `change-case`, sealed in @kwivajs/cli. The
 // `words` helper stays for generators that need the raw segments.
 
 import {

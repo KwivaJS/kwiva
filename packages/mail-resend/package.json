@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/mail-resend",
+  "name": "@kwivajs/mail-resend",
   "version": "0.1.0",
   "description": "Kwiva — Resend mail transport.",
   "type": "module",
@@ -29,7 +29,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/mail": "workspace:*",
+    "@kwivajs/mail": "workspace:*",
     "resend": "^6.43.0"
   },
   "devDependencies": {

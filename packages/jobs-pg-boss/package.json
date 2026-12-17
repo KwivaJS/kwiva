@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/jobs-pg-boss",
+  "name": "@kwivajs/jobs-pg-boss",
   "version": "0.1.0",
   "description": "Kwiva — opt-in pg-boss durable queue engine.",
   "type": "module",
@@ -29,7 +29,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/jobs": "workspace:*",
+    "@kwivajs/jobs": "workspace:*",
     "pg-boss": "^12.41.0"
   },
   "devDependencies": {

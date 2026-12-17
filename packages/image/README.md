@@ -1,4 +1,4 @@
-# @kwiva/image
+# @kwivajs/image
 
 Image processing for Kwiva: one chainable pipeline over a sealed engine, plus
 storage-backed conversions (ADR-0143).
@@ -15,7 +15,7 @@ storage-backed conversions (ADR-0143).
 ## Usage
 
 ```ts
-import { image } from "@kwiva/image";
+import { image } from "@kwivajs/image";
 
 const thumb = await image("./photo.jpg")
   .cover(128, 128)
@@ -36,8 +36,8 @@ import {
   defineConversions,
   storeConversion,
   useConversions,
-} from "@kwiva/image";
-import { storage } from "@kwiva/storage";
+} from "@kwivajs/image";
+import { storage } from "@kwivajs/storage";
 
 const conversions = defineConversions({
   thumb: { width: 128, height: 128, fit: "cover", format: "webp", quality: 80 },

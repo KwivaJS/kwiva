@@ -4,7 +4,7 @@
 // Rejects unknown keys (typos), removed keys (with a migration hint), bad
 // shapes and unsafe production settings.
 
-import { checkEnvRefs, isRecord } from "@kwiva/core";
+import { checkEnvRefs, isRecord } from "@kwivajs/core";
 
 import type { AuthConfig } from "../auth-config";
 import { checkAuthorization } from "./authorization";

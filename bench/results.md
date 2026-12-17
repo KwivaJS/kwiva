@@ -2,7 +2,7 @@
 
 Generated: 2026-12-04T08:54:50.683Z
 Bun: 1.4.0 · bombardier: · Platform: win32/x64
-3s per case, 64 connections unless noted. Startup to first response: 353.1 ms. Bundle: 562.0 KB (entry only; @kwiva/* external).
+3s per case, 64 connections unless noted. Startup to first response: 353.1 ms. Bundle: 562.0 KB (entry only; @kwivajs/* external).
 
 | Case         |      RPS |    Mean ms |    P50 |    P95 |    P99 |   2xx |   4xx | 5xx |
 | ------------ | -------: | ---------: | -----: | -----: | -----: | ----: | ----: | --: |

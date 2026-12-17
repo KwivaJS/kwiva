@@ -1,4 +1,4 @@
-// @kwiva/ui — pages domain: page factory, registry, layout resolution.
+// @kwivajs/ui — pages domain: page factory, registry, layout resolution.
 
 export {
   badRequest,

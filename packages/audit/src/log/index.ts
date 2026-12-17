@@ -1,4 +1,4 @@
-// @kwiva/audit — log domain: append/query/verify/prune over a row store.
+// @kwivajs/audit — log domain: append/query/verify/prune over a row store.
 export { createAuditLog } from "./log";
 export type { AuditLog, AuditLogOptions, AuditVerifyOptions } from "./log";
 export {

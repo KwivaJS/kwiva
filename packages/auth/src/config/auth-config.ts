@@ -1,14 +1,14 @@
 // Auth config section — the `src/config/auth.ts` section type (ADR-0013).
 //
 // No `defineAuth` factory: auth is configuration, not a construct. The section
-// is engine-backed; Better Auth stays sealed inside `@kwiva/auth` and app code
+// is engine-backed; Better Auth stays sealed inside `@kwivajs/auth` and app code
 // only sees the types and descriptors declared here.
 //
 // Shape: login methods live in `providers` (each owns its options), engine
 // capabilities in `plugins`, and every other engine option is a typed section
 // with documented defaults (`resolveAuthDefaults`).
 
-import type { EnvRefs } from "@kwiva/core";
+import type { EnvRefs } from "@kwivajs/core";
 
 import type { AuthAuthorizationConfig } from "./authorization";
 import type { AuthPagesConfig } from "./pages";

@@ -1,11 +1,11 @@
-// Generated page builders. Pages are ordinary discovered `@kwiva/ui` pages
-// that read through `@kwiva/client` hooks (TanStack Query stays sealed there).
+// Generated page builders. Pages are ordinary discovered `@kwivajs/ui` pages
+// that read through `@kwivajs/client` hooks (TanStack Query stays sealed there).
 
 import { createElement, type ReactNode } from "react";
 
-import { useList, useResource } from "@kwiva/client";
-import { definePage, usePage, type Page } from "@kwiva/ui";
-import { Skeleton } from "@kwiva/ui-kit";
+import { useList, useResource } from "@kwivajs/client";
+import { definePage, usePage, type Page } from "@kwivajs/ui";
+import { Skeleton } from "@kwivajs/ui-kit";
 
 import {
   DashboardGrid,

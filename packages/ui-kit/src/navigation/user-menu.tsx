@@ -30,6 +30,35 @@ export interface UserMenuProps {
   readonly onNotifications?: () => void;
 }
 
+function UserMenuIdentity({
+  name,
+  email,
+  avatar,
+}: {
+  readonly name: string;
+  readonly email: string;
+  readonly avatar?: string;
+}): ReactNode {
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className="font-normal">
+        <div className="flex items-center gap-2 px-1 py-1.5 text-sm">
+          <Avatar>
+            {avatar !== undefined && <AvatarImage src={avatar} alt={name} />}
+            <AvatarFallback>{initials(name)}</AvatarFallback>
+          </Avatar>
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            <span className="truncate font-medium">{name}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {email}
+            </span>
+          </div>
+        </div>
+      </DropdownMenuLabel>
+    </DropdownMenuGroup>
+  );
+}
+
 export function UserMenu({
   name,
   email,
@@ -71,24 +100,7 @@ export function UserMenu({
             align="end"
             sideOffset={4}
           >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-sm">
-                  <Avatar>
-                    {avatar !== undefined && (
-                      <AvatarImage src={avatar} alt={name} />
-                    )}
-                    <AvatarFallback>{initials(name)}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {email}
-                    </span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
+            <UserMenuIdentity name={name} email={email} avatar={avatar} />
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <ThemeToggle />

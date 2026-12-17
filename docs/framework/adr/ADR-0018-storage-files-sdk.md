@@ -2,7 +2,7 @@
 title: ADR-0018 — Storage: files-sdk engine, sealed, disks API
 status: Accepted
 date: 2026-11-06
-scope: @kwiva/storage
+scope: @kwivajs/storage
 ---
 
 # ADR-0018 — Storage: files-sdk engine, sealed, disks API
@@ -16,9 +16,9 @@ provider adapters, presigned URLs, multipart rules and `FilesError` normalizatio
 
 ## Decision
 
-### D1 — files-sdk@^3.1 is the storage engine, sealed in `@kwiva/storage`
+### D1 — files-sdk@^3.1 is the storage engine, sealed in `@kwivajs/storage`
 
-- `files-sdk` is a **runtime dependency of `@kwiva/storage` only**.
+- `files-sdk` is a **runtime dependency of `@kwivajs/storage` only**.
 - Only `packages/storage/src/storage/files-adapter.ts` may import `files-sdk`,
   `files-sdk/*` or any provider peer (`@aws-sdk/*`, `@google-cloud/storage`,
   `@azure/storage-blob`, `@vercel/blob`).
@@ -39,7 +39,7 @@ never loads the GCS client.
 
 App code never sees `Files`, `FilesError`, `FileInfo`, or provider options:
 
-- `storage` namespace and `Storage`/`Disk` classes from `@kwiva/storage`.
+- `storage` namespace and `Storage`/`Disk` classes from `@kwivajs/storage`.
 - Methods: `put`, `get`, `head`, `exists`, `delete`, `list`, `listAll`, `search`,
   `copy`, `move`, `url`, `signedUrl`, `signedUploadUrl`, `file`.
 - Errors map to Kwiva taxonomy: `STORAGE_NOT_FOUND | STORAGE_CONFLICT |
@@ -69,7 +69,7 @@ ship with the package; no real buckets in test suites.
 ### D7 — Browser direct-upload
 
 `signedUploadUrl(key, { maxSize, contentType })` returns a presigned PUT/POST
-so browsers upload without a server round-trip. Pairs with `@kwiva/client`
+so browsers upload without a server round-trip. Pairs with `@kwivajs/client`
 `useUpload` (multipart body + `FormData`). Server validates the eventual
 `storage.head` before persisting a key on a model.
 
@@ -95,7 +95,7 @@ provider moves are CLI operations, never hand-written.
 
 ## Consequences
 
-- New dependency `files-sdk@^3.1` in `@kwiva/storage`; gate learns it.
+- New dependency `files-sdk@^3.1` in `@kwivajs/storage`; gate learns it.
 - `public/` direct serving stays filesystem-only (documented per driver);
   object stores expose `url`/`signedUrl` exclusively.
 - `storage/` gitignored; `public/` remains committed as before.

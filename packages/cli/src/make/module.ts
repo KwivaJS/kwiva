@@ -4,13 +4,13 @@
 // the single-file `MAKE_TARGETS` path. Folders mirror the global app tree via
 // `moduleFolderFor`, so new unit kinds appear automatically.
 
-import { bunExists, bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
+import { bunExists, bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
 import {
   DEFAULT_FOLDERS,
   MODULE_ROOT,
   moduleFolderFor,
   type UnitKind,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { kebabCase, pascalCase } from "./names";
 
@@ -47,7 +47,7 @@ export interface WriteModuleResult {
 }
 
 function starterModule(scope: string): string {
-  return `import { defineModule } from "@kwiva/core";
+  return `import { defineModule } from "@kwivajs/core";
 
 export const ${pascalCase(scope)}Module = defineModule({
   prefix: "/${scope}",

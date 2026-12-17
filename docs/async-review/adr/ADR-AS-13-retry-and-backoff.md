@@ -1,7 +1,7 @@
 # ADR-AS-13 — Retry and backoff
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`, `@kwiva/events`
+- **Scope**: `@kwivajs/jobs`, `@kwivajs/events`
 
 ## Context
 

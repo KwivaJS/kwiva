@@ -10,7 +10,7 @@ import {
   bunJoinPath,
   bunRelativePath,
   bunResolvePath,
-} from "@kwiva/core/bun-native";
+} from "@kwivajs/core/bun-native";
 
 /** Conventional stylesheet entry locations, in discovery order. */
 const STYLE_CANDIDATES = ["src/ui/styles.css", "src/styles.css"] as const;

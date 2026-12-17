@@ -7,7 +7,7 @@
 
 import type { KyselyInstance } from "../dialect/kysely";
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { getDb } from "../runtime";
 import { mapDbError, sql } from "../dialect/kysely";

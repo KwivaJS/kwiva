@@ -7,7 +7,7 @@
 
 ## The CLI is real
 
-`@kwiva/cli@0.3.0` has ~6,100 non-test source lines and ~30 test files. Its
+`@kwivajs/cli@0.3.0` has ~6,100 non-test source lines and ~30 test files. Its
 bin (`packages/cli/bin/kwiva:1-4`) calls `main()`; the command registry
 (`application/registry.ts:12-21`) composes builtins, ops, help, `make:*` and app
 commands from `src/app/commands/`. Resolution is exact → alias → Levenshtein

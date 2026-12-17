@@ -76,7 +76,7 @@ Any throw in any phase reaches `onError`, which:
 2. attaches request id, route id, and session info,
 3. returns one consistent error `Response` shape (`#api-design`),
 4. never leaks internal detail to clients while logging the full picture
-   through `@kwiva/core`'s logger (ADR-0004).
+   through `@kwivajs/core`'s logger (ADR-0004).
 
 Validation failures produced in `onParse` are first-class: the error carries
 field-level messages in the response body.
@@ -96,7 +96,7 @@ the CLI (`kwiva dev` restarts on server-file changes).
 
 ### Background work after response
 
-- `afterResponse(task)` (from `@kwiva/core`) runs work after the handler
+- `afterResponse(task)` (from `@kwivajs/core`) runs work after the handler
   resolves. The HTTP pipeline opens the scope with `runWithAfterResponse`, so
   queued listeners, `dispatchAfterResponse`, and transaction-aware dispatch
   settle without extending the response.
@@ -334,7 +334,7 @@ the derived verb (`api.get("/health", { name: "health", handler })`).
 filling `:param` segments and moving leftover params into the query string:
 
 ```ts
-import { routeUrl } from "@kwiva/http";
+import { routeUrl } from "@kwivajs/http";
 
 const manifest = bootApp(server, { ... });
 routeUrl(manifest, "admin.UsersController.get", { user: 7 }); // /admin/users/7
@@ -405,7 +405,7 @@ The framework provides a presence primitive for join/leave tracking on WebSocket
 connections:
 
 ```ts
-import { presence } from "@kwiva/http";
+import { presence } from "@kwivajs/http";
 
 const room = presence("chat:{roomId}")
   .onJoin(({ user, roomId }) => broadcast(roomId, { type: "join", user }))
@@ -434,7 +434,7 @@ as well.
 For pub/sub patterns where multiple clients subscribe to a shared stream:
 
 ```ts
-import { channel, broadcast } from "@kwiva/http";
+import { channel, broadcast } from "@kwivajs/http";
 
 const posts = channel("posts").policy(({ session }) => session.user !== null);
 
@@ -462,14 +462,14 @@ export default defineConfig({
 });
 
 // RPC call over WS — the singleton
-import { client } from "@kwiva/client";
+import { client } from "@kwivajs/client";
 const result = await client.Chat.send({ body: { text: "hello" } });
 ```
 
 React hooks for subscriptions:
 
 ```tsx
-import { useWsSubscription, useConnectionState } from "@kwiva/client";
+import { useWsSubscription, useConnectionState } from "@kwivajs/client";
 
 function ChatRoom({ roomId }: { roomId: string }) {
   const { status } = useConnectionState(client);
@@ -875,7 +875,7 @@ full policy file. **Const names follow the `Gate` suffix:**
 
 ```ts
 // src/app/policies/gates.ts
-import { defineGate } from "@kwiva/auth";
+import { defineGate } from "@kwivajs/auth";
 
 export const onlyEditors = defineGate((user) => user.role === "editor");
 export const tenantOwner = defineGate(
@@ -895,7 +895,7 @@ user fail closed.
 
 The auth config section (`src/config/auth.ts`) configures identity as
 `AuthConfig` (ADR-0141). Better Auth is the sole engine and stays sealed
-inside `@kwiva/auth`:
+inside `@kwivajs/auth`:
 
 ```ts
 export default defineConfig<AuthConfig>({
@@ -919,16 +919,16 @@ export default defineConfig<AuthConfig>({
 `loadConfig` validates the section via `validateAuthConfig` (unknown keys,
 removed keys, duplicate providers, insecure production cookies and
 test-only switches are rejected). Sessions, password hashing and verification
-flows surface as framework APIs only, sealed inside `@kwiva/auth`.
+flows surface as framework APIs only, sealed inside `@kwivajs/auth`.
 
 ## Outbound HTTP client
 
-`http()` in `@kwiva/http` is the framework's outbound client, backed by the
+`http()` in `@kwivajs/http` is the framework's outbound client, backed by the
 sealed `ofetch` engine. Framework code (webhook notifications) and app code use
-it through the same `@kwiva/*` import.
+it through the same `@kwivajs/*` import.
 
 ```ts
-import { http } from "@kwiva/http";
+import { http } from "@kwivajs/http";
 
 const user = await http("https://api.example.com/users/1")
   .withToken(token)
@@ -1105,7 +1105,7 @@ Custom routes can extend or override the auto-generated ones via a controller.
 ### Authoring errors
 
 ```ts
-import { error, NotFoundError, ForbiddenError } from "@kwiva/http";
+import { error, NotFoundError, ForbiddenError } from "@kwivajs/http";
 
 // Helper return (preferred in handlers)
 return error("NOT_FOUND", { message: "no such post" });
@@ -1343,7 +1343,7 @@ Public pages only; never session-bearing responses.
 
 ### Backing store
 
-Route rules and model invalidation share the `@kwiva/core` cache facade
+Route rules and model invalidation share the `@kwivajs/core` cache facade
 (`getCache()`), backed by sealed Keyv v6 (ADR-0019; memory by default,
 sqlite/file, redis, or postgres adapters). The route-rule layer stores the
 rendered response through that facade with the rule's tags; it does not run a
@@ -1394,7 +1394,7 @@ routes the boot seam mounts when checks or a `health` config section exist:
 
 ```ts
 // src/app/health/database-check.ts
-import { databaseCheck, defineHealthCheck } from "@kwiva/http";
+import { databaseCheck, defineHealthCheck } from "@kwivajs/http";
 
 export const DatabaseCheck = defineHealthCheck(databaseCheck());
 ```
@@ -1407,7 +1407,7 @@ mounts the same routes manually.
 
 ## MCP
 
-`@kwiva/mcp` exposes opted-in models and controllers as agent tools over MCP
+`@kwivajs/mcp` exposes opted-in models and controllers as agent tools over MCP
 v2 (ADR-0021). The engine `@modelcontextprotocol/server` is sealed in
 `src/mcp/mcp-adapter.ts`; no engine type reaches app code. Tools are an
 additive read/write surface over the same routes, abilities, validators, and
@@ -1443,7 +1443,7 @@ handlers (with `readOnly` keeping only `list`/`get`); controllers contribute
 `Tool`) discovered from `src/app/mcp/tools/`:
 
 ```ts
-import { defineMcpTool } from "@kwiva/mcp";
+import { defineMcpTool } from "@kwivajs/mcp";
 
 const DraftInvoiceEmailTool = defineMcpTool({
   description: "Draft a collection email",
@@ -1457,7 +1457,7 @@ const DraftInvoiceEmailTool = defineMcpTool({
 input schemas derive from the model's Standard Schema (the same conversion
 OpenAPI uses), so field descriptions flow into `inputSchema`. Server-side
 helpers (`createMcpServerHandler`, `runStdio`, `executeToolCall`,
-`toolError`) live under `@kwiva/mcp/server`.
+`toolError`) live under `@kwivajs/mcp/server`.
 
 ### Auth, errors, and audit
 

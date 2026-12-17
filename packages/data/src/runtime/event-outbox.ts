@@ -1,6 +1,6 @@
 // SQL-backed event outbox/inbox on the app's own database.
 //
-// These stores implement @kwiva/events' contracts using the ambient Kysely
+// These stores implement @kwivajs/events' contracts using the ambient Kysely
 // connection, so an outbox append inside `transaction()` commits or rolls back
 // with the business write. The table bootstrap is idempotent; apps may also
 // create the tables in a migration.
@@ -11,7 +11,7 @@ import type {
   EventInboxStore,
   EventOutboxRecord,
   EventOutboxStore,
-} from "@kwiva/events";
+} from "@kwivajs/events";
 import { sql } from "kysely";
 
 import { getDb } from "./transaction";
@@ -126,7 +126,9 @@ export function createEventOutboxStore(
     },
     async size() {
       await ensure();
-      const { rows } = await sql<{ count: number }>`SELECT count(*)::int AS count
+      const { rows } = await sql<{
+        count: number;
+      }>`SELECT count(*)::int AS count
         FROM kwiva_event_outbox WHERE status = 'pending'`.execute(getDb());
       return Number(rows[0]?.count ?? 0);
     },
@@ -139,7 +141,9 @@ export function createEventInboxStore(): EventInboxStore {
   return {
     async begin(consumer, eventId, now = Date.now()) {
       await ensure();
-      const { rows } = await sql<{ consumer: string }>`INSERT INTO kwiva_event_inbox
+      const { rows } = await sql<{
+        consumer: string;
+      }>`INSERT INTO kwiva_event_inbox
           (consumer, event_id, status, attempts, at)
         VALUES (${consumer}, ${eventId}, 'processing', 1, ${now})
         ON CONFLICT (consumer, event_id) DO UPDATE
@@ -153,19 +157,25 @@ export function createEventInboxStore(): EventInboxStore {
     async complete(consumer, eventId) {
       await ensure();
       await sql`UPDATE kwiva_event_inbox SET status = 'processed'
-        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(getDb());
+        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(
+        getDb()
+      );
     },
     async fail(consumer, eventId, error) {
       await ensure();
       await sql`UPDATE kwiva_event_inbox
         SET status = 'failed', last_error = ${error}
-        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(getDb());
+        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(
+        getDb()
+      );
     },
     async status(consumer, eventId) {
       await ensure();
       const { rows } = await sql<{ status: EventInboxStatus }>`SELECT status
         FROM kwiva_event_inbox
-        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(getDb());
+        WHERE consumer = ${consumer} AND event_id = ${eventId}`.execute(
+        getDb()
+      );
       return rows[0]?.status;
     },
   };

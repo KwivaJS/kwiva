@@ -442,7 +442,7 @@ bq mk --dataset --location=REGION PROJECT:kwiva_metering
 bq mk --dataset --location=REGION PROJECT:kwiva_evals
 ```
 
-- [ ] Vertex AI API enabled; model IDs pinned in `@kwiva/ai` config.
+- [ ] Vertex AI API enabled; model IDs pinned in `@kwivajs/ai` config.
 - [ ] VPC Service Controls perimeter for Vertex AI, GCS, BigQuery if tenant data enters prompts.
 - [ ] Model Armor template for prompt injection and harmful content.
 - [ ] Sensitive Data Protection inspect/de-identify templates for prompt and log redaction.

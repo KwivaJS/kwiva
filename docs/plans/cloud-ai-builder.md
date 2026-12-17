@@ -14,8 +14,8 @@ edge ADR-0026–0038, Vercel ADR-0039–0049. The Neon block is not yet allocate
 **Scope**: Kwiva Cloud (Console, deployment/operations engine, data plane) and
 Kwiva AI Builder, plus the host adapters, packages, gates, and docs they need.
 **Sequence**: shared contracts → Cloud Engine → Console → data platform →
-usage/plans → scale adapters → AI Builder. M12 (`@kwiva/panel`,
-`@kwiva/ui-kit`) is not a v1 blocker.
+usage/plans → scale adapters → AI Builder. M12 (`@kwivajs/panel`,
+`@kwivajs/ui-kit`) is not a v1 blocker.
 
 **Goal:** Ship Kwiva Cloud v1 as a provider-invisible PaaS: a Console for
 humans and agents, a Deployment/Operations Engine that reconciles real
@@ -23,19 +23,19 @@ infrastructure, isolated preview environments per branch, managed Postgres
 branches, and a policy-bound AI Builder.
 
 **Architecture:** Two engine-free framework packages carry the product
-contracts. `@kwiva/deploy` owns provider-neutral deployment records, plans,
+contracts. `@kwivajs/deploy` owns provider-neutral deployment records, plans,
 artifacts, previews, promotion, rollback, capabilities, and the host-adapter
-interface. `@kwiva/cloud` owns the shared control-plane domain: organizations,
+interface. `@kwivajs/cloud` owns the shared control-plane domain: organizations,
 projects, environments, secrets, audit, RBAC, capabilities, hostnames, usage,
 and the command/query contracts both the Console and the Engine use. Host
 engines stay sealed in provider adapters. The Console is a presentation/BFF
 client; the Engine is the system of record and executor. `apps/cloud` hosts
 four entrypoints from one codebase: `console`, `api`, `worker`, and `router`.
 
-**Tech Stack:** Bun, strict TypeScript, `@kwiva/http` (Elysia engine),
-`@kwiva/data` (Kysely/PGlite/Bun.SQL), `@kwiva/auth` (Better Auth),
-`@kwiva/jobs` + `@kwiva/jobs-pg-boss`, `@kwiva/storage`, `@kwiva/mail`,
-`@kwiva/events`, `@kwiva/client`, `@kwiva/ui`, `@kwiva/mcp`, Postgres,
+**Tech Stack:** Bun, strict TypeScript, `@kwivajs/http` (Elysia engine),
+`@kwivajs/data` (Kysely/PGlite/Bun.SQL), `@kwivajs/auth` (Better Auth),
+`@kwivajs/jobs` + `@kwivajs/jobs-pg-boss`, `@kwivajs/storage`, `@kwivajs/mail`,
+`@kwivajs/events`, `@kwivajs/client`, `@kwivajs/ui`, `@kwivajs/mcp`, Postgres,
 Neon branches, Cloudflare edge policy, OCI images, and the functionality gates
 under `test/functionality/`.
 
@@ -66,23 +66,23 @@ Cloudflare, Render, Vercel, AWS, or DigitalOcean.
 ## Global Constraints
 
 - Runtime and package manager are Bun: `bun install`, `bun test`, `bun x`.
-- App code imports only `@kwiva/*`. Host SDKs, Neon SDKs, Cloudflare clients,
+- App code imports only `@kwivajs/*`. Host SDKs, Neon SDKs, Cloudflare clients,
   AWS SDKs, Vercel APIs, OCI clients, and LLM SDKs are imported only inside the
-  single `@kwiva/*` package that wraps them.
+  single `@kwivajs/*` package that wraps them.
 - Every app-facing construct is a `defineX` factory with a
   `kwiva make:<construct>` generator. Provider adapters are config-selected
   engines, never `defineX`.
-- The `@kwiva/*` dependency graph is strictly acyclic. `@kwiva/core` has zero
-  `@kwiva/*` dependencies. Nothing depends on `@kwiva/cli`.
+- The `@kwivajs/*` dependency graph is strictly acyclic. `@kwivajs/core` has zero
+  `@kwivajs/*` dependencies. Nothing depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` stays `1`.
 - Public barrel exports are additive-only except inside a new product package
   that has not shipped a stable surface.
 - Strict TypeScript: `strict`, `noUncheckedIndexedAccess`,
   `verbatimModuleSyntax`.
-- Logging goes through `@kwiva/core`’s logger (evlog). No ad-hoc `console.log`
+- Logging goes through `@kwivajs/core`’s logger (evlog). No ad-hoc `console.log`
   in framework runtime code.
-- No LLM or model call in framework runtime code or `@kwiva/mcp`. Model calls
-  live in the Cloud-side builder service through `@kwiva/ai/providers`.
+- No LLM or model call in framework runtime code or `@kwivajs/mcp`. Model calls
+  live in the Cloud-side builder service through `@kwivajs/ai/providers`.
 - Every engine import is covered by the engine-seal gate; every package
   dependency by the graph gate.
 - Provider names never appear in end-user UI, email, docs, invoices, or error
@@ -95,7 +95,7 @@ Cloudflare, Render, Vercel, AWS, or DigitalOcean.
 | #   | Decision                                                                                                         | Consequence                                                                                                                        |
 | --- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | D1  | **Bun host first**: one long-lived Bun process per deployment, with _Standard_ and _Edge-protected_ topologies   | Serverless plans are additive adapters, not the v1 shape                                                                           |
-| D2  | **Railway is the v1 reference host**; Render is adapter #2; DigitalOcean (App Platform + MicroVMs) is adapter #3 | `@kwiva/deploy` host contract is mandatory from K1                                                                                 |
+| D2  | **Railway is the v1 reference host**; Render is adapter #2; DigitalOcean (App Platform + MicroVMs) is adapter #3 | `@kwivajs/deploy` host contract is mandatory from K1                                                                               |
 | D3  | **Vercel is a Console/serverless target, never the whole platform**                                              | Vercel can serve the Console, marketing, and serverless API; workers and previews stay on a long-lived host                        |
 | D4  | **AWS is the enterprise/private-cloud substrate**, not the v1 default                                            | A complete AWS runbook exists; it is exercised at K11                                                                              |
 | D5  | **Console and Engine are separate deploy units and trust boundaries**                                            | Four entrypoints (`console`, `api`, `worker`, `router`); Console never touches providers                                           |
@@ -105,37 +105,37 @@ Cloudflare, Render, Vercel, AWS, or DigitalOcean.
 | D9  | **Provider invisibility**                                                                                        | End users see Kwiva concepts only; support tooling may see provider IDs                                                            |
 | D10 | **Free tier runs on an elastic runtime; paid runs always-on**                                                    | Free users get scale-to-zero/sleep; Pro gets always-on, autoscaling, custom domains                                                |
 | D11 | **Postgres-only state for v1**                                                                                   | `pg-boss` queue and Postgres Keyv remove Redis from the critical path                                                              |
-| D12 | **Cloud v1 does not depend on M12**                                                                              | Console targets `@kwiva/ui`; Panel/ui-kit integration is v1.x                                                                      |
+| D12 | **Cloud v1 does not depend on M12**                                                                              | Console targets `@kwivajs/ui`; Panel/ui-kit integration is v1.x                                                                    |
 
 Derived decisions:
 
 - `apps/cloud` is a new workspace root; K4 extends root workspaces and
   `scripts/workspace.ts` to `apps/*`.
 - Cloud v1 ships both topologies. Edge protection uses the Cloudflare edge
-  slice in `@kwiva/cloudflare` (DNS, proxy/TLS mode, Access, basic WAF and rate
+  slice in `@kwivajs/cloudflare` (DNS, proxy/TLS mode, Access, basic WAF and rate
   limits). Cloudflare compute stays v2.
-- `@kwiva/neon` is v1 for project/branch lifecycle, connection URLs, and
+- `@kwivajs/neon` is v1 for project/branch lifecycle, connection URLs, and
   object-storage binding. Neon Functions compute is v2.
-- The AI Builder v1 UI target is `@kwiva/ui`.
+- The AI Builder v1 UI target is `@kwivajs/ui`.
 
 ---
 
 ## 2. Current state
 
-| Area              | Specs say                                                                              | Repository actually has                                                                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Packages          | 19 packages, including `@kwiva/auth-better-auth`, `mail-smtp`, `store-redis`, `search` | **16** packages: auth, cli, client, core, data, events, http, jobs, jobs-pg-boss, mail, mail-resend, mcp, storage, testing, ui, workflows. Search lives in `@kwiva/data`; auth is Better Auth inside `@kwiva/auth`. |
-| Cloud packages    | `@kwiva/deploy`, `cloud`, `neon`, `cloudflare`, `vercel` proposed                      | None exist.                                                                                                                                                                                                         |
-| AI package        | `@kwiva/ai` proposed, ADR-gated                                                        | Does not exist.                                                                                                                                                                                                     |
-| App root          | `apps/cloud` implied by Cloud plans                                                    | No `apps/` directory; root workspaces only include `packages/*`.                                                                                                                                                    |
-| Panel / UI kit    | Referenced throughout Cloud and AI specs                                               | Neither exists; M12 is next.                                                                                                                                                                                        |
-| CLI               | `kwiva neon:*`, `cloudflare:*`, `deploy:*` described                                   | No deploy or provider commands exist.                                                                                                                                                                               |
-| Runtime seams     | Host contract needed                                                                   | `AppServer.start(port)`, `ServerLimits.hostname`, and `shutdown()` exist; `PORT`/`HOST` reading, health routes, and a production start entry do not.                                                                |
-| Database contract | Pooled runtime + direct migration URL                                                  | `DatabaseConfig` has no `directUrl` yet.                                                                                                                                                                            |
-| Jobs              | Durable option                                                                         | Drivers are `memory` and `pg-boss`; no Redis engine.                                                                                                                                                                |
-| Cloud waves       | `cloud.md` C0–C7; `cloud-platform-integrations.md` C0–C8                               | Two numbering schemes with different meanings.                                                                                                                                                                      |
-| Direction         | Three serverless providers (D1–D7) **and** long-lived Bun host (§19)                   | Newest docs point to bun-host; wave plans still assume three-provider shape.                                                                                                                                        |
-| ADR registry      | One allocation authority                                                               | Neon has no reserved block; everything else is allocated.                                                                                                                                                           |
+| Area              | Specs say                                                                                | Repository actually has                                                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Packages          | 19 packages, including `@kwivajs/auth-better-auth`, `mail-smtp`, `store-redis`, `search` | **16** packages: auth, cli, client, core, data, events, http, jobs, jobs-pg-boss, mail, mail-resend, mcp, storage, testing, ui, workflows. Search lives in `@kwivajs/data`; auth is Better Auth inside `@kwivajs/auth`. |
+| Cloud packages    | `@kwivajs/deploy`, `cloud`, `neon`, `cloudflare`, `vercel` proposed                      | None exist.                                                                                                                                                                                                             |
+| AI package        | `@kwivajs/ai` proposed, ADR-gated                                                        | Does not exist.                                                                                                                                                                                                         |
+| App root          | `apps/cloud` implied by Cloud plans                                                      | No `apps/` directory; root workspaces only include `packages/*`.                                                                                                                                                        |
+| Panel / UI kit    | Referenced throughout Cloud and AI specs                                                 | Neither exists; M12 is next.                                                                                                                                                                                            |
+| CLI               | `kwiva neon:*`, `cloudflare:*`, `deploy:*` described                                     | No deploy or provider commands exist.                                                                                                                                                                                   |
+| Runtime seams     | Host contract needed                                                                     | `AppServer.start(port)`, `ServerLimits.hostname`, and `shutdown()` exist; `PORT`/`HOST` reading, health routes, and a production start entry do not.                                                                    |
+| Database contract | Pooled runtime + direct migration URL                                                    | `DatabaseConfig` has no `directUrl` yet.                                                                                                                                                                                |
+| Jobs              | Durable option                                                                           | Drivers are `memory` and `pg-boss`; no Redis engine.                                                                                                                                                                    |
+| Cloud waves       | `cloud.md` C0–C7; `cloud-platform-integrations.md` C0–C8                                 | Two numbering schemes with different meanings.                                                                                                                                                                          |
+| Direction         | Three serverless providers (D1–D7) **and** long-lived Bun host (§19)                     | Newest docs point to bun-host; wave plans still assume three-provider shape.                                                                                                                                            |
+| ADR registry      | One allocation authority                                                                 | Neon has no reserved block; everything else is allocated.                                                                                                                                                               |
 
 ---
 
@@ -158,10 +158,10 @@ edge policy only.
 | Runtime        | Long-lived Bun container on a host adapter (Railway reference)               | Vercel Bun Functions, Neon Functions, Cloudflare Workers |
 | Edge           | Cloudflare DNS/proxy/TLS mode, Access, basic WAF/rate limits                 | Workers compute, Hyperdrive, advanced edge routing       |
 | Database       | Neon Postgres: project, branch per environment/preview, pooled + direct URLs | Neon Functions, Realtime                                 |
-| Assets/storage | `@kwiva/storage` with S3-compatible object storage                           | Vercel Blob, Cloudflare R2                               |
-| Queue/jobs     | `@kwiva/jobs` + `@kwiva/jobs-pg-boss`                                        | Cloudflare Queues, Vercel Cron                           |
-| Cache/KV       | `@kwiva/core` cache/KV (memory or Postgres)                                  | Managed Redis/KV                                         |
-| Search         | Postgres FTS in `@kwiva/data`                                                | External search adapters                                 |
+| Assets/storage | `@kwivajs/storage` with S3-compatible object storage                         | Vercel Blob, Cloudflare R2                               |
+| Queue/jobs     | `@kwivajs/jobs` + `@kwivajs/jobs-pg-boss`                                    | Cloudflare Queues, Vercel Cron                           |
+| Cache/KV       | `@kwivajs/core` cache/KV (memory or Postgres)                                | Managed Redis/KV                                         |
+| Search         | Postgres FTS in `@kwivajs/data`                                              | External search adapters                                 |
 | Realtime       | WS when the proxy allows, SSE otherwise                                      | Provider realtime                                        |
 | Observability  | evlog + host logs + Cloud records                                            | Provider log drains and analytics                        |
 
@@ -214,7 +214,7 @@ Cloudflare, Render, Vercel, AWS, or DigitalOcean.
 | `*.k.app` hostname, preview URL | End user      | Yes                 |
 
 Every provisioned resource is named `<kwivaOrgId>/<projectId>/<environmentId>`
-and recorded in the `@kwiva/cloud` resource registry. Provider projects and
+and recorded in the `@kwivajs/cloud` resource registry. Provider projects and
 environments mirror Kwiva projects and environments. Resource pools shard
 across provider accounts as limits approach.
 
@@ -504,18 +504,18 @@ Tier: **V1**, **V1.x**, **V2**. Effort: S/M/L.
 ### 6.1 Package graph
 
 ```text
-@kwiva/deploy        contracts only            → core
-@kwiva/cloud         control-plane domain      → core, deploy, data, auth, jobs, storage
-@kwiva/neon          Neon SDK, branches        → core, deploy
-@kwiva/cloudflare    edge policy (v1 slice)     → core, deploy
-@kwiva/railway       Railway adapter (if a package is justified) → core, deploy
-@kwiva/render        Render adapter            → core, deploy
-@kwiva/vercel        Vercel adapter            → core, deploy
-@kwiva/ai            patch contract, policy, providers → core, deploy
+@kwivajs/deploy        contracts only            → core
+@kwivajs/cloud         control-plane domain      → core, deploy, data, auth, jobs, storage
+@kwivajs/neon          Neon SDK, branches        → core, deploy
+@kwivajs/cloudflare    edge policy (v1 slice)     → core, deploy
+@kwivajs/railway       Railway adapter (if a package is justified) → core, deploy
+@kwivajs/render        Render adapter            → core, deploy
+@kwivajs/vercel        Vercel adapter            → core, deploy
+@kwivajs/ai            patch contract, policy, providers → core, deploy
 apps/cloud           console, api, worker, router entrypoints
 ```
 
-Host adapters may remain config-selected engines inside `@kwiva/deploy` until a
+Host adapters may remain config-selected engines inside `@kwivajs/deploy` until a
 second host justifies a package. Never a `defineX`.
 
 ### 6.2 Process topology
@@ -581,7 +581,7 @@ Separate deploy units from day one; v1 may run console+api in one process.
 `queued → building → built → validating → ready → activating → active`
 
 Failure branches: `failed`, `cancelled`, `rolled_back`. Illegal transitions are
-rejected in `@kwiva/deploy`. Activation requires health, route, asset, and
+rejected in `@kwivajs/deploy`. Activation requires health, route, asset, and
 database probes.
 
 ### 6.6 Host adapter contract
@@ -653,16 +653,16 @@ provider state and repairs drift.
 - [ ] Banner `cloud-platform-integrations.md`: serverless waves are Cloud v2;
       D2 still applies.
 - [ ] Banner `cloud.md`: this plan re-cuts the waves.
-- [ ] Banner `ai-builder.md`: v1 UI target is `@kwiva/ui`; Panel/CMS moves to
+- [ ] Banner `ai-builder.md`: v1 UI target is `@kwivajs/ui`; Panel/CMS moves to
       v1.x after M12.
 - [ ] Fix package lists in `cloud.md`, `ai-builder.md`, `06-package-map.md`:
-      no `@kwiva/search`, `auth-better-auth`, `mail-smtp`, `store-redis`;
-      include `@kwiva/workflows`.
+      no `@kwivajs/search`, `auth-better-auth`, `mail-smtp`, `store-redis`;
+      include `@kwivajs/workflows`.
 - [ ] Remove phantom `kwiva neon:*`/`cloudflare:*` claims.
 - [ ] Add M13 Cloud and M14 AI Builder to `00-master-plan.md`; update the
       milestone line in `AGENTS.md`; note M12 is not a v1 blocker.
 - [ ] Reconcile `06-package-map.md` proposed cloud packages with v1 scope.
-- [ ] Update `06-package-map.md` to describe `@kwiva/cloud` as the shared
+- [ ] Update `06-package-map.md` to describe `@kwivajs/cloud` as the shared
       control-plane domain, not a “dashboard facade”.
 
 **New gate:**
@@ -677,7 +677,7 @@ blocks K1.
 
 ## 8. Program 1 — Cloud engine
 
-### K1: `@kwiva/deploy` contracts (M)
+### K1: `@kwivajs/deploy` contracts (M)
 
 **Goal:** one provider-neutral contract for everything Cloud records.
 **Entry:** K0.
@@ -696,7 +696,7 @@ blocks K1.
 - [ ] Host-adapter interface from §6.6, no provider SDK.
 - [ ] Export contracts from the barrel; no `defineX`.
 
-**Constraints:** depends only on `@kwiva/core`; no network, no provider SDK, no
+**Constraints:** depends only on `@kwivajs/core`; no network, no provider SDK, no
 database.
 
 **Gates:** contract tests, transition table, composition tests, `graph`,
@@ -709,11 +709,11 @@ database.
 **Goal:** deploy a real Kwiva app to Railway as an immutable image.
 **Entry:** K1.
 
-- [ ] `@kwiva/http`: bind `PORT` and `HOST`, add `/health/live` and
+- [ ] `@kwivajs/http`: bind `PORT` and `HOST`, add `/health/live` and
       `/health/ready`, production start entry, asset manifest hook, graceful
       drain.
 - [ ] `deploy` config section (`src/config/deploy.ts`) naming the host driver
-      and env/secret keys; validated by `@kwiva/core`.
+      and env/secret keys; validated by `@kwivajs/core`.
 - [ ] Railway adapter behind the K1 interface; internal `createX` only.
 - [ ] Generate a multi-stage non-root `Dockerfile` from the app manifest;
       build and push an OCI image (GHCR default).
@@ -730,7 +730,7 @@ spike has a written result.
 **Tripwire:** if wildcard TLS is unresolved, use path-based preview routing
 before K6 rather than delaying the control plane.
 
-### K3: Data plane (`@kwiva/neon`) (M/L)
+### K3: Data plane (`@kwivajs/neon`) (M/L)
 
 **Goal:** every environment and preview gets an isolated database.
 **Entry:** K1 (parallel with K2).
@@ -751,7 +751,7 @@ before K6 rather than delaying the control plane.
 **Exit:** isolation, ordering, and leak tests pass against a real Neon project
 (with a recorded fixture for CI).
 
-### K4: `@kwiva/cloud` shared domain (L)
+### K4: `@kwivajs/cloud` shared domain (L)
 
 **Goal:** the control-plane domain both Console and Engine use, fully
 multi-tenant. **Entry:** K1, K3.
@@ -772,7 +772,7 @@ multi-tenant. **Entry:** K1, K3.
 - [ ] Usage meters and entitlement records (§3.7), no billing engine yet.
 - [ ] Command/query contracts and event definitions consumed by Console and
       Engine.
-- [ ] Control-plane migrations through `@kwiva/data`.
+- [ ] Control-plane migrations through `@kwivajs/data`.
 - [ ] Extend root workspaces and `scripts/workspace.ts` to `apps/*`.
 
 **Exit:** tenant-isolation tests for every record type, deny-by-default matrix,
@@ -784,7 +784,7 @@ secret-redaction corpus. Merged tests, not review notes.
 **Entry:** K2, K3, K4.
 
 - [ ] `apps/cloud` scaffold: `bootstrap/app.ts`, config sections, controllers,
-      services, policies, jobs, events, `@kwiva/auth` sessions and orgs.
+      services, policies, jobs, events, `@kwivajs/auth` sessions and orgs.
 - [ ] Engine API: commands/queries from §6.4, SSE log streaming, service-token
       trust.
 - [ ] GitHub App connection with least-privilege scopes; webhook signature
@@ -813,10 +813,10 @@ untrusted code builds with no secrets reachable.
 **Goal:** the browser flow over the Engine API.
 **Entry:** K5.
 
-- [ ] Console entrypoint with `@kwiva/auth` sessions and org onboarding.
-- [ ] `@kwiva/ui` pages: projects, deployments and logs, secrets, members,
+- [ ] Console entrypoint with `@kwivajs/auth` sessions and org onboarding.
+- [ ] `@kwivajs/ui` pages: projects, deployments and logs, secrets, members,
       audit, usage.
-- [ ] `@kwiva/client` typed calls to the Engine API; no direct provider or
+- [ ] `@kwivajs/client` typed calls to the Engine API; no direct provider or
       database access.
 - [ ] Live deployment status and log tail over SSE.
 - [ ] Approval inbox for AI Builder patches.
@@ -897,7 +897,7 @@ audited and confirmed.
 - [ ] Record the free-tier capacity result in §4.5.
 
 **Exit:** the same deployment plan runs on Railway, Render, and DO with no
-change to `@kwiva/deploy` contracts; capacity is documented per host.
+change to `@kwivajs/deploy` contracts; capacity is documented per host.
 
 ### K11: AWS enterprise substrate (L)
 
@@ -922,7 +922,7 @@ and Engine behavior; the runbook is reproducible from a clean account.
 
 ## 11. Program 4 — AI Builder
 
-`@kwiva/ai` must not be created before the AI ADRs are accepted.
+`@kwivajs/ai` must not be created before the AI ADRs are accepted.
 
 ### A0: contracts, redaction, policy (M)
 
@@ -936,7 +936,7 @@ and Engine behavior; the runbook is reproducible from a clean account.
 - [ ] Forbidden-path policy: gates, baselines, lockfiles, `.github/**`,
       secrets, `packages/**`, generated manifests.
 - [ ] `defineAiRecipe` + `kwiva make:ai-recipe`.
-- [ ] LLM SDK sealed to `@kwiva/ai/providers`.
+- [ ] LLM SDK sealed to `@kwivajs/ai/providers`.
 - [ ] Eval skeleton: golden corpus format, grader interface, judge calibration.
 
 **Exit:** hand-written patches validate; secret and gate edits rejected; the
@@ -1026,7 +1026,7 @@ K0 → K1 → K2 → K3 → K4 → K5 → K6 → K7 → K8 → K9 → K10 → K1
 | **M14 AI Builder** | A0–A5                               | Prompt → plan → patch → sandbox validation → protected preview → approval → apply/export, with forbidden edits rejected and eval regression gated. |
 | **M15 Scale**      | K10–K11                             | Same contracts on Render, DO, and AWS; enterprise features.                                                                                        |
 
-M12 (`@kwiva/panel`, `@kwiva/ui-kit`) is independent.
+M12 (`@kwivajs/panel`, `@kwivajs/ui-kit`) is independent.
 
 ---
 
@@ -1215,11 +1215,11 @@ Route 53 + CloudFront + WAF + ACM (*.k.app)
 | Free-tier economics                      | Free apps must run on an elastic runtime; never give away always-on instances.                     |
 | Render free-hour ceiling                 | Capacity is documented in §4.5; do not promise Vercel-scale free hosting on Render free instances. |
 | Scope creep from the three-provider plan | Serverless adapters are v2; edge policy is the only Cloudflare v1 slice.                           |
-| Missing UI foundation                    | If `@kwiva/ui` blocks K6, ship a thin client over the same API.                                    |
+| Missing UI foundation                    | If `@kwivajs/ui` blocks K6, ship a thin client over the same API.                                  |
 | Docs drift                               | K0 truth-up is a hard gate; `package-manifest-truth` enforces it.                                  |
 | ADR bottleneck                           | Write the gating ADRs first; the rest follow their batch.                                          |
 | Secret leakage                           | Redaction corpus + artifact scan from K1.                                                          |
-| Provider lock-in                         | All host access through `@kwiva/deploy`; adapters replaceable.                                     |
+| Provider lock-in                         | All host access through `@kwivajs/deploy`; adapters replaceable.                                   |
 | Console/Engine coupling                  | `console-no-provider-imports`, `engine-no-ui`, `console-api-contract`.                             |
 | Embedded-account terms                   | Verify provider terms for multi-tenant resale in K0.                                               |
 
@@ -1238,8 +1238,8 @@ Close each in its batch.
 | Control-plane hosting                | K4        | Railway v1; AWS for enterprise                                                       |
 | Control-plane database               | K4        | Neon for one vendor, or host-managed PG for lowest latency                           |
 | Preview domain                       | K0        | `*.k.app` placeholder until the real domain exists                                   |
-| Cloud user auth                      | K4        | Better Auth in `@kwiva/auth` with organizations                                      |
-| Engine API protocol                  | K1        | `@kwiva/http` REST + `@kwiva/client`                                                 |
+| Cloud user auth                      | K4        | Better Auth in `@kwivajs/auth` with organizations                                    |
+| Engine API protocol                  | K1        | `@kwivajs/http` REST + `@kwivajs/client`                                             |
 | Console event stream                 | K5        | SSE first, WebSocket when the host allows                                            |
 | Console → Engine auth                | K4        | Short-lived service tokens with the user actor propagated                            |
 | Read-model strategy                  | K5        | Materialized projections for deployment lists and usage                              |
@@ -1248,7 +1248,7 @@ Close each in its batch.
 | AI provider/model pin                | A0        | Provider-neutral interface; pin per recipe in config                                 |
 | Billing provider                     | K9        | Stripe adapter behind an interface                                                   |
 | Neon project topology                | K3        | Pooled project per region initially; project per org at scale                        |
-| Resource-pool sharding               | K10       | Pools per region/plan, selected by `@kwiva/cloud`                                    |
+| Resource-pool sharding               | K10       | Pools per region/plan, selected by `@kwivajs/cloud`                                  |
 | Embedded provider terms              | K0        | Confirm Railway/Neon/Cloudflare multi-tenant use                                     |
 
 ---

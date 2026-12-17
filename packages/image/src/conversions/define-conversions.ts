@@ -1,8 +1,8 @@
 // defineConversions (ADR-0143) — a validated registry of named image
 // conversions. The registry is immutable and engine-agnostic; each render goes
-// through the @kwiva/image facade.
+// through the @kwivajs/image facade.
 
-import type { Disk, UploadResult } from "@kwiva/storage";
+import type { Disk, UploadResult } from "@kwivajs/storage";
 
 import { ImageError } from "../image/errors";
 import { image } from "../image/pipeline";

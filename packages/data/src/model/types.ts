@@ -6,7 +6,7 @@ import type {
   ModelHook,
   ModelOptions,
   ModelSearchOptions,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type {
   QueryBuilder,
@@ -147,7 +147,7 @@ export interface ModelOptionsInput<F extends FieldsRecord = FieldsRecord> {
    * Record create/update/delete lifecycle events for the audit trail.
    * NOT the same as `audit`: `audit` injects `createdBy`/`updatedBy` columns,
    * `audited` emits before/after payloads through `onModelEvent` so
-   * `@kwiva/audit` can append hash-chained events. Runtime-only (not in IR).
+   * `@kwivajs/audit` can append hash-chained events. Runtime-only (not in IR).
    */
   audited?: boolean;
   tenantField?: string;

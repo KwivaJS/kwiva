@@ -1,6 +1,6 @@
 // Mail config — the process-wide `MailConfig` (default sender, transport).
 
-import type { EnvRefs } from "@kwiva/core";
+import type { EnvRefs } from "@kwivajs/core";
 
 /**
  * Future `src/config/mail.ts` section type (ADR-0013). Not wired into

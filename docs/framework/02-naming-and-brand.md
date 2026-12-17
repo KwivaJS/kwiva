@@ -5,7 +5,7 @@
 - **Name**: Kwiva.
 - **Pronunciation**: `KWI-va` (rhymes with "I've a").
 - **Capitalization**: Kwiva for the product and framework; **Kwiva Framework**
-  in the CLI banner and version metadata; `kwiva` for the CLI; `@kwiva/*` for
+  in the CLI banner and version metadata; `kwiva` for the CLI; `@kwivajs/*` for
   npm packages.
 
 ## The ecosystem
@@ -15,8 +15,8 @@
 | Organization          | `github.com/kwiva-dev`         | Source of truth for repos, issues, releases |
 | Main repository       | `github.com/kwiva-dev/kwiva`   | Monorepo root                               |
 | Documentation         | `docs/framework/` in this repo | The spec docset                             |
-| npm scope             | `@kwiva/*`                     | Public registry, one package per concern    |
-| CLI binary            | `kwiva`                        | Installed as `@kwiva/cli`                   |
+| npm scope             | `@kwivajs/*`                   | Public registry, one package per concern    |
+| CLI binary            | `kwiva`                        | Installed as `@kwivajs/cli`                 |
 | Website and docs site | Roadmap (M8)                   | Generated from this docset                  |
 
 ## Vocabulary
@@ -48,14 +48,14 @@
 | subscription       | A client-side connection to a server-pushed stream via `useWsSubscription`.                                                                  |
 | presence           | Join/leave tracking for WebSocket connections in a channel.                                                                                  |
 | broadcast          | Server-side emit of events to all subscribers of a channel.                                                                                  |
-| engine             | A sealed dependency wrapped by exactly one `@kwiva/*` package.                                                                               |
-| wrapper package    | The `@kwiva/*` package that owns an engine.                                                                                                  |
+| engine             | A sealed dependency wrapped by exactly one `@kwivajs/*` package.                                                                             |
+| wrapper package    | The `@kwivajs/*` package that owns an engine.                                                                                                |
 | pipeline           | The ordered request phases in `11-server.md#request-lifecycle`.                                                                              |
 
 ## Naming rules
 
 - Factories are `define<Construct>`, always registered through `defineApp`.
-- Packages are `@kwiva/<concern>` (core, http, data, auth, client, ui, cli,
+- Packages are `@kwivajs/<concern>` (core, http, data, auth, client, ui, cli,
   jobs, events, tasks, mail, config, storage, search, mcp).
 - CLI generators are `kwiva make:<construct>` and match a factory one to one;
   `kwiva make:mcp-tool` writes `src/app/mcp/tools/` and consts end in `Tool`.

@@ -125,7 +125,7 @@ Status: closing output. Answers are source-grounded in docs 00–25.
 ## Decisive engineering recommendation
 
 **Retain and improve the existing three packages; introduce shared execution
-semantics in `@kwiva/core`; rebuild the durable jobs path and the event
+semantics in `@kwivajs/core`; rebuild the durable jobs path and the event
 reliability path; keep OpenWorkflow as the workflow engine.**
 
 Reasons, with evidence:

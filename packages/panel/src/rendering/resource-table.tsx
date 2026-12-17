@@ -14,7 +14,7 @@ import {
   Icon,
   useDataTable,
   type PanelColumn,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 export interface ResourceTableProps {
   readonly resource: string;

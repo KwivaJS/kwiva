@@ -5,7 +5,7 @@ import {
   KwivaError,
   type CommandContext,
   type CommandDefinition,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { createInput } from "../io/input";
 import { createOutput } from "../io/output";

@@ -1,4 +1,4 @@
-// @kwiva/cli — codegen domain: route-tree emission + schema introspection.
+// @kwivajs/cli — codegen domain: route-tree emission + schema introspection.
 
 export {
   collectPages,

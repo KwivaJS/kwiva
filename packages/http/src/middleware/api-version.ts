@@ -14,7 +14,7 @@
 // prefix using the controller group machinery, so controller and module
 // prefixes still compose outside it.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { ControllerBuilder } from "../controller/define-controller";
 import type { HttpContext } from "../pipeline/context";

@@ -11,7 +11,7 @@
 // needs the engine's own answer can call `checkServerPermission`, which
 // delegates to `auth.api.userHasPermission` / `auth.api.hasPermission`.
 
-import type { AuthScope } from "@kwiva/core";
+import type { AuthScope } from "@kwivajs/core";
 
 import type {
   AuthAbilityMapping,

@@ -61,7 +61,7 @@
 ### Documentation
 
 - `docs/framework/07-feature-catalog.md#definition-of-done` — make:* requirement
-- `docs/framework/06-package-map.md` — @kwiva/cli surface
+- `docs/framework/06-package-map.md` — @kwivajs/cli surface
 
 ### Commit
 
@@ -122,15 +122,15 @@ coverage.
 - [ ] Add JSDoc/TSDoc to all public APIs _(deferred — large cross-cutting item)_
 - [x] Create `docs/framework/adr/` entries for any new decisions (ADR-0015–0024)
 - [x] Test coverage:
-  - `@kwiva/core`: unit tests for defineApp, defineConfig, context, logger, errors
-  - `@kwiva/data`: integration tests for model, query builder, migration
-  - `@kwiva/http`: integration tests for pipeline, routes, WS, OpenAPI
-  - `@kwiva/ui`: SSR tests, hook tests (mocked fetch)
-  - `@kwiva/auth`: integration tests for sessions, policies
-  - `@kwiva/jobs`: unit tests for defineJob, defineTask
-  - `@kwiva/events`: unit tests for defineEvent
-  - `@kwiva/mail`: unit tests for defineMail
-  - `@kwiva/testing`: boot seam, withApp lifecycle, in-process client, factory integration
+  - `@kwivajs/core`: unit tests for defineApp, defineConfig, context, logger, errors
+  - `@kwivajs/data`: integration tests for model, query builder, migration
+  - `@kwivajs/http`: integration tests for pipeline, routes, WS, OpenAPI
+  - `@kwivajs/ui`: SSR tests, hook tests (mocked fetch)
+  - `@kwivajs/auth`: integration tests for sessions, policies
+  - `@kwivajs/jobs`: unit tests for defineJob, defineTask
+  - `@kwivajs/events`: unit tests for defineEvent
+  - `@kwivajs/mail`: unit tests for defineMail
+  - `@kwivajs/testing`: boot seam, withApp lifecycle, in-process client, factory integration
 - [x] All `docs/framework/07-feature-catalog.md` constructs have tests
 
 ### Documentation

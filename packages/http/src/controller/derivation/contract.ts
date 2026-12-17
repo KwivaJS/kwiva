@@ -4,7 +4,7 @@
 // schema is only ever set from an explicit argument — never derived from the
 // request side.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import {
   defineContract,

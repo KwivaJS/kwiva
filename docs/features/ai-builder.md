@@ -4,9 +4,9 @@
 
 **Goal:** Build a Lovable-like prompt-to-app builder inside Kwiva Cloud that generates, explains, previews, reviews, exports, and iteratively edits real Kwiva source code while emitting only supported `defineX` factories, `kwiva make:*` generators, frozen model IR references, and gate-clean patches.
 
-**Architecture:** Add ADR-gated `@kwiva/ai` with a browser-safe root contract, a server orchestrator, a sealed LLM provider subpath, and an evaluation subpath. The builder never writes arbitrary source into an app. It produces a versioned, reviewable `AiPatch` artifact through a fixed plan → generate → validate → preview → approve → apply loop. Cloud C6 deploys validated patches as isolated Neon branches with Cloudflare-protected preview URLs. `@kwiva/panel` remains the embedded app UI; the builder is a Cloud product.
+**Architecture:** Add ADR-gated `@kwivajs/ai` with a browser-safe root contract, a server orchestrator, a sealed LLM provider subpath, and an evaluation subpath. The builder never writes arbitrary source into an app. It produces a versioned, reviewable `AiPatch` artifact through a fixed plan → generate → validate → preview → approve → apply loop. Cloud C6 deploys validated patches as isolated Neon branches with Cloudflare-protected preview URLs. `@kwivajs/panel` remains the embedded app UI; the builder is a Cloud product.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/core` model IR, `@kwiva/cli` generator registry (`planConstruct`/`writeConstruct`), `Bun.build({ files })` generated manifests, `@kwiva/deploy` artifact contracts, Neon preview branches, Cloudflare Access-protected preview hostnames, `@kwiva/mcp` deterministic tool catalog for app context, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwivajs/core` model IR, `@kwivajs/cli` generator registry (`planConstruct`/`writeConstruct`), `Bun.build({ files })` generated manifests, `@kwivajs/deploy` artifact contracts, Neon preview branches, Cloudflare Access-protected preview hostnames, `@kwivajs/mcp` deterministic tool catalog for app context, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -26,21 +26,21 @@
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
-- App code imports only `@kwiva/*`. LLM SDKs, model-provider clients, and AI Gateway clients are imported only inside `@kwiva/ai/providers`.
-- There is no LLM, sampling, or model call anywhere in framework runtime code. ADR-0021 remains authoritative: model calls live in the Cloud-side builder service, not in `@kwiva/mcp` or app surfaces.
+- App code imports only `@kwivajs/*`. LLM SDKs, model-provider clients, and AI Gateway clients are imported only inside `@kwivajs/ai/providers`.
+- There is no LLM, sampling, or model call anywhere in framework runtime code. ADR-0021 remains authoritative: model calls live in the Cloud-side builder service, not in `@kwivajs/mcp` or app surfaces.
 - Every new app-facing construct ships a `defineX` factory and a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
-- The `@kwiva/*` dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` dependency graph is strictly acyclic. `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`. The builder consumes IR; it never edits it.
 - Configuration uses one `defineConfig` file per section under `src/config/`, with file name equal to the section key. The builder may write `src/config/ai.ts`, but that file is a plain section, not a new factory class.
 - Public barrel exports are additive-only. Existing symbols are never removed or renamed.
 - New source files are at most 400 lines. New non-test functions are at most 80 lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime and Cloud service code goes through `@kwiva/core`'s logger. Do not add ad-hoc `console.log`.
+- Logging in framework runtime and Cloud service code goes through `@kwivajs/core`'s logger. Do not add ad-hoc `console.log`.
 - Generated patches contain no credentials, connection strings, provider tokens, private keys, absolute local paths, raw production rows, or provider management calls.
 - The builder cannot edit gates, baselines, lockfiles, framework package internals, CI configuration, secrets, or default-branch protection without a separate human-admin action.
 - A generated change is not deployable until it passes the same validation as a human change: typecheck, tests, build, functionality gates, bundle scans, and preview smoke checks.
 - Validation happens before preview creation. Explicit human approval is required before a builder change affects production and before any high-risk preview defined in section 6.4.
-- `@kwiva/ai` is ADR-gated. Do not create it before the AI ADRs and the resolved ADR numbers are recorded.
+- `@kwivajs/ai` is ADR-gated. Do not create it before the AI ADRs and the resolved ADR numbers are recorded.
 
 ---
 
@@ -56,17 +56,17 @@ The builder does not do the following:
 - Mutate CMS content schemas at runtime. CMS collections are code-first; the builder emits source patches for `defineCmsCollection`, `defineCmsBlock`, and related factories only.
 - Install, activate, or execute CMS extensions. The builder may patch `defineCmsExtension` descriptors and extension config as reviewed source changes; a human approves package installation and enablement.
 - Write provider credentials into app source, `wrangler.jsonc`, `neon.ts`, generated manifests, or audit diffs.
-- Manage Neon or Cloudflare accounts directly. It calls `@kwiva/deploy` and the Cloud C6 hook.
+- Manage Neon or Cloudflare accounts directly. It calls `@kwivajs/deploy` and the Cloud C6 hook.
 - Replace Git review. Export creates a branch or a patch; humans still review and merge.
 - Turn Panel into a visual page builder. Panel remains opt-in generated UI with code-level overrides; the builder emits reviewed source patches only.
 
-| Concern                                                                   | Owner                           | Document                  |
-| ------------------------------------------------------------------------- | ------------------------------- | ------------------------- |
-| Opt-in embedded and curated back office                                   | `@kwiva/panel`                  | `docs/features/panel.md`  |
-| Visual components, icons, tokens, and view engines                        | `@kwiva/ui-kit`                 | `docs/features/ui-kit.md` |
-| Content authoring and delivery                                            | `@kwiva/cms`                    | `docs/features/cms.md`    |
-| Hosted projects, deployments, databases, domains, security, observability | `@kwiva/cloud`, `@kwiva/deploy` | `docs/features/cloud.md`  |
-| Prompt-to-app generation and iterative patch workflow                     | `@kwiva/ai`                     | This plan                 |
+| Concern                                                                   | Owner                               | Document                  |
+| ------------------------------------------------------------------------- | ----------------------------------- | ------------------------- |
+| Opt-in embedded and curated back office                                   | `@kwivajs/panel`                    | `docs/features/panel.md`  |
+| Visual components, icons, tokens, and view engines                        | `@kwivajs/ui-kit`                   | `docs/features/ui-kit.md` |
+| Content authoring and delivery                                            | `@kwivajs/cms`                      | `docs/features/cms.md`    |
+| Hosted projects, deployments, databases, domains, security, observability | `@kwivajs/cloud`, `@kwivajs/deploy` | `docs/features/cloud.md`  |
+| Prompt-to-app generation and iterative patch workflow                     | `@kwivajs/ai`                       | This plan                 |
 
 The builder consumes artifacts produced by the other plans: the generated app manifest, the Panel manifest when Panel is enabled, route-tree types, model IR descriptors, the CMS manifest when CMS is installed, and Cloud deployment records. It produces only reviewable patches and deployment requests.
 
@@ -105,16 +105,16 @@ Deliver these outcomes:
 The active repo has 16 packages:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
-@kwiva/jobs-pg-boss, @kwiva/mail-resend
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/jobs, @kwivajs/events, @kwivajs/mail, @kwivajs/cli,
+@kwivajs/testing, @kwivajs/storage, @kwivajs/mcp, @kwivajs/workflows,
+@kwivajs/jobs-pg-boss, @kwivajs/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and
 installers; none is an app-facing `defineX` factory.
 
-`@kwiva/ai` does not exist. The Cloud plan proposes it as ADR-gated. No LLM SDK or provider client is currently sealed in `test/functionality/engine-imports.test.ts`.
+`@kwivajs/ai` does not exist. The Cloud plan proposes it as ADR-gated. No LLM SDK or provider client is currently sealed in `test/functionality/engine-imports.test.ts`.
 
 ### 3.2 Generator conventions
 
@@ -133,15 +133,15 @@ ADR-0021 states:
 
 Therefore:
 
-- `@kwiva/mcp` stays deterministic.
+- `@kwivajs/mcp` stays deterministic.
 - The builder may read the app's MCP tool catalog as context, but it must not add model calls to tools.
-- LLM calls are isolated in `@kwiva/ai/providers` and invoked only by the Cloud builder service.
+- LLM calls are isolated in `@kwivajs/ai/providers` and invoked only by the Cloud builder service.
 
 ### 3.4 Cloud integration seam
 
 `docs/features/cloud.md` C6 Step 8 defines the builder preview hook: the Cloud accepts a validated patch artifact and creates a protected preview deployment. C6 Step 9 requires validation results before preview creation. C6 Step 10 requires explicit approval before builder changes affect production.
 
-The builder must not open Neon or Cloudflare clients itself. It calls `@kwiva/deploy` contracts implemented by `@kwiva/neon` and `@kwiva/cloudflare`.
+The builder must not open Neon or Cloudflare clients itself. It calls `@kwivajs/deploy` contracts implemented by `@kwivajs/neon` and `@kwivajs/cloudflare`.
 
 ### 3.5 Panel, UI kit, and CMS integration seam
 
@@ -154,7 +154,7 @@ src/.kwiva/pages/panel/**              # generated page modules
 src/ui/layouts/panel/root.tsx      # app-owned shell layout
 ```
 
-The builder may read these as context and may generate `src/config/panel.ts` and `definePanel*` descriptors as reviewed patches. It must not write into `dist/`, hand-edit generated source, or bypass the Panel conflict policy. Generated screens import components and icon names from `@kwiva/ui-kit`; the builder never patches UI-kit internals or introduces a second icon set.
+The builder may read these as context and may generate `src/config/panel.ts` and `definePanel*` descriptors as reviewed patches. It must not write into `dist/`, hand-edit generated source, or bypass the Panel conflict policy. Generated screens import components and icon names from `@kwivajs/ui-kit`; the builder never patches UI-kit internals or introduces a second icon set.
 
 The same rule applies to CMS. The builder may generate `src/config/cms.ts` and `defineCms*` descriptors as reviewed patches. It must not mutate CMS content schemas at runtime, hand-edit generated manifests, or bypass approval. See `docs/features/panel.md`, `docs/features/ui-kit.md`, and `docs/features/cms.md` for the full factory and component catalogs.
 
@@ -256,22 +256,22 @@ All records are immutable after creation. Corrections create new turns and new p
 Proposed graph. Arrows mean depends on.
 
 ```text
-@kwiva/ai          → @kwiva/core
-@kwiva/ai          → @kwiva/deploy
-@kwiva/cloud       → @kwiva/ai
-@kwiva/cli         → @kwiva/ai
+@kwivajs/ai          → @kwivajs/core
+@kwivajs/ai          → @kwivajs/deploy
+@kwivajs/cloud       → @kwivajs/ai
+@kwivajs/cli         → @kwivajs/ai
 ```
 
 Rules:
 
-- `@kwiva/ai` root is browser-safe and contains contracts plus `defineAiRecipe`.
-- `@kwiva/ai/server` contains orchestration, patch validation, approvals, redaction, and artifact stores.
-- `@kwiva/ai/providers` is server-only and is the sole owner of LLM SDK imports.
-- `@kwiva/ai/eval` is build-time only and owns evaluation runners and report schemas.
-- `@kwiva/ai` never imports `@kwiva/cloud`, `@kwiva/neon`, or `@kwiva/cloudflare`. Provider work goes through `@kwiva/deploy` contracts.
-- `@kwiva/cloud` owns the C6 hook and passes deployment requests to `@kwiva/deploy`.
-- `@kwiva/cli` owns local `kwiva ai:*` wrappers and the `make:ai-recipe` generator.
-- No package depends on `@kwiva/cli`.
+- `@kwivajs/ai` root is browser-safe and contains contracts plus `defineAiRecipe`.
+- `@kwivajs/ai/server` contains orchestration, patch validation, approvals, redaction, and artifact stores.
+- `@kwivajs/ai/providers` is server-only and is the sole owner of LLM SDK imports.
+- `@kwivajs/ai/eval` is build-time only and owns evaluation runners and report schemas.
+- `@kwivajs/ai` never imports `@kwivajs/cloud`, `@kwivajs/neon`, or `@kwivajs/cloudflare`. Provider work goes through `@kwivajs/deploy` contracts.
+- `@kwivajs/cloud` owns the C6 hook and passes deployment requests to `@kwivajs/deploy`.
+- `@kwivajs/cli` owns local `kwiva ai:*` wrappers and the `make:ai-recipe` generator.
+- No package depends on `@kwivajs/cli`.
 
 ### 4.4 Package structure
 
@@ -299,12 +299,12 @@ packages/ai/
 
 Public subpaths:
 
-| Subpath               | Runtime            | Exports                                                                                    | Rule                                                          |
-| --------------------- | ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `@kwiva/ai`           | Browser and server | `defineAiRecipe`, `AiPatch`, `AiTurn`, `AiAnchor`, risk and validation contracts           | No provider SDK, no `node:*`, no secrets.                     |
-| `@kwiva/ai/server`    | Cloud server only  | `createAiOrchestrator`, redactor, patch store, validator, approval service, export service | No browser components.                                        |
-| `@kwiva/ai/providers` | Cloud server only  | Provider adapters and model registry                                                       | Sole owner of LLM SDK imports. Never imported by app bundles. |
-| `@kwiva/ai/eval`      | Build time         | Golden-case runner, graders, report schema                                                 | No production runtime import.                                 |
+| Subpath                 | Runtime            | Exports                                                                                    | Rule                                                          |
+| ----------------------- | ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `@kwivajs/ai`           | Browser and server | `defineAiRecipe`, `AiPatch`, `AiTurn`, `AiAnchor`, risk and validation contracts           | No provider SDK, no `node:*`, no secrets.                     |
+| `@kwivajs/ai/server`    | Cloud server only  | `createAiOrchestrator`, redactor, patch store, validator, approval service, export service | No browser components.                                        |
+| `@kwivajs/ai/providers` | Cloud server only  | Provider adapters and model registry                                                       | Sole owner of LLM SDK imports. Never imported by app bundles. |
+| `@kwivajs/ai/eval`      | Build time         | Golden-case runner, graders, report schema                                                 | No production runtime import.                                 |
 
 ### 4.5 App-facing construct
 
@@ -312,7 +312,7 @@ One new app-facing construct is proposed.
 
 ```ts
 // src/app/ai/recipes/blog-recipe.ts
-import { defineAiRecipe } from "@kwiva/ai";
+import { defineAiRecipe } from "@kwivajs/ai";
 
 export const BlogRecipe = defineAiRecipe({
   description: "Generate a blog with posts, categories, and an ops screen.",
@@ -387,7 +387,7 @@ Rules:
 `src/config/ai.ts` is a plain `defineConfig` section.
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   enabled: true,
@@ -404,7 +404,7 @@ export default defineConfig({
 });
 ```
 
-Validation lives in `@kwiva/ai/server` as `validateAiConfig`. `enabled: false` means no builder recipe discovery and no builder-generated writes for that app. The builder can still generate a patch for export, but the app does not register recipe factories at boot.
+Validation lives in `@kwivajs/ai/server` as `validateAiConfig`. `enabled: false` means no builder recipe discovery and no builder-generated writes for that app. The builder can still generate a patch for export, but the app does not register recipe factories at boot.
 
 ### 4.7 Patch artifact rules
 
@@ -428,13 +428,13 @@ Validation lives in `@kwiva/ai/server` as `validateAiConfig`. `enabled: false` m
 
 The builder reads context through a fixed context assembler:
 
-1. Model IR snapshots from `@kwiva/core` and `@kwiva/data`.
+1. Model IR snapshots from `@kwivajs/core` and `@kwivajs/data`.
 2. Route-tree types from `src/.kwiva/types/route-tree.gen.ts`.
 3. Config section names and validated shapes, without secret values.
 4. Generator registry and factory catalog.
 5. App file tree restricted to recipe allowlists.
 6. Existing tests that define expected behavior.
-7. Deterministic MCP tool catalog from `@kwiva/mcp` when enabled.
+7. Deterministic MCP tool catalog from `@kwivajs/mcp` when enabled.
 8. Panel manifest descriptors when Panel is enabled.
 
 The builder does not use provider management MCP tools. It does not read raw database rows from Neon or Cloudflare. Example values come from synthetic fixtures only.
@@ -451,7 +451,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Model-first generation from frozen IR [B2/V1]
 - [ ] Controller, policy, contract, and page generation through existing factories [B2/V1]
 - [ ] Panel and CMS descriptor generation through reviewed patches [B6/V1.x]
-- [ ] Generated screens consume `@kwiva/ui-kit` components and Phosphor icon names only [B2/V1]
+- [ ] Generated screens consume `@kwivajs/ui-kit` components and Phosphor icon names only [B2/V1]
 - [ ] CMS extension descriptor and extension config generation through reviewed patches [B6/V1.x]
 - [ ] AI builder never installs, activates, or executes CMS extensions [B6/V1.x]
 - [ ] CMS runtime schema mutation is rejected; source patches are required [B2/V1]
@@ -640,11 +640,11 @@ Each wave ends with a green local gate, a small changeset, and no production dep
 
 **Produces:** written decisions that unblock implementation.
 
-- [ ] **Step 1: Confirm `@kwiva/ai` is approved** and draw ADR numbers from the
+- [ ] **Step 1: Confirm `@kwivajs/ai` is approved** and draw ADR numbers from the
       AI builder block, ADR-0098 through ADR-0107.
 - [ ] **Step 2: Confirm package subpaths** from section 4.4 and the no-provider-SDK-in-root rule.
 - [ ] **Step 3: Confirm `defineAiRecipe`** as the only new app-facing factory and `kwiva make:ai-recipe` as its generator.
-- [ ] **Step 4: Confirm the LLM provider adapter** and pin the SDK in `@kwiva/ai/providers` only.
+- [ ] **Step 4: Confirm the LLM provider adapter** and pin the SDK in `@kwivajs/ai/providers` only.
 - [ ] **Step 5: Confirm Cloud C6 contract**: validation before preview, approval before production and high-risk previews.
 - [ ] **Step 6: Confirm raw prompt retention default is off** and choose encrypted artifact retention windows.
 - [ ] **Step 7: Confirm Git provider adapters** and billing/cost-control provider.
@@ -668,7 +668,7 @@ git commit -m "docs(ai-builder): confirm builder scope and implementation decisi
 
 **Interfaces:**
 
-- Consumes: `@kwiva/core`, `@kwiva/deploy` artifact contracts.
+- Consumes: `@kwivajs/core`, `@kwivajs/deploy` artifact contracts.
 - Produces: `AiSession`, `AiTurn`, `AiPatch`, `AiValidationReport`, redactor, session store interface, and deny-by-default token scope.
 
 - [ ] **Step 1: Scaffold `packages/ai`** with `.`, `/server`, `/providers`, and `/eval` entry points and all domain folders.
@@ -924,7 +924,7 @@ Gate updates expected in B1 through B7:
 | Gate                        | Required change                                                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `engine-imports.test.ts`    | Add LLM SDKs only to `packages/ai/src/providers/`. Do not add provider SDKs to root, server, eval, app code, or Cloud. |
-| `graph.test.ts`             | Keep `@kwiva/ai → core, deploy`; `@kwiva/cloud → ai`; `@kwiva/cli → ai`. No cycles. `KNOWN_UNUSED` only shrinks.       |
+| `graph.test.ts`             | Keep `@kwivajs/ai → core, deploy`; `@kwivajs/cloud → ai`; `@kwivajs/cli → ai`. No cycles. `KNOWN_UNUSED` only shrinks. |
 | `barrel-surface.test.ts`    | New subpaths add symbols. Existing symbols are never removed or renamed.                                               |
 | `size-budget.test.ts`       | New files at most 400 lines and new functions at most 80 lines. Baseline only shrinks.                                 |
 | `folder-convention.test.ts` | Every new domain folder has an `index.ts`. No baseline entries.                                                        |
@@ -933,7 +933,7 @@ Gate updates expected in B1 through B7:
 
 Required doc edits across waves:
 
-- `docs/framework/06-package-map.md`: add `@kwiva/ai` with root, `/server`, `/providers`, and `/eval` surfaces and dependency edges.
+- `docs/framework/06-package-map.md`: add `@kwivajs/ai` with root, `/server`, `/providers`, and `/eval` surfaces and dependency edges.
 - `docs/framework/07-feature-catalog.md`: add `defineAiRecipe`, suffix `Recipe`, folder `src/app/ai/recipes`, generator `kwiva make:ai-recipe`, and the `kwiva ai:*` platform commands.
 - `docs/framework/project-structure.md`: add `src/config/ai.ts` and `src/app/ai/recipes/`.
 - `docs/features/cloud.md`: keep the C6 builder hook exact and document the preview request fields.
@@ -952,7 +952,7 @@ placeholders; only numbers in that block may be used.
 
 | ADR       | Decision                                                                                                                                        |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| AI ADR 1  | LLM calls exist only in `@kwiva/ai/providers` inside the Cloud builder service; framework runtime and MCP stay deterministic.                   |
+| AI ADR 1  | LLM calls exist only in `@kwivajs/ai/providers` inside the Cloud builder service; framework runtime and MCP stay deterministic.                 |
 | AI ADR 2  | `AiPatch` schema version 1 is the only accepted generated-change artifact.                                                                      |
 | AI ADR 3  | Validation happens before preview; explicit approval is required for production and high-risk previews.                                         |
 | AI ADR 4  | Generated source uses documented `defineX` factories, `kwiva make:*` generators, and default folders; raw arbitrary source writes are rejected. |
@@ -967,7 +967,7 @@ placeholders; only numbers in that block may be used.
 
 | Risk                                        | Mitigation                                                                                                   |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| LLM SDK leaks into app runtime              | Sole owner `@kwiva/ai/providers`, engine seal, bundle scan, and no root import of provider subpath.          |
+| LLM SDK leaks into app runtime              | Sole owner `@kwivajs/ai/providers`, engine seal, bundle scan, and no root import of provider subpath.        |
 | Generated source bypasses factories         | Factory audit, generator allowlist, suffix checks, and patch rejection.                                      |
 | Prompt injection through app context        | Trusted/untrusted boundary, instruction separation, redaction, and tool deny-by-default.                     |
 | Secret exfiltration                         | Four-boundary redaction, secret corpus tests, raw prompt retention off by default, and log scrubbing.        |
@@ -986,9 +986,9 @@ placeholders; only numbers in that block may be used.
 
 Recommended defaults are reflected in this plan. Confirm them in B0.
 
-1. `@kwiva/ai` is approved as an ADR-gated package.
+1. `@kwivajs/ai` is approved as an ADR-gated package.
 2. `defineAiRecipe` is the only new app-facing AI construct.
-3. LLM provider SDK is pinned in B0 and imported only by `@kwiva/ai/providers`.
+3. LLM provider SDK is pinned in B0 and imported only by `@kwivajs/ai/providers`.
 4. AI Gateway support is deferred until a separate provider ADR is approved.
 5. Raw prompt retention is off by default; encrypted patches and reports use a defined retention window.
 6. Validation is required before preview; explicit approval is required before production and high-risk previews.
@@ -1008,7 +1008,7 @@ The AI builder is complete when all of the following hold:
 2. Every generated app file uses a documented `defineX` factory and a `kwiva make:*` generator where a construct is introduced.
 3. `defineAiRecipe` exists with suffix validation, discovers from `src/app/ai/recipes`, and has `kwiva make:ai-recipe`.
 4. Follow-up prompts use immutable turns, scoped anchors, snapshot conflict detection, and safe revert.
-5. No LLM SDK or provider client appears outside `@kwiva/ai/providers`, and no LLM call appears in framework runtime or MCP tools.
+5. No LLM SDK or provider client appears outside `@kwivajs/ai/providers`, and no LLM call appears in framework runtime or MCP tools.
 6. No secret, raw production row, credential, connection string, gate edit, or lockfile edit can enter a prompt, patch, log, trace, cache, or audit diff.
 7. Every preview is a validated patch deployed to a new Neon branch with a Cloudflare-protected hostname and TTL.
 8. Production promotion requires explicit approval and reuses the Cloud deployment pipeline.

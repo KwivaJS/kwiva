@@ -1,5 +1,5 @@
 // Fixture app for route-tree codegen tests (NOT shipped — outside src/).
-import { defineContract, defineController, v } from "@kwiva/http";
+import { defineContract, defineController, v } from "@kwivajs/http";
 
 const PostView = v.object({
   id: v.string(),

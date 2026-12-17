@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 // Todo model (`src/app/models/`, discovered). `ownerId` links a todo to the
 // auth user that created it — the policies and the owner gate authorize

@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { runWithAfterResponse } from "@kwiva/core";
+import { runWithAfterResponse } from "@kwivajs/core";
 
 import {
   resetNotificationDeliveryContext,

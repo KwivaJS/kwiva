@@ -1,4 +1,4 @@
-import { definePage } from "@kwiva/ui";
+import { definePage } from "@kwivajs/ui";
 import {
   Activity,
   Flag,

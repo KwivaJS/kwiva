@@ -14,31 +14,31 @@ at `C:\Users\MartinsDevSpace\Desktop\projects\2026\10\kwivajs`.
 
 ## 2. Packages relevant to this audit
 
-| Package | Version | Purpose | Runtime deps |
-| --- | --- | --- | --- |
-| `@kwiva/core` | workspace | Context (ALS), auth context, transaction context, after-response, logger, validation, unit registry | `evlog`, `keyv`, `@keyv/sqlite`, `@standard-schema/utils` |
-| `@kwiva/events` | 1.0.0 | Event contracts, in-process bus, listeners, subscribers, fakes | `@kwiva/core` |
-| `@kwiva/jobs` | 1.0.0 | Job/task definitions, queue engine, worker, scheduler, outbox, chains/batches, failed registry | `@kwiva/core`, `croner@11.1.0` |
-| `@kwiva/jobs-pg-boss` | 0.1.0 | Opt-in durable queue adapter | `@kwiva/jobs`, `pg-boss@12.41.0` |
-| `@kwiva/workflows` | 1.0.0 | Durable workflow wrapper | `@kwiva/core`, `openworkflow@0.12.0`, `postgres@^4.3.0` |
-| `@kwiva/data` | workspace | SQL engine, transactions, migrations | `@electric-sql/pglite`, `kysely`, `pluralize` |
-| `@kwiva/http` | workspace | HTTP server, realtime/websocket event bridge | `elysia`, `valibot`, `@kwiva/data`, `@kwiva/events` |
-| `@kwiva/cli` | workspace | App bootstrap, commands, workflow worker command | depends on all framework packages |
-| `@kwiva/testing` | workspace | Boot/reset harness for app tests | depends on all framework packages |
+| Package                 | Version   | Purpose                                                                                             | Runtime deps                                              |
+| ----------------------- | --------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `@kwivajs/core`         | workspace | Context (ALS), auth context, transaction context, after-response, logger, validation, unit registry | `evlog`, `keyv`, `@keyv/sqlite`, `@standard-schema/utils` |
+| `@kwivajs/events`       | 1.0.0     | Event contracts, in-process bus, listeners, subscribers, fakes                                      | `@kwivajs/core`                                           |
+| `@kwivajs/jobs`         | 1.0.0     | Job/task definitions, queue engine, worker, scheduler, outbox, chains/batches, failed registry      | `@kwivajs/core`, `croner@11.1.0`                          |
+| `@kwivajs/jobs-pg-boss` | 0.1.0     | Opt-in durable queue adapter                                                                        | `@kwivajs/jobs`, `pg-boss@12.41.0`                        |
+| `@kwivajs/workflows`    | 1.0.0     | Durable workflow wrapper                                                                            | `@kwivajs/core`, `openworkflow@0.12.0`, `postgres@^4.3.0` |
+| `@kwivajs/data`         | workspace | SQL engine, transactions, migrations                                                                | `@electric-sql/pglite`, `kysely`, `pluralize`             |
+| `@kwivajs/http`         | workspace | HTTP server, realtime/websocket event bridge                                                        | `elysia`, `valibot`, `@kwivajs/data`, `@kwivajs/events`   |
+| `@kwivajs/cli`          | workspace | App bootstrap, commands, workflow worker command                                                    | depends on all framework packages                         |
+| `@kwivajs/testing`      | workspace | Boot/reset harness for app tests                                                                    | depends on all framework packages                         |
 
 ## 3. Dependency graph (audit-relevant subset)
 
 ```mermaid
 graph TD
-  core["@kwiva/core"]
-  events["@kwiva/events"]
-  jobs["@kwiva/jobs"]
-  pgboss["@kwiva/jobs-pg-boss"]
-  workflows["@kwiva/workflows"]
-  data["@kwiva/data"]
-  http["@kwiva/http"]
-  cli["@kwiva/cli"]
-  testing["@kwiva/testing"]
+  core["@kwivajs/core"]
+  events["@kwivajs/events"]
+  jobs["@kwivajs/jobs"]
+  pgboss["@kwivajs/jobs-pg-boss"]
+  workflows["@kwivajs/workflows"]
+  data["@kwivajs/data"]
+  http["@kwivajs/http"]
+  cli["@kwivajs/cli"]
+  testing["@kwivajs/testing"]
 
   events --> core
   jobs --> core
@@ -60,20 +60,20 @@ graph TD
   workflows -. "steps may call dispatch()" .-> jobs
 ```
 
-No `@kwiva/*` cycle exists in this subset. The events→jobs and workflows→jobs
+No `@kwivajs/*` cycle exists in this subset. The events→jobs and workflows→jobs
 links are runtime/deferred, not package dependencies.
 
 ## 4. Package profiles
 
-### 4.1 `@kwiva/events`
+### 4.1 `@kwivajs/events`
 
 - Public API: `defineEvent`, `createEventBus`, `defineListener`,
   `defineSubscriber`/`onEvent`, helpers (`emit`, `listen`, `defer`, …), fakes,
   config validation, bus installation/mounting.
 - Internal responsibilities: per-event subscriber registry, fan-out/first-response
   dispatch, listener mounting, pattern matching, after-response deferral.
-- Dependencies: `@kwiva/core` only.
-- Consumers: `@kwiva/http` (realtime bridge), `@kwiva/cli`, `@kwiva/testing`,
+- Dependencies: `@kwivajs/core` only.
+- Consumers: `@kwivajs/http` (realtime bridge), `@kwivajs/cli`, `@kwivajs/testing`,
   apps.
 - Entry points: package barrel `src/index.ts`; host wiring
   `installEventBus()` / `mountEventUnits()`.
@@ -81,7 +81,7 @@ links are runtime/deferred, not package dependencies.
 - Architectural coupling: global mutable bus, config, listener queue driver and
   transaction hook; event identity is the module-level const object.
 
-### 4.2 `@kwiva/jobs`
+### 4.2 `@kwivajs/jobs`
 
 - Public API: `defineJob`, `defineTask`, `dispatch`, `dispatchAfterResponse`,
   `dispatchSync`, `dispatchChain`, `dispatchBatch`, `startWorker`,
@@ -91,9 +91,9 @@ links are runtime/deferred, not package dependencies.
 - Internal responsibilities: synchronous `QueueEngine` contract, in-memory
   engine, durable engine extension, worker poll/execute/settle loop, retry
   computation, cron parsing, AES-GCM input encryption.
-- Dependencies: `@kwiva/core`, `croner`.
-- Consumers: `@kwiva/jobs-pg-boss`, `@kwiva/cli`, `@kwiva/testing`,
-  `@kwiva/panel`, apps, and `@kwiva/events` through an injected driver.
+- Dependencies: `@kwivajs/core`, `croner`.
+- Consumers: `@kwivajs/jobs-pg-boss`, `@kwivajs/cli`, `@kwivajs/testing`,
+  `@kwivajs/panel`, apps, and `@kwivajs/events` through an injected driver.
 - Entry points: barrel; worker/scheduler are explicit.
 - Persistence: memory by default; pg-boss optional; outbox store pluggable but
   memory-only implementation shipped.
@@ -101,19 +101,19 @@ links are runtime/deferred, not package dependencies.
   connection priorities, failed registry, unique keys, throttle/overlap maps,
   batch records and worker stats.
 
-### 4.3 `@kwiva/jobs-pg-boss`
+### 4.3 `@kwivajs/jobs-pg-boss`
 
 - Public API: `createPgBossQueue`, `installPgBossQueue`, types.
 - Internal responsibilities: pg-boss client lifecycle, local mirror of pending
   jobs, envelope codec (`jobKey` → registered job definition), lease/complete/
   retry/fail mapping.
-- Dependencies: `@kwiva/jobs`, `pg-boss`.
+- Dependencies: `@kwivajs/jobs`, `pg-boss`.
 - Consumers: apps (`examples/helpdesk-app/bootstrap/app.ts`).
 - Persistence: Postgres/PGLite through pg-boss.
 - Architectural coupling: requires a job registry to decode envelopes; the
   mirror is process-local and must be hydrated.
 
-### 4.4 `@kwiva/workflows`
+### 4.4 `@kwivajs/workflows`
 
 - Public API: `defineWorkflow`, `initWorkflows`, `getWorkflowsClient`,
   `registerWorkflows`, `startWorker`, `sendWorkflowSignal`,
@@ -121,8 +121,8 @@ links are runtime/deferred, not package dependencies.
 - Internal responsibilities: engine sealing, spec adaptation, backend creation
   (Postgres or PGLite), worker lifecycle, runtime singleton (ALS-scoped in
   tests).
-- Dependencies: `@kwiva/core`, `openworkflow`, optional `postgres`.
-- Consumers: `@kwiva/cli`, `@kwiva/testing`, apps.
+- Dependencies: `@kwivajs/core`, `openworkflow`, optional `postgres`.
+- Consumers: `@kwivajs/cli`, `@kwivajs/testing`, apps.
 - Persistence: OpenWorkflow-owned tables in Postgres/PGLite.
 - Architectural coupling: engine internals mirrored for the PGLite backend;
   process-global runtime; no event bridge.
@@ -139,11 +139,11 @@ links are runtime/deferred, not package dependencies.
 
 ## 6. Known limitations recorded at inventory time
 
-1. `@kwiva/events` has no durable delivery, no event metadata, no versioning
+1. `@kwivajs/events` has no durable delivery, no event metadata, no versioning
    and no event outbox (details in docs 03–05).
-2. `@kwiva/jobs` is memory-first; the durable path is an optional mirror whose
+2. `@kwivajs/jobs` is memory-first; the durable path is an optional mirror whose
    acquisition is not driven by the worker (doc 07–08).
-3. `@kwiva/workflows` durability is real but wholly delegated to OpenWorkflow,
+3. `@kwivajs/workflows` durability is real but wholly delegated to OpenWorkflow,
    with no event integration and PGLite internals mirrored (doc 11–12).
 4. Multi-tenancy and trace metadata are absent from all three execution
    contexts (doc 15).

@@ -1,4 +1,4 @@
-import { guestOnly, requireAuth } from "@kwiva/auth";
+import { guestOnly, requireAuth } from "@kwivajs/auth";
 
 // Shared auth middleware. Better Auth resolves the session from the request
 // cookies; `requireAuth` installs `ctx.session`/`ctx.user` and the ambient

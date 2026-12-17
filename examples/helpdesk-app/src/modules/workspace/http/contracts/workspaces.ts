@@ -1,4 +1,4 @@
-import { defineContract, v } from "@kwiva/http";
+import { defineContract, v } from "@kwivajs/http";
 
 export const WorkspaceViewSchema = v.object({
   id: v.string(),

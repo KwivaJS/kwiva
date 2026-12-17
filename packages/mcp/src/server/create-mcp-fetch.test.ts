@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { currentTenant } from "@kwiva/core";
-import { PolicyRegistry, definePolicy } from "@kwiva/auth";
+import { currentTenant } from "@kwivajs/core";
+import { PolicyRegistry, definePolicy } from "@kwivajs/auth";
 
 import { validateMcpConfig } from "../config/mcp-config";
 import type { McpHandler, McpTool } from "../contract/types";

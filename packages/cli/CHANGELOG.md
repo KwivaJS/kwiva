@@ -1,4 +1,4 @@
-# @kwiva/cli
+# @kwivajs/cli
 
 ## 1.0.0
 
@@ -16,7 +16,7 @@
 
   - Add a compact **Kwiva Framework** banner on command discovery, honoring JSON,
     quiet, no-ansi, non-TTY, nested, and MCP-safe output.
-  - Source `CLI_VERSION` from `@kwiva/cli/package.json`, print
+  - Source `CLI_VERSION` from `@kwivajs/cli/package.json`, print
     `Kwiva Framework v<version>`, and support `kwiva version`, `kwiva --version`,
     `kwiva -V`, `--version --json`, `--version --quiet`, and `kwiva about --json`.
   - Add safe color handling (`NO_COLOR`, `FORCE_COLOR`, `TERM=dumb`,
@@ -42,7 +42,7 @@
   - First-class make commands (`make:model`, `make:crud`, ...), external stubs
     (`stub:publish`, `stub:list`), `--force`, `--dry-run`, `--check`, `--test`,
     nested names, and companion flags.
-  - Terminal I/O layer sealed to `@kwiva/cli`: `yoctocolors`, `cli-table3`, and
+  - Terminal I/O layer sealed to `@kwivajs/cli`: `yoctocolors`, `cli-table3`, and
     `@clack/prompts`; `@clack/core` removed; `--json`, `--quiet`, `--no-ansi`,
     TTY/`NO_COLOR`, framed errors, tables, `task`, `twoColumnDetail`, progress.
   - New built-ins: `about`, `env`, `config:show`, `config:cache`, `config:clear`,
@@ -104,10 +104,10 @@
   isolated query client per request, discovery-render the page tree so
   `useResource` / `useList` / `useInfiniteList` start their fetches, await them,
   and embed the dehydrated cache in the hydration seed; the browser restores it
-  through `ClientProvider` on first render. `@kwiva/ui` drives the lifecycle
+  through `ClientProvider` on first render. `@kwivajs/ui` drives the lifecycle
   through the opaque `QueryRendering` seam and injects `queryClient` /
-  `queryState` layout props, so TanStack Query stays sealed in `@kwiva/client`.
-  `@kwiva/client` adds `flushQueryClient`, `clearQueryCache`,
+  `queryState` layout props, so TanStack Query stays sealed in `@kwivajs/client`.
+  `@kwivajs/client` adds `flushQueryClient`, `clearQueryCache`,
   `createQueryRendering`, `ClientProviderProps`, and `SsrQueryRendering`; the
   shared boot seam configures the typed client in-process for server query
   calls. `kwiva new` generates `src/ui/layouts/root.tsx` with `ClientProvider`.
@@ -122,21 +122,21 @@
   single string must narrow. The pinned Elysia beta still collapses repeated keys
   to the last value.
 
-- 4443d2e: Add `@kwiva/workflows`: durable, resumable workflows backed by OpenWorkflow
+- 4443d2e: Add `@kwivajs/workflows`: durable, resumable workflows backed by OpenWorkflow
   (ADR-0140). `defineWorkflow` ships with `kwiva make:workflow` and discovery
   from `src/app/workflows/`; the runtime initializes explicitly from
   `src/config/workflows.ts` (Postgres only — no SQLite backend), and
   `kwiva workflows:work` runs a Postgres-backed worker with graceful shutdown.
-  `@kwiva/core` learns the `workflows` unit kind and additive app registration;
-  `@kwiva/testing` validates the config section; `@kwiva/cli` gains the worker
+  `@kwivajs/core` learns the `workflows` unit kind and additive app registration;
+  `@kwivajs/testing` validates the config section; `@kwivajs/cli` gains the worker
   command and generator. The OpenWorkflow engine and its Postgres driver are
-  sealed inside `@kwiva/workflows`, and the test harness uses an in-memory
+  sealed inside `@kwivajs/workflows`, and the test harness uses an in-memory
   backend fake instead of any SQLite storage.
 
 ### Patch Changes
 
 - `kwiva workflows:work` applies the app's `database` config section before
-  initializing the workflow backend, so workflow steps can use `@kwiva/data`'s
+  initializing the workflow backend, so workflow steps can use `@kwivajs/data`'s
   ambient database handle. The missing-config hint mentions `DATABASE_URL`.
   Module pages resolve to `../modules/<scope>/ui/pages/...` in the generated
   browser entry.
@@ -148,14 +148,14 @@
   and one shared config-section application path used by both the CLI dev path
   and the test boot seam.
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
   and a small set of synchronous APIs that Bun cannot serve without changing
   public signatures.
 - e4210f4: Delegate `make:*` generator case conversion to `change-case`, sealed in
-  `@kwiva/cli`. Public CLI exports are unchanged; `toSnakeCase` in `@kwiva/core`
+  `@kwivajs/cli`. Public CLI exports are unchanged; `toSnakeCase` in `@kwivajs/core`
   remains untouched because it is part of the frozen model IR.
 - Update all runtime and toolchain package pins to their latest versions.
   `@elysia/eden` moves to `2.0.0-rc.2` to match the Elysia 2 RC server line;
@@ -165,24 +165,24 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - db3c281: v1 Phase 1 — release integrity, app-owned database, graceful shutdown (ADR-0136/0137).
 
-  - `@kwiva/core`: `AppContext.database?: DatabaseSeam` (structural, no new
-    `@kwiva/*` dependency). `DatabaseSeam` is additive.
-  - `@kwiva/data`: `getKysely()` resolves the app-owned handle from the current
+  - `@kwivajs/core`: `AppContext.database?: DatabaseSeam` (structural, no new
+    `@kwivajs/*` dependency). `DatabaseSeam` is additive.
+  - `@kwivajs/data`: `getKysely()` resolves the app-owned handle from the current
     app-context scope first; `configureDatabase()` becomes a deprecated shim.
-  - `@kwiva/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
+  - `@kwivajs/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
     `AppServer.shutdown()` drains `waitUntil` work then stops Elysia.
-  - `@kwiva/testing`: `bootAppFromRoot` installs the configured database handle
+  - `@kwivajs/testing`: `bootAppFromRoot` installs the configured database handle
     and exposes `BootedRoot.shutdown()`; `src/config/openapi.ts` section;
     additive `WithAppContext.http` verb helpers.
-  - `@kwiva/cli`: published `files` now include `src` alongside `bin/kwiva`
+  - `@kwivajs/cli`: published `files` now include `src` alongside `bin/kwiva`
     (full packed-install proof and the rest of the package graph are in
     `v1-packaging.md`).
-  - `@kwiva/ui`: removed an unused `RouteTree` import.
+  - `@kwivajs/ui`: removed an unused `RouteTree` import.
   - Repo gates: `bun run ci` now runs lint and example typecheck/test; ratchet
     baselines no longer self-heal (`KWIVA_UPDATE_BASELINES=1` to create);
     browser-reachable core-root imports are gated.
@@ -226,19 +226,19 @@
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
 - Updated dependencies
-  - @kwiva/core@1.0.0
-  - @kwiva/http@1.0.0
-  - @kwiva/testing@1.0.0
-  - @kwiva/auth@1.0.0
-  - @kwiva/client@1.0.0
-  - @kwiva/mail@1.0.0
-  - @kwiva/ui@1.0.0
-  - @kwiva/events@1.0.0
-  - @kwiva/jobs@1.0.0
-  - @kwiva/mcp@1.0.0
-  - @kwiva/storage@1.0.0
-  - @kwiva/data@1.0.0
-  - @kwiva/workflows@1.0.0
+  - @kwivajs/core@1.0.0
+  - @kwivajs/http@1.0.0
+  - @kwivajs/testing@1.0.0
+  - @kwivajs/auth@1.0.0
+  - @kwivajs/client@1.0.0
+  - @kwivajs/mail@1.0.0
+  - @kwivajs/ui@1.0.0
+  - @kwivajs/events@1.0.0
+  - @kwivajs/jobs@1.0.0
+  - @kwivajs/mcp@1.0.0
+  - @kwivajs/storage@1.0.0
+  - @kwivajs/data@1.0.0
+  - @kwivajs/workflows@1.0.0
 
 ## 0.3.0
 
@@ -254,15 +254,15 @@
 
 - 511f51f: M11 data platform: storage, cache/KV, search and MCP.
 
-  `@kwiva/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
+  `@kwivajs/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
   invalidation and single-flight `wrap`, plus additive model-IR search options and
-  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwiva/data` adds
+  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwivajs/data` adds
   `db.searchable(...)`, `.search()` with ranked/highlighted results and
-  `reindexSearch`. `@kwiva/storage` is a new package exposing disks over the
+  `reindexSearch`. `@kwivajs/storage` is a new package exposing disks over the
   sealed Files SDK (local/memory/s3/gcs/azure/vercel-blob, signed URLs, tenant
-  prefixes, fakes). `@kwiva/search` validates config and federates searches.
-  `@kwiva/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
-  audit semantics. `@kwiva/http` maps the new error codes and `@kwiva/cli` adds
+  prefixes, fakes). `@kwivajs/search` validates config and federates searches.
+  `@kwivajs/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
+  audit semantics. `@kwivajs/http` maps the new error codes and `@kwivajs/cli` adds
   `storage:sync`, `storage:clear`, `search:reindex`, `mcp`, `mcp:print-config`,
   `doctor` and `make:mcp-tool`.
 
@@ -273,9 +273,9 @@
 
 ### Patch Changes
 
-- 511f51f: `bootDevServer` now boots through the shared `@kwiva/testing/boot` seam
+- 511f51f: `bootDevServer` now boots through the shared `@kwivajs/testing/boot` seam
   (ADR-0024); dev-only concerns (bundle build, dev assets, listen + SSE reload)
-  stay in the CLI. Adds a `@kwiva/testing` dependency; dev-server behavior is
+  stay in the CLI. Adds a `@kwivajs/testing` dependency; dev-server behavior is
   unchanged.
 - 511f51f: R1: split the introspection module into `introspect/{standard,valibot,zod}`
   and group the remaining commands into domain folders. Public barrel unchanged.
@@ -303,19 +303,19 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
-  - @kwiva/storage@0.1.0
-  - @kwiva/search@0.1.0
-  - @kwiva/mcp@0.1.0
-  - @kwiva/auth@0.2.0
-  - @kwiva/client@0.2.0
-  - @kwiva/events@0.2.0
-  - @kwiva/jobs@0.2.0
-  - @kwiva/mail@0.2.0
-  - @kwiva/ui@0.2.0
-  - @kwiva/testing@0.1.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
+  - @kwivajs/storage@0.1.0
+  - @kwivajs/search@0.1.0
+  - @kwivajs/mcp@0.1.0
+  - @kwivajs/auth@0.2.0
+  - @kwivajs/client@0.2.0
+  - @kwivajs/events@0.2.0
+  - @kwivajs/jobs@0.2.0
+  - @kwivajs/mail@0.2.0
+  - @kwivajs/ui@0.2.0
+  - @kwivajs/testing@0.1.0
 
 ## 0.1.0
 
@@ -347,13 +347,13 @@
 - Updated dependencies [711ad16]
 - Updated dependencies [f6dd386]
 - Updated dependencies [7560bf3]
-  - @kwiva/auth@0.1.0
-  - @kwiva/client@0.1.0
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
-  - @kwiva/http@0.1.0
-  - @kwiva/jobs@0.1.0
-  - @kwiva/ui@0.1.0
+  - @kwivajs/auth@0.1.0
+  - @kwivajs/client@0.1.0
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
+  - @kwivajs/http@0.1.0
+  - @kwivajs/jobs@0.1.0
+  - @kwivajs/ui@0.1.0
 
 ## 0.0.1
 
@@ -361,6 +361,6 @@
 
 - Updated dependencies [eb99db8]
 - Updated dependencies [5c60662]
-  - @kwiva/core@0.1.0
-  - @kwiva/data@0.1.0
-  - @kwiva/http@0.0.1
+  - @kwivajs/core@0.1.0
+  - @kwivajs/data@0.1.0
+  - @kwivajs/http@0.0.1

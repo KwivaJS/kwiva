@@ -5,7 +5,7 @@
 // HTTP status mapping: 200 for every valid JSON-RPC envelope (protocol errors
 // included), 204 for notifications, 405 for non-POST, 415 for non-JSON bodies.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 import { defineMiddleware, type Middleware } from "./define-middleware";

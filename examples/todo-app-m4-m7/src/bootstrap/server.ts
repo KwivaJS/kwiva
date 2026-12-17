@@ -1,5 +1,5 @@
 // Composition root — config, database, policy registry, transports, the
-// discovered units, and boot. App code imports only `@kwiva/*`.
+// discovered units, and boot. App code imports only `@kwivajs/*`.
 //
 // `createTodoServer` registers everything but does not listen (tests drive
 // requests through `server.handle`); `startTodoServer` binds a port for the
@@ -13,14 +13,14 @@ import {
   loadConfig,
   type ConfigDefinition,
   type ServiceFactory,
-} from "@kwiva/core";
-import { configureDatabase, migrate, resetRegistry } from "@kwiva/data";
+} from "@kwivajs/core";
+import { configureDatabase, migrate, resetRegistry } from "@kwivajs/data";
 import {
   installEventBus,
   mountEventUnits,
   setEventsConfig,
   validateEventsConfig,
-} from "@kwiva/events";
+} from "@kwivajs/events";
 import {
   bootApp,
   createServer,
@@ -28,8 +28,8 @@ import {
   type AppServer,
   type Controller,
   type Middleware,
-} from "@kwiva/http";
-import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
+} from "@kwivajs/http";
+import { MemoryTransport, resetTransport, setTransport } from "@kwivajs/mail";
 import {
   createAuthRuntime,
   registerPolicies,
@@ -37,11 +37,11 @@ import {
   validateAuthConfig,
   type AuthRuntime,
   type AuthInstance,
-} from "@kwiva/auth";
-import { validateJobsConfig } from "@kwiva/jobs";
-import { pagesFromRegistry, renderPage } from "@kwiva/ui";
-import type { DiscoveredLayout, DiscoveredPage } from "@kwiva/ui";
-import { discoverLayouts } from "@kwiva/ui/server";
+} from "@kwivajs/auth";
+import { validateJobsConfig } from "@kwivajs/jobs";
+import { pagesFromRegistry, renderPage } from "@kwivajs/ui";
+import type { DiscoveredLayout, DiscoveredPage } from "@kwivajs/ui";
+import { discoverLayouts } from "@kwivajs/ui/server";
 import { fileURLToPath } from "node:url";
 
 import { app } from "./app";
@@ -80,8 +80,8 @@ function isControllerLike(unit: unknown): unit is Controller {
 
 // Auth for pages is injected HERE, at boot, rather than declared with
 // `middleware` on each `definePage` (the documented shape). A page module is
-// part of the browser bundle, so importing `@kwiva/auth` from it would pull
-// `node:crypto` (and `@kwiva/data`'s `bun:sql`) into the browser build.
+// part of the browser bundle, so importing `@kwivajs/auth` from it would pull
+// `node:crypto` (and `@kwivajs/data`'s `bun:sql`) into the browser build.
 // Server-side boot owns middleware instead; the page stays isomorphic.
 const PROTECTED_PAGE_PATTERNS = new Set(["/account", "/todos/:id"]);
 const GUEST_PAGE_PATTERNS = new Set(["/login"]);

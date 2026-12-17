@@ -2,9 +2,9 @@
 // (11-server.md#error-handling). Custom codes register via `registerError`;
 // validation issues fold into the `fields` record.
 
-import { normalizeError, statusForCode, type ErrorBody } from "@kwiva/core";
+import { normalizeError, statusForCode, type ErrorBody } from "@kwivajs/core";
 
-export type { ErrorBody } from "@kwiva/core";
+export type { ErrorBody } from "@kwivajs/core";
 
 const custom = new Map<string, number>();
 

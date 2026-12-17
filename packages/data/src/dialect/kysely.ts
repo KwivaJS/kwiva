@@ -11,7 +11,7 @@ import {
   currentContext,
   KwivaError,
   ValidationError,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { createBunSqlDialect, type BunSqlDialectConfig } from "./bun-sql";
 import type { DatabaseConfig } from "./config";
@@ -227,7 +227,7 @@ export function getDatabaseHandle(): DatabaseHandle | undefined {
 
 /**
  * The active Kysely instance. Prefers the app-owned handle from the current
- * `@kwiva/core` context scope; falls back to the process-wide shim for CLI
+ * `@kwivajs/core` context scope; falls back to the process-wide shim for CLI
  * commands, seeds and tests that boot without a kernel.
  */
 export function getKysely(): Kysely<Record<string, Record<string, unknown>>> {

@@ -1,4 +1,4 @@
-// @kwiva/cli — terminal I/O domain (ADR-0134).
+// @kwivajs/cli — terminal I/O domain (ADR-0134).
 export { renderBanner, type BannerOptions } from "./banner";
 export { createOutput, type Output, type OutputOptions } from "./output";
 export { createInput, createSpinner, type InputOptions } from "./input";

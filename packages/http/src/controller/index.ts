@@ -1,4 +1,4 @@
-// @kwiva/http — controller domain: defineController, guards, macros, route ids.
+// @kwivajs/http — controller domain: defineController, guards, macros, route ids.
 export {
   defineController,
   bindRouteIds,

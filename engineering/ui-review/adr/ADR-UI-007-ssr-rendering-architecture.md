@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-`@kwiva/ui` renders pages with React 19.3.1 (`react-dom/server`, Bun build) through `renderRoute`. The document is composed as strings around the React body. Query discovery renders the tree up to four times for buffered documents.
+`@kwivajs/ui` renders pages with React 19.3.1 (`react-dom/server`, Bun build) through `renderRoute`. The document is composed as strings around the React body. Query discovery renders the tree up to four times for buffered documents.
 
 ## Problem
 

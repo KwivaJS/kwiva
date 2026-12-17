@@ -1,7 +1,7 @@
-// @kwiva/jobs-pg-boss — durable queue engine, outbox and failed registry for
-// @kwiva/jobs, all sharing pg-boss's Postgres connection.
+// @kwivajs/jobs-pg-boss — durable queue engine, outbox and failed registry for
+// @kwivajs/jobs, all sharing pg-boss's Postgres connection.
 
-import { getDefaultEngine, setDefaultEngine } from "@kwiva/jobs";
+import { getDefaultEngine, setDefaultEngine } from "@kwivajs/jobs";
 
 import { createPgBossQueue } from "./engine";
 
@@ -21,10 +21,7 @@ export type { PgBossSchedulerStoreOptions } from "./scheduler-store";
 export { createPgBossThrottleStore } from "./throttle-store";
 export type { PgBossThrottleStoreOptions } from "./throttle-store";
 export { createPgBossJobRuntime } from "./runtime";
-export type {
-  PgBossJobRuntime,
-  PgBossJobRuntimeOptions,
-} from "./runtime";
+export type { PgBossJobRuntime, PgBossJobRuntimeOptions } from "./runtime";
 export type { DatabaseLike } from "./sql";
 
 /**

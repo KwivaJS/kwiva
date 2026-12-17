@@ -2,12 +2,12 @@
 title: ADR-0006 — defineClient, the typed client factory
 status: Superseded by ADR-0013 (2026-10-01)
 date: 2026-09-19
-scope: @kwiva/client
+scope: @kwivajs/client
 ---
 
 > **Superseded by ADR-0013 (2026-10-01).** The `defineClient` factory is
 > removed; the client is built from the `client` section of `src/config/` and
-> exported as a singleton from `@kwiva/client`. Kept for history.
+> exported as a singleton from `@kwivajs/client`. Kept for history.
 
 # ADR-0006 — defineClient, the typed client factory
 
@@ -21,7 +21,7 @@ matters because it is what docs, generators, and every example teach first.
 
 ## Decision
 
-The client package is **`@kwiva/client`** and its factory is **`defineClient`**.
+The client package is **`@kwivajs/client`** and its factory is **`defineClient`**.
 `defineClient(url, options?)` — where `options` cover headers, fetch adapter,
 credentials, and cache defaults — returns a proxy whose methods are typed from
 the served routes: `client.posts.get(id)` maps to the `posts.get` route with its

@@ -1,22 +1,22 @@
 ---
-title: ADR-0143 — Image processing engine and storage conversions in @kwiva/image
+title: ADR-0143 — Image processing engine and storage conversions in @kwivajs/image
 status: Accepted
 date: 2026-12-15
 ---
 
-# ADR-0143 — Image processing engine and storage conversions in `@kwiva/image`
+# ADR-0143 — Image processing engine and storage conversions in `@kwivajs/image`
 
 ## Context
 
 PAR-011 adds an image facade with storage conversions. Bun 1.4 ships no image
 processing API, and `@types/bun` declares none, so the work must be delegated
-to a library. `@kwiva/image` is a new framework package that depends on
-`@kwiva/core` and `@kwiva/storage`; app code may not import the engine
+to a library. `@kwivajs/image` is a new framework package that depends on
+`@kwivajs/core` and `@kwivajs/storage`; app code may not import the engine
 directly (AGENTS.md, ADR-0009).
 
 The package has to decode untrusted uploads safely (decompression bombs, huge
 pixel counts, multipage files), support the common web formats, and write
-converted bytes through the existing `@kwiva/storage` disk API without adding a
+converted bytes through the existing `@kwivajs/storage` disk API without adding a
 second storage path.
 
 ## Decision
@@ -69,19 +69,19 @@ second storage path.
    through the same pipeline and writes with `Disk.put`, inferring
    `contentType` from the output format and recording `width`, `height` and
    `format` as object metadata (caller metadata wins). A string is resolved
-   with `storage.disk(name)` from `@kwiva/storage`; a `Disk` instance is used
+   with `storage.disk(name)` from `@kwivajs/storage`; a `Disk` instance is used
    as-is. No new storage engine or adapter is introduced.
 
 7. **Conversion registry.** `defineConversions({ thumb: { width, height, fit,
 format, quality, position, background } })` validates specs eagerly and
    returns an immutable registry with `convert`/`store`. `useConversions`
    activates one for the standalone `convert` and `storeConversion` helpers.
-   The registry lives entirely in `@kwiva/image`; no model IR or `@kwiva/data`
+   The registry lives entirely in `@kwivajs/image`; no model IR or `@kwivajs/data`
    contract changes.
 
 ## Consequences
 
-- Apps get one `@kwiva/image` API and never see sharp; the engine can be
+- Apps get one `@kwivajs/image` API and never see sharp; the engine can be
   swapped behind the seam.
 - Large or malicious uploads fail with a typed `ImageError` before pixels are
   decoded.

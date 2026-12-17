@@ -1,4 +1,4 @@
-// @kwiva/core — command domain: the app-facing defineCommand factory.
+// @kwivajs/core — command domain: the app-facing defineCommand factory.
 export {
   defineCommand,
   type CommandArgValue,

@@ -1,7 +1,7 @@
 // `kwiva make:*` — compute and write one scaffold into its default folder.
 
-import { bunExists, bunJoinPath } from "@kwiva/core/bun-native";
-import { MODULE_ROOT, moduleRelativeFolder } from "@kwiva/core";
+import { bunExists, bunJoinPath } from "@kwivajs/core/bun-native";
+import { MODULE_ROOT, moduleRelativeFolder } from "@kwivajs/core";
 
 import {
   kebabCase,

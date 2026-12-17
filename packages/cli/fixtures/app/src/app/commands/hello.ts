@@ -1,4 +1,4 @@
-import { defineCommand } from "@kwiva/cli";
+import { defineCommand } from "@kwivajs/cli";
 
 export const HelloCommand = defineCommand({
   signature: "hello {name=world} {--loud : Shout}",

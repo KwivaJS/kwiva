@@ -1,7 +1,7 @@
 // Auth page codegen. The templates are framework-managed: configure
 // `src/config/auth.ts`, or eject one with `kwiva publish auth-login`.
 
-import { bunExists, bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
+import { bunExists, bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
 
 import { DEFAULT_AUTH_PAGES, type AuthPagesConfig } from "../config/pages";
 
@@ -28,14 +28,14 @@ export function loginPageSource(
   return `// ${AUTH_LOGIN_MARKER}
 // Framework-managed: configure src/config/auth.ts, or run
 // \`kwiva publish auth-login\` to eject this file and own it.
-import { definePage } from "@kwiva/ui";
+import { definePage } from "@kwivajs/ui";
 import {
   AuthCard,
   AuthLayout,
   LegalFooter,
   LoginForm,
   SocialButtons,
-} from "@kwiva/ui-kit/auth";
+} from "@kwivajs/ui-kit/auth";
 import { useState } from "react";
 
 const BRAND = ${JSON.stringify(brand)};

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { defineMiddleware, type HttpContext } from "@kwiva/http";
+import { defineMiddleware, type HttpContext } from "@kwivajs/http";
 
 import { defineMcpTool } from "../tool/define-mcp-tool";
 import { toolProviderFromTools } from "../tool/provider";

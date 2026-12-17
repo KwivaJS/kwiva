@@ -29,7 +29,7 @@ export interface CommandProgress {
   finish(): void;
 }
 
-/** Structural output surface implemented by `@kwiva/cli` (no engine import). */
+/** Structural output surface implemented by `@kwivajs/cli` (no engine import). */
 export interface CommandIO {
   line(message?: string): void;
   info(message: string): void;
@@ -47,7 +47,7 @@ export interface CommandIO {
   progress(total: number): CommandProgress;
 }
 
-/** Structural prompt surface implemented by `@kwiva/cli`. */
+/** Structural prompt surface implemented by `@kwivajs/cli`. */
 export interface CommandInput {
   ask(question: string, options?: { default?: string }): Promise<string>;
   confirm(question: string, options?: { default?: boolean }): Promise<boolean>;

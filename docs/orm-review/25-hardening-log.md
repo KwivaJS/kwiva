@@ -84,8 +84,8 @@ Both database lanes are green after the complete hardening pass:
 - PGlite (default): **295 pass, 0 fail** across 42 files.
 - Real PostgreSQL 17.2 through the Bun SQL driver: **294 pass, 1 skip, 0 fail**
   (the skip is a PGlite-specific extension-gating test).
-- `bun x tsc --noEmit` clean in `@kwiva/data`, `@kwiva/core`, `@kwiva/testing`
-  and `@kwiva/cli`.
+- `bun x tsc --noEmit` clean in `@kwivajs/data`, `@kwivajs/core`, `@kwivajs/testing`
+  and `@kwivajs/cli`.
 - Barrel-surface and generated API-reference gates pass.
 - ORM benchmark baseline recorded for both drivers (`bench/orm-baseline*.json`).
 

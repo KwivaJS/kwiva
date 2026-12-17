@@ -1,17 +1,21 @@
 // Model tool generation from the model IR / config opt-in list (ADR-0021 D3).
 //
-// Deliberate limitation: generated handlers delegate to `@kwiva/data`'s
+// Deliberate limitation: generated handlers delegate to `@kwivajs/data`'s
 // repository (the same validators, tenant scope and 404 masking as the REST
 // handlers) and need a configured database at call time. Apps that need the
 // full controller pipeline can inject a `ModelToolExecutor` instead.
 
-import { NotFoundError, toSnakeCase, type FieldDefinition } from "@kwiva/core";
+import {
+  NotFoundError,
+  toSnakeCase,
+  type FieldDefinition,
+} from "@kwivajs/core";
 import {
   boundOf,
   createRepository,
   resolveModel,
   type BoundModel,
-} from "@kwiva/data";
+} from "@kwivajs/data";
 
 import type { McpFieldMap, McpJsonField, McpTool } from "../contract/types";
 import type { ValidatedMcpConfig } from "../config/mcp-config";

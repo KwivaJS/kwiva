@@ -5,7 +5,7 @@
 
 import pluralize from "pluralize";
 
-import type { RelationDefinition } from "@kwiva/core";
+import type { RelationDefinition } from "@kwivajs/core";
 
 import { primaryKeyField } from "../model/concerns/partition";
 import { boundOf, type BoundModel } from "../model/define-model";

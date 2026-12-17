@@ -1,10 +1,10 @@
-// @kwiva/testing — the in-process test harness (ADR-0024).
+// @kwivajs/testing — the in-process test harness (ADR-0024).
 //
 // `withApp` boots the real app in-process (no network), wires the
 // fresh-PGLite-per-test lifecycle by default, and hands the test an
 // in-process client. Re-exports carry the ergonomic full surface:
-// `defineFactory` (owned by `@kwiva/data`, F-DX-04), the data test
-// lifecycle (`@kwiva/data/testing`), and the fakes owned by their
+// `defineFactory` (owned by `@kwivajs/data`, F-DX-04), the data test
+// lifecycle (`@kwivajs/data/testing`), and the fakes owned by their
 // packages (`fakeQueue`, event fakes) — engines are never imported here.
 export {
   createHttpHelpers,
@@ -23,9 +23,13 @@ export {
   type BootedRoot,
   type BootAppRootOptions,
 } from "./boot/boot-app-root";
-export { defineFactory } from "@kwiva/data";
-export { setupTestDb, teardownTestDb, truncateAll } from "@kwiva/data/testing";
-export { fakeQueue } from "@kwiva/jobs";
+export { defineFactory } from "@kwivajs/data";
+export {
+  setupTestDb,
+  teardownTestDb,
+  truncateAll,
+} from "@kwivajs/data/testing";
+export { fakeQueue } from "@kwivajs/jobs";
 export {
   fakeEvents,
   fakeFor,
@@ -37,4 +41,4 @@ export {
   emittedEvents,
   resetEvents,
   restoreEvents,
-} from "@kwiva/events";
+} from "@kwivajs/events";

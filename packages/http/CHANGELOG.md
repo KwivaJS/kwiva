@@ -1,4 +1,4 @@
-# @kwiva/http
+# @kwivajs/http
 
 ## 1.0.0
 
@@ -21,19 +21,19 @@
   and the test boot seam.
 - db3c281: v1 Phase 1 — release integrity, app-owned database, graceful shutdown (ADR-0136/0137).
 
-  - `@kwiva/core`: `AppContext.database?: DatabaseSeam` (structural, no new
-    `@kwiva/*` dependency). `DatabaseSeam` is additive.
-  - `@kwiva/data`: `getKysely()` resolves the app-owned handle from the current
+  - `@kwivajs/core`: `AppContext.database?: DatabaseSeam` (structural, no new
+    `@kwivajs/*` dependency). `DatabaseSeam` is additive.
+  - `@kwivajs/data`: `getKysely()` resolves the app-owned handle from the current
     app-context scope first; `configureDatabase()` becomes a deprecated shim.
-  - `@kwiva/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
+  - `@kwivajs/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
     `AppServer.shutdown()` drains `waitUntil` work then stops Elysia.
-  - `@kwiva/testing`: `bootAppFromRoot` installs the configured database handle
+  - `@kwivajs/testing`: `bootAppFromRoot` installs the configured database handle
     and exposes `BootedRoot.shutdown()`; `src/config/openapi.ts` section;
     additive `WithAppContext.http` verb helpers.
-  - `@kwiva/cli`: published `files` now include `src` alongside `bin/kwiva`
+  - `@kwivajs/cli`: published `files` now include `src` alongside `bin/kwiva`
     (full packed-install proof and the rest of the package graph are in
     `v1-packaging.md`).
-  - `@kwiva/ui`: removed an unused `RouteTree` import.
+  - `@kwivajs/ui`: removed an unused `RouteTree` import.
   - Repo gates: `bun run ci` now runs lint and example typecheck/test; ratchet
     baselines no longer self-heal (`KWIVA_UPDATE_BASELINES=1` to create);
     browser-reachable core-root imports are gated.
@@ -68,19 +68,19 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - db3c281: v1 Phase 2 — benchmark-gated runtime efficiency (no API change).
 
-  - `@kwiva/http`: `compilePass()` splits input sections and snapshots
+  - `@kwivajs/http`: `compilePass()` splits input sections and snapshots
     middleware/hook/resolver/authorize callbacks once per route at boot;
     `validateInput()` accepts the compiled sections through an optional argument.
     Malformed input contracts now fail at boot.
-  - `@kwiva/http`: request headers and cookies are parsed once per `Request` and
+  - `@kwivajs/http`: request headers and cookies are parsed once per `Request` and
     shared with `prepare`/validation; `applyHeaders` mutates mutable responses
     instead of cloning.
-  - `@kwiva/core`: `RequestContext.response` keeps its public type but is now a
+  - `@kwivajs/core`: `RequestContext.response` keeps its public type but is now a
     lazy `Response` (no per-request placeholder allocation).
   - Evidence: `engineering/v1-readiness/phase2-results.md` (five-run medians,
     A/B/A drift check, no parity claims).
@@ -112,9 +112,9 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
-  - @kwiva/events@1.0.0
-  - @kwiva/data@1.0.0
+  - @kwivajs/core@1.0.0
+  - @kwivajs/events@1.0.0
+  - @kwivajs/data@1.0.0
 
 ## 0.2.0
 
@@ -126,15 +126,15 @@
   hooks, resolvers and handlers.
 - 511f51f: M11 data platform: storage, cache/KV, search and MCP.
 
-  `@kwiva/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
+  `@kwivajs/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
   invalidation and single-flight `wrap`, plus additive model-IR search options and
-  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwiva/data` adds
+  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwivajs/data` adds
   `db.searchable(...)`, `.search()` with ranked/highlighted results and
-  `reindexSearch`. `@kwiva/storage` is a new package exposing disks over the
+  `reindexSearch`. `@kwivajs/storage` is a new package exposing disks over the
   sealed Files SDK (local/memory/s3/gcs/azure/vercel-blob, signed URLs, tenant
-  prefixes, fakes). `@kwiva/search` validates config and federates searches.
-  `@kwiva/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
-  audit semantics. `@kwiva/http` maps the new error codes and `@kwiva/cli` adds
+  prefixes, fakes). `@kwivajs/search` validates config and federates searches.
+  `@kwivajs/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
+  audit semantics. `@kwivajs/http` maps the new error codes and `@kwivajs/cli` adds
   `storage:sync`, `storage:clear`, `search:reindex`, `mcp`, `mcp:print-config`,
   `doctor` and `make:mcp-tool`.
 
@@ -148,15 +148,15 @@
   helpers (headers are applied by the pipeline finalizer).
 - 511f51f: R2b Wave 2: identity, deferred work, and event plumbing.
 
-  `@kwiva/auth` adds signed single-use tokens, password reset, email
+  `@kwivajs/auth` adds signed single-use tokens, password reset, email
   verification, magic links, TOTP two-factor with recovery codes, API tokens,
-  PKCE OAuth clients, and password confirmation. `@kwiva/core` adds the
+  PKCE OAuth clients, and password confirmation. `@kwivajs/core` adds the
   after-response scope (`afterResponse` / `runWithAfterResponse`) used by
-  queued work. `@kwiva/http` opens that scope around every handler.
-  `@kwiva/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
-  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwiva/events`
+  queued work. `@kwivajs/http` opens that scope around every handler.
+  `@kwivajs/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
+  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwivajs/events`
   honors `queued` events/listeners with retries and adds `defineSubscriber`.
-  `@kwiva/data` emits model lifecycle events through `onModelEvent`.
+  `@kwivajs/data` emits model lifecycle events through `onModelEvent`.
 
 ### Patch Changes
 
@@ -176,9 +176,9 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
-  - @kwiva/events@0.2.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/events@0.2.0
 
 ## 0.1.0
 
@@ -200,9 +200,9 @@
 - Updated dependencies [6404c55]
 - Updated dependencies [c1148ef]
 - Updated dependencies [868888c]
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
-  - @kwiva/events@0.1.0
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
+  - @kwivajs/events@0.1.0
 
 ## 0.0.1
 
@@ -210,5 +210,5 @@
 
 - Updated dependencies [eb99db8]
 - Updated dependencies [5c60662]
-  - @kwiva/core@0.1.0
-  - @kwiva/data@0.1.0
+  - @kwivajs/core@0.1.0
+  - @kwivajs/data@0.1.0

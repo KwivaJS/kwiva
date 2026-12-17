@@ -2,7 +2,7 @@
 title: ADR-0023 — Laravel-shaped helpers without globals
 status: Accepted
 date: 2026-11-17
-scope: @kwiva/core, @kwiva/http
+scope: @kwivajs/core, @kwivajs/http
 ---
 
 # ADR-0023 — Laravel-shaped helpers without globals
@@ -31,19 +31,19 @@ Helpers are plain exported functions in the package that owns the concern and
 are imported explicitly, e.g.:
 
 ```ts
-import { blank, config, dataGet, collect } from "@kwiva/core";
-import { redirect } from "@kwiva/http";
+import { blank, config, dataGet, collect } from "@kwivajs/core";
+import { redirect } from "@kwivajs/http";
 ```
 
-- No `globalThis` writes; no `@kwiva/helpers` package (would duplicate core).
-- `@kwiva/core/helpers` and `@kwiva/core/collection` subpaths are available for
+- No `globalThis` writes; no `@kwivajs/helpers` package (would duplicate core).
+- `@kwivajs/core/helpers` and `@kwivajs/core/collection` subpaths are available for
   tree-shaken imports; the main barrel re-exports them.
 - Helpers are not `defineX` constructs; ADR-0009's covenant is untouched.
 
 ### D2 — Ambient state uses AsyncLocalStorage, never module globals
 
 `config()` reads a new `config-als.ts` scope (`provideConfig`). `auth()` and
-`request()` read the existing/new auth and request ALS scopes. `@kwiva/http`
+`request()` read the existing/new auth and request ALS scopes. `@kwivajs/http`
 re-enters the request scope around both pipeline passes so `request()` and the
 free `redirect()` work in hooks, resolvers and handlers.
 
@@ -110,10 +110,10 @@ camelCase exports. Two deviations forced by JS:
 `logger` object, translation helpers, `Arr::toCssClasses/Styles`.
 
 **Amendment (ADR-0132):** event helpers are no longer deferred _as explicit
-imports_ — `@kwiva/events` exports `emit`, `emitIf`, `emitUnless`, `emitUntil`,
+imports_ — `@kwivajs/events` exports `emit`, `emitIf`, `emitUnless`, `emitUntil`,
 `listen`, `listenPattern`, `eventBus`, `defer` and `eventList`. D1 still holds:
 there are no `globalThis` writes and no `event()`/`dispatch()` globals.
-`dispatch` remains deferred to `@kwiva/jobs`, and `broadcast` remains an HTTP
+`dispatch` remains deferred to `@kwivajs/jobs`, and `broadcast` remains an HTTP
 concern (`broadcastEvent` / `emitAndBroadcast`).
 
 ## Consequences
@@ -121,7 +121,7 @@ concern (`broadcastEvent` / `emitAndBroadcast`).
 - Apps wanting Laravel string ergonomics add `lodash-es`/`pluralize`
   themselves; the framework does not pin those dependencies.
 - The barrel-surface snapshot gains additive exports only; the graph stays
-  acyclic (core depends on no `@kwiva/*`; http depends on core as before).
+  acyclic (core depends on no `@kwivajs/*`; http depends on core as before).
 - `abort` maps HTTP codes to the existing `ErrorCode` taxonomy:
   400→BAD_REQUEST, 401→UNAUTHORIZED, 403→FORBIDDEN, 404→NOT_FOUND,
   409→CONFLICT, 422→VALIDATION, 429→RATE_LIMITED, 500→INTERNAL (other codes:

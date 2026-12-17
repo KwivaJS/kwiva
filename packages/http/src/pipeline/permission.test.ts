@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger, type AppContext } from "@kwiva/core";
+import { createAppContext, createLogger, type AppContext } from "@kwivajs/core";
 
 import { defineController } from "../controller/define-controller";
 import { bootApp } from "../server/boot";

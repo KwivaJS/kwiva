@@ -2,14 +2,14 @@
 title: ADR-0132 — Internal event bus and discovered listeners
 status: Accepted
 date: 2026-12-01
-scope: @kwiva/core, @kwiva/events, @kwiva/cli, @kwiva/testing
+scope: @kwivajs/core, @kwivajs/events, @kwivajs/cli, @kwivajs/testing
 ---
 
 # ADR-0132 — Internal event bus and discovered listeners
 
 ## Context
 
-`@kwiva/events` shipped `defineEvent` (const identity, per-event subscriber
+`@kwivajs/events` shipped `defineEvent` (const identity, per-event subscriber
 registry) and `createEventBus`, an optional catalog/middleware builder that app
 code had to instantiate and populate by hand (for example the helpdesk
 `ticket-event-bus.ts`). Listeners were declared with `defineListener` and
@@ -55,7 +55,7 @@ semantics and `onPattern` for wildcard delivery.
 
 ### D4 — Queue and transaction seams are injected
 
-`@kwiva/events` never imports `@kwiva/data` or `@kwiva/jobs`. `setTransactionHook`
+`@kwivajs/events` never imports `@kwivajs/data` or `@kwivajs/jobs`. `setTransactionHook`
 and `setListenerQueueDriver` are injected by the host layer; without them,
 after-commit delivery is immediate and `queue` keeps the prior in-process
 `afterResponse` retry behavior. This preserves the acyclic package graph
@@ -65,9 +65,9 @@ after-commit delivery is immediate and `queue` keeps the prior in-process
 
 Free helpers (`emit`, `emitIf`, `emitUnless`, `emitUntil`, `listen`,
 `listenPattern`, `eventBus`, `defer`, `eventList`) are exported from
-`@kwiva/events` and imported explicitly. ADR-0023's no-globals decision stays;
+`@kwivajs/events` and imported explicitly. ADR-0023's no-globals decision stays;
 only its defer list is amended for event helpers. `dispatch` remains owned by
-`@kwiva/jobs`, and HTTP broadcasting stays in `@kwiva/http` as
+`@kwivajs/jobs`, and HTTP broadcasting stays in `@kwivajs/http` as
 `broadcastEvent` / `emitAndBroadcast`.
 
 ### D6 — Compatibility

@@ -1,4 +1,4 @@
-// @kwiva/core — context domain: app + request context.
+// @kwivajs/core — context domain: app + request context.
 export {
   authScopeKey,
   authScopeOf,

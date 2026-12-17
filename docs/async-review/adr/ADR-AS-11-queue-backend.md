@@ -1,7 +1,7 @@
 # ADR-AS-11 — Queue backend
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs-pg-boss`
+- **Scope**: `@kwivajs/jobs-pg-boss`
 
 ## Context
 

@@ -10,7 +10,7 @@
 // Handlers must be fast and non-throwing — a throwing handler is logged and
 // never breaks job execution.
 
-import { createLogger } from "@kwiva/core";
+import { createLogger } from "@kwivajs/core";
 
 import type { AnyJob } from "../job/definition";
 

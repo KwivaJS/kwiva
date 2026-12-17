@@ -39,7 +39,7 @@ describe("kwiva binary", () => {
     expect(JSON.parse(json.stdout)).toEqual({
       name: "Kwiva Framework",
       version: CLI_VERSION,
-      package: "@kwiva/cli",
+      package: "@kwivajs/cli",
       cli: "kwiva",
       cliVersion: CLI_VERSION,
     });

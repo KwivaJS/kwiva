@@ -1,4 +1,4 @@
-// @kwiva/mcp — shared Kwiva-owned contract (no engine types).
+// @kwivajs/mcp — shared Kwiva-owned contract (no engine types).
 export type {
   DefineMcpToolOptions,
   McpFactoryContext,

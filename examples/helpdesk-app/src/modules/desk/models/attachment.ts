@@ -1,6 +1,6 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
-/** Soft-deletable upload metadata; bytes live in @kwiva/storage. */
+/** Soft-deletable upload metadata; bytes live in @kwivajs/storage. */
 export const Attachment = defineModel(
   (f) => ({
     id: f.id(),

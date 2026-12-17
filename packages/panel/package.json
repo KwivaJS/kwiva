@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/panel",
+  "name": "@kwivajs/panel",
   "version": "0.0.1",
   "description": "Kwiva — generated and curated back-office panel, dashboards, actions and operations screens.",
   "type": "module",
@@ -54,14 +54,14 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/audit": "workspace:*",
-    "@kwiva/client": "workspace:*",
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/http": "workspace:*",
-    "@kwiva/jobs": "workspace:*",
-    "@kwiva/ui": "workspace:*",
-    "@kwiva/ui-kit": "workspace:*"
+    "@kwivajs/audit": "workspace:*",
+    "@kwivajs/client": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/http": "workspace:*",
+    "@kwivajs/jobs": "workspace:*",
+    "@kwivajs/ui": "workspace:*",
+    "@kwivajs/ui-kit": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19.0.0"

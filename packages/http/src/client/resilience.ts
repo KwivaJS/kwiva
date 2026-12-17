@@ -5,7 +5,7 @@
 // the installed circuit breaker and/or bulkhead. The breaker sits outside the
 // bulkhead so an open circuit fails fast without consuming a concurrency slot.
 
-import type { Bulkhead, CircuitBreaker } from "@kwiva/core";
+import type { Bulkhead, CircuitBreaker } from "@kwivajs/core";
 import type { PendingRequest, RetryOptions } from "./types";
 
 /** Guards accepted by `withResilience`. */

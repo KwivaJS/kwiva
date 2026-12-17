@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { defineEvent } from "./define-event";
 import { createEventEnvelope } from "./envelope";

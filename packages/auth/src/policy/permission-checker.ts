@@ -1,5 +1,5 @@
 // Install the HTTP permission seam on an AppContext. Keeping the checker here
-// lets @kwiva/http enforce `route.permission` without depending on @kwiva/auth.
+// lets @kwivajs/http enforce `route.permission` without depending on @kwivajs/auth.
 //
 // The checker runs the same precedence as `requireAuth` and ambient checks:
 // before hook -> policy rule -> ability map -> deny. It reads the registry from
@@ -11,7 +11,7 @@ import {
   type AppContext,
   type RequestContext,
   type User,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { permissionViewOf } from "../authorization/bridge";
 import { splitAbility } from "./dispatch";

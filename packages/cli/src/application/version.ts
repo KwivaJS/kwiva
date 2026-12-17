@@ -1,6 +1,6 @@
 // Kwiva Framework identity and release version for terminal presentation.
 
-import type { CommandIO } from "@kwiva/core";
+import type { CommandIO } from "@kwivajs/core";
 
 import packageJson from "../../package.json";
 
@@ -11,9 +11,9 @@ export const FRAMEWORK_NAME = "Kwiva Framework";
 export const CLI_NAME = "kwiva";
 
 /** Package providing the CLI and source of the current release number. */
-export const CLI_PACKAGE_NAME = "@kwiva/cli";
+export const CLI_PACKAGE_NAME = "@kwivajs/cli";
 
-/** CLI release version, kept in sync with @kwiva/cli/package.json. */
+/** CLI release version, kept in sync with @kwivajs/cli/package.json. */
 export const CLI_VERSION = packageJson.version;
 
 /** Human-readable, single-line version output. */

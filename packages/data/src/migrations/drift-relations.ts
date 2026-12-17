@@ -5,8 +5,8 @@
 // `migrateGenerate`: adds/alters before index/FK creation, drops after the
 // objects that depend on them.
 
-import { toSnakeCase } from "@kwiva/core";
-import type { ModelDefinition } from "@kwiva/core";
+import { toSnakeCase } from "@kwivajs/core";
+import type { ModelDefinition } from "@kwivajs/core";
 import pluralize from "pluralize";
 
 import { fkColumn, pivotTable } from "../query/naming";

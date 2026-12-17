@@ -1,7 +1,7 @@
 // Route rules — resolution precedence: config section → inline route options.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import {
   installRouteRules,

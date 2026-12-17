@@ -9,7 +9,7 @@ import {
   pruneFailed,
   recordFailed,
 } from "./failed";
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 beforeEach(() => {
   clearFailed();

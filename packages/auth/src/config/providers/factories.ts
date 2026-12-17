@@ -1,7 +1,7 @@
 // Provider factories: one helper per login method.
 //
 // Every helper returns a plain frozen descriptor (`{ kind, options }`); the
-// engine stays sealed inside `@kwiva/auth`. Calling with no arguments is
+// engine stays sealed inside `@kwivajs/auth`. Calling with no arguments is
 // always valid and yields the documented defaults.
 
 import type {

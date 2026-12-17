@@ -6,7 +6,7 @@
 // Documented sync-read exception: `assetUrl` is synchronous and Bun has no sync file read.
 import { readFileSync } from "node:fs";
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 export interface AssetUrlOptions {
   /** URL prefix, default `/`. */

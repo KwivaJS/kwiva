@@ -1,6 +1,6 @@
 # M7 — Events + Mail
 
-**Goal:** `@kwiva/events` and `@kwiva/mail` packages.
+**Goal:** `@kwivajs/events` and `@kwivajs/mail` packages.
 
 **Depends on:** M1 (core).
 **Enables:** M8 (CLI, example app).
@@ -9,12 +9,12 @@
 
 ## Skills to load
 
-| Skill | When |
-| --- | --- |
-| `clean-architecture` | All batches — engine seals |
-| `typescript-advanced-types` | Batch 7.1 — event type inference |
-| `error-handling-patterns` | Batch 7.3 — transport errors |
-| `verification-before-completion` | M7 gate — final verification |
+| Skill                            | When                             |
+| -------------------------------- | -------------------------------- |
+| `clean-architecture`             | All batches — engine seals       |
+| `typescript-advanced-types`      | Batch 7.1 — event type inference |
+| `error-handling-patterns`        | Batch 7.3 — transport errors     |
+| `verification-before-completion` | M7 gate — final verification     |
 
 ---
 
@@ -31,14 +31,17 @@ identity — no string name argument. Const names must end with `Event` suffix.
 - [ ] Create `packages/events/src/define-event.ts`
 - [ ] `defineEvent(schema, options)`:
   ```ts
-  const MessagePostedEvent = defineEvent((f) => ({
-    roomId: f.uuid(),
-    messageId: f.uuid(),
-  }), {
-    broadcast: (e) => `chat.${e.roomId}`,
-    listeners: ['send-webhook', 'update-stats'],
-    queued: true,
-  })
+  const MessagePostedEvent = defineEvent(
+    (f) => ({
+      roomId: f.uuid(),
+      messageId: f.uuid(),
+    }),
+    {
+      broadcast: (e) => `chat.${e.roomId}`,
+      listeners: ["send-webhook", "update-stats"],
+      queued: true,
+    }
+  );
   ```
   - No string name argument — const reference is the identity
   - Const names must end with `Event` suffix
@@ -50,7 +53,7 @@ identity — no string name argument. Const names must end with `Event` suffix.
 ### Documentation
 
 - `docs/framework/07-feature-catalog.md#defineevent` — defineEvent signature
-- `docs/framework/06-package-map.md` — @kwiva/events surface
+- `docs/framework/06-package-map.md` — @kwivajs/events surface
 
 ### Commit
 
@@ -89,7 +92,7 @@ string name argument. Const names must end with `Mail` suffix.
 ### Documentation
 
 - `docs/framework/07-feature-catalog.md#definemail` — defineMail signature
-- `docs/framework/06-package-map.md` — @kwiva/mail surface
+- `docs/framework/06-package-map.md` — @kwivajs/mail surface
 
 ### Commit
 
@@ -115,7 +118,7 @@ feat(mail): implement defineMail with transports
 
 ### Documentation
 
-- `docs/framework/06-package-map.md` — @kwiva/events and @kwiva/mail surfaces
+- `docs/framework/06-package-map.md` — @kwivajs/events and @kwivajs/mail surfaces
 
 ### Commit
 

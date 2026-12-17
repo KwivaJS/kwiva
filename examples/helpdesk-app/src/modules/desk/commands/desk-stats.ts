@@ -1,5 +1,5 @@
-import { defineCommand, KwivaError, loadService } from "@kwiva/core";
-import { dispatch } from "@kwiva/jobs";
+import { defineCommand, KwivaError, loadService } from "@kwivajs/core";
+import { dispatch } from "@kwivajs/jobs";
 
 import { requireAppContext } from "#/app/context";
 import { SendDigestJob } from "#/modules/desk/jobs/send-digest-job";

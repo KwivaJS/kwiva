@@ -1,6 +1,6 @@
 // Document shell helpers (shared by the string and streaming renderers).
 
-import { escapeHtml } from "@kwiva/core/html";
+import { escapeHtml } from "@kwivajs/core/html";
 import { stringify } from "devalue";
 
 export { escapeHtml };

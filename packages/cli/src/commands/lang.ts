@@ -1,10 +1,10 @@
 // `kwiva make:lang` and `kwiva lang:list` (W1b i18n).
 //
 // Catalogs are plain folders under `src/lang/<locale>/<namespace>.ts`; they are
-// loaded by `@kwiva/i18n` at boot, not discovered as app units.
+// loaded by `@kwivajs/i18n` at boot, not discovered as app units.
 
-import { defineCommand, type CommandDefinition } from "@kwiva/core";
-import { bunExists, bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
+import { defineCommand, type CommandDefinition } from "@kwivajs/core";
+import { bunExists, bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
 
 const root = (): string => process.cwd();
 const LANG_ROOT = "src/lang";

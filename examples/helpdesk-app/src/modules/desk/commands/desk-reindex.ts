@@ -1,6 +1,6 @@
-import { defineCommand, KwivaError, loadService } from "@kwiva/core";
-import { getDb, reindexSearch } from "@kwiva/data";
-import { dispatch } from "@kwiva/jobs";
+import { defineCommand, KwivaError, loadService } from "@kwivajs/core";
+import { getDb, reindexSearch } from "@kwivajs/data";
+import { dispatch } from "@kwivajs/jobs";
 
 import { requireAppContext } from "#/app/context";
 import { WarmTicketCacheJob } from "#/modules/desk/jobs/warm-ticket-cache-job";
@@ -8,7 +8,7 @@ import { WorkspaceService } from "#/modules/workspace/services/workspace-service
 import { withApp } from "./with-app";
 
 // DeskReindexCommand — `kwiva desk:reindex [--workspace=<slug>]`. Rebuilds
-// the tickets GIN index through @kwiva/data, then warms one workspace.
+// the tickets GIN index through @kwivajs/data, then warms one workspace.
 export const DeskReindexCommand = defineCommand({
   signature: "desk:reindex {--workspace= : Workspace slug to warm}",
   description: "Rebuild help-desk search indexes",

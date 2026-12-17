@@ -5,7 +5,7 @@
 Verified controls:
 
 - Application content is rendered through React (escaped).
-- Head values are escaped with `@kwiva/core/html` and attribute names are
+- Head values are escaped with `@kwivajs/core/html` and attribute names are
   allowlisted (`render/head-fields.ts`).
 - JSON-LD payloads escape `<` (`serializeJsonLd`).
 - The seed script escapes `<`, U+2028 and U+2029 (`render/document.ts:24-30`).
@@ -81,7 +81,7 @@ Residual risks:
 ## 6. CSRF, CSP, integrity
 
 - CSRF: pages are GET-only, so the UI itself has no state-changing surface.
-  Forms must use `@kwiva/http` routes, which own CSRF middleware. There is no
+  Forms must use `@kwivajs/http` routes, which own CSRF middleware. There is no
   integration between page forms and CSRF tokens.
 - CSP: nonce threading is correct for framework-emitted scripts and Fizz's
   inline scripts; raw head strings are the caller's responsibility. No CSP
@@ -107,7 +107,7 @@ Residual risks:
   intercept cross-origin.
 - Query discovery issues in-process calls to the app server, not arbitrary
   URLs.
-- No SSRF surface was found in `@kwiva/ui` itself.
+- No SSRF surface was found in `@kwivajs/ui` itself.
 
 ## 9. Severity summary
 

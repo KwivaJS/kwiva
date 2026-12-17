@@ -5,7 +5,7 @@ import {
   type CommandDefinition,
   type CommandInput,
   type CommandParams,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import {
   commandName,

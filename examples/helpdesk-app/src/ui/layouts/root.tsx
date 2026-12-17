@@ -1,7 +1,7 @@
-import { ClientProvider } from "@kwiva/client";
-import type { ClientProviderProps } from "@kwiva/client";
-import { Link } from "@kwiva/ui";
-import type { LayoutProps } from "@kwiva/ui";
+import { ClientProvider } from "@kwivajs/client";
+import type { ClientProviderProps } from "@kwivajs/client";
+import { Link } from "@kwivajs/ui";
+import type { LayoutProps } from "@kwivajs/ui";
 import { LifeBuoy } from "lucide-react";
 
 import { Nav } from "#/ui/components/nav";
@@ -10,7 +10,7 @@ import { ThemeToggle } from "#/ui/components/theme-toggle";
 // RootLayout — wraps every page. The document shell comes from the renderer;
 // this layout supplies the public chrome (the `/w/**` subtree brings its own
 // sidebar shell) and the shared typed-client provider so page components may
-// use `@kwiva/client` hooks on both sides of the wire.
+// use `@kwivajs/client` hooks on both sides of the wire.
 export default function RootLayout({
   children,
   session,

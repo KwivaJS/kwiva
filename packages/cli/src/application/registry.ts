@@ -1,6 +1,6 @@
 // The single command registry: built-ins, operations, help and app commands.
 
-import type { CommandDefinition } from "@kwiva/core";
+import type { CommandDefinition } from "@kwivajs/core";
 
 import { loadAppCommands } from "../command";
 import { agentCommands } from "../commands/agent";

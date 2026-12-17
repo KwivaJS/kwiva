@@ -3,13 +3,13 @@
 import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 import {
   bootApp,
   createServer,
   defineMiddleware,
   type HttpContext,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import { definePage, notFound, redirect } from "../pages/define-page";
 import { pagesFromRegistry } from "../pages/pages";

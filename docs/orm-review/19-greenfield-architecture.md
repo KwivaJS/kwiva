@@ -183,11 +183,11 @@ One owner per concern; no duplicate SQL compilation.
 
 ```mermaid
 graph TD
-  core["@kwiva/core: IR types, errors, ALS transaction scope"]
-  data["@kwiva/data: model, query, relations, hydration"]
-  dialect["@kwiva/data-dialect-postgres: Bun SQL driver + PGlite dialect (internal today)"]
-  migrate["@kwiva/data-migrations (optional split)"]
-  http["@kwiva/http"]
+  core["@kwivajs/core: IR types, errors, ALS transaction scope"]
+  data["@kwivajs/data: model, query, relations, hydration"]
+  dialect["@kwivajs/data-dialect-postgres: Bun SQL driver + PGlite dialect (internal today)"]
+  migrate["@kwivajs/data-migrations (optional split)"]
+  http["@kwivajs/http"]
   data --> core
   dialect --> core
   data --> dialect
@@ -195,5 +195,5 @@ graph TD
   http --> data
 ```
 
-For v1 the packages can stay inside `@kwiva/data`; the important boundary is
+For v1 the packages can stay inside `@kwivajs/data`; the important boundary is
 module-level (dialect sealed), which already exists.

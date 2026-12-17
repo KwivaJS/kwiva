@@ -1,6 +1,6 @@
 // Locale middleware.
 //
-// Structurally typed `{ step(ctx, next) }`, matching the @kwiva/http middleware
+// Structurally typed `{ step(ctx, next) }`, matching the @kwivajs/http middleware
 // shape without importing it: the i18n package stays independent of the HTTP
 // package, and the app wires it into the pipeline.
 
@@ -18,7 +18,7 @@ export interface LocaleMiddlewareContext {
   locale?: string;
 }
 
-/** Minimal middleware shape: `step(ctx, next)` like @kwiva/http. */
+/** Minimal middleware shape: `step(ctx, next)` like @kwivajs/http. */
 export interface LocaleMiddleware {
   step<T>(ctx: LocaleMiddlewareContext, next: () => T): T;
 }

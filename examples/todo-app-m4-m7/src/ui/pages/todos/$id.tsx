@@ -1,5 +1,5 @@
-import { definePage, Link, notFound } from "@kwiva/ui";
-import type { PageLoadContext } from "@kwiva/ui";
+import { definePage, Link, notFound } from "@kwivajs/ui";
+import type { PageLoadContext } from "@kwivajs/ui";
 
 import type { TodoItem } from "../../../app/services/todo-stats";
 import { statsService } from "../../lib/services";

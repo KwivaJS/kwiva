@@ -4,9 +4,13 @@
 // pages mounted. The fixture has one controller (todos) and zero pages.
 
 import { describe, expect, test } from "bun:test";
-import { runWithContext } from "@kwiva/core";
-import { getDatabaseConfig, getKysely, type KyselyInstance } from "@kwiva/data";
-import { defineController, defineMiddleware } from "@kwiva/http";
+import { runWithContext } from "@kwivajs/core";
+import {
+  getDatabaseConfig,
+  getKysely,
+  type KyselyInstance,
+} from "@kwivajs/data";
+import { defineController, defineMiddleware } from "@kwivajs/http";
 import { dirname, join } from "node:path";
 
 import { bootAppFromRoot } from "./boot-app-root";

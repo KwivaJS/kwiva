@@ -53,7 +53,7 @@
 
 ## Status after Wave 5 (2026-12-13)
 
-- **Closed:** the Elysia dependency in `@kwiva/http` and TD-17/TD-18 for the HTTP
+- **Closed:** the Elysia dependency in `@kwivajs/http` and TD-17/TD-18 for the HTTP
   surface (no engine type or engine accessor is public); the compatibility bridge and
   the dead WebSocket mount are gone.
 - **Follow-up recorded:** package test scripts scan `dist`, so stale compiled tests can
@@ -92,13 +92,13 @@
 | TD-10 | High   | Dual HTTP dispatch: full Kwiva pipeline inside Elysia `beforeHandle`                                                                    | `http/src/server/mount.ts:81-105`                                                                                            |
 | TD-11 | High   | No DI: eager service bag, no scopes/overrides, two-phase publication bug                                                                | `core/src/app/kernel.ts:84-110`; `app/define-service.ts:72-84`                                                               |
 | TD-12 | High   | Modules have no visibility boundary                                                                                                     | `core/src/app/modules/*`                                                                                                     |
-| TD-13 | High   | Production boot orchestration lives in `@kwiva/testing`                                                                                 | `testing/src/boot/boot-app-root.ts`; `cli/src/server/serve.ts:8`                                                             |
+| TD-13 | High   | Production boot orchestration lives in `@kwivajs/testing`                                                                               | `testing/src/boot/boot-app-root.ts`; `cli/src/server/serve.ts:8`                                                             |
 | TD-14 | High   | Process-global singletons (cache, kv, rate limit, service names, jobs, events, mail, storage, auth registry) defeat multi-app isolation | `core/src/cache/cache.ts:298-320`; `kv/kv.ts:134-157`; `app/define-service.ts:32`; `testing/src/boot/global-resets.ts:45-69` |
 | TD-15 | High   | Seven ALS scopes entered per request                                                                                                    | `core/src/context/*`; `http/src/pipeline/before-handle.ts:203-212`                                                           |
 | TD-16 | High   | Three overlapping background-execution systems (jobs, workflows, queued events) with three retry implementations                        | `jobs`, `workflows`, `events` packages                                                                                       |
 | TD-17 | Medium | Engine types leak from public barrels (auth, workflows, jobs-pg-boss)                                                                   | see `api-analysis.md` §5                                                                                                     |
 | TD-18 | Medium | `getElysia` publicly exports the sealed engine                                                                                          | `http/src/server/index.ts:3`                                                                                                 |
-| TD-19 | Medium | Two SSR pipelines in `@kwiva/ui`                                                                                                        | `ui/src/render/renderer.ts:172-240` vs `render/route.ts:265-344`                                                             |
+| TD-19 | Medium | Two SSR pipelines in `@kwivajs/ui`                                                                                                      | `ui/src/render/renderer.ts:172-240` vs `render/route.ts:265-344`                                                             |
 | TD-20 | Medium | Jobs worker has no leases/crash recovery; pg-boss mirror lacks multi-process consistency                                                | `jobs/src/worker/worker.ts:10-12`; `jobs-pg-boss/src/mirror.ts:298-314`                                                      |
 | TD-21 | Medium | Panel persistence is memory-only despite declared models                                                                                | `panel/src/server/context.ts:27-37`; `persistence/internal-units.ts:19-120`                                                  |
 | TD-22 | Medium | Storage records every operation in memory by default                                                                                    | `storage/src/storage/disk.ts:43-47,62`                                                                                       |

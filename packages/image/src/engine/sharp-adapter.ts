@@ -1,4 +1,4 @@
-// The one sealed engine boundary for @kwiva/image (ADR-0143, ADR-0009).
+// The one sealed engine boundary for @kwivajs/image (ADR-0143, ADR-0009).
 // `sharp` may be imported ONLY here; test/functionality/engine-imports.test.ts
 // enforces that no other package imports it.
 

@@ -19,7 +19,7 @@ build:
    - naming: `client.[ext]`, `chunks/[name]-[hash].[ext]`,
      `assets/[name]-[hash].[ext]`
    - JSX automatic with `importSource: react`
-   - workspace resolver plugin for `@kwiva/*`
+   - workspace resolver plugin for `@kwivajs/*`
    - `process.env.NODE_ENV` defined
 8. Write `asset-manifest.gen.json`.
 
@@ -49,17 +49,17 @@ Enforcement today:
 - `engine-imports.test.ts`: React only inside `packages/{ui,client,auth,ui-kit,panel}`;
   `react-dom` only in ui/client/ui-kit; devalue only in ui.
 - `browser-imports.test.ts`: browser-reachable code must not import the root
-  `@kwiva/core` barrel (only subpaths), with `render/server.ts` exempt.
+  `@kwivajs/core` barrel (only subpaths), with `render/server.ts` exempt.
 - Package `exports`: `./server` is a separate subpath.
-- The client entry imports only `@kwiva/ui` root, `@kwiva/client`,
-  `@kwiva/http` (via ui types), not `./server`.
+- The client entry imports only `@kwivajs/ui` root, `@kwivajs/client`,
+  `@kwivajs/http` (via ui types), not `./server`.
 
 Gaps:
 
 - No explicit `server-only` marker module convention; the boundary is enforced
   by path allowlists and review.
 - The root barrel re-exports server-rendering functions (`renderRoute`,
-  `renderPage`, `streamPage`, `renderDocument`) that import `@kwiva/http/shared`.
+  `renderPage`, `streamPage`, `renderDocument`) that import `@kwivajs/http/shared`.
   They are browser-parseable but are server pipeline code in the browser graph
   (tree-shaken in practice, not structurally excluded).
 - Secrets: loaders run server-side only, so env secrets cannot leak through
@@ -108,7 +108,7 @@ can reference deleted chunks).
   hashed assets and no-cache for documents; the framework does not set cache
   headers. `Vary: Accept` is missing (critical for shared caches).
 - **Serverless-like environments:** not verified. The render path uses Bun
-  filesystem in `./server` and `@kwiva/http`'s Bun server; portability is not
+  filesystem in `./server` and `@kwivajs/http`'s Bun server; portability is not
   claimed.
 - **Static hosting:** only the client bundle is static; pages need a server
   (no prerender mode).

@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `database` — owned by @kwiva/data (DatabaseConfig).
+// `database` — owned by @kwivajs/data (DatabaseConfig).
 //
 // PGLite is the default: hermetic in-process Postgres for dev/test. Setting
 // DATABASE_URL opts into real Postgres, which is also what the pg-boss queue

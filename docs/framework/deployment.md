@@ -26,7 +26,7 @@ bun test
 PORT=3000 bun run start   # kwiva serve
 ```
 
-`kwiva serve` calls `startApp()` from `@kwiva/cli`, which assembles the
+`kwiva serve` calls `startApp()` from `@kwivajs/cli`, which assembles the
 kernel, installs config sections and the app's declared boot runtimes, mounts
 discovered units, serves the built client bundle from `dist/client` under
 `/__kwiva/assets/*`, starts the scheduler and queue worker, listens on `PORT`,
@@ -78,7 +78,7 @@ Expose a cheap, unauthenticated route that does not touch the database or
 session store:
 
 ```ts
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 
 export const HealthController = defineController({
   routes: (api) => {

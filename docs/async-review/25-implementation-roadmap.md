@@ -12,7 +12,7 @@ Legend: **P0** production-blocking, **P1** required for a credible v1,
 
 - **Objective**: one context model for tenant, actor, correlation, causation and trace.
 - **Existing problem**: no background execution record carries any of it (H-12, H-19, H-23, CRIT-6).
-- **Proposed change**: add `ExecutionMetadata`, `captureExecutionMetadata()`, `withExecutionMetadata()` and `SerializedError` to `@kwiva/core`.
+- **Proposed change**: add `ExecutionMetadata`, `captureExecutionMetadata()`, `withExecutionMetadata()` and `SerializedError` to `@kwivajs/core`.
 - **Affected packages**: core, then all.
 - **Relevant source**: `packages/core/src/context/*`, `auth/*`.
 - **Prerequisites**: none.

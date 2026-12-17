@@ -1,7 +1,7 @@
 // Automatic SSR query-cache preparation for buffered document renders.
 //
 // The query engine stays behind the injected `QueryRendering` seam (owned
-// by `@kwiva/client`): this module only creates one isolated client per
+// by `@kwivajs/client`): this module only creates one isolated client per
 // render, gives supported query hooks a bounded number of discovery render
 // passes to start their fetches, flushes them, and dehydrates the cache
 // into the hydration seed. Streaming renders skip discovery entirely — the

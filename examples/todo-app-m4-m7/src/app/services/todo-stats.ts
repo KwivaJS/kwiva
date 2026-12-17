@@ -1,4 +1,4 @@
-import { defineService } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
 
 import { Todo } from "../models/todo";
 

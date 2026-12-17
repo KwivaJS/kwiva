@@ -4,20 +4,20 @@ Status: Phase 14 output.
 
 ## 1. Application lifecycle
 
-| Concern | Verified behavior |
-| --- | --- |
-| Package initialization | No worker, connection, scheduler or listener starts at import time |
-| Event registration | `installEventBus()` from config; `mountEventUnits()` after app context is ready |
-| Job registration | No registry required for memory; pg-boss needs a `jobs` key map |
-| Workflow registration | `initWorkflows` then `registerWorkflows` |
-| Dependency initialization | Process-global singletons: bus, engine, cipher, outbox store, workflow runtime |
-| Worker startup | `startAppRuntime` in `kwiva dev/serve`; `queue:work`; `workflows:work` |
-| Scheduler startup | `startAppRuntime` when tasks exist and scheduler is not disabled |
-| Workflow engine startup | Only in `workflows:work` or when an app runtime registers definitions |
-| Resource disposal | `stop()` on workers/scheduler; workflow backend `stop()`; bus `disposeEventBus()`; pg-boss disposer |
-| Graceful shutdown | CLI traps SIGINT/SIGTERM; drains workers; workflow backend closes after workers |
-| Reinitialization | `installEventBus()` disposes the previous bus; `initWorkflows()` disposes the previous runtime |
-| Multiple app instances | Not isolated in production (globals); tests isolate workflows via ALS and reset globals through `@kwiva/testing` |
+| Concern                   | Verified behavior                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Package initialization    | No worker, connection, scheduler or listener starts at import time                                                 |
+| Event registration        | `installEventBus()` from config; `mountEventUnits()` after app context is ready                                    |
+| Job registration          | No registry required for memory; pg-boss needs a `jobs` key map                                                    |
+| Workflow registration     | `initWorkflows` then `registerWorkflows`                                                                           |
+| Dependency initialization | Process-global singletons: bus, engine, cipher, outbox store, workflow runtime                                     |
+| Worker startup            | `startAppRuntime` in `kwiva dev/serve`; `queue:work`; `workflows:work`                                             |
+| Scheduler startup         | `startAppRuntime` when tasks exist and scheduler is not disabled                                                   |
+| Workflow engine startup   | Only in `workflows:work` or when an app runtime registers definitions                                              |
+| Resource disposal         | `stop()` on workers/scheduler; workflow backend `stop()`; bus `disposeEventBus()`; pg-boss disposer                |
+| Graceful shutdown         | CLI traps SIGINT/SIGTERM; drains workers; workflow backend closes after workers                                    |
+| Reinitialization          | `installEventBus()` disposes the previous bus; `initWorkflows()` disposes the previous runtime                     |
+| Multiple app instances    | Not isolated in production (globals); tests isolate workflows via ALS and reset globals through `@kwivajs/testing` |
 
 Import-time side effects found: **none that open I/O**. One lazy side effect:
 `getEventBus()` installs a bus if the host has not. That is in-memory only.
@@ -44,7 +44,7 @@ Import-time side effects found: **none that open I/O**. One lazy side effect:
 
 ## 3. ORM integration
 
-- Transactions: `@kwiva/data` establishes the core ALS transaction scope,
+- Transactions: `@kwivajs/data` establishes the core ALS transaction scope,
   including savepoints; committed savepoint callbacks are adopted by the parent
   and rolled back savepoints drop theirs (`data/src/runtime/transaction.ts`).
 - Jobs: `dispatch({ afterCommit })` registers `engine.enqueue` on commit and
@@ -54,9 +54,9 @@ Import-time side effects found: **none that open I/O**. One lazy side effect:
   installed; events therefore deliver immediately inside transactions. Event
   listeners that write to the database run inside the caller's transaction when
   invoked synchronously.
-- Model lifecycle: `@kwiva/data` exposes `onModelEvent` for hooks
+- Model lifecycle: `@kwivajs/data` exposes `onModelEvent` for hooks
   (`data/src/tests/integration/model-events.integration.test.ts`). It is a
-  separate bridge from `@kwiva/events`; no automatic model→domain-event
+  separate bridge from `@kwivajs/events`; no automatic model→domain-event
   publication was found.
 - Workflows: no ORM integration. A step can use the ambient database; it runs
   in the worker process, and the workflow engine's own writes are separate.
@@ -65,13 +65,13 @@ Import-time side effects found: **none that open I/O**. One lazy side effect:
 
 ## 4. Dependency injection
 
-| Execution unit | Context available |
-| --- | --- |
-| HTTP handler | Full request context, auth, logger, services via app context |
-| Event listener | `AppContext` injected at mount + logger + bus + event |
-| Job handler | Logger and payload only |
-| Workflow handler | Engine params (`input`, `step`, `version`, `run`) only |
-| Workflow step | Same; no app context |
+| Execution unit   | Context available                                            |
+| ---------------- | ------------------------------------------------------------ |
+| HTTP handler     | Full request context, auth, logger, services via app context |
+| Event listener   | `AppContext` injected at mount + logger + bus + event        |
+| Job handler      | Logger and payload only                                      |
+| Workflow handler | Engine params (`input`, `step`, `version`, `run`) only       |
+| Workflow step    | Same; no app context                                         |
 
 Background execution does not require an HTTP request, which is correct. But
 jobs and workflows cannot resolve scoped services through the framework; they
@@ -80,12 +80,12 @@ into a background job" unlikely, at the cost of no scoped lifecycle at all.
 
 ## 5. Findings
 
-| ID | Severity | Finding | Evidence |
-| --- | --- | --- | --- |
-| X-13 | HIGH | Request tenant/actor/trace context is not propagated to events or jobs | `job/definition.ts`; `define-event.ts` |
-| X-14 | HIGH | Events ignore transaction state; listeners run inside the transaction and may write on rollback | doc 05 |
-| X-15 | MEDIUM | After-response background work is not durable across process exit | `core/async/after-response.ts` |
-| X-16 | MEDIUM | Request cancellation does not abort in-flight work | no signal plumbing in HTTP pipeline |
-| X-17 | MEDIUM | Jobs and workflows have no scoped DI; services come from globals/imports | `definition.ts`; `define-workflow.ts` |
-| X-18 | LOW | Lazy `getEventBus()` creation is a hidden global side effect | `bus/install.ts:49-51` |
+| ID   | Severity | Finding                                                                                                                    | Evidence                                       |
+| ---- | -------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| X-13 | HIGH     | Request tenant/actor/trace context is not propagated to events or jobs                                                     | `job/definition.ts`; `define-event.ts`         |
+| X-14 | HIGH     | Events ignore transaction state; listeners run inside the transaction and may write on rollback                            | doc 05                                         |
+| X-15 | MEDIUM   | After-response background work is not durable across process exit                                                          | `core/async/after-response.ts`                 |
+| X-16 | MEDIUM   | Request cancellation does not abort in-flight work                                                                         | no signal plumbing in HTTP pipeline            |
+| X-17 | MEDIUM   | Jobs and workflows have no scoped DI; services come from globals/imports                                                   | `definition.ts`; `define-workflow.ts`          |
+| X-18 | LOW      | Lazy `getEventBus()` creation is a hidden global side effect                                                               | `bus/install.ts:49-51`                         |
 | X-19 | POSITIVE | Explicit initialization, savepoint-aware transaction callbacks, and per-request after-response scope are solid foundations | `data/runtime/transaction.ts`; `http` pipeline |

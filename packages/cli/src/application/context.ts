@@ -6,7 +6,7 @@ import type {
   CommandInput,
   CommandParams,
   CommandIO,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { ParsedArgs } from "../command/parse";
 import { commandName } from "../command/runner";

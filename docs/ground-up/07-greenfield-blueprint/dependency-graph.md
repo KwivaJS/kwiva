@@ -1,6 +1,6 @@
 # Dependency graph (greenfield)
 
-> The target `@kwiva/*` graph. Changes vs the current graph are listed after the diagram.
+> The target `@kwivajs/*` graph. Changes vs the current graph are listed after the diagram.
 
 ```mermaid
 graph TD
@@ -59,17 +59,17 @@ graph TD
 
 ## Changes vs current
 
-| Edge               | Current                           | Greenfield                                        | Why                                                                                               |
-| ------------------ | --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `http → data`      | yes                               | **no**                                            | HTTP engine must not carry the ORM. Auto-REST/model schemas move out or use a structural IR seam. |
-| `http → events`    | yes                               | **no**                                            | WS event bridge moves to events/auth via a typed seam.                                            |
-| `ui → http`        | yes (runtime import of `/shared`) | keep, but only the browser-safe `/shared` subpath | Verified: `ui/src/render/route.ts:12` imports `@kwiva/http/shared`; that subpath is engine-free.  |
-| `workflows → core` | yes                               | keep, optional                                    | Deferred from v1.                                                                                 |
-| `testing → *`      | 13 packages                       | fakes only                                        | Testing stops being the boot seam.                                                                |
+| Edge               | Current                           | Greenfield                                        | Why                                                                                                |
+| ------------------ | --------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `http → data`      | yes                               | **no**                                            | HTTP engine must not carry the ORM. Auto-REST/model schemas move out or use a structural IR seam.  |
+| `http → events`    | yes                               | **no**                                            | WS event bridge moves to events/auth via a typed seam.                                             |
+| `ui → http`        | yes (runtime import of `/shared`) | keep, but only the browser-safe `/shared` subpath | Verified: `ui/src/render/route.ts:12` imports `@kwivajs/http/shared`; that subpath is engine-free. |
+| `workflows → core` | yes                               | keep, optional                                    | Deferred from v1.                                                                                  |
+| `testing → *`      | 13 packages                       | fakes only                                        | Testing stops being the boot seam.                                                                 |
 
 ## Invariants
 
-1. `core` has no `@kwiva/*` dependency.
+1. `core` has no `@kwivajs/*` dependency.
 2. The graph is acyclic.
 3. Nothing depends on `cli`.
 4. Each engine is imported by one package.

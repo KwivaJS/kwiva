@@ -1,7 +1,7 @@
 // Generic value helpers shared by every package.
 //
 // These are deliberately small and dependency-free: packages import them
-// from `@kwiva/core` instead of re-declaring local `isRecord`/`toArray`
+// from `@kwivajs/core` instead of re-declaring local `isRecord`/`toArray`
 // copies. Nothing is written to globalThis.
 
 /** True when `value` is neither null nor undefined (narrows away both). */

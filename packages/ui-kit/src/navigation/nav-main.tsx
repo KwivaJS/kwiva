@@ -93,6 +93,37 @@ export function NavMain({
   );
 }
 
+function NavLeaf({
+  item,
+  active,
+  linkComponent,
+}: {
+  readonly item: NavItem;
+  readonly active: boolean;
+  readonly linkComponent: LinkRenderer;
+}): ReactNode {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={active}
+        className={itemClasses}
+        render={
+          linkComponent({
+            href: item.url,
+            className: "flex flex-1 items-center gap-2",
+            children: (
+              <>
+                {item.icon !== undefined && <Icon name={item.icon} />}
+                <span>{item.title}</span>
+              </>
+            ),
+          }) as ReactElement<Record<string, unknown>>
+        }
+      />
+    </SidebarMenuItem>
+  );
+}
+
 function NavEntry({
   item,
   pathname,
@@ -108,24 +139,7 @@ function NavEntry({
 
   if (!hasChildren) {
     return (
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          isActive={active}
-          className={itemClasses}
-          render={
-            linkComponent({
-              href: item.url,
-              className: "flex flex-1 items-center gap-2",
-              children: (
-                <>
-                  {item.icon !== undefined && <Icon name={item.icon} />}
-                  <span>{item.title}</span>
-                </>
-              ),
-            }) as ReactElement<Record<string, unknown>>
-          }
-        />
-      </SidebarMenuItem>
+      <NavLeaf item={item} active={active} linkComponent={linkComponent} />
     );
   }
 

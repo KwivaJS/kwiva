@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { defineController } from "./index";
 import { bootApp } from "./server/boot";

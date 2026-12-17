@@ -1,6 +1,6 @@
-import { createLogger } from "@kwiva/core";
-import { v } from "@kwiva/http";
-import { defineJob, withoutOverlap } from "@kwiva/jobs";
+import { createLogger } from "@kwivajs/core";
+import { v } from "@kwivajs/http";
+import { defineJob, withoutOverlap } from "@kwivajs/jobs";
 
 import { TodoDigestMail } from "../mail/todo-digest-mail";
 

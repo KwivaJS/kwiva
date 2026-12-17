@@ -1,4 +1,4 @@
-// Auth page patterns. Logic (sessions, OAuth, redirects) belongs to @kwiva/auth;
+// Auth page patterns. Logic (sessions, OAuth, redirects) belongs to @kwivajs/auth;
 // these components only render the reference forms and report field values.
 
 import { useState, type FormEvent, type ReactNode } from "react";

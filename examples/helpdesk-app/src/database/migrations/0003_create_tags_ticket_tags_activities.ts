@@ -1,5 +1,5 @@
-import { defineMigration } from "@kwiva/data";
-import type { ModelSearchField } from "@kwiva/core";
+import { defineMigration } from "@kwivajs/data";
+import type { ModelSearchField } from "@kwivajs/core";
 
 /** Weighted FTS declaration shared by the Ticket model and this migration. */
 const ticketSearchFields: ModelSearchField[] = [

@@ -15,7 +15,7 @@ interface StandardSchema<V, O = V> {
 }
 ```
 
-Valibot is the default engine, sealed in `@kwiva/http` and re-exported as `v`.
+Valibot is the default engine, sealed in `@kwivajs/http` and re-exported as `v`.
 Zod, ArkType, Effect Schema and any other Standard Schema work without an adapter.
 
 ## 2. Route sections

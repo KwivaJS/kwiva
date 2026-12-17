@@ -2,7 +2,7 @@
 title: ADR-0130 — Token overrides via data-slot
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0130 — Token overrides via `data-slot`
@@ -28,7 +28,7 @@ internal class names or DOM structure.
 D4 — `kwiva ui:diff` shows drift between a copied component and the current
 package source.
 
-D5 — Copied components keep importing `@kwiva/ui-kit/*`; they never
+D5 — Copied components keep importing `@kwivajs/ui-kit/*`; they never
 introduce a bare engine import into app code.
 
 D6 — `data-slot` names are a public contract: renaming one is a breaking

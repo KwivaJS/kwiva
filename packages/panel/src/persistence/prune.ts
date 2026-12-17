@@ -1,6 +1,6 @@
 // Retention pruning for Panel-owned rows (notifications, exports, imports,
 // revisions, action requests). Runs from the queued prune job and uses the
-// same stores as the request path. Audit rows are pruned by @kwiva/audit's
+// same stores as the request path. Audit rows are pruned by @kwivajs/audit's
 // own job against its retention config (ADR-0142) — never here.
 
 import type { PanelModelKey } from "./internal-units";

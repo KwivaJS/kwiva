@@ -1,6 +1,6 @@
 // Browser-side Better Auth calls.
 //
-// Pages are isomorphic and @kwiva/auth is server-heavy, so the UI talks to
+// Pages are isomorphic and @kwivajs/auth is server-heavy, so the UI talks to
 // the mounted Better Auth handler at `auth.basePath` (default `/api/auth`)
 // with plain fetch. No engine import reaches the browser bundle.
 

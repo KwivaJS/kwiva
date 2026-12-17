@@ -10,7 +10,7 @@ import {
   type StoredFile as EngineStoredFile,
 } from "files-sdk";
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 import type { ResolvedDiskConfig } from "../config/storage";
 import { StorageError, type StorageErrorCode } from "./errors";

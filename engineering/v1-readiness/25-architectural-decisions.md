@@ -16,7 +16,7 @@ Any change to an accepted ADR still requires a formal ADR amendment.
 | One boot seam for dev/test/prod                                | Kwiva own ADR-0024                            | `bootAppFromRoot`, `config-sections.ts`                             |
 | Single error contract                                          | Laravel/NestJS-inspired                       | `KwivaError` + `toErrorResponse` on all paths                       |
 | Standard Schema as validation boundary                         | Elysia's bring-your-own-validator             | `core/src/standard-schema.ts`, `pipeline/input.ts`                  |
-| Typed client / end-to-end inference                            | Elysia Eden, Hono RPC                         | `@kwiva/client`, generated route tree                               |
+| Typed client / end-to-end inference                            | Elysia Eden, Hono RPC                         | `@kwivajs/client`, generated route tree                             |
 | In-process tests without ports                                 | Laravel/NestJS testing seams                  | `withApp`, `createTestClient`                                       |
 | Bun-native primitives                                          | Runtime choice                                | `Bun.serve` via Elysia, `Bun.file` streams, `Bun.build`, `Bun.Glob` |
 

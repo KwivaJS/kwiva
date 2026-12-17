@@ -27,7 +27,7 @@ export function getAuditLog(): AuditLog | undefined {
 export function requireAuditLog(): AuditLog {
   if (current === undefined) {
     throw new Error(
-      "@kwiva/audit is not initialized: call initAudit({ store }) at boot"
+      "@kwivajs/audit is not initialized: call initAudit({ store }) at boot"
     );
   }
   return current.log;

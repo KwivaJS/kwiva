@@ -1,8 +1,8 @@
 // CLI lifecycle events (ADR-0135) published through the installed event bus.
 
-import type { CommandArgs, ParsedOptions } from "@kwiva/core";
-import { defineEvent, emit } from "@kwiva/events";
-import type { KwivaEvent } from "@kwiva/events";
+import type { CommandArgs, ParsedOptions } from "@kwivajs/core";
+import { defineEvent, emit } from "@kwivajs/events";
+import type { KwivaEvent } from "@kwivajs/events";
 
 import { renderError } from "../io/error";
 import { createOutput } from "../io/output";

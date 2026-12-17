@@ -7,7 +7,7 @@ import {
   getCache,
   resetCache,
   runWithTenant,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { buildCtx, drainWaitUntil } from "../../pipeline/context";
 import { responseCacheKey } from "./key";

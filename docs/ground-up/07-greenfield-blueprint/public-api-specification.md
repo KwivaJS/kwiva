@@ -3,7 +3,7 @@
 > Consolidated signatures for the app-facing surface. Detailed rationale and
 > examples live in `docs/ground-up/04-public-api/`.
 
-## @kwiva/core
+## @kwivajs/core
 
 ```ts
 defineApp(options: AppDefinition): AppDefinition
@@ -22,7 +22,7 @@ Errors: `KwivaError`, `NotFoundError`, `ForbiddenError`, `UnauthorizedError`,
 Types: `AppContext`, `RequestContext`, `Session`, `User`, `ModelDefinition`,
 `StandardSchema`.
 
-## @kwiva/http
+## @kwivajs/http
 
 ```ts
 defineController(options: ControllerOptions): ControllerDefinition
@@ -37,7 +37,7 @@ v                                   // Valibot namespace (sealed)
 Context helpers: `json`, `text`, `html`, `redirect`, `noContent`, `stream`,
 `waitUntil`, `header`, `setHeaders`.
 
-## @kwiva/data
+## @kwivajs/data
 
 ```ts
 defineModel(name, fields, options?): Model
@@ -48,7 +48,7 @@ migrate | migrateStatus | migrateDown | migrateGenerate
 db | transaction | getDb
 ```
 
-## @kwiva/auth
+## @kwivajs/auth
 
 ```ts
 definePolicy(rules): Policy
@@ -59,7 +59,7 @@ can(ability: string, resource?: unknown): boolean
 authorize(policy, user, action, resource): void
 ```
 
-## @kwiva/events / @kwiva/jobs
+## @kwivajs/events / @kwivajs/jobs
 
 ```ts
 defineEvent<T>(options?): Event<T>
@@ -71,7 +71,7 @@ startWorker(options): WorkerHandle
 startScheduler(options?): SchedulerHandle
 ```
 
-## @kwiva/mail / @kwiva/storage
+## @kwivajs/mail / @kwivajs/storage
 
 ```ts
 defineMail(options): Mailable
@@ -79,13 +79,13 @@ storage.put/get/exists/delete/list/url/signedUrl
 storage.withTenant(tenant)
 ```
 
-## @kwiva/mcp
+## @kwivajs/mcp
 
 ```ts
 defineMcpTool(options): McpTool
 ```
 
-## @kwiva/client
+## @kwivajs/client
 
 ```ts
 client; // typed proxy
@@ -94,7 +94,7 @@ useResource | useList | useMutation | useInfiniteList | useForm | useUpload;
 useWsSubscription | useConnectionState;
 ```
 
-## @kwiva/ui
+## @kwivajs/ui
 
 ```ts
 definePage(options): PageDefinition
@@ -103,7 +103,7 @@ renderRoute | streamPage | renderDocument
 Link | useNavigate | useParams | useSearch
 ```
 
-## @kwiva/testing
+## @kwivajs/testing
 
 ```ts
 withApp(options, fn)
@@ -111,7 +111,7 @@ createTestApp(def, options?)
 fakeQueue() | fakeEvents() | fakeMail() | memoryStorage()
 ```
 
-## @kwiva/cli
+## @kwivajs/cli
 
 The `kwiva` binary: `new`, `dev`, `build`, `serve`, `test`, `migrate*`, `db:seed`,
 `route:list`, `make:*`, `queue:*`, `schedule:*`, `mcp*`, `about`, `doctor`, `env`.

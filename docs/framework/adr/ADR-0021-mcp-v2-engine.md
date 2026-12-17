@@ -1,15 +1,15 @@
 ---
-title: ADR-0021 — MCP v2 engine sealed in @kwiva/mcp
+title: ADR-0021 — MCP v2 engine sealed in @kwivajs/mcp
 status: Accepted
 date: 2026-11-06
-scope: @kwiva/mcp
+scope: @kwivajs/mcp
 ---
 
-# ADR-0021 — MCP v2 engine sealed in @kwiva/mcp
+# ADR-0021 — MCP v2 engine sealed in @kwivajs/mcp
 
 ## Context
 
-The archive planned `@kwiva/mcp` (tools derived from the same model IR as
+The archive planned `@kwivajs/mcp` (tools derived from the same model IR as
 REST/OpenAPI) but nothing landed. Model Context Protocol is the current
 standard for agent/tool discovery, and exposing models to agents reuses the
 same validation and authorization already built for HTTP routes.
@@ -61,7 +61,7 @@ the v1 monolith; it is the right engine.
   `isError: true` with `FORBIDDEN`, never a 500.
 - Cross-tenant is impossible both by scope injection and by explicit
   `ctx.tenant` refusal when absent or mismatched (fails closed).
-- Rate limiter (`@kwiva/auth` fixed-window) applies; `429` tool error.
+- Rate limiter (`@kwivajs/auth` fixed-window) applies; `429` tool error.
 
 ### D5 — Validation errors → tool errors
 

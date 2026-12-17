@@ -1,8 +1,8 @@
-// Server runtime limits: one config section owned by @kwiva/http, resolved
+// Server runtime limits: one config section owned by @kwivajs/http, resolved
 // into Bun.serve options. Presets supply production-safe defaults; explicit
 // values always win.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 /**
  * Named limit presets resolved by `resolveServerLimits`. Explicit values in

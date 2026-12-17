@@ -2,13 +2,13 @@
 title: ADR-0013 — Convention-based assembly and config-only configuration
 status: Accepted — amended by ADR-0014 (2026-10-02)
 date: 2026-10-01
-scope: @kwiva/core, @kwiva/client, @kwiva/ui, @kwiva/data, @kwiva/auth
+scope: @kwivajs/core, @kwivajs/client, @kwivajs/ui, @kwivajs/data, @kwivajs/auth
 
-> **Packaging note (2026-10-05):** the standalone `@kwiva/config` package was
-> merged into `@kwiva/core` during M1 implementation (packaging
+> **Packaging note (2026-10-05):** the standalone `@kwivajs/config` package was
+> merged into `@kwivajs/core` during M1 implementation (packaging
 > consolidation — `loadConfig` now lives in core's `config/` domain). No
-> behavior, surface, or discovery rule changes; read `@kwiva/config` below
-> as `@kwiva/core`.
+> behavior, surface, or discovery rule changes; read `@kwivajs/config` below
+> as `@kwivajs/core`.
 ---
 
 # ADR-0013 — Convention-based assembly and config-only configuration
@@ -38,28 +38,28 @@ calling `defineConfig()`** and exporting its own section object:
 
 ```ts
 // src/config/app.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ port: 3000, url: "http://localhost:3000" });
 
 // src/config/database.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ driver: "pglite", dataDir: "./var/pgdata" });
 
 // src/config/auth.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ providers: { email: true } });
 
 // src/config/logger.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ level: "info", sink: "console" });
 
 // src/config/client.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ baseUrl: "http://localhost:3000" });
 ```
 
 The file name **is** the section key (`database.ts` → `config.database`).
-`@kwiva/config` discovers `src/config/*.ts`, merges, env-overrides, and
+`@kwivajs/config` discovers `src/config/*.ts`, merges, env-overrides, and
 validates each section against the type its owning package exports
 (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, …). The root
 `kwiva.config.ts` file is retired. Merge precedence: environment >
@@ -68,7 +68,7 @@ it is passed at assembly: `defineApp({ name })`.
 
 ### D2 — One client, built from config
 
-`@kwiva/client` exports a **singleton** `client` built from the `client`
+`@kwivajs/client` exports a **singleton** `client` built from the `client`
 config section, plus the data hooks as direct exports:
 
 ```ts
@@ -81,7 +81,7 @@ import {
   invalidate,
   useWsSubscription,
   useConnectionState,
-} from "@kwiva/client";
+} from "@kwivajs/client";
 
 const post = await client.PostsController.get({ params: { id } });
 const posts = useList("PostsController.list", { query: { page: 1 } });
@@ -114,7 +114,7 @@ The renderer injects render context (`session`, `ctx`) as props alongside
 export const app = defineApp({ name: "kwiva-app" });
 ```
 
-`@kwiva/config` loads `src/config/*.ts` itself — `defineApp` takes no
+`@kwivajs/config` loads `src/config/*.ts` itself — `defineApp` takes no
 `config` argument. `defineApp` scans the default folders:
 
 | Folder                     | Unit        |
@@ -182,7 +182,7 @@ vocabulary.
   default folder_ unless the unit lives outside the app tree.
 - ADR-0006 is superseded: the `defineClient` factory and its per-call
   construction examples no longer exist.
-- ADR-0012 is amended: `@kwiva/client` still owns the Eden Treaty and
+- ADR-0012 is amended: `@kwivajs/client` still owns the Eden Treaty and
   TanStack Query engines and the hook surface, but the entry point is the
   config-built `client` singleton, not a `defineClient` factory.
 - ADR-0009's factory list drops `defineClient`; the factory count across the

@@ -14,18 +14,18 @@ source tree:
   branch-scoped Postgres and platform services injected as environment
   variables.
 
-`@kwiva/neon` owns both sides of the production path: it builds the Functions
-bundle and deploys it. `@kwiva/cli` exposes thin `kwiva neon:*` commands that
+`@kwivajs/neon` owns both sides of the production path: it builds the Functions
+bundle and deploys it. `@kwivajs/cli` exposes thin `kwiva neon:*` commands that
 delegate to that package.
 
 ## Scope and non-scope
 
 **In scope**
 
-- The `@kwiva/neon` provider package and its subpath exports.
+- The `@kwivajs/neon` provider package and its subpath exports.
 - The dual-runtime build target: Bun dev source and a Bun-bundled Neon Functions
   bundle for production.
-- A Node-compatible Postgres dialect in `@kwiva/data` for the Functions runtime.
+- A Node-compatible Postgres dialect in `@kwivajs/data` for the Functions runtime.
 - Neon Postgres, connection pooling, migrations, and environment contract.
 - `neon.ts`, Functions, branching, preview environments, and CI workflows.
 - Neon Realtime, Object Storage, Managed Better Auth, Data API, AI Gateway,
@@ -36,7 +36,7 @@ delegate to that package.
 
 **Out of scope**
 
-- Replacing `@kwiva/jobs` with Functions. Neon Functions are not a durable
+- Replacing `@kwivajs/jobs` with Functions. Neon Functions are not a durable
   queue.
 - Replacing Kysely with `@neondatabase/serverless`. The Function runtime is
   long-lived, so it uses a module-scope `pg` Pool over TCP.
@@ -108,26 +108,26 @@ provides more than a Postgres connection string. The platform includes:
 
 ## Why this is platform integration
 
-Kwiva already seals Kysely, PGLite, and Bun.SQL behind `@kwiva/data`. The work
+Kwiva already seals Kysely, PGLite, and Bun.SQL behind `@kwivajs/data`. The work
 is not just passing a connection string. It is mapping Neon services to Kwiva
 seams without leaking Neon engines into app code, and making the same app boot
 on two runtimes.
 
 Full platform integration means each Neon capability has an explicit owner:
 
-| Neon capability            | Kwiva owner and seam                                                    |
-| -------------------------- | ----------------------------------------------------------------------- |
-| Lakebase Postgres over TCP | `@kwiva/data` config and dialects; `@kwiva/neon` config helpers         |
-| Functions build and deploy | `@kwiva/neon/build` and `@kwiva/neon/deploy`, exposed by `@kwiva/cli`   |
-| Branching and `neon.ts`    | `@kwiva/neon/deploy`                                                    |
-| Management SDK             | `@kwiva/neon/sdk`                                                       |
-| Realtime                   | `@kwiva/neon/realtime`, consumed by `@kwiva/events` and `@kwiva/client` |
-| Object Storage             | `@kwiva/neon/storage`, consumed by `@kwiva/storage`                     |
-| Managed Better Auth        | `@kwiva/neon` config; `@kwiva/auth` coexistence boundary                |
-| Data API                   | `@kwiva/neon/data-api`, optional in `@kwiva/client`                     |
-| AI Gateway                 | `@kwiva/neon/ai`, deferred by ADR                                       |
-| MCP                        | `@kwiva/neon/mcp`, development-only in `@kwiva/mcp`                     |
-| Production checklist       | Docs, CLI validation, and operational guidance                          |
+| Neon capability            | Kwiva owner and seam                                                          |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| Lakebase Postgres over TCP | `@kwivajs/data` config and dialects; `@kwivajs/neon` config helpers           |
+| Functions build and deploy | `@kwivajs/neon/build` and `@kwivajs/neon/deploy`, exposed by `@kwivajs/cli`   |
+| Branching and `neon.ts`    | `@kwivajs/neon/deploy`                                                        |
+| Management SDK             | `@kwivajs/neon/sdk`                                                           |
+| Realtime                   | `@kwivajs/neon/realtime`, consumed by `@kwivajs/events` and `@kwivajs/client` |
+| Object Storage             | `@kwivajs/neon/storage`, consumed by `@kwivajs/storage`                       |
+| Managed Better Auth        | `@kwivajs/neon` config; `@kwivajs/auth` coexistence boundary                  |
+| Data API                   | `@kwivajs/neon/data-api`, optional in `@kwivajs/client`                       |
+| AI Gateway                 | `@kwivajs/neon/ai`, deferred by ADR                                           |
+| MCP                        | `@kwivajs/neon/mcp`, development-only in `@kwivajs/mcp`                       |
+| Production checklist       | Docs, CLI validation, and operational guidance                                |
 
 One provider package gives one engine-seal owner, one config surface, and one
 place for `defineNeon`, `defineNeonProject`, `defineNeonFunction`, and the
@@ -141,17 +141,17 @@ place for `defineNeon`, `defineNeonProject`, `defineNeonFunction`, and the
 
 - `src/bootstrap/dev.ts` boots through `import.meta.main`.
 - The Bun.SQL dialect talks to PGLite or local Postgres.
-- Config and units are discovered from disk by `@kwiva/core`.
+- Config and units are discovered from disk by `@kwivajs/core`.
 - No build step and no Neon account are required.
 
 ### Production
 
-`@kwiva/neon` compiles the same source into a Neon Function:
+`@kwivajs/neon` compiles the same source into a Neon Function:
 
-1. `@kwiva/neon/build` calls `Bun.build()` with `target: "node"` and
+1. `@kwivajs/neon/build` calls `Bun.build()` with `target: "node"` and
    `format: "esm"`. The output is a single Node-compatible module whose default
    export is the web-standard Fetch handler Neon expects.
-2. `@kwiva/neon/deploy` generates `neon.ts`, points the function's `source` at
+2. `@kwivajs/neon/deploy` generates `neon.ts`, points the function's `source` at
    the built bundle, runs migrations on the direct connection, then deploys
    through the Neon CLI or Management SDK.
 3. Neon hosts the bundle on the branch. The branch's `DATABASE_URL` and service
@@ -161,7 +161,7 @@ The prod entry is intentionally thin:
 
 ```ts
 // src/bootstrap/function.ts
-import { defineNeonFunction } from "@kwiva/neon/functions";
+import { defineNeonFunction } from "@kwivajs/neon/functions";
 
 import { createTodoServer } from "./server";
 
@@ -187,7 +187,7 @@ constraints:
 Bun also provides the two levers used to enforce that:
 
 - `conditions: ["kwiva-neon"]` selects Neon-specific package exports, so
-  `@kwiva/data` can resolve a `pg` dialect instead of the Bun.SQL dialect.
+  `@kwivajs/data` can resolve a `pg` dialect instead of the Bun.SQL dialect.
 - `files` injects a generated in-memory manifest, so runtime disk discovery is
   not needed inside the deployed bundle.
 
@@ -198,7 +198,7 @@ leak.
 ### Functions are the runtime, not the queue
 
 The full Kwiva HTTP app runs in the Function. Durable work still runs through
-`@kwiva/jobs` against Neon Postgres. A Function may enqueue a job or perform
+`@kwivajs/jobs` against Neon Postgres. A Function may enqueue a job or perform
 short `waitUntil` follow-up work, but no queue guarantee depends on Function
 uptime. Neon can evict and restart an isolate at any time; treat that as a
 process restart.
@@ -208,65 +208,65 @@ process restart.
 Every row is a place where "works on Bun" does not automatically mean "works on
 Node.js 24". Each fix is a tracked change in the phases below.
 
-| Seam             | Bun dev today                                     | Neon Functions (Node.js 24)                                    | Fix                                                                                                                                    |
-| ---------------- | ------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Entrypoint       | `import.meta.main` → `startTodoServer()`          | No listening socket; `import.meta.main` is not the boot signal | Add `src/bootstrap/function.ts` exporting `{ fetch }`; eliminate the dev boot block via `define`                                       |
-| DB driver        | `bun-sql.ts` imports `{ SQL } from "bun"`         | Hard failure: `bun` cannot resolve                             | Add a sealed `pg` dialect in `@kwiva/data`; resolve it with the `"kwiva-neon"` export condition so `bun-sql.ts` never enters the graph |
-| Pool lifecycle   | Bun.SQL owns its pool                             | Module-scope `pg` Pool needs `attachDatabasePool`              | The `pg` dialect accepts an `onPool` hook; `@kwiva/neon/functions` passes `attachDatabasePool`. `@kwiva/neon` never imports `pg`.      |
-| Config loader    | `loadConfig("src/config", APP_ROOT)` reads disk   | Source tree is not in the bundle                               | Generate a virtual config module with `Bun.build({ files })`; dev keeps disk loading                                                   |
-| App discovery    | `assembleApp(app, APP_ROOT)` scans `src/`         | Same problem                                                   | Emit a generated manifest module at build time; select dev-discovery or baked-manifest via a build-time constant                       |
-| Layout discovery | `discoverLayouts(APP_ROOT)` scans disk            | `import.meta.url` points at the bundle                         | Bake layouts and the asset manifest into the generated module                                                                          |
-| `APP_ROOT`       | Derived from `import.meta.url`                    | Resolves relative to the deployed bundle                       | Inject a literal with `define`; never derive it from `import.meta.url` in prod                                                         |
-| HTTP server      | `new Elysia()`; `start()` calls `elysia.listen()` | `listen()` needs a Node adapter; `handle()` is web-standard    | Call only `server.handle(request)` in the Function entry. Spike F0 verifies Elysia `handle()` on Node 24.                              |
-| WebSocket / SSE  | Elysia native                                     | Supported by Neon, needs Node adapter wiring                   | Phase F5; not in the first ship                                                                                                        |
-| Migrations       | `await migrate(migrations)` on every boot         | Runs once per isolate: races and repeated DDL                  | Migrate in the deploy step on the direct URL; keep an advisory-lock guard in boot as defense                                           |
-| Environment      | `.env` → `process.env`                            | Neon injects at runtime                                        | `env: "disable"`; parse with `@neon/env` via `@kwiva/neon`                                                                             |
-| Lifecycle        | SIGINT stops the Bun server                       | SIGINT, then a 5-second forced stop                            | Register a short SIGINT flush in the Function entry; no pool draining required                                                         |
-| Static assets    | CLI writes the browser bundle to disk             | Bundle must be self-contained                                  | Emit client assets as a separate build output; `publicPath` targets Object Storage or a CDN prefix                                     |
+| Seam             | Bun dev today                                     | Neon Functions (Node.js 24)                                    | Fix                                                                                                                                      |
+| ---------------- | ------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrypoint       | `import.meta.main` → `startTodoServer()`          | No listening socket; `import.meta.main` is not the boot signal | Add `src/bootstrap/function.ts` exporting `{ fetch }`; eliminate the dev boot block via `define`                                         |
+| DB driver        | `bun-sql.ts` imports `{ SQL } from "bun"`         | Hard failure: `bun` cannot resolve                             | Add a sealed `pg` dialect in `@kwivajs/data`; resolve it with the `"kwiva-neon"` export condition so `bun-sql.ts` never enters the graph |
+| Pool lifecycle   | Bun.SQL owns its pool                             | Module-scope `pg` Pool needs `attachDatabasePool`              | The `pg` dialect accepts an `onPool` hook; `@kwivajs/neon/functions` passes `attachDatabasePool`. `@kwivajs/neon` never imports `pg`.    |
+| Config loader    | `loadConfig("src/config", APP_ROOT)` reads disk   | Source tree is not in the bundle                               | Generate a virtual config module with `Bun.build({ files })`; dev keeps disk loading                                                     |
+| App discovery    | `assembleApp(app, APP_ROOT)` scans `src/`         | Same problem                                                   | Emit a generated manifest module at build time; select dev-discovery or baked-manifest via a build-time constant                         |
+| Layout discovery | `discoverLayouts(APP_ROOT)` scans disk            | `import.meta.url` points at the bundle                         | Bake layouts and the asset manifest into the generated module                                                                            |
+| `APP_ROOT`       | Derived from `import.meta.url`                    | Resolves relative to the deployed bundle                       | Inject a literal with `define`; never derive it from `import.meta.url` in prod                                                           |
+| HTTP server      | `new Elysia()`; `start()` calls `elysia.listen()` | `listen()` needs a Node adapter; `handle()` is web-standard    | Call only `server.handle(request)` in the Function entry. Spike F0 verifies Elysia `handle()` on Node 24.                                |
+| WebSocket / SSE  | Elysia native                                     | Supported by Neon, needs Node adapter wiring                   | Phase F5; not in the first ship                                                                                                          |
+| Migrations       | `await migrate(migrations)` on every boot         | Runs once per isolate: races and repeated DDL                  | Migrate in the deploy step on the direct URL; keep an advisory-lock guard in boot as defense                                             |
+| Environment      | `.env` → `process.env`                            | Neon injects at runtime                                        | `env: "disable"`; parse with `@neon/env` via `@kwivajs/neon`                                                                             |
+| Lifecycle        | SIGINT stops the Bun server                       | SIGINT, then a 5-second forced stop                            | Register a short SIGINT flush in the Function entry; no pool draining required                                                           |
+| Static assets    | CLI writes the browser bundle to disk             | Bundle must be self-contained                                  | Emit client assets as a separate build output; `publicPath` targets Object Storage or a CDN prefix                                       |
 
-## Package decision — `@kwiva/neon`
+## Package decision — `@kwivajs/neon`
 
-Create a separate public package named `@kwiva/neon`, starting at version
+Create a separate public package named `@kwivajs/neon`, starting at version
 `0.0.1`. It owns Neon engines and the production build/deploy path, and exposes
 only Kwiva-shaped APIs.
 
 Dependency direction:
 
 ```text
-@kwiva/core  ←  @kwiva/neon  ←  @kwiva/cli  ←  example app
+@kwivajs/core  ←  @kwivajs/neon  ←  @kwivajs/cli  ←  example app
 ```
 
-- `@kwiva/neon` depends on `@kwiva/core`.
-- `@kwiva/cli` depends on `@kwiva/neon`; commands are thin delegating wrappers.
-- No package depends on `@kwiva/cli`.
-- `@kwiva/data` does not depend on `@kwiva/neon`.
+- `@kwivajs/neon` depends on `@kwivajs/core`.
+- `@kwivajs/cli` depends on `@kwivajs/neon`; commands are thin delegating wrappers.
+- No package depends on `@kwivajs/cli`.
+- `@kwivajs/data` does not depend on `@kwivajs/neon`.
 - Other Kwiva packages consume structural adapter contracts or receive an
   adapter from the app composition root.
 
 ### Subpath exports
 
-| Subpath                 | Responsibility                                                                | Engine                         |
-| ----------------------- | ----------------------------------------------------------------------------- | ------------------------------ |
-| `@kwiva/neon`           | `defineNeon`, `createNeonProvider`, `neonDatabaseConfig`, env contract        | none                           |
-| `@kwiva/neon/build`     | `buildNeonFunctions` wrapping `Bun.build`, generated manifest, bundle gates   | none                           |
-| `@kwiva/neon/deploy`    | `defineNeonProject`, `neon.ts` schema, migrations, branch ops, deploy         | Neon config package, Neon SDK  |
-| `@kwiva/neon/sdk`       | `createNeonClient` with normalized results                                    | `@neon/sdk`                    |
-| `@kwiva/neon/realtime`  | Realtime adapter, query sealing, txid helpers                                 | Neon Realtime SDK              |
-| `@kwiva/neon/storage`   | S3-compatible disk driver and signed URL helper                               | Chosen S3 SDK                  |
-| `@kwiva/neon/functions` | `defineNeonFunction`, `attachDatabasePool` hook, `parseEnv`, `waitUntil` shim | `@neon/functions`, `@neon/env` |
-| `@kwiva/neon/data-api`  | Optional Data API client                                                      | `fetch`                        |
-| `@kwiva/neon/ai`        | AI Gateway client                                                             | `fetch`                        |
-| `@kwiva/neon/mcp`       | Development-only MCP config                                                   | none                           |
+| Subpath                   | Responsibility                                                                | Engine                         |
+| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------ |
+| `@kwivajs/neon`           | `defineNeon`, `createNeonProvider`, `neonDatabaseConfig`, env contract        | none                           |
+| `@kwivajs/neon/build`     | `buildNeonFunctions` wrapping `Bun.build`, generated manifest, bundle gates   | none                           |
+| `@kwivajs/neon/deploy`    | `defineNeonProject`, `neon.ts` schema, migrations, branch ops, deploy         | Neon config package, Neon SDK  |
+| `@kwivajs/neon/sdk`       | `createNeonClient` with normalized results                                    | `@neon/sdk`                    |
+| `@kwivajs/neon/realtime`  | Realtime adapter, query sealing, txid helpers                                 | Neon Realtime SDK              |
+| `@kwivajs/neon/storage`   | S3-compatible disk driver and signed URL helper                               | Chosen S3 SDK                  |
+| `@kwivajs/neon/functions` | `defineNeonFunction`, `attachDatabasePool` hook, `parseEnv`, `waitUntil` shim | `@neon/functions`, `@neon/env` |
+| `@kwivajs/neon/data-api`  | Optional Data API client                                                      | `fetch`                        |
+| `@kwivajs/neon/ai`        | AI Gateway client                                                             | `fetch`                        |
+| `@kwivajs/neon/mcp`       | Development-only MCP config                                                   | none                           |
 
 Subpaths keep engine loading narrow. An app that only uses Neon Postgres does
 not load the Realtime, S3, or AI Gateway engines.
 
-`@kwiva/neon/build` and `@kwiva/neon/deploy` are the only package-owned path
-to production. `@kwiva/cli` does not implement build or deploy logic itself.
+`@kwivajs/neon/build` and `@kwivajs/neon/deploy` are the only package-owned path
+to production. `@kwivajs/cli` does not implement build or deploy logic itself.
 
 ### Database contract
 
-`@kwiva/neon` does not add a Neon query dialect. `neonDatabaseConfig()` returns
+`@kwivajs/neon` does not add a Neon query dialect. `neonDatabaseConfig()` returns
 a standard `DatabaseConfig`:
 
 ```ts
@@ -282,7 +282,7 @@ Add `directUrl` to `packages/data/src/dialect/config.ts` as an additive field.
 The running app uses the pooled URL. Migrations and admin work use the direct
 URL.
 
-For the Functions runtime, `@kwiva/data` gains a second sealed dialect:
+For the Functions runtime, `@kwivajs/data` gains a second sealed dialect:
 
 - `src/dialect/bun-sql.ts` stays the Bun production dialect and remains the
   only file importing `{ SQL } from "bun"`.
@@ -305,12 +305,12 @@ For the Functions runtime, `@kwiva/data` gains a second sealed dialect:
 
 The Neon dialect creates one `pg` Pool at module scope with a small `max`
 (before isolation, typically 5), and calls the `onPool` hook so
-`@kwiva/neon/functions` can attach `attachDatabasePool`. Effective connection
+`@kwivajs/neon/functions` can attach `attachDatabasePool`. Effective connection
 count is `max` times the number of live isolates.
 
 ## Functions build pipeline
 
-`@kwiva/neon/build` owns a `buildNeonFunctions()` call shaped like this:
+`@kwivajs/neon/build` owns a `buildNeonFunctions()` call shaped like this:
 
 ```ts
 await Bun.build({
@@ -351,21 +351,21 @@ crash on cold start.
 
 ## Deployment ownership
 
-`@kwiva/neon/deploy` owns all deployment behavior:
+`@kwivajs/neon/deploy` owns all deployment behavior:
 
 - Generate `neon.ts` from `defineNeonProject`, emitting the
-  `@neon/config/v1`-compatible schema. `@kwiva/neon/deploy` is the sole owner
+  `@neon/config/v1`-compatible schema. `@kwivajs/neon/deploy` is the sole owner
   of the Neon config import.
 - Point the function `source` at `dist/functions/function.js`.
 - Run migrations on `DATABASE_URL_UNPOOLED` before the new deployment is
   activated.
 - Create, reset, and delete branches; pull environment values; print plan and
   status output.
-- Invoke the Neon CLI or the normalized `@kwiva/neon/sdk` client.
+- Invoke the Neon CLI or the normalized `@kwivajs/neon/sdk` client.
 
-`@kwiva/cli` exposes these as `kwiva neon:*` commands and nothing more:
+`@kwivajs/cli` exposes these as `kwiva neon:*` commands and nothing more:
 
-- `kwiva neon:build` — call `@kwiva/neon/build`, then run the bundle gate.
+- `kwiva neon:build` — call `@kwivajs/neon/build`, then run the bundle gate.
 - `kwiva neon:status` — show configured services and branch state.
 - `kwiva neon:deploy:plan` — show the planned service and function changes.
 - `kwiva neon:deploy` — build, migrate, and apply the `neon.ts` plan.
@@ -378,7 +378,7 @@ crash on cold start.
 Generated `neon.ts` follows this shape:
 
 ```ts
-import { defineNeonProject } from "@kwiva/neon/deploy";
+import { defineNeonProject } from "@kwivajs/neon/deploy";
 
 export default defineNeonProject({
   functions: {
@@ -401,13 +401,13 @@ permanent and must match `^[a-z0-9]{1,20}$`.
 
 ## Architecture principles
 
-- App code imports only `@kwiva/*`. Generated `neon.ts` imports
-  `@kwiva/neon/deploy`, never a Neon engine directly.
+- App code imports only `@kwivajs/*`. Generated `neon.ts` imports
+  `@kwivajs/neon/deploy`, never a Neon engine directly.
 - One engine has one wrapper package. All Neon engines live in `packages/neon`;
   `pg` lives in `packages/data`. Both get an engine-seal entry.
 - Every app-facing construct ships as a `defineX` factory with a matching
   `make:` generator. This includes `defineNeonFunction` and `defineNeonProject`.
-- The `@kwiva/*` dependency graph stays acyclic. `@kwiva/cli` remains a leaf.
+- The `@kwivajs/*` dependency graph stays acyclic. `@kwivajs/cli` remains a leaf.
 - The app composition root passes Neon adapters into provider-agnostic Kwiva
   packages instead of making those packages depend on Neon internals.
 - The model IR stays frozen and additive-only.
@@ -425,42 +425,42 @@ permanent and must match `^[a-z0-9]{1,20}$`.
 
 Add these ADRs or amendments:
 
-1. **ADR — `@kwiva/neon` package** — create a public provider package at
+1. **ADR — `@kwivajs/neon` package** — create a public provider package at
    `0.0.1`; define its subpaths and make it the sole Neon engine owner.
 2. **ADR — dual runtime and build target** — Bun is the development runtime;
    a Bun-bundled Node.js 24 Fetch handler is the production runtime hosted by
-   Neon Functions. `@kwiva/neon` owns the build and deploy path.
+   Neon Functions. `@kwivajs/neon` owns the build and deploy path.
 3. **ADR amendment to ADR-0010** — add `directUrl` to `DatabaseConfig` and add
-   `pg` as a second `@kwiva/data` dialect. Neon stays Postgres over TCP.
+   `pg` as a second `@kwivajs/data` dialect. Neon stays Postgres over TCP.
 4. **ADR — Functions boundary** — the full Kwiva HTTP app runs in a Neon
-   Function; `@kwiva/jobs` remains the durable queue. Functions may enqueue
+   Function; `@kwivajs/jobs` remains the durable queue. Functions may enqueue
    jobs and use `waitUntil` for short follow-up work.
 5. **ADR — Neon config and deployment boundary** — `defineNeonProject` lives in
-   `@kwiva/neon/deploy`; `kwiva make:neon` generates `neon.ts` through that
-   subpath. App code imports only `@kwiva/*`.
+   `@kwivajs/neon/deploy`; `kwiva make:neon` generates `neon.ts` through that
+   subpath. App code imports only `@kwivajs/*`.
 6. **ADR — generated manifest** — build-time codegen replaces runtime disk
    discovery in the Functions bundle. The manifest is not a source file users
    edit.
 7. **ADR — Neon Management SDK ownership** — `@neon/sdk` is imported only by
-   `@kwiva/neon/sdk`; `@kwiva/cli` depends on that subpath.
+   `@kwivajs/neon/sdk`; `@kwivajs/cli` depends on that subpath.
 8. **ADR — Realtime adapter** — Neon Realtime is opt-in, owned by
-   `@kwiva/neon/realtime`, and carries explicit beta, region, and replication
+   `@kwivajs/neon/realtime`, and carries explicit beta, region, and replication
    warnings.
 9. **ADR — Object Storage driver** — the S3-compatible Neon Storage driver
-   lives only in `@kwiva/neon/storage`; `@kwiva/storage` consumes it through a
+   lives only in `@kwivajs/neon/storage`; `@kwivajs/storage` consumes it through a
    structural disk contract.
 10. **ADR — Auth coexistence** — Managed Better Auth coexists by default.
     Replacing Kwiva auth requires a separate migration plan.
 11. **ADR — Data API transport** — the Data API is an optional browser or edge
     read transport, never the default replacement for the typed Eden client.
 12. **ADR — MCP boundary** — Neon MCP configuration is development-only and
-    never part of a production `@kwiva/mcp` surface.
+    never part of a production `@kwivajs/mcp` surface.
 
 **Exit criteria**
 
 - Every new engine has one named owner package.
 - Every policy decision has an ADR link from this document.
-- `@kwiva/neon` has an approved package ADR before scaffolding.
+- `@kwivajs/neon` has an approved package ADR before scaffolding.
 - No model IR change is proposed.
 - R3 remains deferred and ADR-gated.
 
@@ -473,7 +473,7 @@ leaking Bun into the bundle.
 
 Scaffold `packages/neon`:
 
-- Add `package.json` with `name: "@kwiva/neon"` and `version: "0.0.1"`.
+- Add `package.json` with `name: "@kwivajs/neon"` and `version: "0.0.1"`.
 - Add `src/index.ts` for `defineNeon`, `createNeonProvider`, and
   `neonDatabaseConfig`.
 - Add subpath folders for `build`, `deploy`, `sdk`, `realtime`, `storage`,
@@ -544,16 +544,16 @@ Update `packages/data/src/dialect/kysely.ts`:
 
 - Update `docs/framework/04-stack-decision.md`.
 - Update `docs/framework/10-database.md`.
-- Update `docs/framework/06-package-map.md` with `@kwiva/neon`.
+- Update `docs/framework/06-package-map.md` with `@kwivajs/neon`.
 - Mark `docs/research/12-kysely-ecosystem.md` stale where it treats Neon as
   irrelevant.
-- Add a new-package changeset for `@kwiva/neon` at `0.0.1`.
-- Add a `minor` changeset for `@kwiva/data`. Include `@kwiva/core` only if the
+- Add a new-package changeset for `@kwivajs/neon` at `0.0.1`.
+- Add a `minor` changeset for `@kwivajs/data`. Include `@kwivajs/core` only if the
   shared config type changes.
 
 **Exit criteria**
 
-- A Kwiva app selects Neon through config and `@kwiva/neon`.
+- A Kwiva app selects Neon through config and `@kwivajs/neon`.
 - Application queries use pooled TCP; migrations use direct TCP.
 - The Node data path has no `bun` import.
 - `bun run ci` is green.
@@ -565,7 +565,7 @@ development a first-class Kwiva workflow.
 
 ### Changes
 
-In `@kwiva/neon/build`:
+In `@kwivajs/neon/build`:
 
 - Add `buildNeonFunctions()` with the `Bun.build` options above.
 - Generate the in-memory manifest for config, units, layouts, and assets.
@@ -573,27 +573,27 @@ In `@kwiva/neon/build`:
 - Run the no-`bun` bundle gate and fail the build on any Bun specifier.
 - Emit `dist/functions/function.js` plus client assets and external sourcemaps.
 
-In `@kwiva/neon/deploy`:
+In `@kwivajs/neon/deploy`:
 
 - Add `defineNeonProject`, which emits a `neon.ts`-compatible config object.
 - Add plan and status types for service and branch changes.
 - Keep Neon config imports out of app code.
 
-In `@kwiva/neon/sdk`:
+In `@kwivajs/neon/sdk`:
 
 - Add `createNeonClient`.
 - Normalize `@neon/sdk` results from `{ data, error }` into Kwiva errors or
   typed values.
 
-In `@kwiva/cli`:
+In `@kwivajs/cli`:
 
 - Add `kwiva make:neon`, `kwiva neon:build`, `kwiva neon:status`,
   `kwiva neon:deploy:plan`, and `kwiva neon:deploy`.
 - Add the branch and migration commands listed under deployment ownership.
 - Update the help output in `packages/cli/src/commands/index.ts`.
-- Keep every command a thin wrapper around `@kwiva/neon` subpaths.
+- Keep every command a thin wrapper around `@kwivajs/neon` subpaths.
 
-In `@kwiva/data`:
+In `@kwivajs/data`:
 
 - Run `migrate`, `migrateDown`, and schema introspection on the direct URL.
 - Add a branch migration workflow with an independent migration history per
@@ -603,7 +603,7 @@ In `@kwiva/data`:
 In CI docs and generators:
 
 - Create one Neon branch per pull request or preview.
-- Build the Functions artifact with `@kwiva/neon/build` for each preview.
+- Build the Functions artifact with `@kwivajs/neon/build` for each preview.
 - Create one short-lived branch per CI test run.
 - Reset branches when stable preview URLs matter.
 - Delete branches after use to control cost.
@@ -613,16 +613,16 @@ In CI docs and generators:
 
 - Add Neon config, Neon SDK, `@neon/functions`, `@neon/env`, and `pg` to
   `test/functionality/engine-imports.test.ts` with the correct sole owners.
-- Keep `@kwiva/cli` a leaf: no package depends on it.
+- Keep `@kwivajs/cli` a leaf: no package depends on it.
 - Add CLI command tests with a mocked SDK and no network calls.
 - Add a bundle test that loads the built artifact under Node 24 and calls
   `handler.fetch(new Request(...))`.
 
 ### Changeset
 
-- Add a `minor` changeset for `@kwiva/neon`.
-- Add a `minor` changeset for `@kwiva/cli`.
-- Add a `minor` changeset for `@kwiva/data` when migration behavior changes.
+- Add a `minor` changeset for `@kwivajs/neon`.
+- Add a `minor` changeset for `@kwivajs/cli`.
+- Add a `minor` changeset for `@kwivajs/data` when migration behavior changes.
 
 **Exit criteria**
 
@@ -639,30 +639,30 @@ it a default dependency.
 
 ### Service mapping
 
-| Neon Realtime capability                | Kwiva owner and seam                                 |
-| --------------------------------------- | ---------------------------------------------------- |
-| Realtime SDK and adapter                | `@kwiva/neon/realtime`                               |
-| Live query construct                    | `@kwiva/events`                                      |
-| Server-side query sealing               | `@kwiva/neon/realtime` with a `@kwiva/data` contract |
-| Optimistic settlement by transaction id | `@kwiva/client`                                      |
-| Subscription lifecycle                  | `@kwiva/events`                                      |
+| Neon Realtime capability                | Kwiva owner and seam                                     |
+| --------------------------------------- | -------------------------------------------------------- |
+| Realtime SDK and adapter                | `@kwivajs/neon/realtime`                                 |
+| Live query construct                    | `@kwivajs/events`                                        |
+| Server-side query sealing               | `@kwivajs/neon/realtime` with a `@kwivajs/data` contract |
+| Optimistic settlement by transaction id | `@kwivajs/client`                                        |
+| Subscription lifecycle                  | `@kwivajs/events`                                        |
 
 ### Changes
 
-In `@kwiva/neon/realtime`:
+In `@kwivajs/neon/realtime`:
 
 - Wrap `createRealtime({ secret, db, adapter })`.
 - Expose `sealQuery(...)` as the server-side authorization boundary.
 - Own the Neon Realtime SDK import.
 - Provide txid helpers that return `pg_current_xact_id()::text` from writes.
 
-In `@kwiva/events`:
+In `@kwivajs/events`:
 
 - Add `defineRealtime` with a matching `make:realtime`.
-- Consume the provider supplied by `@kwiva/neon/realtime`.
-- Keep Neon imports out of `@kwiva/events`.
+- Consume the provider supplied by `@kwivajs/neon/realtime`.
+- Keep Neon imports out of `@kwivajs/events`.
 
-In `@kwiva/data`:
+In `@kwivajs/data`:
 
 - Provide a narrow Kysely adapter contract without importing the Realtime
   engine.
@@ -672,11 +672,11 @@ In `@kwiva/data`:
   so either disable the plugin for live tables or normalize row keys in the
   wrapper.
 
-In `@kwiva/client`:
+In `@kwivajs/client`:
 
 - Extend the R2b optimistic mutation result with an optional `txid`.
 - Settle optimistic mutations by transaction id instead of by timing.
-- Keep Neon imports out of `@kwiva/client`; consume a Kwiva-shaped live-query
+- Keep Neon imports out of `@kwivajs/client`; consume a Kwiva-shaped live-query
   contract.
 
 ### Constraints to encode in docs and tests
@@ -691,13 +691,13 @@ In `@kwiva/client`:
 
 ### Changeset
 
-- Add a `minor` changeset for `@kwiva/neon`, `@kwiva/events`,
-  `@kwiva/client`, and `@kwiva/data`.
+- Add a `minor` changeset for `@kwivajs/neon`, `@kwivajs/events`,
+  `@kwivajs/client`, and `@kwivajs/data`.
 
 **Exit criteria**
 
 - Realtime stays opt-in.
-- The Neon Realtime SDK is imported only by `@kwiva/neon/realtime`.
+- The Neon Realtime SDK is imported only by `@kwivajs/neon/realtime`.
 - Sealed queries enforce authorization without RLS.
 - Optimistic mutations settle by transaction id.
 - Unsupported region and networking combinations produce clear errors.
@@ -710,7 +710,7 @@ tenancy and upload abstractions.
 
 ### Changes
 
-In `@kwiva/neon/storage`:
+In `@kwivajs/neon/storage`:
 
 - Own the chosen S3 SDK import.
 - Add a Neon-compatible disk driver.
@@ -719,13 +719,13 @@ In `@kwiva/neon/storage`:
 - Add signed URL helpers for client uploads.
 - Keep Neon credentials on the server.
 
-In `@kwiva/storage`:
+In `@kwivajs/storage`:
 
 - Consume the Neon disk driver through a structural disk contract.
 - Respect `TenancyConfig.storage.scoped`.
 - Support branch-aware buckets through `neon.ts` service config.
 
-In `@kwiva/neon/build` and `@kwiva/neon/deploy`:
+In `@kwivajs/neon/build` and `@kwivajs/neon/deploy`:
 
 - Emit client assets to a prefix served from Object Storage or a CDN.
 - Extend `neon.ts` generation with `buckets`.
@@ -740,9 +740,9 @@ In `@kwiva/neon/build` and `@kwiva/neon/deploy`:
 
 ### Changeset
 
-- Add a `minor` changeset for `@kwiva/neon`.
-- Add a `minor` changeset for `@kwiva/storage`.
-- Add a `minor` changeset for `@kwiva/cli`.
+- Add a `minor` changeset for `@kwivajs/neon`.
+- Add a `minor` changeset for `@kwivajs/storage`.
+- Add a `minor` changeset for `@kwivajs/cli`.
 
 **Exit criteria**
 
@@ -754,7 +754,7 @@ In `@kwiva/neon/build` and `@kwiva/neon/deploy`:
 ## Phase N5 — Functions as the production runtime
 
 **Goal:** Make the full-app Functions deployment the supported production path
-and keep durable work in `@kwiva/jobs`.
+and keep durable work in `@kwivajs/jobs`.
 
 ### What the Function does
 
@@ -784,7 +784,7 @@ Neon runtime facts the implementation must respect:
 
 ### What the Function does not do
 
-- It is not a durable queue. `@kwiva/jobs` owns durable execution against
+- It is not a durable queue. `@kwivajs/jobs` owns durable execution against
   Neon Postgres.
 - It does not run scheduled or long-lived workers. Use Function Triggers only
   for short HTTP-invoked follow-up work, and enqueue anything that needs its
@@ -793,11 +793,11 @@ Neon runtime facts the implementation must respect:
 
 ### Changes
 
-In `@kwiva/neon/functions`:
+In `@kwivajs/neon/functions`:
 
 - Keep `defineNeonFunction` runtime-neutral: a Fetch handler adapter with no
   dependency on the Function runtime.
-- Pass `attachDatabasePool` into the `@kwiva/data` dialect through the `onPool`
+- Pass `attachDatabasePool` into the `@kwivajs/data` dialect through the `onPool`
   hook. The shim is a no-op outside Neon.
 - Provide a `waitUntil` wrapper that uses `@neon/functions` on Neon and is a
   no-op in Bun dev and tests.
@@ -805,7 +805,7 @@ In `@kwiva/neon/functions`:
   branch-scoped values.
 - Add idempotency-key helpers for Function-triggered work.
 
-In `@kwiva/jobs`:
+In `@kwivajs/jobs`:
 
 - Use Neon Postgres as a durable queue or outbox store.
 - Let Functions enqueue jobs; never let Function uptime be an execution
@@ -820,9 +820,9 @@ In docs:
 
 ### Changeset
 
-- Add a `minor` changeset for `@kwiva/neon`.
-- Add a `minor` changeset for `@kwiva/cli`.
-- Add a `minor` changeset for `@kwiva/jobs` when queue behavior or docs change.
+- Add a `minor` changeset for `@kwivajs/neon`.
+- Add a `minor` changeset for `@kwivajs/cli`.
+- Add a `minor` changeset for `@kwivajs/jobs` when queue behavior or docs change.
 
 **Exit criteria**
 
@@ -853,12 +853,12 @@ Use **coexistence** as the default:
 
 ### Data API
 
-In `@kwiva/neon/data-api`:
+In `@kwivajs/neon/data-api`:
 
 - Add `createDataApiClient` for browser or edge reads.
 - Keep Data API credentials and policy inputs explicit.
 
-In `@kwiva/client`:
+In `@kwivajs/client`:
 
 - Add an optional read transport only when a concrete use case exists.
 - Do not replace Eden Treaty for normal server-typed calls.
@@ -869,7 +869,7 @@ In `@kwiva/client`:
 
 ### AI Gateway
 
-In `@kwiva/neon/ai`:
+In `@kwivajs/neon/ai`:
 
 - Add `createAiGatewayClient` only after an ADR defines the Kwiva AI seam.
 - Do not create a separate AI package without a use case and ADR.
@@ -878,26 +878,26 @@ In `@kwiva/neon/ai`:
 
 Neon recommends its MCP Server for development and testing, not production.
 
-In `@kwiva/neon/mcp`:
+In `@kwivajs/neon/mcp`:
 
 - Add development-only config helpers.
 - Prefer read-only mode, project scoping, category filtering, and API key or
   OAuth controls.
 
-In `@kwiva/mcp`:
+In `@kwivajs/mcp`:
 
 - Do not add Neon MCP tools to production surfaces.
 - If Kwiva exposes Neon management tools, route them through SDK calls
-  normalized by `@kwiva/neon/sdk`, with explicit approval gates.
+  normalized by `@kwivajs/neon/sdk`, with explicit approval gates.
 
 ### Changesets
 
 Add separate `minor` changesets for:
 
-- `@kwiva/neon` for each new subpath that lands.
-- `@kwiva/auth` for coexistence adapters or docs.
-- `@kwiva/client` for an optional Data API transport.
-- `@kwiva/mcp` for development-only tooling and docs.
+- `@kwivajs/neon` for each new subpath that lands.
+- `@kwivajs/auth` for coexistence adapters or docs.
+- `@kwivajs/client` for an optional Data API transport.
+- `@kwivajs/mcp` for development-only tooling and docs.
 
 **Exit criteria**
 
@@ -930,10 +930,10 @@ In `examples/todo-app-m4-m7/package.json`:
 ```json
 {
   "dependencies": {
-    "@kwiva/neon": "0.0.1"
+    "@kwivajs/neon": "0.0.1"
   },
   "devDependencies": {
-    "@kwiva/cli": "0.1.0"
+    "@kwivajs/cli": "0.1.0"
   }
 }
 ```
@@ -943,7 +943,7 @@ In `examples/todo-app-m4-m7/package.json`:
 Create `src/config/neon.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   projectId: "",
@@ -972,8 +972,8 @@ and session stores.
 Replace `src/config/database.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
-import { neonDatabaseConfig } from "@kwiva/neon";
+import { defineConfig } from "@kwivajs/core";
+import { neonDatabaseConfig } from "@kwivajs/neon";
 
 export default defineConfig(
   neonDatabaseConfig({
@@ -996,7 +996,7 @@ top of Neon's pooled endpoint.
 The composition root currently hardcodes PGLite. Extend its options:
 
 ```ts
-import type { DatabaseConfig } from "@kwiva/data";
+import type { DatabaseConfig } from "@kwivajs/data";
 
 export interface TodoServerOptions {
   dataDir?: string;
@@ -1038,7 +1038,7 @@ if (import.meta.main) {
 Production entry, `src/bootstrap/function.ts`:
 
 ```ts
-import { defineNeonFunction } from "@kwiva/neon/functions";
+import { defineNeonFunction } from "@kwivajs/neon/functions";
 
 import { createTodoServer } from "./server";
 
@@ -1119,7 +1119,7 @@ Then verify on the deployed branch:
 - The Function answers SSR pages and `/api/todos` over Fetch.
 - Reads and writes use the pooled Neon URL.
 - Migrations ran through the direct URL before activation.
-- Todo events still reach `@kwiva/events` listeners.
+- Todo events still reach `@kwivajs/events` listeners.
 - Jobs enqueue into the Neon-backed queue.
 - The bundle contains no `bun` specifier.
 - A preview branch has independent data, Function, and environment values.
@@ -1141,14 +1141,14 @@ Then verify on the deployed branch:
 | `@neondatabase/serverless` | `packages/neon`, only if an edge wave is approved later |
 
 No Neon engine import may appear in another package or in app code. Other
-packages may import `@kwiva/neon` subpaths for Kwiva-shaped adapters.
+packages may import `@kwivajs/neon` subpaths for Kwiva-shaped adapters.
 
 ### Dependency graph
 
-- `@kwiva/neon` depends only on `@kwiva/core`.
-- `@kwiva/cli` depends on `@kwiva/neon`; no package depends on `@kwiva/cli`.
-- `@kwiva/data` does not depend on `@kwiva/neon`.
-- `@kwiva/events`, `@kwiva/client`, `@kwiva/storage`, and `@kwiva/mcp` consume
+- `@kwivajs/neon` depends only on `@kwivajs/core`.
+- `@kwivajs/cli` depends on `@kwivajs/neon`; no package depends on `@kwivajs/cli`.
+- `@kwivajs/data` does not depend on `@kwivajs/neon`.
+- `@kwivajs/events`, `@kwivajs/client`, `@kwivajs/storage`, and `@kwivajs/mcp` consume
   structural adapter contracts or receive adapters from the app composition
   root.
 - If a direct package dependency closes a cycle, pass the adapter from
@@ -1191,7 +1191,7 @@ integration suite guarded by environment variables and branch cleanup.
 - Barrel changes are additive only.
 - Docs describe the new behavior.
 - A `minor` changeset covers every changed package.
-- A new-package changeset covers `@kwiva/neon` on its first wave.
+- A new-package changeset covers `@kwivajs/neon` on its first wave.
 - No baseline increases appear in `size-budget.test.ts`.
 - No live Neon dependency appears in the default test suite.
 
@@ -1209,7 +1209,7 @@ integration suite guarded by environment variables and branch cleanup.
 | `pg` pool leaks connections across isolates              | Keep `max` small, call `attachDatabasePool`, and rely on Neon's pooler on eviction.                        |
 | Per-isolate migration races                              | Migrate in the deploy step; keep an advisory-lock guard in boot.                                           |
 | Functions are evicted mid-request                        | Treat eviction as a restart; use retries, idempotency, and durable queues.                                 |
-| Function uptime is treated as a queue guarantee          | Keep durable work in `@kwiva/jobs`; require idempotency keys.                                              |
+| Function uptime is treated as a queue guarantee          | Keep durable work in `@kwivajs/jobs`; require idempotency keys.                                            |
 | IP Allow or Private Networking blocks Functions          | Validate project settings in `kwiva neon:deploy:plan` and fail with an actionable error.                   |
 | Concurrency cap returns 429                              | Document the default limit, honor `Retry-After`, and keep pool `max` low.                                  |
 | Realtime enablement affects the whole project            | Gate it behind an ADR, explicit config, and CLI warnings before enablement.                                |
@@ -1247,15 +1247,15 @@ should cover every item:
 
 Do not do the following in the first Neon waves:
 
-1. Replace `@kwiva/jobs` with Functions.
+1. Replace `@kwivajs/jobs` with Functions.
 2. Replace Kysely with `@neondatabase/serverless`.
 3. Replace Kwiva auth with Managed Better Auth.
 4. Expose the Neon Data API directly to browsers by default.
 5. Enable Neon MCP in production.
 6. Enable Realtime project-wide without explicit warning and approval.
-7. Create `@kwiva/neon` before its package ADR. After approval, do not scatter
+7. Create `@kwivajs/neon` before its package ADR. After approval, do not scatter
    Neon engines into other packages.
-8. Make `@kwiva/neon` reimplement Kwiva concerns such as models, routing,
+8. Make `@kwivajs/neon` reimplement Kwiva concerns such as models, routing,
    sessions, queues, or rendering.
 9. Ship a Functions artifact that still references the Bun runtime.
 10. Keep a separate "Bun host + Neon backend" hybrid as the documented
@@ -1264,8 +1264,8 @@ Do not do the following in the first Neon waves:
 ## Execution order
 
 1. **N0** — ADRs and boundary decisions, including the dual-runtime ADR and the
-   `@kwiva/neon` package ADR.
-2. **N1** — Scaffold `@kwiva/neon`; add `directUrl`; add the Node `pg` dialect;
+   `@kwivajs/neon` package ADR.
+2. **N1** — Scaffold `@kwivajs/neon`; add `directUrl`; add the Node `pg` dialect;
    define the env contract.
 3. **N2** — Build pipeline, generated manifest, `neon.ts`, migrations, CLI, and
    CI previews.

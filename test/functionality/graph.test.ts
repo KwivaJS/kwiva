@@ -1,6 +1,6 @@
 // Package dependency graph gate (ADR-0009, ADR-0013).
 // Reads every package.json and asserts the graph invariants: core has zero
-// @kwiva/* dependencies, no package depends on @kwiva/cli, and the @kwiva/*
+// @kwivajs/* dependencies, no package depends on @kwivajs/cli, and the @kwivajs/*
 // dependency graph has no cycles.
 
 import { describe, expect, test } from "bun:test";
@@ -35,7 +35,7 @@ async function packageJsons(): Promise<
 
 function kwivaDeps(json: PackageJson): string[] {
   return Object.keys(json.dependencies ?? {}).filter((dep) =>
-    dep.startsWith("@kwiva/")
+    dep.startsWith("@kwivajs/")
   );
 }
 
@@ -66,26 +66,26 @@ async function sourceImports(pkgDir: string): Promise<Set<string>> {
  * The remaining entry is reserved for imminent work (`@scalar/types` →
  * OpenAPI).
  */
-const KNOWN_UNUSED = new Set(["@kwiva/http: @scalar/types"]);
+const KNOWN_UNUSED = new Set(["@kwivajs/http: @scalar/types"]);
 
 describe("package dependency graph", () => {
-  test("every package is @kwiva/*", async () => {
+  test("every package is @kwivajs/*", async () => {
     const pkgs = await packageJsons();
-    for (const { json } of pkgs) expect(json.name).toMatch(/^@kwiva\//);
+    for (const { json } of pkgs) expect(json.name).toMatch(/^@kwivajs\//);
   });
 
-  test("@kwiva/core has zero @kwiva/* dependencies", async () => {
+  test("@kwivajs/core has zero @kwivajs/* dependencies", async () => {
     const core = (await packageJsons()).find(
-      (p) => p.json.name === "@kwiva/core"
+      (p) => p.json.name === "@kwivajs/core"
     );
     expect(core).toBeDefined();
     expect(kwivaDeps(core!.json)).toEqual([]);
   });
 
-  test("no package depends on @kwiva/cli", async () => {
+  test("no package depends on @kwivajs/cli", async () => {
     const pkgs = await packageJsons();
     for (const { json } of pkgs)
-      expect(kwivaDeps(json)).not.toContain("@kwiva/cli");
+      expect(kwivaDeps(json)).not.toContain("@kwivajs/cli");
   });
 
   test("no unused runtime dependencies", async () => {

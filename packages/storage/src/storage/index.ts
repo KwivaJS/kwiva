@@ -1,4 +1,4 @@
-// @kwiva/storage — storage domain: disks, facade, fake, and Kwiva contracts
+// @kwivajs/storage — storage domain: disks, facade, fake, and Kwiva contracts
 // (ADR-0018). The sealed engine adapter is intentionally NOT re-exported.
 export { Disk, type DiskOptions } from "./disk";
 export {

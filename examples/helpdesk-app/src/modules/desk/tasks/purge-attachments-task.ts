@@ -1,7 +1,7 @@
-import { runWithTenant } from "@kwiva/core";
-import { getDb } from "@kwiva/data";
-import { defineTask } from "@kwiva/jobs";
-import { getStorage } from "@kwiva/storage";
+import { runWithTenant } from "@kwivajs/core";
+import { getDb } from "@kwivajs/data";
+import { defineTask } from "@kwivajs/jobs";
+import { getStorage } from "@kwivajs/storage";
 
 import { Attachment } from "#/modules/desk/models/attachment";
 

@@ -40,10 +40,10 @@ applied, with changesets staged per package.
 ## v1 version decision (ratified 2026-12-07)
 
 The v1 release is a **coordinated 1.0.0** for the framework packages that form
-the documented surface (`@kwiva/core`, `@kwiva/http`, `@kwiva/data`,
-`@kwiva/auth`, `@kwiva/client`, `@kwiva/events`, `@kwiva/jobs`, `@kwiva/mail`,
-`@kwiva/mcp`, `@kwiva/search`, `@kwiva/storage`, `@kwiva/ui`, `@kwiva/testing`,
-`@kwiva/cli`). Independent semver is preserved: each package is published and
+the documented surface (`@kwivajs/core`, `@kwivajs/http`, `@kwivajs/data`,
+`@kwivajs/auth`, `@kwivajs/client`, `@kwivajs/events`, `@kwivajs/jobs`, `@kwivajs/mail`,
+`@kwivajs/mcp`, `@kwivajs/search`, `@kwivajs/storage`, `@kwivajs/ui`, `@kwivajs/testing`,
+`@kwivajs/cli`). Independent semver is preserved: each package is published and
 versioned on its own, but the 1.0.0 cut is intentional and simultaneous so the
 docset, the 23-factory surface and the generated API reference describe one
 contract.
@@ -59,9 +59,9 @@ contract.
 - B-5, B-7, B-8 and B-9 stay post-v1 minors; they are not required for the
   public contract and appear in [21](21-deferred-features.md).
 
-Adapter packages still at 0.0.1 (`@kwiva/auth`,
-`@kwiva/jobs-pg-boss`, `@kwiva/mail-resend`, `@kwiva/mail-smtp`,
-`@kwiva/store-redis`, `@kwiva/workflows`) are **not** promoted by this decision.
+Adapter packages still at 0.0.1 (`@kwivajs/auth`,
+`@kwivajs/jobs-pg-boss`, `@kwivajs/mail-resend`, `@kwivajs/mail-smtp`,
+`@kwivajs/store-redis`, `@kwivajs/workflows`) are **not** promoted by this decision.
 They ship as optional 0.x adapters and enter 1.x only after a maturity review.
 Bump policy for 0.x remains: breaking changes are `minor`, additive changes are
 `patch`; after 1.0.0, conventional semver applies. The staged changesets

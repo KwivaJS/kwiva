@@ -1,16 +1,16 @@
-# @kwiva/core
+# @kwivajs/core
 
 The Kwiva kernel: application definition, configuration loading, context,
 logging, typed errors, cache/KV facades, the model IR, and the shared helpers
-every other `@kwiva/*` package builds on.
+every other `@kwivajs/*` package builds on.
 
-`@kwiva/core` has **zero framework dependencies** — it is the root of the
+`@kwivajs/core` has **zero framework dependencies** — it is the root of the
 acyclic package graph.
 
 ## Install
 
 ```bash
-bun add @kwiva/core
+bun add @kwivajs/core
 ```
 
 ## What it owns
@@ -23,7 +23,7 @@ bun add @kwiva/core
 - `KwivaError` and the typed error hierarchy used across the framework.
 - The logger (evlog-backed) and the `logger` wrapper.
 - Cache and KV facades over the sealed Keyv v6 engine.
-- The model IR consumed by `@kwiva/data`, `@kwiva/ui`, `@kwiva/mcp` and the
+- The model IR consumed by `@kwivajs/data`, `@kwivajs/ui`, `@kwivajs/mcp` and the
   CLI.
 - Framework primitives: `defineModule`, `defineService`, `defineCommand`,
   `Collection`, `env`, `retry`, `tap`, `dataGet`/`dataSet`, `escapeHtml`, and
@@ -38,7 +38,7 @@ store adapter inside this package.
 
 ```ts
 // src/bootstrap/app.ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 
 export const app = defineApp({ name: "my-app" });
 ```
@@ -53,7 +53,7 @@ Each file in `src/config/` is one section, keyed by its file name:
 
 ```ts
 // src/config/app.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   port: env("APP_PORT", 3000),
@@ -68,7 +68,7 @@ Secrets are named by env key, never stored in config files.
 ### Cache and KV
 
 ```ts
-import { getCache, getKv } from "@kwiva/core";
+import { getCache, getKv } from "@kwivajs/core";
 
 const cache = getCache();
 const post = await cache.wrap("posts:1", () => loadPost(1), { ttl: 60_000 });
@@ -84,7 +84,7 @@ by name (`memory`, `sqlite`, `redis`, `postgres`); credentials come from env.
 ### Services and modules
 
 ```ts
-import { defineModule, defineService } from "@kwiva/core";
+import { defineModule, defineService } from "@kwivajs/core";
 
 export const BillingModule = defineModule({ prefix: "/billing" });
 
@@ -100,7 +100,7 @@ route ids and service keys.
 ### Commands
 
 ```ts
-import { defineCommand } from "@kwiva/core";
+import { defineCommand } from "@kwivajs/core";
 
 export const SendInvoiceCommand = defineCommand({
   signature: "billing:send {user} {invoice?} {--Q|queue=default}",
@@ -124,9 +124,9 @@ Commands live in `src/app/commands/` and are discovered by `defineApp`.
 `env`, `blank`, `filled`, `retry`, `tap`, `dataGet`/`dataSet`, `escapeHtml`,
 `validateStandard`, and the context/tenant/auth scope helpers.
 
-Subpath exports: `@kwiva/core/helpers`, `@kwiva/core/collection`,
-`@kwiva/core/guards`, `@kwiva/core/bun-native`, `@kwiva/core/errors`,
-`@kwiva/core/html`, `@kwiva/core/standard-schema`.
+Subpath exports: `@kwivajs/core/helpers`, `@kwivajs/core/collection`,
+`@kwivajs/core/guards`, `@kwivajs/core/bun-native`, `@kwivajs/core/errors`,
+`@kwivajs/core/html`, `@kwivajs/core/standard-schema`.
 
 ## Documentation
 

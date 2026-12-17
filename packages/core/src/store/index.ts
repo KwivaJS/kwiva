@@ -1,4 +1,4 @@
-// @kwiva/core — store domain: StoreDriver contract + Keyv adapter (sealed).
+// @kwivajs/core — store domain: StoreDriver contract + Keyv adapter (sealed).
 export type { StoreDriver, StoreEntry } from "./store-contract";
 export { KeyvStore, createKeyvDriver } from "./keyv-adapter";
 export type { KeyvDriverName, KeyvStoreConfig } from "./keyv-adapter";

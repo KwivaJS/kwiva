@@ -7,8 +7,8 @@ All four read-only package audits are merged: service packages
 (core, http, client, ui) in Appendix C, tooling packages (cli, testing, mcp) in
 Appendix D, and data packages (data, search, storage, workflows) in Appendix E.
 Appendix F integrates the Better Auth replacement plan from `auth.md`.
-Owner decisions recorded: remove `@kwiva/store-redis`; merge `@kwiva/search`
-into `@kwiva/data`; merge `@kwiva/mail-smtp` into `@kwiva/mail`.
+Owner decisions recorded: remove `@kwivajs/store-redis`; merge `@kwivajs/search`
+into `@kwivajs/data`; merge `@kwivajs/mail-smtp` into `@kwivajs/mail`.
 The appendices are the evidence layer; §5 is the execution order.
 
 > **Implementation status (first batch, verified).** Completed:
@@ -20,8 +20,8 @@ The appendices are the evidence layer; §5 is the execution order.
 > semantics, removal of the discarded `sourceOf` allocation, `"/"` prefix path
 > normalization, injective tenant key encoding, the auth public-user/session
 > projection and default login rate limit, and the package consolidations
-> (`@kwiva/search` → `@kwiva/data`, `@kwiva/mail-smtp` → `@kwiva/mail`,
-> `@kwiva/store-redis` removed). Verified with `bun run typecheck`,
+> (`@kwivajs/search` → `@kwivajs/data`, `@kwivajs/mail-smtp` → `@kwivajs/mail`,
+> `@kwivajs/store-redis` removed). Verified with `bun run typecheck`,
 > `bun run test` (exit 0), `bun test test/functionality/` (29 pass),
 > `bun run lint` (exit 0) and `bun run build` (17/17 packages).
 > Remaining: the rest of the P0/P1 items in Appendices B–E and Phases 2–6.
@@ -34,7 +34,7 @@ The appendices are the evidence layer; §5 is the execution order.
 > formatting is RFC-safe. New fixes: SMTP `ignoreTLS` semantics replaced by
 > `disableStartTls` + explicit `tls` options, one transporter per install, and
 > an uninstaller that clears the active transport and closes the pool;
-> `@kwiva/auth-better-auth` fails closed without a secret (opt-in
+> `@kwivajs/auth-better-auth` fails closed without a secret (opt-in
 > `allowDevSecret`) and no longer depends on `this` in `resolveAuthScope`.
 > Tooling: the workspace runner now runs packages in a bounded parallel pool,
 > and CI gained concurrency cancellation, timeouts and a Windows smoke job.
@@ -45,19 +45,19 @@ The appendices are the evidence layer; §5 is the execution order.
 > get 401, tenant-scoped models require a tenant, model permissions are
 > enforced, request bodies cannot set primary-key/system/tenant/unknown
 > columns, PATCH cannot move a row, cross-tenant access is blocked and a
-> missing DELETE is 404; auto-routes are in the manifest (`@kwiva/data` 179
-> pass, `@kwiva/http` 86 pass). UI navigation fixes landed (83 pass). Further
-> `@kwiva/core` hardening: config module failures surface, cache/KV re-init
+> missing DELETE is 404; auto-routes are in the manifest (`@kwivajs/data` 179
+> pass, `@kwivajs/http` 86 pass). UI navigation fixes landed (83 pass). Further
+> `@kwivajs/core` hardening: config module failures surface, cache/KV re-init
 > disconnects the previous driver, and `KvView` no longer double-casts into
 > `Kv` internals (124 pass).
 >
 > **Final batch (all package audits actioned).** Data: instance writes are
 > transactional and bigint-safe, one PK resolver, tenant resolution covers
-> relation FK columns, savepoint callbacks are isolated (`@kwiva/data` 179
+> relation FK columns, savepoint callbacks are isolated (`@kwivajs/data` 179
 > pass). UI: named middleware resolved or rejected, halt semantics, real
 > document redirect/404, identity-scoped cache, no `useSearch` loop (83 pass).
 > HTTP: WS pipeline scopes, refused unvalidated connections, request-time
-> permissions, thrown `Response` passthrough; `@kwiva/http/shared` is a new
+> permissions, thrown `Response` passthrough; `@kwivajs/http/shared` is a new
 > browser-safe subpath so UI no longer imports the server barrel (bundle-split
 > gate passes). Client/MCP verified fixed. Events, mail and workflows hardened
 > (118 pass); jobs and pg-boss settlement, leasing and install lifecycle fixed
@@ -69,7 +69,7 @@ The appendices are the evidence layer; §5 is the execution order.
 > typecheck and test pass.
 >
 > Deliberately deferred: cross-framework benchmarking and the remaining
-> barrel tiers. Barrel curation started with the `@kwiva/core/bun-native`
+> barrel tiers. Barrel curation started with the `@kwivajs/core/bun-native`
 > subpath: the path helpers left the root barrel and 16 import sites migrated.
 >
 > **Fourth batch (engine and tooling).** TypeScript upgraded to 6.0.3 across
@@ -78,12 +78,12 @@ The appendices are the evidence layer; §5 is the execution order.
 > Elysia's upgrade headers to a `Headers` instance (Bun 1.4 rejects the
 > null-prototype object) and by reading the validated upgrade context from
 > `ws.data.context` as well as the legacy `ws.data.elysia.request` identity.
-> `@kwiva/http` passes 92 tests including all WebSocket integration cases.
+> `@kwivajs/http` passes 92 tests including all WebSocket integration cases.
 > tsconfig de-duplication is done: `tsconfig.package.json` at the root carries
 > the shared emit options with `${configDir}` placeholders, and each package
 > config is a one-line `extends`.
 >
-> **Server limits** are implemented: `@kwiva/http` owns a validated `server`
+> **Server limits** are implemented: `@kwivajs/http` owns a validated `server`
 > config section with `development`/`production`/`test` presets,
 > `hostname`, `maxRequestBodySize`, `idleTimeout`, `reusePort`, rate-limit
 > defaults and `trustProxy`; limits flow into `Elysia.listen`/`Bun.serve`, the
@@ -94,7 +94,7 @@ The appendices are the evidence layer; §5 is the execution order.
 > overrides. `bun run typecheck`, `bun run build` and every package test pass on
 > TS 6 + Elysia RC.
 >
-> The Better Auth cutover in Appendix F is implemented: `@kwiva/auth` is the
+> The Better Auth cutover in Appendix F is implemented: `@kwivajs/auth` is the
 > sole owner of the engine, native auth runtime is removed, and the package
 > surface is BA-backed.
 >
@@ -106,11 +106,11 @@ The appendices are the evidence layer; §5 is the execution order.
 > removed; the remaining engine surface is split into typed sections
 > (`user`, `account`, `verification`, `hooks`, `telemetry`, ...) with
 > documented defaults in `resolveAuthDefaults()`, and unknown keys are
-> rejected. Policy results gained `allow()`/`deny()`. `@kwiva/core` gained
+> rejected. Policy results gained `allow()`/`deny()`. `@kwivajs/core` gained
 > generic helpers (`numeric`, `integer`, `clamp`, `toArray`, `pick`, `omit`,
 > `first`, `isThenable`, `once`, duration builders and `sleep`) used across
 > packages (duplicate `isRecord`/`toArray`/`isThenable` copies removed);
-> `@kwiva/http` re-exports the request-input helpers (`bool`, `numeric`,
+> `@kwivajs/http` re-exports the request-input helpers (`bool`, `numeric`,
 > `integer`, `first`, `stringList`).
 
 Scope reviewed: 50,586 non-test source lines across `packages/*/src`, the 13
@@ -124,7 +124,7 @@ helpdesk reference app.
 | Fact                       | Value                                                                                                                                                 | Source                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Packages                   | 20 (`core`, `http`, `data`, `auth`, `events`, `jobs`, `mail`, `client`, `ui`, `cli`, `testing`, `storage`, `search`, `mcp`, `workflows` + 5 adapters) | `packages/*/package.json`                   |
-| `@kwiva/*` graph           | acyclic; `core` has zero internal deps; nothing depends on `cli`                                                                                      | `test/functionality/graph.test.ts`          |
+| `@kwivajs/*` graph         | acyclic; `core` has zero internal deps; nothing depends on `cli`                                                                                      | `test/functionality/graph.test.ts`          |
 | Engine seals               | enforced per engine                                                                                                                                   | `test/functionality/engine-imports.test.ts` |
 | Folder convention          | 0 baseline violations                                                                                                                                 | `folder-convention.baseline.json`           |
 | File budget (≤400)         | 0 files over                                                                                                                                          | `size-budget.baseline.json`                 |
@@ -147,7 +147,7 @@ subordinate to them.
 ### C-1 · Public API is an accident of `export *`
 
 Every package root barrel re-exports whole domains (`export * from "./app"`,
-`./context`, `./store`, …). The result is that `@kwiva/core`'s root entry point
+`./context`, `./store`, …). The result is that `@kwivajs/core`'s root entry point
 exposes 272 symbols, including runtime mechanics that no app should call:
 `bunResolvePath`, `bunFileUrl`, `stashAuthScope`, `tenantKeyToken`,
 `flushTransactionCommit`, `currentTransactionId`, `dd`, `dump`, `logger`,
@@ -156,10 +156,10 @@ exposes 272 symbols, including runtime mechanics that no app should call:
 Consequences:
 
 - Every accidental export becomes a semver obligation for 1.x.
-- Discoverability is poor: autocomplete on `@kwiva/core` is a wall of names.
+- Discoverability is poor: autocomplete on `@kwivajs/core` is a wall of names.
 - The barrel snapshot gate (`barrel-surface.test.ts`) can only detect drift,
   not a bad decision, and it treats the giant set as the contract.
-- Browser safety depends on developers knowing to use `@kwiva/core/guards`
+- Browser safety depends on developers knowing to use `@kwivajs/core/guards`
   instead of the root barrel; `browser-imports.test.ts` only checks `client`
   and `ui`, not `auth/src/client` or other browser-reachable code.
 
@@ -239,7 +239,7 @@ machine, same payloads, several concurrency levels, memory sampling) or
 explicitly record in the v1 docs that cross-framework parity is unmeasured.
 Never publish a parity claim from the current numbers.
 
-### C-8 · Type-safety debt is concentrated in `@kwiva/data`
+### C-8 · Type-safety debt is concentrated in `@kwivajs/data`
 
 162 of 164 explicit `any`s live in `data` (`query/`, `migrations/`, `model/`),
 with 15 inert `eslint-disable @typescript-eslint/no-explicit-any` comments
@@ -253,7 +253,7 @@ the model IR additive.
 
 ---
 
-## 3. Deep findings in `@kwiva/core` and `@kwiva/http`
+## 3. Deep findings in `@kwivajs/core` and `@kwivajs/http`
 
 ### H-1 · Async Standard Schema validators are silently ignored (P0 correctness)
 
@@ -394,24 +394,24 @@ allocations in the hot path.
 Verified so far from direct inspection; the four running audits will extend
 each row with file:line issues.
 
-| Package     | Verified role / strength                                                                                                                                                                                        | Candidate work (from evidence)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Priority                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `core`      | Kernel, config, context, errors, store, model IR. Zero internal deps.                                                                                                                                           | Barrel curation (272 exports); config error handling; discovery parallelism; service lifecycle; hand-rolled path helpers; ALS collapse. **New: reverse status map mislabels 500s (`codeForStatus`), lossy tenant key escaping, store connections never disposed, services built against an empty bag, cache/kv config frozen at first use, `abort()` drops headers.** Appendix C.                                                                                                                                                                                                                                                                 | P0/P1                                |
-| `http`      | Routing, controller, pipeline, WS, SSE, OpenAPI. Single error contract.                                                                                                                                         | Async schema bug; per-request closures; wasted `sourceOf`; Set-Cookie; cookie parse; ip trust; dual pipeline decision; preflight handler; route mutation on boot. **New: WS upgrade bypasses HTTP context/config/auth scopes and can open unvalidated connections; permission checker snapshotted at mount; thrown 404 Responses replaced; auto-REST missing from manifest; malformed JSON treated as no body.** Appendix C.                                                                                                                                                                                                                      | P0/P1                                |
-| `data`      | Model IR + Kysely compiler + migrations + FTS. Single SQL home.                                                                                                                                                 | **P0: auto-REST is unscoped/unauthenticated and mass-assigns every column (a PATCH can change the PK and overwrite another row); `orWhere` folding changes boolean semantics after the first OR.** P1: non-transactional instance writes (bigint crashes `JSON.stringify` diffing), `prepareWrite` skipped on update, inconsistent PK resolution, tenant-scope silent bypasses, migration generation misses FKs/indexes/pivots, aggregate terminals invalid with `withCount`, read-then-write races, nested savepoint semantics, process-wide model/PGlite state, engine types in the public barrel, 162 `any`. 5 oversize functions. Appendix E. | P0/P1                                |
-| `auth`      | Sessions, cookies, policies, gates, identity flows.                                                                                                                                                             | **P0: login/register/session responses return the stored password hash and raw session record; shipped controller disables login rate limiting by default.** Plus timing leak, cookie lifetime/Secure gaps, no CSRF, `apiTokenAuth` skips auth scope, reset-token burn-before-write, global policy registry. Appendix B.                                                                                                                                                                                                                                                                                                                          | P0                                   |
-| `events`    | Bus, listeners, subscribers, outbox bridge.                                                                                                                                                                     | Listener cleanup handles dropped; one failing pattern handler aborts delivery; queue driver fire-and-forget; four process-wide singletons. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | P1                                   |
-| `jobs`      | Jobs, queues, scheduler, batch/chain/outbox.                                                                                                                                                                    | Poison-record loop; attempt double-count; no claim/lease across workers; durable ack/fail unawaited; retry loses record; scheduler lock leak; batch settlement leak; unique-key typing/namespacing. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                   | P1                                   |
-| `mail`      | Mailables, templates, transports.                                                                                                                                                                               | `queue()` delivers immediately; `later()` is an in-process timer; markdown/string templates are an HTML-injection surface; address formatting not RFC-safe; config transport selection disconnected. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                  | P1                                   |
-| `client`    | Eden typed client + TanStack hooks.                                                                                                                                                                             | 3 oversize functions (`useForm` 120, `createTransport` 90, `useWsSubscription` 83). **New: path params not encoded in the treaty path (path/query injection); failed token refresh discards the original 401; 500s mislabeled; treaty typed as `any` behind casts; server query client is a fresh instance per call; WS socket registry leaks.** Appendix C.                                                                                                                                                                                                                                                                                      | P1                                   |
-| `ui`        | Pages, layouts, navigation, SSR, islands.                                                                                                                                                                       | Two route matchers (UI vs Elysia) can diverge; only the UI one is gated. **New: named page middleware silently skipped (auth bypass); route cache not scoped by user identity; `useSearch` can loop forever; direct hydration of an unmatched URL throws; UI middleware loses staged headers and has no halt semantics; two renderers with different contract coverage.** Appendix C.                                                                                                                                                                                                                                                             | P0/P1                                |
-| `cli`       | `kwiva` binary, dev/build, generators, scaffold.                                                                                                                                                                | **P0: `{--opt=}` parses as an empty-string default, so plain `kwiva build` writes to `./client` and `kwiva build --out src` recursively deletes the app's `src`; `queue:work`/`workflows:work` are broken. `kwiva migrate` fails on the scaffolded app.** Plus dev supervisor ignores child exit, `queue:work` returns after 25 ms, `kwiva test` calls `process.exit`, `RunOptions.root` not threaded. Appendix D.                                                                                                                                                                                                                                | P0/P1                                |
-| `testing`   | In-process boot seam and HTTP helpers.                                                                                                                                                                          | Used at runtime by the helpdesk example while declared a devDependency. **`withApp` teardown bypasses `shutdown()`/kernel disposal, can poison the harness permanently, and leaks config-section singletons; `bootAppFromRoot` has no partial-failure cleanup; unbounded `modelsByRoot`.** Appendix D.                                                                                                                                                                                                                                                                                                                                            | P1                                   |
-| `storage`   | Disk abstraction over files-sdk.                                                                                                                                                                                | v0.1.0. Adapter-returned keys are only safety-checked, not tenant-contains-checked (`disk.ts:118-126`); `Disk` records upload bodies by default (unbounded memory); `DiskLike` surface duplicated across four implementations; config fields unvalidated. Appendix E.                                                                                                                                                                                                                                                                                                                                                                             | P1/P2                                |
-| `search`    | 51-line re-export shim over `data`.                                                                                                                                                                             | **Owner decision: merge into `@kwiva/data` and delete the package.** The implementation already lives in `packages/data/src/search/`; rewire cli/testing/helpdesk imports, move the identity test, update lockfile/barrel/package map. `@kwiva/core` was only a test dep. Appendix E.                                                                                                                                                                                                                                                                                                                                                             | P2 (done with Phase 0 consolidation) |
-| `mcp`       | MCP tools, stdio server.                                                                                                                                                                                        | v0.1.0. **`bindName` not idempotent (second freeze throws); HTTP auth is advisory (no session/bearer verification) and the raw engine handler is exported; `enabled: false` still mounts; `ToolProvider.invoke` bypasses the execution envelope.** Appendix D.                                                                                                                                                                                                                                                                                                                                                                                    | P1                                   |
-| `workflows` | Durable workflows over OpenWorkflow.                                                                                                                                                                            | Newest package (ADR-0140). Process-wide runtime/client/worker singletons leak and collide; engine-shape casts live outside `engine/`; memory backend diverges from the real backend (pagination/filters/retry/rerun); invalid config silently dropped; `WorkerHandle` exposes the raw engine worker. Appendix E.                                                                                                                                                                                                                                                                                                                                  | P1                                   |
-| adapters    | `mail-resend`, `jobs-pg-boss` remain. **`store-redis` is removed; `mail-smtp` is merged into `@kwiva/mail`** (owner decisions). `auth-better-auth` is absorbed into `@kwiva/auth` per Appendix F (if accepted). | `mail-resend` installer/transport cleanup; pg-boss sync enqueue can silently lose jobs. Appendix B (SMTP findings move to `mail`; store-redis evidence is historical).                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | P1/P2                                |
+| Package     | Verified role / strength                                                                                                                                                                                            | Candidate work (from evidence)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Priority                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `core`      | Kernel, config, context, errors, store, model IR. Zero internal deps.                                                                                                                                               | Barrel curation (272 exports); config error handling; discovery parallelism; service lifecycle; hand-rolled path helpers; ALS collapse. **New: reverse status map mislabels 500s (`codeForStatus`), lossy tenant key escaping, store connections never disposed, services built against an empty bag, cache/kv config frozen at first use, `abort()` drops headers.** Appendix C.                                                                                                                                                                                                                                                                 | P0/P1                                |
+| `http`      | Routing, controller, pipeline, WS, SSE, OpenAPI. Single error contract.                                                                                                                                             | Async schema bug; per-request closures; wasted `sourceOf`; Set-Cookie; cookie parse; ip trust; dual pipeline decision; preflight handler; route mutation on boot. **New: WS upgrade bypasses HTTP context/config/auth scopes and can open unvalidated connections; permission checker snapshotted at mount; thrown 404 Responses replaced; auto-REST missing from manifest; malformed JSON treated as no body.** Appendix C.                                                                                                                                                                                                                      | P0/P1                                |
+| `data`      | Model IR + Kysely compiler + migrations + FTS. Single SQL home.                                                                                                                                                     | **P0: auto-REST is unscoped/unauthenticated and mass-assigns every column (a PATCH can change the PK and overwrite another row); `orWhere` folding changes boolean semantics after the first OR.** P1: non-transactional instance writes (bigint crashes `JSON.stringify` diffing), `prepareWrite` skipped on update, inconsistent PK resolution, tenant-scope silent bypasses, migration generation misses FKs/indexes/pivots, aggregate terminals invalid with `withCount`, read-then-write races, nested savepoint semantics, process-wide model/PGlite state, engine types in the public barrel, 162 `any`. 5 oversize functions. Appendix E. | P0/P1                                |
+| `auth`      | Sessions, cookies, policies, gates, identity flows.                                                                                                                                                                 | **P0: login/register/session responses return the stored password hash and raw session record; shipped controller disables login rate limiting by default.** Plus timing leak, cookie lifetime/Secure gaps, no CSRF, `apiTokenAuth` skips auth scope, reset-token burn-before-write, global policy registry. Appendix B.                                                                                                                                                                                                                                                                                                                          | P0                                   |
+| `events`    | Bus, listeners, subscribers, outbox bridge.                                                                                                                                                                         | Listener cleanup handles dropped; one failing pattern handler aborts delivery; queue driver fire-and-forget; four process-wide singletons. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | P1                                   |
+| `jobs`      | Jobs, queues, scheduler, batch/chain/outbox.                                                                                                                                                                        | Poison-record loop; attempt double-count; no claim/lease across workers; durable ack/fail unawaited; retry loses record; scheduler lock leak; batch settlement leak; unique-key typing/namespacing. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                   | P1                                   |
+| `mail`      | Mailables, templates, transports.                                                                                                                                                                                   | `queue()` delivers immediately; `later()` is an in-process timer; markdown/string templates are an HTML-injection surface; address formatting not RFC-safe; config transport selection disconnected. Appendix B.                                                                                                                                                                                                                                                                                                                                                                                                                                  | P1                                   |
+| `client`    | Eden typed client + TanStack hooks.                                                                                                                                                                                 | 3 oversize functions (`useForm` 120, `createTransport` 90, `useWsSubscription` 83). **New: path params not encoded in the treaty path (path/query injection); failed token refresh discards the original 401; 500s mislabeled; treaty typed as `any` behind casts; server query client is a fresh instance per call; WS socket registry leaks.** Appendix C.                                                                                                                                                                                                                                                                                      | P1                                   |
+| `ui`        | Pages, layouts, navigation, SSR, islands.                                                                                                                                                                           | Two route matchers (UI vs Elysia) can diverge; only the UI one is gated. **New: named page middleware silently skipped (auth bypass); route cache not scoped by user identity; `useSearch` can loop forever; direct hydration of an unmatched URL throws; UI middleware loses staged headers and has no halt semantics; two renderers with different contract coverage.** Appendix C.                                                                                                                                                                                                                                                             | P0/P1                                |
+| `cli`       | `kwiva` binary, dev/build, generators, scaffold.                                                                                                                                                                    | **P0: `{--opt=}` parses as an empty-string default, so plain `kwiva build` writes to `./client` and `kwiva build --out src` recursively deletes the app's `src`; `queue:work`/`workflows:work` are broken. `kwiva migrate` fails on the scaffolded app.** Plus dev supervisor ignores child exit, `queue:work` returns after 25 ms, `kwiva test` calls `process.exit`, `RunOptions.root` not threaded. Appendix D.                                                                                                                                                                                                                                | P0/P1                                |
+| `testing`   | In-process boot seam and HTTP helpers.                                                                                                                                                                              | Used at runtime by the helpdesk example while declared a devDependency. **`withApp` teardown bypasses `shutdown()`/kernel disposal, can poison the harness permanently, and leaks config-section singletons; `bootAppFromRoot` has no partial-failure cleanup; unbounded `modelsByRoot`.** Appendix D.                                                                                                                                                                                                                                                                                                                                            | P1                                   |
+| `storage`   | Disk abstraction over files-sdk.                                                                                                                                                                                    | v0.1.0. Adapter-returned keys are only safety-checked, not tenant-contains-checked (`disk.ts:118-126`); `Disk` records upload bodies by default (unbounded memory); `DiskLike` surface duplicated across four implementations; config fields unvalidated. Appendix E.                                                                                                                                                                                                                                                                                                                                                                             | P1/P2                                |
+| `search`    | 51-line re-export shim over `data`.                                                                                                                                                                                 | **Owner decision: merge into `@kwivajs/data` and delete the package.** The implementation already lives in `packages/data/src/search/`; rewire cli/testing/helpdesk imports, move the identity test, update lockfile/barrel/package map. `@kwivajs/core` was only a test dep. Appendix E.                                                                                                                                                                                                                                                                                                                                                         | P2 (done with Phase 0 consolidation) |
+| `mcp`       | MCP tools, stdio server.                                                                                                                                                                                            | v0.1.0. **`bindName` not idempotent (second freeze throws); HTTP auth is advisory (no session/bearer verification) and the raw engine handler is exported; `enabled: false` still mounts; `ToolProvider.invoke` bypasses the execution envelope.** Appendix D.                                                                                                                                                                                                                                                                                                                                                                                    | P1                                   |
+| `workflows` | Durable workflows over OpenWorkflow.                                                                                                                                                                                | Newest package (ADR-0140). Process-wide runtime/client/worker singletons leak and collide; engine-shape casts live outside `engine/`; memory backend diverges from the real backend (pagination/filters/retry/rerun); invalid config silently dropped; `WorkerHandle` exposes the raw engine worker. Appendix E.                                                                                                                                                                                                                                                                                                                                  | P1                                   |
+| adapters    | `mail-resend`, `jobs-pg-boss` remain. **`store-redis` is removed; `mail-smtp` is merged into `@kwivajs/mail`** (owner decisions). `auth-better-auth` is absorbed into `@kwivajs/auth` per Appendix F (if accepted). | `mail-resend` installer/transport cleanup; pg-boss sync enqueue can silently lose jobs. Appendix B (SMTP findings move to `mail`; store-redis evidence is historical).                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | P1/P2                                |
 
 ---
 
@@ -427,16 +427,16 @@ each row with file:line issues.
    package-consolidation decisions:
    - **Remove `packages/store-redis`.** Update the lockfile, remove the
      `ioredis` engine-allowlist entry, the barrel snapshot entry and the package
-     map section. Any Redis needs go through `@kwiva/core`'s store drivers.
-   - **Merge `@kwiva/search` into `@kwiva/data`.** The implementation already
+     map section. Any Redis needs go through `@kwivajs/core`'s store drivers.
+   - **Merge `@kwivajs/search` into `@kwivajs/data`.** The implementation already
      lives in `packages/data/src/search/`; delete the shim package, rewire
-     `@kwiva/cli` (`commands/platform.ts:31`), `@kwiva/testing`
+     `@kwivajs/cli` (`commands/platform.ts:31`), `@kwivajs/testing`
      (`boot/config-sections.ts:21`) and the helpdesk example from
-     `@kwiva/search` to `@kwiva/data`, and update the package map/feature
+     `@kwivajs/search` to `@kwivajs/data`, and update the package map/feature
      catalog. The shim's identity test moves to `data`.
-   - **Merge `@kwiva/mail-smtp` into `@kwiva/mail`.** Move the Nodemailer
+   - **Merge `@kwivajs/mail-smtp` into `@kwivajs/mail`.** Move the Nodemailer
      transport under `packages/mail/src/transports/`, move `nodemailer` and
-     `@types/nodemailer` to `@kwiva/mail`'s manifest, change the engine allowlist
+     `@types/nodemailer` to `@kwivajs/mail`'s manifest, change the engine allowlist
      owner to `packages/mail`, update `mail.transport` config/docs, delete the
      package and update the lockfile/barrel snapshot/package map.
      Do not leave stale engine-allowlist entries or workspace references behind.
@@ -545,7 +545,7 @@ Package-level P1s from Appendices B–E that are not already in Phase 1–4:
 - **jobs-pg-boss:** observable enqueue failures, awaited settlement,
   send-before-delete retry, all-or-nothing leasing, start/restore in the
   installer, wire `lease()` into the worker.
-- **mail + remaining adapters:** back `queue()`/`later()` with `@kwiva/jobs`;
+- **mail + remaining adapters:** back `queue()`/`later()` with `@kwivajs/jobs`;
   escape template interpolation and sanitize markdown; RFC-safe addresses;
   wire config transport selection; `mail-resend` disposer and provider-error
   detail. The SMTP transport moves into `mail` (Phase 0), so fix its TLS
@@ -579,7 +579,7 @@ entry in the deferred list.
 - Repo-wide dedupe: one Standard Schema reader, one path normalizer, one route
   matcher, one page renderer, one `issuesToFields`.
 - Reconcile the stale readiness docs: package count (19 → 20 with
-  `@kwiva/workflows`), `defineX` count (23 → 24), functionality gates (12 → 13),
+  `@kwivajs/workflows`), `defineX` count (23 → 24), functionality gates (12 → 13),
   and the pre-Phase-3 statuses still written in `03`/`05`.
 
 Exit: `bun run ci` faster; CI catches Windows regressions; no unsupported perf
@@ -636,12 +636,12 @@ Full audit read every non-test source file in the nine packages. This digest
 keeps the P0/P1 items; the full report is in the audit session
 `ses_dab2a92deffe00jAH8jnwJVFXW` if it needs to be recovered.
 
-> Update: `@kwiva/store-redis` is removed by owner decision; its section below
-> is historical evidence only. `@kwiva/mail-smtp` is merged into
-> `@kwiva/mail`, so its findings move with the transport into the `mail`
+> Update: `@kwivajs/store-redis` is removed by owner decision; its section below
+> is historical evidence only. `@kwivajs/mail-smtp` is merged into
+> `@kwivajs/mail`, so its findings move with the transport into the `mail`
 > package (the TLS/disposer work still applies, just at the new home).
 
-### `@kwiva/auth` (P0)
+### `@kwivajs/auth` (P0)
 
 - **P0 · Secret leakage in responses.** `login` returns the whole user record,
   including `user.password` (the scrypt hash), plus the raw session id in the
@@ -675,7 +675,7 @@ keeps the P0/P1 items; the full report is in the audit session
   non-atomic `rotateSession`, process-wide default stores/limiters, stale
   client hooks, scrypt-only hashes.
 
-### `@kwiva/events` (P1)
+### `@kwivajs/events` (P1)
 
 - Attach cleanup handles are dropped (`bus/install.ts:87`), so re-installing the
   bus leaves old listeners attached forever.
@@ -688,7 +688,7 @@ keeps the P0/P1 items; the full report is in the audit session
   per-emit middleware rebuild/re-sort/regex compile, non-atomic deferred flush,
   global monkey-patching fakes.
 
-### `@kwiva/jobs` (P1)
+### `@kwivajs/jobs` (P1)
 
 - **Poison record**: `processRecord` has no catch around `executeWithRetry`
   (`worker/worker.ts:169-251`); a control-flow throw leaves the record
@@ -711,7 +711,7 @@ keeps the P0/P1 items; the full report is in the audit session
 - Hand-rolled AES-GCM (`queue/aes-gcm.ts`) is a high-risk primitive to own; no
   key id/rotation in the envelope.
 
-### `@kwiva/jobs-pg-boss` (P1)
+### `@kwivajs/jobs-pg-boss` (P1)
 
 - Sync `enqueue` fires `persist()` without awaiting (`mirror.ts:320-331`); a
   failed `boss.send` leaves the mirror claiming the job exists, and the worker
@@ -723,11 +723,11 @@ keeps the P0/P1 items; the full report is in the audit session
 - `installPgBossQueue` never starts the engine and its disposer resets to a
   fresh memory queue instead of restoring the previous (`index.ts:22-31`).
 
-### `@kwiva/mail` + SMTP/Resend (P1)
+### `@kwivajs/mail` + SMTP/Resend (P1)
 
 - `queue()` sends immediately (`mail/define-mail.ts:34-42`); `later()` is an
   uncancellable in-process `setTimeout` (`mail/deliver.ts:36-51`). Wire both to
-  `@kwiva/jobs`.
+  `@kwivajs/jobs`.
 - HTML injection: markdown/string interpolation is unescaped before `marked`
   (`templates/markdown.ts:9-18`, `templates/string.ts:24-35`), and
   `mailPanel` injects raw content (`templates/components.ts:20-27`).
@@ -739,7 +739,7 @@ keeps the P0/P1 items; the full report is in the audit session
 - Config-based transport selection exists but is never used
   (`transports/registry.ts:37-43` vs `transports/transports.ts:25-33`).
 
-### `@kwiva/store-redis` (P1)
+### `@kwivajs/store-redis` (P1)
 
 - `purpose` is ignored, so cache and KV share one keyspace and `clear()`
   cross-wipes them (`src/store.ts:133-136`; core passes purpose at
@@ -749,7 +749,7 @@ keeps the P0/P1 items; the full report is in the audit session
 - Each `createStore` leaks a new ioredis client; uninstall never disconnects.
 - `get()` is a `GET`+`PTTL` race (`src/store.ts:76-82`); use a pipeline/Lua.
 
-### `@kwiva/auth-better-auth` (P1)
+### `@kwivajs/auth-better-auth` (P1)
 
 - The production-secret guard depends on `NODE_ENV` (`server/provider.ts:17-26`);
   without it a public fallback secret is used. Fail closed instead.
@@ -777,7 +777,7 @@ Full audit read every non-test source file in the four packages. Engine seals
 and the package graph are clean for these packages. No unconditional P0; the
 items marked _security_ are conditional P0s that must be closed before v1.
 
-### `@kwiva/core`
+### `@kwivajs/core`
 
 - **Reverse status map is ambiguous.** `codeForStatus(500)` returns
   `SEARCH_NOT_CONFIGURED` because four codes map to 500 and the first
@@ -811,7 +811,7 @@ items marked _security_ are conditional P0s that must be closed before v1.
   `auth()` collapses the tri-state; `tap` doesn't await; `afterResponse` O(n²)
   drain; discovery misses `.test.tsx`/`.spec.ts` and imports serially.
 
-### `@kwiva/http`
+### `@kwivajs/http`
 
 - **Middleware halt semantics.** `runMiddleware` returns `null` when `next()`
   was never called, and the caller treats `null` as continue
@@ -850,7 +850,7 @@ items marked _security_ are conditional P0s that must be closed before v1.
   stream backpressure/error handling; unbounded WS registries; `HttpMethod`
   excludes HEAD/OPTIONS; duplicated `issuesToFields`.
 
-### `@kwiva/client`
+### `@kwivajs/client`
 
 - **Path params are not encoded** in `substitutePath` (`src/route-codec.ts:62-83`)
   while `buildRouteUrl` does encode (`:86-101`) → path traversal/query
@@ -869,7 +869,7 @@ items marked _security_ are conditional P0s that must be closed before v1.
   `initClient` requires `baseUrl` with an in-process instance; persistence
   restore is a stub.
 
-### `@kwiva/ui`
+### `@kwivajs/ui`
 
 - **Named page middleware is silently skipped** (`src/render/route.ts:62-68`):
   `if (typeof ref === "string") continue;` - _security_ for `middleware: ["auth"]`.
@@ -923,7 +923,7 @@ Generator path traversal and shell injection were specifically checked and
 were **not** found: all spawns use argv arrays, and generator segments are
 kebab-cased. `assets.ts` has a careful traversal defense.
 
-### `@kwiva/cli` (P0)
+### `@kwivajs/cli` (P0)
 
 - **P0 · `{--opt=}` is an empty-string default.**
   `command/signature.ts:64-76` + `command/parse.ts:121-129`. Consequences:
@@ -983,7 +983,7 @@ kebab-cased. `assets.ts` has a careful traversal defense.
   read-only commands apply config side effects; queue/event commands operate on
   per-process memory.
 
-### `@kwiva/testing` (P1)
+### `@kwivajs/testing` (P1)
 
 - **P1 · `withApp` teardown bypasses coordinated shutdown.** It calls
   `server.stop()` and `teardownTestDb()` but never drains `waitUntil` or
@@ -1006,7 +1006,7 @@ kebab-cased. `assets.ts` has a careful traversal defense.
   import errors; boot tests call `stop()` and leak PGLite; temp dirs not
   removed.
 
-### `@kwiva/mcp` (P1)
+### `@kwivajs/mcp` (P1)
 
 - **P1 · `bindName` is not idempotent.** After a first bind the tool is sealed,
   so a second bind with the same name throws (`tool/define-mcp-tool.ts:32-43`);
@@ -1056,7 +1056,7 @@ operators, quotes identifiers and binds values; FTS language is sanitized and
 parameterized. Unsafe raw fragments are the explicitly developer-supplied
 migration expressions and generated-source interpolation.
 
-### `@kwiva/data` (P0)
+### `@kwivajs/data` (P0)
 
 - **P0 · Auto-REST is unsafe by default.**
   `rest/routes.ts:80-150` builds a root builder with no tenant id, checks no
@@ -1069,7 +1069,7 @@ migration expressions and generated-source interpolation.
   different row. Cross-tenant list/get/update/delete follows from the missing
   scope. Delete returns 204 for a missing row (`routes.ts:143-147`).
   → Require an explicit actor/tenant in the REST spec, authorize in
-  `@kwiva/http`, guard PK/system/tenant fields, never allow PK changes.
+  `@kwivajs/http`, guard PK/system/tenant fields, never allow PK changes.
 - **P0 · `orWhere` folding is not left-associative.**
   `query/grammars/pg.ts:66-75` keeps `connector = "or"` once seen, so
   `A and B or C and D` compiles to `(((A and B) or C) or D)` instead of
@@ -1164,17 +1164,17 @@ migration expressions and generated-source interpolation.
   `void bound`), circular imports, factory/seed issues, `SubQuery` edge cases,
   empty `where` groups.
 
-### `@kwiva/search`
+### `@kwivajs/search`
 
-- P2: `@kwiva/core` is a runtime dependency used only by tests
+- P2: `@kwivajs/core` is a runtime dependency used only by tests
   (`package.json:32` vs `src/index.test.ts:3`); two packages for one
   implementation; the shim's type re-exports are a subset of data's.
-  → **Owner decision: merge into `@kwiva/data` now.** Delete the package,
-  rewire cli/testing/helpdesk consumers to `@kwiva/data`, move the identity
+  → **Owner decision: merge into `@kwivajs/data` now.** Delete the package,
+  rewire cli/testing/helpdesk consumers to `@kwivajs/data`, move the identity
   test (`index.test.ts:14-17`) into data, and update the lockfile, barrel
   snapshot and package-map docs.
 
-### `@kwiva/storage`
+### `@kwivajs/storage`
 
 - **P1 · Adapter-returned keys are only checked for safety, not tenant
   containment.** `guardMeta` calls `assertSafeKey` only (`storage/disk.ts:118-126`);
@@ -1194,7 +1194,7 @@ migration expressions and generated-source interpolation.
   each other; `assertSafeKey` allows NUL/empty segments/encoded traversal and
   disagrees with `tenantKeyToken` in `withTenant`; unbounded asset cache.
 
-### `@kwiva/workflows`
+### `@kwivajs/workflows`
 
 - **P1 · Process-wide runtime singletons leak and collide.**
   `runtime.ts:52-53` holds `current`/`activeWorker` globally; `initWorkflows`
@@ -1241,7 +1241,7 @@ decisions and how they intersect this refactor plan.
 ### Status and fixed decisions
 
 - Planning only; no repository files changed.
-- Keep **`@kwiva/auth`** as the app-facing package name.
+- Keep **`@kwivajs/auth`** as the app-facing package name.
 - **Hard cutover** to Better Auth (BA) now: native Kwiva auth is replaced,
   greenfield data only, no user/session migration.
 - Keep the Kwiva authZ APIs (`definePolicy`, `defineGate`, `can`, `authorize`,
@@ -1249,8 +1249,8 @@ decisions and how they intersect this refactor plan.
   the role/ACL source of truth.
 - It is a breaking post-v1 change: ADR amendment, major changeset, migration
   guide, scorecard updates and an explicit version decision.
-- Hard rules still apply: app code imports only `@kwiva/*`; BA and
-  `@better-auth/*` are sealed inside `@kwiva/auth`; the graph stays acyclic;
+- Hard rules still apply: app code imports only `@kwivajs/*`; BA and
+  `@better-auth/*` are sealed inside `@kwivajs/auth`; the graph stays acyclic;
   every app-facing construct remains a `defineX` factory or a plain config
   section.
 
@@ -1263,11 +1263,11 @@ assuming one.
 
 ### Target architecture
 
-- `@kwiva/auth` is the only package allowed to import `better-auth` and the
+- `@kwivajs/auth` is the only package allowed to import `better-auth` and the
   `@better-auth/*` adapters it needs.
 - Move `packages/auth-better-auth` into `packages/auth/src/server/` (or
   `provider/`) and **delete `packages/auth-better-auth`**.
-- `@kwiva/auth` gains `@kwiva/data` for `getKysely()`; `@kwiva/data` must not
+- `@kwivajs/auth` gains `@kwivajs/data` for `getKysely()`; `@kwivajs/data` must not
   depend on auth.
 - BA becomes the sole auth engine: no native session store, password hashing,
   cookie signing, login/register controller, token/reset/2FA/magic-link/OAuth
@@ -1301,9 +1301,9 @@ missing secret, `testUtils`, insecure cookies or missing trusted origins.
   where possible but map to BA options/plugins.
 
 Reconciliation with this plan: the `secondaryStorage: "redis"` option must
-resolve through `@kwiva/core`'s store drivers (Keyv Redis), **not** the removed
-`@kwiva/store-redis` package. The generic rate limiter moves from `@kwiva/auth`
-to `@kwiva/core` and `@kwiva/mcp` is rewired to it.
+resolve through `@kwivajs/core`'s store drivers (Keyv Redis), **not** the removed
+`@kwivajs/store-redis` package. The generic rate limiter moves from `@kwivajs/auth`
+to `@kwivajs/core` and `@kwivajs/mcp` is rewired to it.
 
 ### Plugin and authorization integration
 
@@ -1345,7 +1345,7 @@ to `@kwiva/core` and `@kwiva/mcp` is rewired to it.
 | Phase | Work                                                                                                                                                                                               | Gate                                           |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | A     | ADR + docs contract, changeset draft                                                                                                                                                               | docs review, no code                           |
-| B     | Core seam: move rate limiter to `@kwiva/core`, extend `AuthScope` additively                                                                                                                       | workspace typecheck, core/mcp tests            |
+| B     | Core seam: move rate limiter to `@kwivajs/core`, extend `AuthScope` additively                                                                                                                     | workspace typecheck, core/mcp tests            |
 | C     | Replace package: move adapter, add BA deps, delete native modules, implement config/plugin/server/mount/session/middleware + KV-backed `SecondaryStorage`, delete `auth-better-auth`, update gates | functionality suite, typecheck                 |
 | D     | AuthZ bridge: `authorization` config, `ba` metadata on policies/gates, admin/org APIs                                                                                                              | auth tests, functionality gates                |
 | E     | Client and hooks: generated auth client wrapper, `useSession`, keep `useCan`                                                                                                                       | typecheck, UI/client tests                     |
@@ -1354,7 +1354,7 @@ to `@kwiva/core` and `@kwiva/mcp` is rewired to it.
 
 ### Acceptance criteria
 
-- `@kwiva/auth` is the only BA importer; `packages/auth-better-auth` no longer
+- `@kwivajs/auth` is the only BA importer; `packages/auth-better-auth` no longer
   exists.
 - No native auth runtime remains.
 - BA handler mounted at `basePath`; email/password and configured plugins work
@@ -1366,5 +1366,5 @@ to `@kwiva/core` and `@kwiva/mcp` is rewired to it.
   end-to-end coverage.
 - `testUtils` cannot appear in production config; secondary storage is
   KV-backed and config-selectable.
-- `@kwiva/mcp` uses the core rate limiter.
+- `@kwivajs/mcp` uses the core rate limiter.
 - `bun run ci`, `verify:pack` and `verify:scaffold` are green.

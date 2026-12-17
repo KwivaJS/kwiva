@@ -11,7 +11,7 @@
 // ref and pass the value in. Verification is constant-time and never
 // distinguishes "tampered" from "expired" on the wire.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 import { defineMiddleware, type Middleware } from "./define-middleware";

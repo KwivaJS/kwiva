@@ -4,7 +4,7 @@ import {
   createAppContext,
   createLogger,
   runWithAfterResponse,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { createEventBus, type MountableListener } from "./bus";
 import { defineEvent } from "./event/define-event";

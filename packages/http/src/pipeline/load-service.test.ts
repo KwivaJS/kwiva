@@ -10,7 +10,7 @@ import {
   currentContext,
   defineService,
   loadService,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { defineController, type Middleware } from "../index";
 import { bootApp } from "../server/boot";

@@ -9,23 +9,23 @@ else is process memory.
 Public entry points: `event.emit()`, `emit(event, data)` helper,
 `bus.emit(event|name, payload)`.
 
-| Step | Implementation | Package | Persistence |
-| --- | --- | --- | --- |
-| 1. Contract definition | `defineEvent(options)` builds a frozen-ish object with a private registry | events | none |
-| 2. Registration | `mountEventUnits` calls `bus.register(event, name)` at boot | events, core | none |
-| 3. Metadata resolution | **No metadata exists** beyond payload | — | — |
-| 4. Construction | Payload is a plain object supplied by the caller | — | — |
-| 5. Validation | `validateStandard(schema, data)` when `options.schema` is set; throws `ValidationError` before fan-out (`define-event.ts:150-159`) | events, core | none |
-| 6. Enrichment | **None** (no id/timestamp/tenant/actor/correlation) | — | — |
-| 7. Serialization | **None** — handlers receive the live object reference | — | — |
-| 8. Publication | `event.emit` → `dispatchAll(registry.handlers(), data)`; bus adds middleware/pattern listeners first | events | none |
-| 9. Listener resolution | Snapshot of priority-sorted handlers from the per-event registry (`subscribers.ts:78-92`) | events | none |
-| 10. Listener execution | Concurrent `Promise.all` for `emit`; sequential for `emitUntil` | events | none |
-| 11. Error handling | First rejection wrapped as `KwivaError("INTERNAL")` or rethrown typed; other listener failures are discarded | events, core | none |
-| 12. Retry | Listener-level only, and only for `queue`d listeners through `runWithRetry` (in-process) | events | none |
-| 13. Acknowledgement | **No concept** | — | — |
-| 14. Persistence | **None** | — | — |
-| 15. Completion/cleanup | Registry entries stay until `unsubscribe`/`forget`/bus disposal | events | none |
+| Step                   | Implementation                                                                                                                     | Package      | Persistence |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- |
+| 1. Contract definition | `defineEvent(options)` builds a frozen-ish object with a private registry                                                          | events       | none        |
+| 2. Registration        | `mountEventUnits` calls `bus.register(event, name)` at boot                                                                        | events, core | none        |
+| 3. Metadata resolution | **No metadata exists** beyond payload                                                                                              | —            | —           |
+| 4. Construction        | Payload is a plain object supplied by the caller                                                                                   | —            | —           |
+| 5. Validation          | `validateStandard(schema, data)` when `options.schema` is set; throws `ValidationError` before fan-out (`define-event.ts:150-159`) | events, core | none        |
+| 6. Enrichment          | **None** (no id/timestamp/tenant/actor/correlation)                                                                                | —            | —           |
+| 7. Serialization       | **None** — handlers receive the live object reference                                                                              | —            | —           |
+| 8. Publication         | `event.emit` → `dispatchAll(registry.handlers(), data)`; bus adds middleware/pattern listeners first                               | events       | none        |
+| 9. Listener resolution | Snapshot of priority-sorted handlers from the per-event registry (`subscribers.ts:78-92`)                                          | events       | none        |
+| 10. Listener execution | Concurrent `Promise.all` for `emit`; sequential for `emitUntil`                                                                    | events       | none        |
+| 11. Error handling     | First rejection wrapped as `KwivaError("INTERNAL")` or rethrown typed; other listener failures are discarded                       | events, core | none        |
+| 12. Retry              | Listener-level only, and only for `queue`d listeners through `runWithRetry` (in-process)                                           | events       | none        |
+| 13. Acknowledgement    | **No concept**                                                                                                                     | —            | —           |
+| 14. Persistence        | **None**                                                                                                                           | —            | —           |
+| 15. Completion/cleanup | Registry entries stay until `unsubscribe`/`forget`/bus disposal                                                                    | events       | none        |
 
 Async boundaries: one per handler; `afterResponse` defers to the request scope
 or a microtask. Error propagation: `emit` rejects on the first handler failure;
@@ -37,51 +37,51 @@ lost.
 Public entry points: `dispatch(job, input, opts)`, `dispatchSync`,
 `dispatchChain`, `dispatchBatch`, `startWorker(options)`.
 
-| Step | Implementation | Persistence |
-| --- | --- | --- |
-| 1. Definition | `defineJob(options)` freezes a definition; const is identity | none |
-| 2. Registration | None needed in memory; pg-boss needs a `jobs` key registry to decode envelopes | app config |
-| 3. Configuration | queue/tries/backoff/timeout/unique/priority/afterCommit/encrypted | none |
-| 4. Payload construction | Caller input | none |
-| 5. Validation | `validateJobInput` on dispatch and before each attempt | none |
-| 6. Dispatch | `realDispatch` (`dispatch.ts:61-139`) | engine |
-| 7. Queue selection | `opts.queue ?? job.queue`; priority from call → job → connection | none |
-| 8. Serialization | Memory engine stores the object; pg-boss mirror stores an envelope with `jobKey` | backend |
-| 9. Persistence | `engine.enqueue` → memory Map or `boss.send` | memory / Postgres |
-| 10. Scheduling | `runAt` from `delayMs`/`runAt`; `due(now)` filters | record field |
-| 11. Worker discovery | Polling `startWorker`; no registry announcement | none |
-| 12. Acquisition | `engine.due(now)` + in-process `claimRecord` | none |
-| 13. Locking/reservation | Process-local claim `WeakMap`; pg-boss lock only via unused `lease()` | none / Postgres |
-| 14. Execution | `executeWithRetry` → `runAttempt` → `executeJobOnce` → middleware → handler | none |
-| 15. Retry | In-process sleeps with backoff/jitter; attempt not persisted | none |
-| 16. Failure | `settleFailure`: engine `fail`/`complete`, failed registry, `onFailure` | memory registry |
-| 17. Completion | `settleSuccess`: `ack`/`complete`, unique settle, `onSuccess` | backend |
-| 18. Cleanup | Claim released in `finally`; record removed by engine | backend |
+| Step                    | Implementation                                                                   | Persistence       |
+| ----------------------- | -------------------------------------------------------------------------------- | ----------------- |
+| 1. Definition           | `defineJob(options)` freezes a definition; const is identity                     | none              |
+| 2. Registration         | None needed in memory; pg-boss needs a `jobs` key registry to decode envelopes   | app config        |
+| 3. Configuration        | queue/tries/backoff/timeout/unique/priority/afterCommit/encrypted                | none              |
+| 4. Payload construction | Caller input                                                                     | none              |
+| 5. Validation           | `validateJobInput` on dispatch and before each attempt                           | none              |
+| 6. Dispatch             | `realDispatch` (`dispatch.ts:61-139`)                                            | engine            |
+| 7. Queue selection      | `opts.queue ?? job.queue`; priority from call → job → connection                 | none              |
+| 8. Serialization        | Memory engine stores the object; pg-boss mirror stores an envelope with `jobKey` | backend           |
+| 9. Persistence          | `engine.enqueue` → memory Map or `boss.send`                                     | memory / Postgres |
+| 10. Scheduling          | `runAt` from `delayMs`/`runAt`; `due(now)` filters                               | record field      |
+| 11. Worker discovery    | Polling `startWorker`; no registry announcement                                  | none              |
+| 12. Acquisition         | `engine.due(now)` + in-process `claimRecord`                                     | none              |
+| 13. Locking/reservation | Process-local claim `WeakMap`; pg-boss lock only via unused `lease()`            | none / Postgres   |
+| 14. Execution           | `executeWithRetry` → `runAttempt` → `executeJobOnce` → middleware → handler      | none              |
+| 15. Retry               | In-process sleeps with backoff/jitter; attempt not persisted                     | none              |
+| 16. Failure             | `settleFailure`: engine `fail`/`complete`, failed registry, `onFailure`          | memory registry   |
+| 17. Completion          | `settleSuccess`: `ack`/`complete`, unique settle, `onSuccess`                    | backend           |
+| 18. Cleanup             | Claim released in `finally`; record removed by engine                            | backend           |
 
 ## 3. Workflow execution trace
 
 Public entry points: `defineWorkflow(...).start()`, `.schedule()`,
 `initWorkflows`, `startWorker`, `sendWorkflowSignal`, `cancelWorkflowRun`.
 
-| Step | Implementation | Persistence |
-| --- | --- | --- |
-| 1. Definition | `defineWorkflow(options, handler)` → OpenWorkflow spec + fn | none |
-| 2. Registration | `registerWorkflows` → `client.implementWorkflow(spec, fn)` | runtime map |
-| 3. Trigger | `client.runWorkflow(spec, input, options)` | backend |
-| 4. Execution instance | OpenWorkflow `workflow_runs` row | Postgres/PGLite |
-| 5. Initial state | Run row with input, status, availableAt | backend |
-| 6. Step resolution | Replay walks the handler; each `step.run` consults step history | backend read |
-| 7. Step execution | OpenWorkflow creates a step attempt, runs the function, persists output | backend |
-| 8. Result persistence | Step attempt output stored; replay returns it without re-running | backend |
-| 9. Retry/recovery | Step retry policy, workflow retry policy, lease expiry, `rescheduleWorkflowRunAfterFailedStepAttempt` | backend |
-| 10. Timed waits | `step.sleep` → `SleepSignalError` parks the run with `availableAt` | backend |
-| 11. Event waits | `step.waitForSignal` → signal-wait step context; `sendSignal` wakes matching runs | backend |
-| 12. Branching/parallel | Ordinary TypeScript control flow inside the handler; parallel branches are fenced by the engine | backend |
-| 13. Compensation | **No framework primitive**; app-level `try/catch` inside the handler | app |
-| 14. Completion | `completeWorkflowRun` writes output and status | backend |
-| 15. Failure | `failWorkflowRun` retries or marks failed per policy | backend |
-| 16. Cancellation | `client.cancelWorkflowRun(id)` → `cancelWorkflowRun` | backend |
-| 17. History/cleanup | OpenWorkflow tables; retention not configured by Kwiva | backend |
+| Step                   | Implementation                                                                                        | Persistence     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- | --------------- |
+| 1. Definition          | `defineWorkflow(options, handler)` → OpenWorkflow spec + fn                                           | none            |
+| 2. Registration        | `registerWorkflows` → `client.implementWorkflow(spec, fn)`                                            | runtime map     |
+| 3. Trigger             | `client.runWorkflow(spec, input, options)`                                                            | backend         |
+| 4. Execution instance  | OpenWorkflow `workflow_runs` row                                                                      | Postgres/PGLite |
+| 5. Initial state       | Run row with input, status, availableAt                                                               | backend         |
+| 6. Step resolution     | Replay walks the handler; each `step.run` consults step history                                       | backend read    |
+| 7. Step execution      | OpenWorkflow creates a step attempt, runs the function, persists output                               | backend         |
+| 8. Result persistence  | Step attempt output stored; replay returns it without re-running                                      | backend         |
+| 9. Retry/recovery      | Step retry policy, workflow retry policy, lease expiry, `rescheduleWorkflowRunAfterFailedStepAttempt` | backend         |
+| 10. Timed waits        | `step.sleep` → `SleepSignalError` parks the run with `availableAt`                                    | backend         |
+| 11. Event waits        | `step.waitForSignal` → signal-wait step context; `sendSignal` wakes matching runs                     | backend         |
+| 12. Branching/parallel | Ordinary TypeScript control flow inside the handler; parallel branches are fenced by the engine       | backend         |
+| 13. Compensation       | **No framework primitive**; app-level `try/catch` inside the handler                                  | app             |
+| 14. Completion         | `completeWorkflowRun` writes output and status                                                        | backend         |
+| 15. Failure            | `failWorkflowRun` retries or marks failed per policy                                                  | backend         |
+| 16. Cancellation       | `client.cancelWorkflowRun(id)` → `cancelWorkflowRun`                                                  | backend         |
+| 17. History/cleanup    | OpenWorkflow tables; retention not configured by Kwiva                                                | backend         |
 
 ## 4. Diagrams
 
@@ -247,9 +247,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant App
-  participant T as @kwiva/data transaction
+  participant T as @kwivajs/data transaction
   participant ALS as core transaction ALS
-  participant Ev as @kwiva/events
+  participant Ev as @kwivajs/events
   participant DDB as Database
   App->>T: transaction(fn)
   T->>ALS: runInTransaction(id)

@@ -1,6 +1,6 @@
 // Runtime shape checks for Panel config values. Every failure names the path.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 export function fail(path: string, expected: string): never {
   throw new TypeError(`panel.${path} ${expected}`);

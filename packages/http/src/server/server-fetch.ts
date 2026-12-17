@@ -5,7 +5,7 @@
 // of the network. The handler is installed once at boot and dropped on
 // shutdown; the shape mirrors Nitro's `$fetch`/server fetch seam.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 /** In-process request handler: receives a Request, returns a Response. */
 export type ServerFetchHandler = (

@@ -2,7 +2,7 @@
 title: ADR-0073 — Panel RPC surface
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/http
+scope: @kwivajs/panel, @kwivajs/http
 ---
 
 # ADR-0073 — Panel RPC surface
@@ -24,7 +24,7 @@ D2 — The endpoint set is `POST action`; `POST import` and `GET import/:id`;
 notifications` and `POST notifications/read`; `GET/PUT preferences`; `GET/POST
 views`; `POST comments`; `POST attachments`; `GET audit`; `GET health`.
 
-D3 — `@kwiva/panel/server` exports `createPanelController`, `validatePanelConfig`,
+D3 — `@kwivajs/panel/server` exports `createPanelController`, `validatePanelConfig`,
 `buildPanelContext` and `createPanelRouter`, plus internal adapters and runners
 (audit sink, policy scope, action runner, import runner, export runner, metric
 runner, preference store, search service, notification service).

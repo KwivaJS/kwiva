@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { defineCommand } from "@kwiva/core";
-import { listen } from "@kwiva/events";
+import { defineCommand } from "@kwivajs/core";
+import { listen } from "@kwivajs/events";
 
 import { formatCommandList } from "../command";
 import { createOutput } from "../io/output";

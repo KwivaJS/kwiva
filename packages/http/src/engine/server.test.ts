@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineController } from "../controller/define-controller";

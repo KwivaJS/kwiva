@@ -1,4 +1,4 @@
-// @kwiva/testing — `withApp` test harness (ADR-0024).
+// @kwivajs/testing — `withApp` test harness (ADR-0024).
 //
 // Boots the real app in-process through the shared `bootAppFromRoot` seam,
 // wires the fresh-PGLite-per-test lifecycle by default (each test file is
@@ -7,14 +7,14 @@
 // Sequential per file by default: nested `withApp` throws. Pass
 // `nesting: "reuse"` to join the active boot instead (ADR-0138/R-11).
 
-import { type RouteMap, type TypedClient } from "@kwiva/client";
-import type { ConfigDefinition, UnitRegistry } from "@kwiva/core";
-import { setupTestDb } from "@kwiva/data/testing";
+import { type RouteMap, type TypedClient } from "@kwivajs/client";
+import type { ConfigDefinition, UnitRegistry } from "@kwivajs/core";
+import { setupTestDb } from "@kwivajs/data/testing";
 import {
   type AppServer,
   type Controller,
   type ManifestEntry,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import {
   bootAppFromRoot,

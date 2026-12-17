@@ -3,7 +3,7 @@
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, test } from "bun:test";
-import { PolicyRegistry, definePolicy } from "@kwiva/auth";
+import { PolicyRegistry, definePolicy } from "@kwivajs/auth";
 
 import { validateMcpConfig } from "../config/mcp-config";
 import { createMcpServer } from "../mcp/mcp-adapter";

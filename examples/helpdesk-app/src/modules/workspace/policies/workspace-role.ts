@@ -1,5 +1,5 @@
-import { defineGate } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
+import { defineGate } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
 
 import type { Role } from "#/app/contracts";
 

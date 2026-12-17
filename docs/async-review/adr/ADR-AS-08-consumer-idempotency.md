@@ -1,7 +1,7 @@
 # ADR-AS-08 — Consumer idempotency
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`, `@kwiva/data`
+- **Scope**: `@kwivajs/events`, `@kwivajs/data`
 
 ## Context
 

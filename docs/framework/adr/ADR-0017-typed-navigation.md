@@ -2,7 +2,7 @@
 title: ADR-0017 — Typed soft navigation
 status: Accepted
 date: 2026-10-15
-scope: @kwiva/ui, @kwiva/cli
+scope: @kwivajs/ui, @kwivajs/cli
 ---
 
 # ADR-0017 — Typed soft navigation
@@ -69,15 +69,15 @@ repeat fetch. The seed carries the initial `url`, `component`, `props`, and
 
 ### D5 — Ownership and codegen
 
-- **Runtime** is owned by `@kwiva/ui`: `Link`, `useRouter`, `usePage`,
+- **Runtime** is owned by `@kwivajs/ui`: `Link`, `useRouter`, `usePage`,
   `hydrateApp`, `renderPageState`. Bun-native server-only serving (`createPagesController`,
-  layout discovery) lives behind the `@kwiva/ui/server` subpath so the main
+  layout discovery) lives behind the `@kwivajs/ui/server` subpath so the main
   barrel stays browser-parseable.
 - **Types** come from ADR-0014's codegen (`src/.kwiva/types/route-tree.gen.ts`,
-  emitted by `@kwiva/cli`), which augments the page registry and the client
-  route types. App code imports types from `@kwiva/*` only — no generated
+  emitted by `@kwivajs/cli`), which augments the page registry and the client
+  route types. App code imports types from `@kwivajs/*` only — no generated
   runtime imports.
-- **Transport** stays in `@kwiva/client` and native `fetch` (ADR-0016).
+- **Transport** stays in `@kwivajs/client` and native `fetch` (ADR-0016).
   Navigation introduces no engine and no new package edge beyond the existing
   `ui → client → http` chain (ADR-0009).
 
@@ -98,7 +98,7 @@ repeat fetch. The seed carries the initial `url`, `component`, `props`, and
 
 ## Amendment (R2 refinement)
 
-D5 still holds: head updates on soft visits are implemented inside `@kwiva/ui`
+D5 still holds: head updates on soft visits are implemented inside `@kwivajs/ui`
 with DOM APIs and a resolved `head` carried in the envelope/seed — no
 head-management package was adopted and no new engine seal was introduced. The
 seed now also carries `url` and `component`, fulfilling D4 literally, and
@@ -120,7 +120,7 @@ and the seed skeleton is emitted in the document prologue so streaming hydration
 can start early. Route-level `errorComponent`, `pendingComponent`,
 `notFoundComponent`, `validateSearch`, `beforeLoad`, blockers, focus/announce,
 scroll restoration, prefetch, optional view transitions, and an event timeline
-are now owned by `@kwiva/ui`. No router engine was adopted; the transport and
+are now owned by `@kwivajs/ui`. No router engine was adopted; the transport and
 package direction from D5 are unchanged.
 
 ## Amendment (router enterprise hardening)
@@ -134,7 +134,7 @@ integration plan). Decisions:
   reference; React Router v7 was rejected for its Vite/framework-mode server
   model, and wouter for lacking loaders, SSR data and search validation.
 - **Svelte is a renderer question, not a router question.** A future
-  `@kwiva/ui-svelte` could implement the same envelope/seed protocol; no
+  `@kwivajs/ui-svelte` could implement the same envelope/seed protocol; no
   migration is planned.
 - **Optional segments** (`/posts/:id?`) extend the matcher's segment kinds
   (rank: static > dynamic > optional > splat). `matchPath` now delegates to
@@ -148,4 +148,4 @@ integration plan). Decisions:
   parallel after middleware/search validation and its results travel through
   `ctx.layoutData`, the layout `data` prop, envelope v2 and the hydration seed.
 - **Sync search validation** uses `tryParseWithSchemaSync` from
-  `@kwiva/core` during render; async schemas are unchanged.
+  `@kwivajs/core` during render; async schemas are unchanged.

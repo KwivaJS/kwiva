@@ -11,7 +11,7 @@
 
 import { createContext, useContext, type ReactElement } from "react";
 
-import type { Session } from "@kwiva/core";
+import type { Session } from "@kwivajs/core";
 
 import type { PageSnapshot } from "../render/types";
 import type { DiscoveredLayout } from "../pages/layout-resolution";

@@ -6,8 +6,8 @@
 // calls throw.
 
 import { describe, expect, test } from "bun:test";
-import type { UnitRegistry } from "@kwiva/core";
-import { defineController } from "@kwiva/http";
+import type { UnitRegistry } from "@kwivajs/core";
+import { defineController } from "@kwivajs/http";
 import { dirname, join } from "node:path";
 
 import type { BootedRoot } from "../boot/boot-app-root";

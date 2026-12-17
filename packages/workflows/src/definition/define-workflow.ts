@@ -2,7 +2,7 @@
 // OpenWorkflow's step API is passed through unchanged: replay correctness
 // depends on its exact semantics.
 
-import { ValidationError, type StandardSchema } from "@kwiva/core";
+import { ValidationError, type StandardSchema } from "@kwivajs/core";
 
 import type {
   OwFn,

@@ -1,14 +1,14 @@
 // HTTP mount seam (ADR-0021 D2) — turn an MCP config + tool set into a Kwiva
-// Controller that `bootApp` can mount. @kwiva/mcp already depends on
-// @kwiva/http, so this adds no package edge (http stays mcp-agnostic).
+// Controller that `bootApp` can mount. @kwivajs/mcp already depends on
+// @kwivajs/http, so this adds no package edge (http stays mcp-agnostic).
 
 import {
   defineController,
   type Controller,
   type HttpContext,
   type Middleware,
-} from "@kwiva/http";
-import { KwivaError } from "@kwiva/core";
+} from "@kwivajs/http";
+import { KwivaError } from "@kwivajs/core";
 
 import {
   validateMcpConfig,

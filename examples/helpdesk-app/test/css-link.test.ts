@@ -6,9 +6,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { buildCommand } from "@kwiva/cli";
-import type { AssetManifest } from "@kwiva/ui";
-import type { BootedRoot } from "@kwiva/testing/boot";
+import { buildCommand } from "@kwivajs/cli";
+import type { AssetManifest } from "@kwivajs/ui";
+import type { BootedRoot } from "@kwivajs/testing/boot";
 
 import { bootServer } from "./harness";
 

@@ -1,6 +1,6 @@
 // createTestClient — in-process client against a booted server.
 //
-// Configures the `@kwiva/client` singleton with the in-process
+// Configures the `@kwivajs/client` singleton with the in-process
 // transport (ADR-0013 D2 escape hatch): `client.TodosController.list()`
 // reaches the fixture controller without a network hop.
 

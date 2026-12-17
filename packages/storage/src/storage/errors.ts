@@ -1,8 +1,8 @@
 // Storage errors — Kwiva taxonomy over the shared KwivaError shape (ADR-0018).
-// Codes are part of @kwiva/core's ErrorCode union and mapped to HTTP statuses
-// in @kwiva/http's error-map.
+// Codes are part of @kwivajs/core's ErrorCode union and mapped to HTTP statuses
+// in @kwivajs/http's error-map.
 
-import { KwivaError, type KwivaErrorOptions } from "@kwiva/core";
+import { KwivaError, type KwivaErrorOptions } from "@kwivajs/core";
 
 export type StorageErrorCode =
   | "STORAGE_NOT_FOUND"

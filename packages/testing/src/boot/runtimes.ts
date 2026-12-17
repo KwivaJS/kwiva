@@ -9,34 +9,34 @@ import {
   createAuthRuntime,
   validateAuthConfig,
   type AuthInstance,
-} from "@kwiva/auth";
+} from "@kwivajs/auth";
 import type {
   AppDefinition,
   ConfigDefinition,
   JobsDatabaseHandle,
   JobsRuntimeLike,
   Kernel,
-} from "@kwiva/core";
-import type { DatabaseHandle } from "@kwiva/data";
-import { migrate, type Migration } from "@kwiva/data";
-import type { AppServer, Controller, Middleware } from "@kwiva/http";
-import { dispatch } from "@kwiva/jobs";
+} from "@kwivajs/core";
+import type { DatabaseHandle } from "@kwivajs/data";
+import { migrate, type Migration } from "@kwivajs/data";
+import type { AppServer, Controller, Middleware } from "@kwivajs/http";
+import { dispatch } from "@kwivajs/jobs";
 import {
   mountMcpController,
   toolProviderFromTools,
   validateMcpConfig,
   type McpConfig,
-} from "@kwiva/mcp";
+} from "@kwivajs/mcp";
 import {
   resetNotificationDeliveryContext,
   setNotificationDeliveryContext,
-} from "@kwiva/notifications";
+} from "@kwivajs/notifications";
 import {
   initWorkflows,
   isWorkflowDefinition,
   registerWorkflows,
   resetWorkflows,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 /** Disposers for everything installed after the kernel (reverse at shutdown). */
 export interface BootRuntimes {

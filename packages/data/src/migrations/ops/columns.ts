@@ -1,7 +1,7 @@
 // Column operations beyond the create-table DSL: `ALTER COLUMN` changes and
 // the capability metadata for extension-backed column types.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { MigrationCapability } from "../capability";
 import type { AlterColumnSpec } from "../ddl/types";

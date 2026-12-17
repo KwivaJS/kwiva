@@ -1,4 +1,4 @@
-// @kwiva/mcp v2 engine adapter (ADR-0021 D1) — the ONLY file in the package
+// @kwivajs/mcp v2 engine adapter (ADR-0021 D1) — the ONLY file in the package
 // that imports `@modelcontextprotocol/*`. Every engine type stays in here;
 // callers see only the Kwiva-owned shapes from `../contract/types`.
 

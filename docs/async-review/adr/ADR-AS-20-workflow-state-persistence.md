@@ -1,7 +1,7 @@
 # ADR-AS-20 — Workflow state persistence
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`, `@kwiva/data`
+- **Scope**: `@kwivajs/workflows`, `@kwivajs/data`
 
 ## Context
 

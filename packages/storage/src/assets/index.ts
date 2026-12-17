@@ -1,4 +1,4 @@
-// @kwiva/storage — assets domain: hashed-asset URLs and server-asset disks
+// @kwivajs/storage — assets domain: hashed-asset URLs and server-asset disks
 // (ADR-0018).
 export { assetUrl, clearAssetManifestCache } from "./assets";
 export type { AssetUrlOptions } from "./assets";

@@ -3,7 +3,7 @@ import {
   mailTransportNames,
   resetMailTransports,
   resetTransport,
-} from "@kwiva/mail";
+} from "@kwivajs/mail";
 import { describe, expect, test } from "bun:test";
 
 import { installResendTransport } from "./index";

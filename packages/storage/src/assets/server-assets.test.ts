@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { runWithTenant } from "@kwiva/core";
+import { runWithTenant } from "@kwivajs/core";
 
 import { StorageError } from "../storage/errors";
 import { getStorage, initStorage, resetStorage } from "../storage/storage";

@@ -6,8 +6,8 @@ import { act } from "react";
 import { renderToString } from "react-dom/server";
 import { Window } from "happy-dom";
 
-import { buildClientBundle } from "@kwiva/cli";
-import { hydrateApp, type BundledPage } from "@kwiva/ui";
+import { buildClientBundle } from "@kwivajs/cli";
+import { hydrateApp, type BundledPage } from "@kwivajs/ui";
 
 import { APP_ROOT } from "../src/bootstrap/server";
 import { IndexPage } from "../src/ui/pages/index";

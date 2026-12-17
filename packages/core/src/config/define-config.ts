@@ -2,7 +2,7 @@
 //
 // Each `src/config/<section>.ts` file exports its section object through
 // `defineConfig`, which validates it and passes it through. The file name is
-// the section key; `@kwiva/config` discovers, merges, and env-overrides.
+// the section key; `@kwivajs/config` discovers, merges, and env-overrides.
 
 export interface AppConfig {
   name?: string;

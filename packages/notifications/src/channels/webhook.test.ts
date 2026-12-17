@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 
-import type { DispatchFn } from "@kwiva/jobs";
+import type { DispatchFn } from "@kwivajs/jobs";
 
 import {
   resetNotificationDeliveryContext,

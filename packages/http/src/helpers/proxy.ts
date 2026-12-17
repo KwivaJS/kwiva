@@ -6,7 +6,7 @@
 // unless explicitly forwarded. Response headers get the same hop-by-hop
 // treatment so the relayed Response stays valid for the next hop.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 

@@ -2,7 +2,7 @@
 title: ADR-0074 — Security model
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/auth, @kwiva/data, @kwiva/http
+scope: @kwivajs/panel, @kwivajs/auth, @kwivajs/data, @kwivajs/http
 ---
 
 # ADR-0074 — Security model
@@ -58,7 +58,7 @@ D8 — Impersonation is opt-in, audited, short-lived and bannered; it uses the
 Better Auth admin plugin when that plugin exposes the flow, otherwise it is
 deferred to V1.x.
 
-D9 — CSRF uses `csrf()` middleware from `@kwiva/http`; no separate token ships in
+D9 — CSRF uses `csrf()` middleware from `@kwivajs/http`; no separate token ships in
 the bundle. Panel calls no provider management API, and rate limits guard search,
 export, import, action and metric endpoints.
 
@@ -85,7 +85,7 @@ Trade-offs:
 
 - **Client-side hiding only.** Rejected: it is not authorization.
 - **A separate Panel auth stack.** Rejected: Panel uses the app's session and
-  `@kwiva/auth` (ADR-0141).
+  `@kwivajs/auth` (ADR-0141).
 - **Model permissions only.** Rejected: they do not describe export, import,
   attach or impersonation.
 - **Storing raw share tokens.** Rejected: a database leak would grant access.

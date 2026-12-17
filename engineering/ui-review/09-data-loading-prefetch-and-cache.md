@@ -58,11 +58,11 @@ are not guarded. Cache entries are per user session (not tenant).
 
 The five cache layers in the repo, explicitly distinguished:
 
-1. **Browser route cache** (`@kwiva/ui`) — envelope data per URL/identity.
-2. **Browser query cache** (`@kwiva/client`, TanStack Query) — resource state,
+1. **Browser route cache** (`@kwivajs/ui`) — envelope data per URL/identity.
+2. **Browser query cache** (`@kwivajs/client`, TanStack Query) — resource state,
    dehydrated into the seed, persisted by the client package.
 3. **Server request-scoped cache** — none in UI; the per-render query client.
-4. **Shared server cache** (`@kwiva/http` response cache) with its own
+4. **Shared server cache** (`@kwivajs/http` response cache) with its own
    `invalidateRoute`.
 5. **Build-time cache** — none (Bun hash-based output only).
 
@@ -71,12 +71,12 @@ These are correctly separate implementations but two share the name
 
 ## 4. Mutations and revalidation
 
-There is no first-class mutation primitive in `@kwiva/ui`:
+There is no first-class mutation primitive in `@kwivajs/ui`:
 
-- Pages are GET-only; forms must target `@kwiva/http` controllers/RPC routes.
+- Pages are GET-only; forms must target `@kwivajs/http` controllers/RPC routes.
 - No server action, no form action, no optimistic update, no pending
   submission state, no automatic loader revalidation.
-- `@kwiva/client` provides optimistic mutations for query data, but that is a
+- `@kwivajs/client` provides optimistic mutations for query data, but that is a
   different cache from the route cache; after a mutation, the route cache must
   be invalidated manually (`invalidateRoute`).
 

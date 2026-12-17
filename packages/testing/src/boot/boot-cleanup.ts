@@ -2,9 +2,9 @@
 //
 // Kept out of `boot-app-root.ts` so that file stays inside its size budget.
 
-import type { Kernel } from "@kwiva/core";
-import { closeDatabase } from "@kwiva/data";
-import type { AppServer } from "@kwiva/http";
+import type { Kernel } from "@kwivajs/core";
+import { closeDatabase } from "@kwivajs/data";
+import type { AppServer } from "@kwivajs/http";
 
 import { resetBootGlobals } from "./global-resets";
 

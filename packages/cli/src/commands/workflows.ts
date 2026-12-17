@@ -1,13 +1,13 @@
 // `kwiva workflows:work` — run the durable workflow worker. The engine stays
-// in @kwiva/workflows; this command only loads config and wires discovery.
+// in @kwivajs/workflows; this command only loads config and wires discovery.
 
 import {
   createLogger,
   discoverAppKind,
   KwivaError,
   type CommandIO,
-} from "@kwiva/core";
-import { configureDatabase, getPglite } from "@kwiva/data";
+} from "@kwivajs/core";
+import { configureDatabase, getPglite } from "@kwivajs/data";
 import {
   initWorkflows,
   isWorkflowDefinition,
@@ -16,7 +16,7 @@ import {
   startWorker,
   tenantOf,
   type WorkflowRuntime,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";
@@ -27,11 +27,7 @@ export interface WorkflowsWorkOptions {
 }
 
 export type WorkflowRunStatus =
-  | "pending"
-  | "running"
-  | "completed"
-  | "failed"
-  | "canceled";
+  "pending" | "running" | "completed" | "failed" | "canceled";
 
 export interface WorkflowsInspectOptions {
   readonly id?: string;

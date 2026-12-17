@@ -1,4 +1,4 @@
-// @kwiva/mcp — Kwiva-owned contract types (ADR-0021).
+// @kwivajs/mcp — Kwiva-owned contract types (ADR-0021).
 //
 // Every type in this file is engine-agnostic: the MCP v2 engine types never
 // appear here, so no public export from this package leaks the engine. The
@@ -6,7 +6,7 @@
 // carries only what the framework needs to validate input and advertise a
 // JSON Schema, and it is assignable from real Standard Schema libraries.
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 // ---------------------------------------------------------------------------
 // Input schemas

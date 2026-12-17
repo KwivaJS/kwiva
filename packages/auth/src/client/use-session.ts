@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { Session, User } from "@kwiva/core";
+import type { Session, User } from "@kwivajs/core";
 
 /** Wire shape of the session endpoint (BA and the Kwiva controller agree). */
 export interface SessionResponse {

@@ -1,6 +1,6 @@
 # 00 — Repository and Package Inventory
 
-Status: source-level reconnaissance of `@kwiva/ui` at the working tree of
+Status: source-level reconnaissance of `@kwivajs/ui` at the working tree of
 2026-12-16 (Bun 1.4.0, React 19.3.1, devalue 6.0.4).
 
 Legend used across this report set:
@@ -14,12 +14,12 @@ Legend used across this report set:
 
 | Field                | Value                                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------------- |
-| Name                 | `@kwiva/ui`                                                                                   |
+| Name                 | `@kwivajs/ui`                                                                                 |
 | Version              | 1.0.0 (`packages/ui/package.json`)                                                            |
 | Type                 | ESM (`"type": "module"`)                                                                      |
 | Engines              | Bun ≥ 1.4.0                                                                                   |
 | Entry points         | `.` → `src/index.ts` / `dist/index.js`; `./server` → `src/server.ts` / `dist/server.js`       |
-| Runtime dependencies | `@kwiva/core`, `@kwiva/http`, `devalue ^6.0.4`                                                |
+| Runtime dependencies | `@kwivajs/core`, `@kwivajs/http`, `devalue ^6.0.4`                                            |
 | Peer dependencies    | `react >=19`, `react-dom >=19` (installed 19.3.1)                                             |
 | Dev dependencies     | `@types/react`, `@types/react-dom`, `happy-dom`, `oxlint`, `react`, `react-dom`, `typescript` |
 | Source size          | 5,850 LOC non-test across 42 files                                                            |
@@ -42,13 +42,13 @@ ui/
 
 Verified cross-package edges (from imports):
 
-- `@kwiva/ui` → `@kwiva/core` (discovery, context types, `@kwiva/core/html`,
-  `@kwiva/core/guards`, `@kwiva/core/standard-schema`).
-- `@kwiva/ui` → `@kwiva/http` (HttpContext, Middleware, `@kwiva/http/shared`
+- `@kwivajs/ui` → `@kwivajs/core` (discovery, context types, `@kwivajs/core/html`,
+  `@kwivajs/core/guards`, `@kwivajs/core/standard-schema`).
+- `@kwivajs/ui` → `@kwivajs/http` (HttpContext, Middleware, `@kwivajs/http/shared`
   for `resolveMiddlewareRefs` / `cspNonceFor`).
-- `@kwiva/cli` → `@kwiva/ui` (codegen: `pagesFromRegistry`, `layoutSegments`).
-- `@kwiva/testing` → `@kwiva/ui/server` (boot seam).
-- `@kwiva/client` ↔ `@kwiva/ui` only through the opaque `QueryRendering` seam
+- `@kwivajs/cli` → `@kwivajs/ui` (codegen: `pagesFromRegistry`, `layoutSegments`).
+- `@kwivajs/testing` → `@kwivajs/ui/server` (boot seam).
+- `@kwivajs/client` ↔ `@kwivajs/ui` only through the opaque `QueryRendering` seam
   and the seed (`seed.query`).
 
 No cycles. React and react-dom are peer-only and sealed to `packages/ui`.
@@ -82,25 +82,25 @@ Navigation: `hydrateApp`, `parseSeed`, `applyHead`, `Link`, `compileHref`,
 
 SEO: `sitemap`, `sitemapResponse`, `robotsTxt`, `robotsResponse`.
 
-Server subpath (`@kwiva/ui/server`): `createPagesController`,
+Server subpath (`@kwivajs/ui/server`): `createPagesController`,
 `discoverLayouts`.
 
 ## 4. Runtime entry-point inventory
 
-| Entry           | Environment                  | Consumers                                                    |
-| --------------- | ---------------------------- | ------------------------------------------------------------ |
-| `src/index.ts`  | browser + server (parseable) | app code, CLI codegen, client bundle                         |
-| `src/server.ts` | Bun server only              | CLI boot, `@kwiva/testing` boot seam, todo example bootstrap |
+| Entry           | Environment                  | Consumers                                                      |
+| --------------- | ---------------------------- | -------------------------------------------------------------- |
+| `src/index.ts`  | browser + server (parseable) | app code, CLI codegen, client bundle                           |
+| `src/server.ts` | Bun server only              | CLI boot, `@kwivajs/testing` boot seam, todo example bootstrap |
 
 Browser-reachable modules are gated by `test/functionality/browser-imports.test.ts`
-(no root `@kwiva/core` import outside server-only files).
+(no root `@kwivajs/core` import outside server-only files).
 
 ## 5. Server/client dependency boundaries
 
-- `render/server.ts` imports Bun-native filesystem helpers and `@kwiva/http`; it
+- `render/server.ts` imports Bun-native filesystem helpers and `@kwivajs/http`; it
   is reachable only through `./server`.
 - `render/route.ts` (reachable through the root barrel via `render/index.ts`)
-  imports `@kwiva/http/shared` and `@kwiva/http` types. This is browser-parseable
+  imports `@kwivajs/http/shared` and `@kwivajs/http` types. This is browser-parseable
   by design, but it means the server render pipeline is present in the browser
   module graph unless tree-shaken.
 - `navigation/*` imports `react-dom/client` and browser globals; it is not
@@ -118,14 +118,14 @@ Browser-reachable modules are gated by `test/functionality/browser-imports.test.
 
 ## 7. Cross-package integration map
 
-| Partner          | Integration                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| `@kwiva/core`    | page discovery + route derivation, app context, session type, escaping, Standard Schema |
-| `@kwiva/http`    | HttpContext, Middleware, controller surface, CSP nonce, middleware refs, response cache |
-| `@kwiva/cli`     | route-tree codegen, client entry, Bun.build bundle, dev server                          |
-| `@kwiva/client`  | `QueryRendering` seam, `ClientProvider`, query cache seed                               |
-| `@kwiva/auth`    | session/user on `HttpContext` (indirect)                                                |
-| `@kwiva/testing` | boot seam wiring the pages controller                                                   |
+| Partner            | Integration                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `@kwivajs/core`    | page discovery + route derivation, app context, session type, escaping, Standard Schema |
+| `@kwivajs/http`    | HttpContext, Middleware, controller surface, CSP nonce, middleware refs, response cache |
+| `@kwivajs/cli`     | route-tree codegen, client entry, Bun.build bundle, dev server                          |
+| `@kwivajs/client`  | `QueryRendering` seam, `ClientProvider`, query cache seed                               |
+| `@kwivajs/auth`    | session/user on `HttpContext` (indirect)                                                |
+| `@kwivajs/testing` | boot seam wiring the pages controller                                                   |
 
 ## 8. Existing test coverage
 

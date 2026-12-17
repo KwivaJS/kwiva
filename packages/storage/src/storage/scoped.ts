@@ -1,7 +1,7 @@
 // Tenant-bound disk view. Every operation re-enters the explicit tenant scope
 // so key qualification cannot pick up an unrelated ambient tenant.
 
-import { runWithTenant } from "@kwiva/core";
+import { runWithTenant } from "@kwivajs/core";
 
 import type {
   DiskLike,

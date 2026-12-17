@@ -4,7 +4,7 @@
 // read the user and policy registry from the current `runWithAuth` scope,
 // falling back to the default registry when the scope carries none.
 
-import { currentAuth, type User } from "@kwiva/core";
+import { currentAuth, type User } from "@kwivajs/core";
 
 import {
   permissionViewOf,

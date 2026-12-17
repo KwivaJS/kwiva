@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 import { definePage, redirect } from "../pages/define-page";
 import type { DiscoveredLayout, LayoutProps } from "../pages/layout-resolution";

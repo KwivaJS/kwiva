@@ -1,5 +1,5 @@
-import { useList } from "@kwiva/client";
-import { definePage, Link } from "@kwiva/ui";
+import { useList } from "@kwivajs/client";
+import { definePage, Link } from "@kwivajs/ui";
 import {
   AlertTriangle,
   CircleCheck,

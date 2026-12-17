@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `storage` — owned by @kwiva/storage (StorageConfig). Driver names select
+// `storage` — owned by @kwivajs/storage (StorageConfig). Driver names select
 // sealed adapters; remote-driver credentials belong in the environment (no
 // literal secrets here). STORAGE_* overrides apply on top.
 export default defineConfig({

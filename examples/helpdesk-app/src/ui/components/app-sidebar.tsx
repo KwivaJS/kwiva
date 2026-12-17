@@ -1,5 +1,5 @@
-import type { Session } from "@kwiva/core";
-import { Link } from "@kwiva/ui";
+import type { Session } from "@kwivajs/core";
+import { Link } from "@kwivajs/ui";
 import {
   Activity,
   Building2,

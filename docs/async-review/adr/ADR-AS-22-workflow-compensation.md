@@ -1,7 +1,7 @@
 # ADR-AS-22 — Workflow compensation
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`
+- **Scope**: `@kwivajs/workflows`
 
 ## Context
 

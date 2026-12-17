@@ -14,7 +14,7 @@ done
 
 - Bun 1.4.0, TypeScript 6.0.3, Windows x64.
 - Each package is compiled independently from the repository root, so a
-  package's figures include the source of its `@kwiva/*` dependencies.
+  package's figures include the source of its `@kwivajs/*` dependencies.
   Figures are therefore **not additive across packages** and the TypeScript
   line counts are not the package's own size.
 - All 18 packages compiled with zero errors.

@@ -10,10 +10,10 @@ import {
   type ModelSearchOptions,
   type RelationDefinition,
   type ScopeDefinition,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { FieldBuilder, RelationBuilder } from "./fields";
-import type { RelationKind } from "@kwiva/core";
+import type { RelationKind } from "@kwivajs/core";
 
 interface CompileOptions {
   timestamps: boolean;

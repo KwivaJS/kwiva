@@ -3,7 +3,7 @@
 // `runWithLocale` keeps concurrent requests isolated: the locale is visible
 // to the synchronous call and every async continuation created inside it.
 // The synchronous fallback keeps browser bundles working where
-// `node:async_hooks` is stubbed out, mirroring @kwiva/core's ALS helpers.
+// `node:async_hooks` is stubbed out, mirroring @kwivajs/core's ALS helpers.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 

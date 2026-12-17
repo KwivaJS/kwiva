@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `workflows` — owned by @kwiva/workflows (ADR-0140). With DATABASE_URL the
+// `workflows` — owned by @kwivajs/workflows (ADR-0140). With DATABASE_URL the
 // backend is a standalone Postgres; otherwise the app's embedded PGLite is
 // used (the instance is injected at boot), so `kwiva dev` runs workflows
 // in-process without a second process.

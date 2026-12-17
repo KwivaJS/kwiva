@@ -1,6 +1,6 @@
 # Application examples
 
-> Complete, consistent examples of the proposed API. All import only `@kwiva/*`.
+> Complete, consistent examples of the proposed API. All import only `@kwivajs/*`.
 > Each example is self-contained; shared config is noted where reused.
 
 ## 1. Minimal HTTP server
@@ -13,11 +13,11 @@ bootstrap/app.ts
 
 ```ts
 // src/config/server.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 export default defineConfig({ port: 3000 });
 
 // src/app/http/controllers/hello.ts
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 
 export const HelloController = defineController({
   routes: (api) => {
@@ -26,7 +26,7 @@ export const HelloController = defineController({
 });
 
 // bootstrap/app.ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 export default defineApp({ name: "hello" });
 ```
 
@@ -35,7 +35,7 @@ Discovered automatically; `kwiva dev` serves it.
 ## 2. JSON API
 
 ```ts
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 
 interface Todo {
   id: string;
@@ -67,7 +67,7 @@ export const TodoController = defineController({
 ## 3. Validated API
 
 ```ts
-import { defineController, v } from "@kwiva/http";
+import { defineController, v } from "@kwivajs/http";
 
 const CreateTodo = v.object({
   title: v.pipe(v.string(), v.minLength(1)),
@@ -94,7 +94,7 @@ export const TodoController = defineController({
 
 ```ts
 // src/app/services/todo-service.ts
-import { defineService } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
 
 export const TodoService = defineService({
   use: () => ({
@@ -107,8 +107,8 @@ export const TodoService = defineService({
 
 ```ts
 // src/app/http/controllers/todo.ts
-import { defineController } from "@kwiva/http";
-import { loadService } from "@kwiva/core";
+import { defineController } from "@kwivajs/http";
+import { loadService } from "@kwivajs/core";
 import { TodoService } from "../../services/todo-service.ts";
 
 export const TodoController = defineController({
@@ -147,7 +147,7 @@ export const CheckoutService = defineService({
 
 ```ts
 // src/app/providers.ts
-import { defineProvider } from "@kwiva/core";
+import { defineProvider } from "@kwivajs/core";
 
 export const Clock = defineProvider({
   lifetime: "request",
@@ -201,7 +201,7 @@ src/modules/
 
 ```ts
 // src/modules/billing/module.ts
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 import { DatabaseModule } from "../database/module.ts";
 
 export const BillingModule = defineModule("billing", {
@@ -223,7 +223,7 @@ export default defineApp({
 
 ```ts
 // src/app/models/post.ts
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 export const Post = defineModel(
   "post",
@@ -275,8 +275,8 @@ kwiva migrate:generate   # real diff against models
 
 ```ts
 // src/config/auth.ts
-import { defineConfig } from "@kwiva/core";
-import { emailPassword, oauth } from "@kwiva/auth";
+import { defineConfig } from "@kwivajs/core";
+import { emailPassword, oauth } from "@kwivajs/auth";
 
 export default defineConfig({
   providers: [emailPassword(), oauth("github")],
@@ -286,7 +286,7 @@ export default defineConfig({
 
 ```ts
 // src/app/policies/post-policy.ts
-import { definePolicy } from "@kwiva/auth";
+import { definePolicy } from "@kwivajs/auth";
 
 export const PostPolicy = definePolicy({
   view: () => true,
@@ -296,7 +296,7 @@ export const PostPolicy = definePolicy({
 ```
 
 ```ts
-import { requireAuth, authorize } from "@kwiva/auth";
+import { requireAuth, authorize } from "@kwivajs/auth";
 
 api.put("/posts/:id", {
   name: "posts.update",
@@ -313,9 +313,9 @@ api.put("/posts/:id", {
 
 ```ts
 // bootstrap/app.ts
-import { defineApp } from "@kwiva/core";
-import { corsPlugin } from "@kwiva/http/cors";
-import { openapiPlugin } from "@kwiva/http/openapi";
+import { defineApp } from "@kwivajs/core";
+import { corsPlugin } from "@kwivajs/http/cors";
+import { openapiPlugin } from "@kwivajs/http/openapi";
 
 export default defineApp({
   name: "api",
@@ -330,7 +330,7 @@ export default defineApp({
 
 ```ts
 // src/app/http/controllers/chat.ts
-import { defineController, v } from "@kwiva/http";
+import { defineController, v } from "@kwivajs/http";
 
 const ChatMessage = v.object({ text: v.string() });
 
@@ -375,12 +375,12 @@ tests/
 
 ```ts
 // bootstrap/app.ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 import { CatalogModule } from "../modules/catalog/module.ts";
 import { OrdersModule } from "../modules/orders/module.ts";
 import { BillingModule } from "../modules/billing/module.ts";
 import { IdentityModule } from "../modules/identity/module.ts";
-import { openapiPlugin } from "@kwiva/http/openapi";
+import { openapiPlugin } from "@kwivajs/http/openapi";
 
 export default defineApp({
   name: "commerce",
@@ -402,7 +402,7 @@ export const OrdersModule = defineModule("orders", {
 
 ```ts
 // src/modules/orders/jobs/send-receipt.ts
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 
 export const SendReceipt = defineJob({
   tries: 3,

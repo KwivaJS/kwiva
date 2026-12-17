@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /**
  * Pivot between tickets and tags. REST is off: the auto routes would collide

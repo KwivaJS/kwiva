@@ -2,7 +2,7 @@
 title: ADR-0131 — WCAG 2.2 AA is a build gate
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0131 — WCAG 2.2 AA is a build gate

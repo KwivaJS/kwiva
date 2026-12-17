@@ -5,7 +5,7 @@
 ## 1. Definition
 
 ```ts
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 import { DatabaseModule } from "../database/module.ts";
 
 export const BillingModule = defineModule("billing", {

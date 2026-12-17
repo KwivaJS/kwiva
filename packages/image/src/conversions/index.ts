@@ -1,4 +1,4 @@
-// @kwiva/image conversions domain: registry, active default and helpers.
+// @kwivajs/image conversions domain: registry, active default and helpers.
 export { defineConversions } from "./define-conversions";
 export {
   convert,

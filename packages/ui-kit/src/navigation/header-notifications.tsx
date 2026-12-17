@@ -37,6 +37,65 @@ const ACCENT: Record<string, string> = {
   neutral: "bg-muted text-muted-foreground",
 };
 
+function NotificationRow({
+  item,
+  onMarkRead,
+  onRemove,
+}: {
+  readonly item: NotificationItem;
+  readonly onMarkRead?: (id: string) => void;
+  readonly onRemove?: (id: string) => void;
+}): ReactNode {
+  return (
+    <div className="group relative flex gap-3 px-3 py-3 hover:bg-muted/50">
+      <span
+        className={cn(
+          "mt-2 size-1.5 shrink-0 rounded-full",
+          item.unread ? "bg-primary" : "bg-transparent"
+        )}
+      />
+      <div
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-full",
+          ACCENT[item.accent ?? "neutral"]
+        )}
+      >
+        <Icon name={item.icon ?? "bell"} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm leading-snug font-medium">{item.title}</p>
+        {item.description !== undefined && (
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {item.description}
+          </p>
+        )}
+        {item.actions}
+        <p className="mt-1.5 text-[11px] text-muted-foreground">{item.time}</p>
+      </div>
+      {item.unread && (
+        <div className="absolute top-2 right-2 hidden items-center gap-1 rounded-md border bg-background p-0.5 shadow-sm group-hover:flex">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Mark as read"
+            onClick={() => onMarkRead?.(item.id)}
+          >
+            <Icon name="check" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Remove"
+            onClick={() => onRemove?.(item.id)}
+          >
+            <Icon name="x" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function HeaderNotifications({
   items,
   onMarkRead,
@@ -76,59 +135,12 @@ export function HeaderNotifications({
         <ScrollArea className="h-[420px]">
           <div className="divide-y">
             {items.map((item) => (
-              <div
+              <NotificationRow
                 key={item.id}
-                className="group relative flex gap-3 px-3 py-3 hover:bg-muted/50"
-              >
-                <span
-                  className={cn(
-                    "mt-2 size-1.5 shrink-0 rounded-full",
-                    item.unread ? "bg-primary" : "bg-transparent"
-                  )}
-                />
-                <div
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-full",
-                    ACCENT[item.accent ?? "neutral"]
-                  )}
-                >
-                  <Icon name={item.icon ?? "bell"} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-snug font-medium">
-                    {item.title}
-                  </p>
-                  {item.description !== undefined && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.description}
-                    </p>
-                  )}
-                  {item.actions}
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">
-                    {item.time}
-                  </p>
-                </div>
-                {item.unread && (
-                  <div className="absolute top-2 right-2 hidden items-center gap-1 rounded-md border bg-background p-0.5 shadow-sm group-hover:flex">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="Mark as read"
-                      onClick={() => onMarkRead?.(item.id)}
-                    >
-                      <Icon name="check" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="Remove"
-                      onClick={() => onRemove?.(item.id)}
-                    >
-                      <Icon name="x" />
-                    </Button>
-                  </div>
-                )}
-              </div>
+                item={item}
+                onMarkRead={onMarkRead}
+                onRemove={onRemove}
+              />
             ))}
           </div>
         </ScrollArea>

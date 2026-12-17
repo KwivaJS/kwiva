@@ -5,7 +5,7 @@
 // of an HTTP response, and the key comes from the call arguments unless the
 // caller supplies one.
 
-import { getCache } from "@kwiva/core";
+import { getCache } from "@kwivajs/core";
 
 import { shortHash } from "./key";
 import { resolveCacheRule, type CacheRule } from "./options";

@@ -18,25 +18,25 @@
       "name": "helpdesk-app",
       "version": "0.1.0",
       "dependencies": {
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/jobs-pg-boss": "workspace:*",
-        "@kwiva/mail": "workspace:*",
-        "@kwiva/mcp": "workspace:*",
-        "@kwiva/storage": "workspace:*",
-        "@kwiva/testing": "workspace:*",
-        "@kwiva/ui": "workspace:*",
-        "@kwiva/workflows": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/jobs-pg-boss": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
+        "@kwivajs/mcp": "workspace:*",
+        "@kwivajs/storage": "workspace:*",
+        "@kwivajs/testing": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
+        "@kwivajs/workflows": "workspace:*",
       },
       "devDependencies": {
         "@base-ui/react": "^1.9.0",
         "@fontsource-variable/geist": "^5.3.1",
-        "@kwiva/cli": "workspace:*",
+        "@kwivajs/cli": "workspace:*",
         "@tailwindcss/cli": "^4",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
@@ -54,18 +54,18 @@
       "name": "panel-app",
       "version": "0.1.0",
       "dependencies": {
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/panel": "workspace:*",
-        "@kwiva/testing": "workspace:*",
-        "@kwiva/ui": "workspace:*",
-        "@kwiva/ui-kit": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/panel": "workspace:*",
+        "@kwivajs/testing": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
+        "@kwivajs/ui-kit": "workspace:*",
       },
       "devDependencies": {
-        "@kwiva/cli": "workspace:*",
+        "@kwivajs/cli": "workspace:*",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
         "react": "^19.1.0",
@@ -77,8 +77,8 @@
       "name": "todo-app-m2",
       "version": "0.0.3",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^6.0.0",
@@ -88,11 +88,11 @@
       "name": "todo-app-m3",
       "version": "0.0.3",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/mail": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^6.0.0",
@@ -102,19 +102,19 @@
       "name": "todo-app-m4-m7",
       "version": "0.0.3",
       "dependencies": {
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/mail": "workspace:*",
-        "@kwiva/testing": "workspace:*",
-        "@kwiva/ui": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
+        "@kwivajs/testing": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
       },
       "devDependencies": {
-        "@kwiva/cli": "workspace:*",
+        "@kwivajs/cli": "workspace:*",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
         "happy-dom": "^21.0.3",
@@ -124,12 +124,12 @@
       },
     },
     "packages/audit": {
-      "name": "@kwiva/audit",
+      "name": "@kwivajs/audit",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -138,13 +138,13 @@
       },
     },
     "packages/auth": {
-      "name": "@kwiva/auth",
+      "name": "@kwivajs/auth",
       "version": "1.0.0",
       "dependencies": {
         "@better-auth/kysely-adapter": "1.7.30",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/http": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/http": "workspace:*",
         "better-auth": "1.7.30",
       },
       "devDependencies": {
@@ -163,27 +163,27 @@
       },
     },
     "packages/cli": {
-      "name": "@kwiva/cli",
+      "name": "@kwivajs/cli",
       "version": "1.0.0",
       "bin": {
         "kwiva": "./bin/kwiva",
       },
       "dependencies": {
         "@clack/prompts": "^1.9.0",
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/mail": "workspace:*",
-        "@kwiva/mcp": "workspace:*",
-        "@kwiva/panel": "workspace:*",
-        "@kwiva/storage": "workspace:*",
-        "@kwiva/testing": "workspace:*",
-        "@kwiva/ui": "workspace:*",
-        "@kwiva/workflows": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
+        "@kwivajs/mcp": "workspace:*",
+        "@kwivajs/panel": "workspace:*",
+        "@kwivajs/storage": "workspace:*",
+        "@kwivajs/testing": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
+        "@kwivajs/workflows": "workspace:*",
         "change-case": "^5.4.4",
         "cli-table3": "^0.6.5",
         "leven": "^4.1.0",
@@ -201,17 +201,17 @@
       },
     },
     "packages/client": {
-      "name": "@kwiva/client",
+      "name": "@kwivajs/client",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
         "@tanstack/query-persist-client-core": "5.108.7",
         "@tanstack/react-query": "^5.108.7",
       },
       "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/ui": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "happy-dom": "^21.0.4",
@@ -226,7 +226,7 @@
       },
     },
     "packages/core": {
-      "name": "@kwiva/core",
+      "name": "@kwivajs/core",
       "version": "1.0.0",
       "dependencies": {
         "@keyv/sqlite": "^6.2.0",
@@ -250,12 +250,12 @@
       ],
     },
     "packages/data": {
-      "name": "@kwiva/data",
+      "name": "@kwivajs/data",
       "version": "1.0.0",
       "dependencies": {
         "@electric-sql/pglite": "^0.6.3",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/events": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/events": "workspace:*",
         "kysely": "^0.29.9",
         "pluralize": "^8.0.0",
       },
@@ -266,10 +266,10 @@
       },
     },
     "packages/events": {
-      "name": "@kwiva/events",
+      "name": "@kwivajs/events",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
       },
       "devDependencies": {
         "oxlint": "^1.97.0",
@@ -277,12 +277,12 @@
       },
     },
     "packages/http": {
-      "name": "@kwiva/http",
+      "name": "@kwivajs/http",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
         "@valibot/to-json-schema": "^1.8.1",
         "etag": "^2.0.0",
         "fresh": "^3.0.0",
@@ -315,7 +315,7 @@
       ],
     },
     "packages/i18n": {
-      "name": "@kwiva/i18n",
+      "name": "@kwivajs/i18n",
       "version": "1.0.0",
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -324,11 +324,11 @@
       },
     },
     "packages/image": {
-      "name": "@kwiva/image",
+      "name": "@kwivajs/image",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/storage": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/storage": "workspace:*",
         "sharp": "^0.35.6",
       },
       "devDependencies": {
@@ -338,10 +338,10 @@
       },
     },
     "packages/jobs": {
-      "name": "@kwiva/jobs",
+      "name": "@kwivajs/jobs",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
         "croner": "^11.1.0",
       },
       "devDependencies": {
@@ -350,10 +350,10 @@
       },
     },
     "packages/jobs-pg-boss": {
-      "name": "@kwiva/jobs-pg-boss",
+      "name": "@kwivajs/jobs-pg-boss",
       "version": "0.1.0",
       "dependencies": {
-        "@kwiva/jobs": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
         "pg-boss": "^12.41.0",
       },
       "devDependencies": {
@@ -362,10 +362,10 @@
       },
     },
     "packages/mail": {
-      "name": "@kwiva/mail",
+      "name": "@kwivajs/mail",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
         "marked": "^18.4.1",
         "nodemailer": "^10.6.5",
       },
@@ -376,10 +376,10 @@
       },
     },
     "packages/mail-resend": {
-      "name": "@kwiva/mail-resend",
+      "name": "@kwivajs/mail-resend",
       "version": "0.1.0",
       "dependencies": {
-        "@kwiva/mail": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
         "resend": "^6.43.0",
       },
       "devDependencies": {
@@ -388,13 +388,13 @@
       },
     },
     "packages/mcp": {
-      "name": "@kwiva/mcp",
+      "name": "@kwivajs/mcp",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/http": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/http": "workspace:*",
         "@modelcontextprotocol/server": "^2.5.0",
       },
       "devDependencies": {
@@ -404,15 +404,15 @@
       },
     },
     "packages/notifications": {
-      "name": "@kwiva/notifications",
+      "name": "@kwivajs/notifications",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/mail": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -421,17 +421,17 @@
       },
     },
     "packages/panel": {
-      "name": "@kwiva/panel",
+      "name": "@kwivajs/panel",
       "version": "0.0.1",
       "dependencies": {
-        "@kwiva/audit": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/ui": "workspace:*",
-        "@kwiva/ui-kit": "workspace:*",
+        "@kwivajs/audit": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
+        "@kwivajs/ui-kit": "workspace:*",
       },
       "devDependencies": {
         "@types/react": "^19.3.3",
@@ -444,10 +444,10 @@
       },
     },
     "packages/storage": {
-      "name": "@kwiva/storage",
+      "name": "@kwivajs/storage",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
         "files-sdk": "^3.2.1",
       },
       "devDependencies": {
@@ -472,25 +472,25 @@
       ],
     },
     "packages/testing": {
-      "name": "@kwiva/testing",
+      "name": "@kwivajs/testing",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/audit": "workspace:*",
-        "@kwiva/auth": "workspace:*",
-        "@kwiva/client": "workspace:*",
-        "@kwiva/core": "workspace:*",
-        "@kwiva/data": "workspace:*",
-        "@kwiva/events": "workspace:*",
-        "@kwiva/http": "workspace:*",
-        "@kwiva/i18n": "workspace:*",
-        "@kwiva/jobs": "workspace:*",
-        "@kwiva/mail": "workspace:*",
-        "@kwiva/mcp": "workspace:*",
-        "@kwiva/notifications": "workspace:*",
-        "@kwiva/panel": "workspace:*",
-        "@kwiva/storage": "workspace:*",
-        "@kwiva/ui": "workspace:*",
-        "@kwiva/workflows": "workspace:*",
+        "@kwivajs/audit": "workspace:*",
+        "@kwivajs/auth": "workspace:*",
+        "@kwivajs/client": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/data": "workspace:*",
+        "@kwivajs/events": "workspace:*",
+        "@kwivajs/http": "workspace:*",
+        "@kwivajs/i18n": "workspace:*",
+        "@kwivajs/jobs": "workspace:*",
+        "@kwivajs/mail": "workspace:*",
+        "@kwivajs/mcp": "workspace:*",
+        "@kwivajs/notifications": "workspace:*",
+        "@kwivajs/panel": "workspace:*",
+        "@kwivajs/storage": "workspace:*",
+        "@kwivajs/ui": "workspace:*",
+        "@kwivajs/workflows": "workspace:*",
       },
       "devDependencies": {
         "oxlint": "^1.97.0",
@@ -498,11 +498,11 @@
       },
     },
     "packages/ui": {
-      "name": "@kwiva/ui",
+      "name": "@kwivajs/ui",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
-        "@kwiva/http": "workspace:*",
+        "@kwivajs/core": "workspace:*",
+        "@kwivajs/http": "workspace:*",
         "devalue": "^6.0.4",
       },
       "devDependencies": {
@@ -520,7 +520,7 @@
       },
     },
     "packages/ui-kit": {
-      "name": "@kwiva/ui-kit",
+      "name": "@kwivajs/ui-kit",
       "version": "0.0.1",
       "dependencies": {
         "@base-ui/react": "^1.7.0",
@@ -552,10 +552,10 @@
       },
     },
     "packages/workflows": {
-      "name": "@kwiva/workflows",
+      "name": "@kwivajs/workflows",
       "version": "1.0.0",
       "dependencies": {
-        "@kwiva/core": "workspace:*",
+        "@kwivajs/core": "workspace:*",
         "openworkflow": "0.12.0",
         "postgres": "^4.3.0",
       },
@@ -772,49 +772,49 @@
 
     "@keyv/sqlite": ["@keyv/sqlite@6.2.0", "", { "dependencies": { "better-sqlite3": "^13.2.0", "hookified": "^3.2.0" }, "peerDependencies": { "keyv": "^6.2.0" } }, "sha512-6bfqRtPpUGbXtciK4KWAYE9+qjJ3ZUQopckNDAS2VVPxVq0JY7lZLhyaorN6vYJ20Ii+shv55wZuuQpecTQJjg=="],
 
-    "@kwiva/audit": ["@kwiva/audit@workspace:packages/audit"],
+    "@kwivajs/audit": ["@kwivajs/audit@workspace:packages/audit"],
 
-    "@kwiva/auth": ["@kwiva/auth@workspace:packages/auth"],
+    "@kwivajs/auth": ["@kwivajs/auth@workspace:packages/auth"],
 
-    "@kwiva/cli": ["@kwiva/cli@workspace:packages/cli"],
+    "@kwivajs/cli": ["@kwivajs/cli@workspace:packages/cli"],
 
-    "@kwiva/client": ["@kwiva/client@workspace:packages/client"],
+    "@kwivajs/client": ["@kwivajs/client@workspace:packages/client"],
 
-    "@kwiva/core": ["@kwiva/core@workspace:packages/core"],
+    "@kwivajs/core": ["@kwivajs/core@workspace:packages/core"],
 
-    "@kwiva/data": ["@kwiva/data@workspace:packages/data"],
+    "@kwivajs/data": ["@kwivajs/data@workspace:packages/data"],
 
-    "@kwiva/events": ["@kwiva/events@workspace:packages/events"],
+    "@kwivajs/events": ["@kwivajs/events@workspace:packages/events"],
 
-    "@kwiva/http": ["@kwiva/http@workspace:packages/http"],
+    "@kwivajs/http": ["@kwivajs/http@workspace:packages/http"],
 
-    "@kwiva/i18n": ["@kwiva/i18n@workspace:packages/i18n"],
+    "@kwivajs/i18n": ["@kwivajs/i18n@workspace:packages/i18n"],
 
-    "@kwiva/image": ["@kwiva/image@workspace:packages/image"],
+    "@kwivajs/image": ["@kwivajs/image@workspace:packages/image"],
 
-    "@kwiva/jobs": ["@kwiva/jobs@workspace:packages/jobs"],
+    "@kwivajs/jobs": ["@kwivajs/jobs@workspace:packages/jobs"],
 
-    "@kwiva/jobs-pg-boss": ["@kwiva/jobs-pg-boss@workspace:packages/jobs-pg-boss"],
+    "@kwivajs/jobs-pg-boss": ["@kwivajs/jobs-pg-boss@workspace:packages/jobs-pg-boss"],
 
-    "@kwiva/mail": ["@kwiva/mail@workspace:packages/mail"],
+    "@kwivajs/mail": ["@kwivajs/mail@workspace:packages/mail"],
 
-    "@kwiva/mail-resend": ["@kwiva/mail-resend@workspace:packages/mail-resend"],
+    "@kwivajs/mail-resend": ["@kwivajs/mail-resend@workspace:packages/mail-resend"],
 
-    "@kwiva/mcp": ["@kwiva/mcp@workspace:packages/mcp"],
+    "@kwivajs/mcp": ["@kwivajs/mcp@workspace:packages/mcp"],
 
-    "@kwiva/notifications": ["@kwiva/notifications@workspace:packages/notifications"],
+    "@kwivajs/notifications": ["@kwivajs/notifications@workspace:packages/notifications"],
 
-    "@kwiva/panel": ["@kwiva/panel@workspace:packages/panel"],
+    "@kwivajs/panel": ["@kwivajs/panel@workspace:packages/panel"],
 
-    "@kwiva/storage": ["@kwiva/storage@workspace:packages/storage"],
+    "@kwivajs/storage": ["@kwivajs/storage@workspace:packages/storage"],
 
-    "@kwiva/testing": ["@kwiva/testing@workspace:packages/testing"],
+    "@kwivajs/testing": ["@kwivajs/testing@workspace:packages/testing"],
 
-    "@kwiva/ui": ["@kwiva/ui@workspace:packages/ui"],
+    "@kwivajs/ui": ["@kwivajs/ui@workspace:packages/ui"],
 
-    "@kwiva/ui-kit": ["@kwiva/ui-kit@workspace:packages/ui-kit"],
+    "@kwivajs/ui-kit": ["@kwivajs/ui-kit@workspace:packages/ui-kit"],
 
-    "@kwiva/workflows": ["@kwiva/workflows@workspace:packages/workflows"],
+    "@kwivajs/workflows": ["@kwivajs/workflows@workspace:packages/workflows"],
 
     "@lezer/common": ["@lezer/common@1.5.7", "", {}, "sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg=="],
 

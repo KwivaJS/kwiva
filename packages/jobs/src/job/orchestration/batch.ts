@@ -5,8 +5,8 @@
 // everything succeeded (or `allowFailures`), `finally` always. Skipped
 // members (cancellation) never fail the batch.
 
-import { runWithBatch } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { runWithBatch } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import {
   batchProgress,

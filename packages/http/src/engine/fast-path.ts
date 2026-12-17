@@ -13,7 +13,7 @@ import {
   runWithContext,
   runWithRequest,
   type QueryValues,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { HttpContext, HttpInput } from "../pipeline/context";
 import { paramsOf } from "../pipeline/context";

@@ -1,7 +1,7 @@
 // Index operations — advanced access methods, partial/covering indexes, and
 // `CONCURRENTLY` (which must run after the migration transaction commits).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { MigrationCapability } from "../capability";
 import type { IndexSpec } from "../ddl/types";

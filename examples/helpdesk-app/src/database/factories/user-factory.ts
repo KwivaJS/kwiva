@@ -1,4 +1,4 @@
-import { defineFactory } from "@kwiva/data";
+import { defineFactory } from "@kwivajs/data";
 
 import { User } from "#/modules/workspace/models/user";
 

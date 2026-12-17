@@ -71,8 +71,8 @@ Better Auth's permission model is the source of role/ability data; Kwiva wraps i
 
 ## 6. The core seam
 
-`@kwiva/core` defines `PermissionChecker { can(ctx, ability): boolean | Promise<boolean> }`
-and `AppContext.permissions`. `@kwiva/auth` installs it at boot. HTTP depends only
+`@kwivajs/core` defines `PermissionChecker { can(ctx, ability): boolean | Promise<boolean> }`
+and `AppContext.permissions`. `@kwivajs/auth` installs it at boot. HTTP depends only
 on the seam, never on auth.
 
 ## 7. Row-level authorization

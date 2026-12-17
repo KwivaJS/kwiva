@@ -1,7 +1,7 @@
 // M8 app commands — create, migrate*, seed, task, route:list, key:generate.
 //
 // Thin wrappers over package APIs: the engine code lives in the owning
-// @kwiva/* package (ADR-0009); these commands only load app modules and call
+// @kwivajs/* package (ADR-0009); these commands only load app modules and call
 // the published seam. Config is loaded through `loadAppConfig`.
 
 import {
@@ -10,7 +10,7 @@ import {
   discoverModules,
   loadAppDefinition,
   type CommandIO,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   bunExists,
   bunFileUrl,
@@ -20,7 +20,7 @@ import {
   bunResolvePath,
   bunWalkFiles,
   bunWriteText,
-} from "@kwiva/core/bun-native";
+} from "@kwivajs/core/bun-native";
 import {
   configureDatabase,
   migrate,
@@ -29,9 +29,9 @@ import {
   migrateStatus,
   seed,
   type Migration,
-} from "@kwiva/data";
-import { bindRouteIds } from "@kwiva/http";
-import { runTask, type Task } from "@kwiva/jobs";
+} from "@kwivajs/data";
+import { bindRouteIds } from "@kwivajs/http";
+import { runTask, type Task } from "@kwivajs/jobs";
 
 import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";

@@ -5,11 +5,11 @@
 
 ## Agents
 
-| Agent | Scope                  | Result                                                                                               |
-| ----- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| K2    | `packages/core/src/**` | `createApp`/`AppInstance` on the new runtime; `createKernel` delegates; `@kwiva/core/kernel` subpath |
-| H2    | `packages/http/src/**` | Fast paths, string-walking router, single body read, presets, trustProxy tests                       |
-| D2    | `packages/data/src/**` | Relation scoping parity, morphTo nesting, per-relation constraints, pivot writes                     |
+| Agent | Scope                  | Result                                                                                                 |
+| ----- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| K2    | `packages/core/src/**` | `createApp`/`AppInstance` on the new runtime; `createKernel` delegates; `@kwivajs/core/kernel` subpath |
+| H2    | `packages/http/src/**` | Fast paths, string-walking router, single body read, presets, trustProxy tests                         |
+| D2    | `packages/data/src/**` | Relation scoping parity, morphTo nesting, per-relation constraints, pivot writes                       |
 
 ## What landed
 
@@ -83,7 +83,7 @@ median-of-3 protocol.
 
 ## Public API changes
 
-- Added: `@kwiva/core/kernel` subpath (`createApp`, `AppInstance`, `defineProvider`,
+- Added: `@kwivajs/core/kernel` subpath (`createApp`, `AppInstance`, `defineProvider`,
   `ProviderRuntime`, lifecycle/resource/scope types).
 - Additive data relation API (`.with(rel, constraint)`, `withPivot<P>()`, pivot writes).
 - HTTP: none (the engine is internal).

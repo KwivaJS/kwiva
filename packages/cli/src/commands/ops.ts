@@ -6,15 +6,15 @@ import {
   KwivaError,
   defineCommand,
   type CommandDefinition,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   bunExists,
   bunJoinPath,
   bunReadText,
   bunRemoveFile,
   bunWriteText,
-} from "@kwiva/core/bun-native";
-import { eventList } from "@kwiva/events";
+} from "@kwivajs/core/bun-native";
+import { eventList } from "@kwivajs/events";
 import {
   clearFailed,
   failedJobs,
@@ -23,7 +23,7 @@ import {
   startScheduler,
   startWorker,
   type Task,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 
 import { listStubs, publishStubs } from "../make/stubs";
 import {

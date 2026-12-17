@@ -5,8 +5,8 @@
 // description, input schema and permission; supply a `ControllerExecutor` that
 // invokes the controller (or the typed client) for the actual call.
 
-import { toSnakeCase } from "@kwiva/core";
-import type { ManifestEntry } from "@kwiva/http";
+import { toSnakeCase } from "@kwivajs/core";
+import type { ManifestEntry } from "@kwivajs/http";
 import type { McpInput, McpTool } from "../contract/types";
 import type { ValidatedMcpConfig } from "../config/mcp-config";
 import { defineMcpTool } from "../tool/define-mcp-tool";

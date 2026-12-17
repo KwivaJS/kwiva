@@ -4,10 +4,10 @@ Status: Accepted (reaffirms ADR-0009/ADR-0014/ADR-0017)
 
 ## Context
 
-`@kwiva/ui` owns file-based routing, matching, navigation and SSR. React is a
+`@kwivajs/ui` owns file-based routing, matching, navigation and SSR. React is a
 peer dependency used only inside this package (`react-dom/server` in
 `render/stream.ts`, `react-dom/client` in `navigation/hydration.ts` and
-`islands/hydrate.ts`). App code imports `@kwiva/*` only.
+`islands/hydrate.ts`). App code imports `@kwivajs/*` only.
 
 ## Problem
 

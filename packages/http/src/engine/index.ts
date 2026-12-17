@@ -1,4 +1,4 @@
-// @kwiva/http engine internals. Not re-exported from the package root: the
+// @kwivajs/http engine internals. Not re-exported from the package root: the
 // public surface stays the controller/pipeline/server barrels.
 
 export { Router, EMPTY_PARAMS, normalizePath } from "./router";

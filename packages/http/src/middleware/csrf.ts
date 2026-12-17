@@ -2,7 +2,7 @@
 // safe requests and must be echoed in a header (or body/query field) on
 // unsafe ones. Stateless (no server session required).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import { defineMiddleware, type Middleware } from "./define-middleware";
 import type { HttpContext } from "../pipeline/context";
 

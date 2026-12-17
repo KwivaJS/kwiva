@@ -4,8 +4,8 @@
 // and create-input shapes at compile time. Runtime payloads compile to core's
 // frozen `FieldDefinition` / `RelationDefinition`.
 
-import { KwivaError } from "@kwiva/core";
-import type { FieldKind, RelationKind } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
+import type { FieldKind, RelationKind } from "@kwivajs/core";
 
 import type { ModelTarget } from "./registry";
 

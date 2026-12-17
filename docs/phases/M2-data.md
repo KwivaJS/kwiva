@@ -1,6 +1,6 @@
 # M2 — Data
 
-**Goal:** `@kwiva/data` package: `defineModel` (with built-in CRUD + auto-exposed REST endpoints), field builder, migrations, seeders.
+**Goal:** `@kwivajs/data` package: `defineModel` (with built-in CRUD + auto-exposed REST endpoints), field builder, migrations, seeders.
 
 **Depends on:** M1.
 **Enables:** M3 (HTTP uses data for route context), M5 (auth uses data for users).
@@ -25,7 +25,7 @@
 **Skills:** `typescript-advanced-types`
 
 **Description:** Implement the `defineModel` factory and field builder that
-produces the model IR consumed by `@kwiva/core`. Convention-based naming: the
+produces the model IR consumed by `@kwivajs/core`. Convention-based naming: the
 const name **is** the model identity — no string name argument. Uses the entity
 name (no suffix). Built-in CRUD repository is exposed on the const, AND REST
 endpoints are auto-exposed at `/api/{pluralized-model-name}`.
@@ -42,7 +42,7 @@ endpoints are auto-exposed at `/api/{pluralized-model-name}`.
 - [ ] Add `.index(fields)` and `.unique(fields)` on the model definition
 - [ ] Add `.hook(event, handler)` for lifecycle hooks
 - [ ] Model exposes fluent typed query builder directly on const (no `.repository`): `where`, `orderBy`, `limit`, `get`, `first`, `find`, `findOrFail`, `create`, `update`, `delete`, `count`, etc.
-- [ ] Auto-expose REST endpoints: `GET /api/posts`, `GET /api/posts/:id`, `POST /api/posts`, `PATCH /api/posts/:id`, `DELETE /api/posts/:id` — emitted as framework-agnostic route specs (`packages/data/src/rest.ts`); `@kwiva/http` mounts them at M3
+- [ ] Auto-expose REST endpoints: `GET /api/posts`, `GET /api/posts/:id`, `POST /api/posts`, `PATCH /api/posts/:id`, `DELETE /api/posts/:id` — emitted as framework-agnostic route specs (`packages/data/src/rest.ts`); `@kwivajs/http` mounts them at M3
 
 ### Documentation
 
@@ -214,7 +214,7 @@ feat(data): implement seeders and factories
 
 ### Documentation
 
-- `docs/framework/06-package-map.md` — @kwiva/data surface
+- `docs/framework/06-package-map.md` — @kwivajs/data surface
 - `docs/framework/10-database.md#database-setup` — configuration
 
 ### Commit
@@ -235,14 +235,14 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/data` — minor bump — "Model DSL with built-in CRUD, auto-exposed REST endpoints, migrations, seeders, and factories."
+Create changeset: `@kwivajs/data` — minor bump — "Model DSL with built-in CRUD, auto-exposed REST endpoints, migrations, seeders, and factories."
 
 ### What DONE looks like
 
 - `packages/data/src/model/define-model.ts` exports `defineModel` with full field builder
 - `defineModel` returns a model with fluent typed query builder providing CRUD
 - Query builder uses typed field callbacks (`f => f.field`) for full TypeScript safety
-- Auto-exposed REST endpoint specs at `/api/{pluralized-model-name}` (`rest.ts`; mounted by `@kwiva/http` at M3)
+- Auto-exposed REST endpoint specs at `/api/{pluralized-model-name}` (`rest.ts`; mounted by `@kwivajs/http` at M3)
 - No separate `defineRepository` export — CRUD is part of `defineModel`
 - `packages/data/src/migrations/migrate.ts` exports `migrate`, `migrateStatus`, `migrateDown`, `migrateGenerate`
 - `packages/data/src/seeders/define-seeder.ts` and `factories/define-factory.ts` export seeders/factories

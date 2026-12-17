@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { KwivaError, runWithRequest } from "@kwiva/core";
+import { KwivaError, runWithRequest } from "@kwivajs/core";
 
 import { away, back, redirect } from "./index";
 

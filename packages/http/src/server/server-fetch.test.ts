@@ -1,7 +1,7 @@
 // In-process server fetch: install, round-trip, replace, reset.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import {
   installServerFetch,

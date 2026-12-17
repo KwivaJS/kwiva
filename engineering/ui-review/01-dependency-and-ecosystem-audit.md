@@ -2,16 +2,16 @@
 
 ## 1. Installed dependency versions (verified)
 
-| Package       | Version            | Role in `@kwiva/ui`                               |
-| ------------- | ------------------ | ------------------------------------------------- |
-| `react`       | 19.3.1 (peer, dev) | element model, hooks, Suspense, context           |
-| `react-dom`   | 19.3.1 (peer, dev) | `react-dom/server`, `react-dom/client`            |
-| `devalue`     | 6.0.4              | seed + island prop serialization                  |
-| `@kwiva/core` | workspace          | discovery, context, html, guards, standard-schema |
-| `@kwiva/http` | workspace          | request pipeline context and controller surface   |
-| `typescript`  | 6.0.3 (dev)        | strict typecheck                                  |
-| `happy-dom`   | 21.0.4 (dev)       | DOM tests                                         |
-| `bun`         | 1.4.0 (runtime)    | bundler (`Bun.build`), test runner                |
+| Package         | Version            | Role in `@kwivajs/ui`                             |
+| --------------- | ------------------ | ------------------------------------------------- |
+| `react`         | 19.3.1 (peer, dev) | element model, hooks, Suspense, context           |
+| `react-dom`     | 19.3.1 (peer, dev) | `react-dom/server`, `react-dom/client`            |
+| `devalue`       | 6.0.4              | seed + island prop serialization                  |
+| `@kwivajs/core` | workspace          | discovery, context, html, guards, standard-schema |
+| `@kwivajs/http` | workspace          | request pipeline context and controller surface   |
+| `typescript`    | 6.0.3 (dev)        | strict typecheck                                  |
+| `happy-dom`     | 21.0.4 (dev)       | DOM tests                                         |
+| `bun`           | 1.4.0 (runtime)    | bundler (`Bun.build`), test runner                |
 
 ## 2. Source-level findings on the rendering engine
 
@@ -42,7 +42,7 @@ support, XSS-safe output per its documentation and the package's own comment).
 
 ## 3. Available APIs vs APIs used
 
-| Capability                 | Available (React 19.3.1)                   | Used by `@kwiva/ui`                 |
+| Capability                 | Available (React 19.3.1)                   | Used by `@kwivajs/ui`               |
 | -------------------------- | ------------------------------------------ | ----------------------------------- |
 | Streaming SSR              | `renderToReadableStream`                   | yes (`render/stream.ts`)            |
 | Buffered SSR               | `renderToString`, `renderToStaticMarkup`   | `renderToString` for discovery only |
@@ -73,7 +73,7 @@ Framework ideas evaluated against Kwiva's constraints:
   hydration model changes; React 19 has no resumability.
 - **Hono / Elysia SSR / Nitro** — thin runtime adapters over a web-standard
   Request/Response pipeline. Kwiva already follows this shape through
-  `@kwiva/http`.
+  `@kwivajs/http`.
 
 ## 5. Existing dependency utilization
 
@@ -82,7 +82,7 @@ Framework ideas evaluated against Kwiva's constraints:
 - React DOM server is imported in `render/stream.ts` and
   `render/query-render.ts`; client in `navigation/hydration.ts` and
   `islands/hydrate.ts`.
-- `@kwiva/http/shared` is used for middleware refs and CSP nonce.
+- `@kwivajs/http/shared` is used for middleware refs and CSP nonce.
 - No unused runtime dependency was found in `package.json`.
 
 ## 6. Missing capabilities in the current dependency set

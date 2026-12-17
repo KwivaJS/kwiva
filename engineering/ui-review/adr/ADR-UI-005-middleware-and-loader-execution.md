@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-Page middleware (`@kwiva/http` Middleware) and `beforeLoad` both run on the
+Page middleware (`@kwivajs/http` Middleware) and `beforeLoad` both run on the
 server before `load`. Current order in `render/route.ts`: middleware →
 `beforeLoad` → search validation → layout loaders → page load. Middleware
 control flow is uncaught (500). Layout loaders run in parallel and cannot see

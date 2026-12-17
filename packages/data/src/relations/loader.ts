@@ -5,7 +5,7 @@
 // resolves through one `whereIn` on the target PK; hasMany/hasOne through one
 // `whereIn` on the FK; manyToMany through the pivot table + one target query.
 
-import type { RelationDefinition } from "@kwiva/core";
+import type { RelationDefinition } from "@kwivajs/core";
 
 import { tenantFieldOf } from "../model/concerns/partition";
 import type { BoundModel } from "../model/define-model";

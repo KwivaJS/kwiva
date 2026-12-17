@@ -2,7 +2,7 @@
 title: ADR-0022 — Model IR amendment: additive `search` block (frozen additive-only)
 status: Accepted
 date: 2026-11-06
-scope: @kwiva/core
+scope: @kwivajs/core
 ---
 
 # ADR-0022 — Model IR amendment: additive `search` block
@@ -15,7 +15,7 @@ declarative `search` block on models. This ADR records the exact IR shape.
 
 ## Decision
 
-### D1 — `ModelSearchField` and `ModelSearchOptions` land in `@kwiva/core`
+### D1 — `ModelSearchField` and `ModelSearchOptions` land in `@kwivajs/core`
 
 ```ts
 export type SearchWeight = "A" | "B" | "C" | "D";

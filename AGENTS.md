@@ -10,24 +10,24 @@ starting work.
 ## Milestones
 
 Milestones run from M0 (foundation) through M11 (data platform: storage,
-cache/KV, search in `@kwiva/data`, MCP); M12 (derivation — `@kwiva/panel` and
-`@kwiva/ui-kit`) is next. Batch numbering is reintroduced when implementation
+cache/KV, search in `@kwivajs/data`, MCP); M12 (derivation — `@kwivajs/panel` and
+`@kwivajs/ui-kit`) is next. Batch numbering is reintroduced when implementation
 begins; until then, reference the docset section that owns the change.
 
 ## Hard rules
 
-- **App code imports only `@kwiva/*`.** Any engine beneath the framework
+- **App code imports only `@kwivajs/*`.** Any engine beneath the framework
   (Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv v6,
   files-sdk v3, `@modelcontextprotocol/server` v2, and any engine added later)
-  is imported only inside the single `@kwiva/*` package that wraps it
+  is imported only inside the single `@kwivajs/*` package that wraps it
   (ADR-0009, ADR-0001–0004, ADR-0010–0012, ADR-0018–0021). Postgres FTS is not
-  a separate engine: it lives in the only SQL-writing package, `@kwiva/data`
+  a separate engine: it lives in the only SQL-writing package, `@kwivajs/data`
   (ADR-0020). Enforced by the engine-seal gate
   (`test/functionality/engine-imports.test.ts`).
 - **Every app-facing construct is a `defineX` factory** (ADR-0009). A new
   public construct ships a `defineX` plus a `make:` generator; that is the
   definition of done.
-- **The `@kwiva/*` package dependency graph is strictly acyclic** (ADR-0009).
+- **The `@kwivajs/*` package dependency graph is strictly acyclic** (ADR-0009).
   Do not introduce a package dependency that closes a cycle; the graph gate
   in `test/functionality/graph.test.ts` enforces it.
 - **The model IR is frozen additive-only.** Consumers build against the
@@ -42,7 +42,7 @@ begins; until then, reference the docset section that owns the change.
 <build|test|typecheck|lint>` loops every package; `bun run ci` runs the full
   pipeline). `.moon/` was removed — it targeted the pre-1.0 schema and could
   not be parsed by moon ≥1.0. `scripts/workspace.ts` and `scripts/ci-validate.ts`
-  are the single toolchain. Internal `@kwiva/*` deps use `workspace:*`.
+  are the single toolchain. Internal `@kwivajs/*` deps use `workspace:*`.
 
 ## Gates
 
@@ -53,13 +53,13 @@ functionality suite). The functionality suite runs as:
 bun test test/functionality/ --path-ignore-patterns="archive"
 ```
 
-| Gate                        | Guards                                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `engine-imports.test.ts`    | Engine seals — an engine is imported only by the owning `@kwiva/*` package.                                       |
-| `graph.test.ts`             | `@kwiva/*` graph acyclic; core has zero `@kwiva/*` deps; no unused runtime deps (`KNOWN_UNUSED` may only shrink). |
-| `barrel-surface.test.ts`    | Public barrel export snapshot (R1 is additive-only).                                                              |
-| `size-budget.test.ts`       | File ≤400 lines, non-test function ≤80 lines, against a committed baseline that may only shrink.                  |
-| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`.                                                                |
+| Gate                        | Guards                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `engine-imports.test.ts`    | Engine seals — an engine is imported only by the owning `@kwivajs/*` package.                                         |
+| `graph.test.ts`             | `@kwivajs/*` graph acyclic; core has zero `@kwivajs/*` deps; no unused runtime deps (`KNOWN_UNUSED` may only shrink). |
+| `barrel-surface.test.ts`    | Public barrel export snapshot (R1 is additive-only).                                                                  |
+| `size-budget.test.ts`       | File ≤400 lines, non-test function ≤80 lines, against a committed baseline that may only shrink.                      |
+| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`.                                                                    |
 
 ## Conventions
 
@@ -70,8 +70,8 @@ bun test test/functionality/ --path-ignore-patterns="archive"
   builders internal (`createX`/installers) and never export a provider
   adapter as `defineX`.
 - One package per concern; independent semver via changesets once packages are
-  re-created. Publish to the public npm registry under `@kwiva/*`.
-- Logging goes through `@kwiva/core`'s logger (evlog-backed, ADR-0004) — never
+  re-created. Publish to the public npm registry under `@kwivajs/*`.
+- Logging goes through `@kwivajs/core`'s logger (evlog-backed, ADR-0004) — never
   ad-hoc `console.log` in framework runtime code.
 - Models, controllers, middleware, services, commands, MCP tools
   (`defineMcpTool`, `src/app/mcp/tools/`), and pages are declared with

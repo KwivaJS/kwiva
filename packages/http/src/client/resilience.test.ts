@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { bulkhead, circuitBreaker, CircuitOpenError } from "@kwiva/core";
+import { bulkhead, circuitBreaker, CircuitOpenError } from "@kwivajs/core";
 
 import { http } from "./http";
 import { withBreaker, withBulkhead, withResilience } from "./resilience";

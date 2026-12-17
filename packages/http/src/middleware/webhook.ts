@@ -3,13 +3,13 @@
 // Outbound: `webhook(url, payload, { secret, event, id? })` POSTs JSON signed
 // with HMAC-SHA256 over `<timestamp>.<body>` (`sha256=<hex>`), carrying the
 // timestamp, event and id headers. A `dispatcher` option is the retry seam:
-// @kwiva/http takes a function instead of depending on @kwiva/jobs.
+// @kwivajs/http takes a function instead of depending on @kwivajs/jobs.
 //
 // Inbound: `verifyWebhook(ctx, { secret, tolerance })` needs the raw-body
 // capture (the wire bytes are what was signed), checks the timestamp window
 // and compares the signature in constant time.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 import { rawBodyText } from "./raw-body";

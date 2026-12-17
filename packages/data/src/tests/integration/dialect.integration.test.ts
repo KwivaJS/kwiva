@@ -51,7 +51,7 @@ describe("dialect", () => {
 
   test("afterCommit hooks flush on commit and drop on rollback", async () => {
     const { currentTransactionId, onTransactionCommit, onTransactionRollback } =
-      await import("@kwiva/core");
+      await import("@kwivajs/core");
     const committed: string[] = [];
     const rolledBack: string[] = [];
     // No ambient transaction: commit hooks run immediately.

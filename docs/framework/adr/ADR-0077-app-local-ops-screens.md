@@ -2,7 +2,7 @@
 title: ADR-0077 — App-local ops screens
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/jobs, @kwiva/auth, @kwiva/storage, @kwiva/mcp, @kwiva/events
+scope: @kwivajs/panel, @kwivajs/jobs, @kwivajs/auth, @kwivajs/storage, @kwivajs/mcp, @kwivajs/events
 ---
 
 # ADR-0077 — App-local ops screens
@@ -35,11 +35,11 @@ D5 — Settings shows redacted app config sections, Panel preferences and
 model-backed app settings only when the app declares them. Panel invents no app
 settings model.
 
-D6 — Events shows recent domain and job events from `@kwiva/events`; health
+D6 — Events shows recent domain and job events from `@kwivajs/events`; health
 composes runtime, dialect, migrations, routes, manifest, assets and adapters;
-search uses `@kwiva/data` helpers; MCP uses `@kwiva/mcp` config and tools.
+search uses `@kwivajs/data` helpers; MCP uses `@kwivajs/mcp` config and tools.
 
-D7 — Queue and schedule use `@kwiva/jobs` handles; users, sessions and tenants use
+D7 — Queue and schedule use `@kwivajs/jobs` handles; users, sessions and tenants use
 the Better Auth admin/organization bridge; impersonation stays opt-in and
 audited.
 
@@ -64,7 +64,7 @@ Trade-offs:
 
 - **Ship every screen regardless of capability.** Rejected: broken pages and
   false affordances.
-- **Build a provider dashboard.** Rejected: that is `@kwiva/cloud`'s hosted
+- **Build a provider dashboard.** Rejected: that is `@kwivajs/cloud`'s hosted
   surface, not an app-local back office.
 - **A separate ops application.** Rejected: it duplicates the shell, session and
   route tree (ADR-0067).

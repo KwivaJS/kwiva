@@ -3,7 +3,7 @@
 //
 // `runInTransaction` establishes the scope for the dynamic extent of `fn`.
 // `onTransactionCommit(cb)` / `onTransactionRollback(cb)` register callbacks
-// into the current scope; `@kwiva/data`'s `transaction()` establishes the
+// into the current scope; `@kwivajs/data`'s `transaction()` establishes the
 // scope and flushes it on commit/rollback. Outside any transaction,
 // commit callbacks run immediately (Laravel `afterCommit` semantics:
 // dispatching with `afterCommit` and no open transaction enqueues at once)

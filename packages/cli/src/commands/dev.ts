@@ -5,8 +5,8 @@
 // bundle — every rebuild bumps the generation the browser watches over SSE,
 // so the tab reloads in both cases (full reload, Laravel-parity).
 
-import type { CommandIO } from "@kwiva/core";
-import { bunWriteText } from "@kwiva/core/bun-native";
+import type { CommandIO } from "@kwivajs/core";
+import { bunWriteText } from "@kwivajs/core/bun-native";
 
 import { createOutput } from "../io/output";
 import { buildClientBundle } from "../server/build";

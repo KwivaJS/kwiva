@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 
-import { defineMiddleware, type HttpContext } from "@kwiva/http";
+import { defineMiddleware, type HttpContext } from "@kwivajs/http";
 
 import { definePage } from "../pages/define-page";
 import type { DiscoveredLayout } from "../pages/layout-resolution";

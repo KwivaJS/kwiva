@@ -4,7 +4,7 @@
 // engine, and returns the route manifest. Discovery (which units) stays in
 // M1's `assembleApp` / the CLI; boot takes explicit units.
 
-import type { AppContext, Resolver } from "@kwiva/core";
+import type { AppContext, Resolver } from "@kwivajs/core";
 
 import {
   bindRouteIds,

@@ -10,7 +10,7 @@
 // Validation is eager: an unknown/duplicate channel or a declared channel
 // without its builder fails here, not at send time.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type {
   DefineNotificationOptions,

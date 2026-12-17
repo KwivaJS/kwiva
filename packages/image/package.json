@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/image",
+  "name": "@kwivajs/image",
   "version": "1.0.0",
   "description": "Kwiva — image processing, conversions and storage integration.",
   "type": "module",
@@ -29,8 +29,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/storage": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/storage": "workspace:*",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

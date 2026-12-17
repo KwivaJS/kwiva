@@ -13,6 +13,6 @@ export * from "./websocket/index.js";
 export * from "./stream/index.js";
 
 // App-facing schema builders (route contracts). Re-exported here so app code
-// imports only `@kwiva/*` — `valibot` itself stays sealed to this package.
+// imports only `@kwivajs/*` — `valibot` itself stays sealed to this package.
 import * as v from "valibot";
 export { v };

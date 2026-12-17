@@ -1,6 +1,6 @@
 // Server query wiring for page rendering.
 //
-// `@kwiva/client` owns TanStack Query; this seam hands the UI renderer the
+// `@kwivajs/client` owns TanStack Query; this seam hands the UI renderer the
 // opaque lifecycle adapter and points the typed-client singleton at the
 // booted server so query hooks discovered during SSR call routes in-process.
 
@@ -9,8 +9,8 @@ import {
   initClient,
   type RouteMap,
   type SsrQueryRendering,
-} from "@kwiva/client";
-import type { AppServer, ManifestEntry } from "@kwiva/http";
+} from "@kwivajs/client";
+import type { AppServer, ManifestEntry } from "@kwivajs/http";
 
 /** The query-rendering adapter passed to the pages controller. */
 export function serverQueryRendering(): SsrQueryRendering {

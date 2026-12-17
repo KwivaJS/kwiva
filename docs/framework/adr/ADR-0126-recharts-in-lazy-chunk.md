@@ -2,7 +2,7 @@
 title: ADR-0126 — Recharts in a lazy chunk
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0126 — Recharts in a lazy chunk
@@ -24,9 +24,9 @@ D2 — `ChartContainer` is the only public entry to the chart engine. Every
 chart type (area, line, bar, stacked bar, horizontal bar, pie, donut, radar,
 radial, funnel, scatter, treemap, heatmap, gauge, bullet) renders through it.
 
-D3 — The engine is loaded in a lazy chunk. `@kwiva/ui-kit` root and
-`@kwiva/panel` root do not pull Recharts; chart consumers import
-`@kwiva/ui-kit/charts`.
+D3 — The engine is loaded in a lazy chunk. `@kwivajs/ui-kit` root and
+`@kwivajs/panel` root do not pull Recharts; chart consumers import
+`@kwivajs/ui-kit/charts`.
 
 D4 — Every chart has a text summary and an accessible `ChartDataTable`
 fallback. Color is never the only signal.

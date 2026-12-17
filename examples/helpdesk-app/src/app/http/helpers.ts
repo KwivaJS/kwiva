@@ -1,4 +1,4 @@
-import { KwivaError, type User } from "@kwiva/core";
+import { KwivaError, type User } from "@kwivajs/core";
 
 /** Workspace id installed by `ResolveWorkspaceMiddleware`. */
 export function requireWorkspaceId(ctx: object): string {

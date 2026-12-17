@@ -2,7 +2,7 @@
 // context construction so the engine context and the handle-phase adapter
 // share one registry and graceful shutdown drains everything.
 
-import type { Logger } from "@kwiva/core";
+import type { Logger } from "@kwivajs/core";
 
 const pendingByCtx = new WeakMap<object, Set<Promise<unknown>>>();
 /** Every pending waitUntil task across requests (for coordinated shutdown). */

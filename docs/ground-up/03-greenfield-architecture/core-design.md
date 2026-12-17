@@ -1,13 +1,13 @@
 # Core design
 
-> What `@kwiva/core` should be in the greenfield architecture: the dependency-free
+> What `@kwivajs/core` should be in the greenfield architecture: the dependency-free
 > contract layer plus the application kernel runtime. Current state: 9,078 lines,
 > 9 entry points, sealed keyv/evlog engines.
 
 ## 1. Responsibility
 
 `core` is the bottom of the framework. It must be installable and useful with no
-other `@kwiva/*` package, and it must never import HTTP, data, auth or jobs.
+other `@kwivajs/*` package, and it must never import HTTP, data, auth or jobs.
 
 It owns:
 
@@ -82,11 +82,11 @@ interface AppContext<S = ServiceRegistry> {
 
 ## 5. Public API tiers
 
-| Tier       | Entry                | Contents                                                                                      |
-| ---------- | -------------------- | --------------------------------------------------------------------------------------------- |
-| App-facing | `@kwiva/core`        | `defineApp`, `defineModule`, `defineProvider`, `defineService`, error classes, helpers, types |
-| Advanced   | `@kwiva/core/kernel` | kernel creation, testing overrides                                                            |
-| Internal   | not exported         | assembly, projections, registry internals                                                     |
+| Tier       | Entry                  | Contents                                                                                      |
+| ---------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| App-facing | `@kwivajs/core`        | `defineApp`, `defineModule`, `defineProvider`, `defineService`, error classes, helpers, types |
+| Advanced   | `@kwivajs/core/kernel` | kernel creation, testing overrides                                                            |
+| Internal   | not exported           | assembly, projections, registry internals                                                     |
 
 The barrel stops re-exporting everything. Internal functions (`bindServiceName`,
 `instantiateServices`, `createKernel`'s assembly helpers) move behind an internal

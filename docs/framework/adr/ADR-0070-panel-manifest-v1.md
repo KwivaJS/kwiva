@@ -2,7 +2,7 @@
 title: ADR-0070 — `PanelManifest` v1
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/cli
+scope: @kwivajs/panel, @kwivajs/cli
 ---
 
 # ADR-0070 — `PanelManifest` v1
@@ -38,7 +38,7 @@ D5 — `route` lives on each `PanelDescriptor`, not at the manifest root; multip
 panels share one manifest.
 
 D6 — Assets are not in the manifest. The build emits `asset-manifest.gen.json`
-in the `@kwiva/ui` `AssetManifest` shape, and pages inject the entry and CSS from
+in the `@kwivajs/ui` `AssetManifest` shape, and pages inject the entry and CSS from
 it.
 
 D7 — Module-scoped descriptors carry `key: "<scope>.<ConstName>"` and
@@ -79,7 +79,7 @@ Trade-offs:
 - **A runtime JSON store instead of generated modules.** Rejected: it loses type
   checking and determinism.
 - **Including assets in the manifest.** Rejected: assets are a build output
-  already modeled by `@kwiva/ui`.
+  already modeled by `@kwivajs/ui`.
 - **Including closures for custom components.** Rejected: the manifest crosses
   the server/client boundary and must stay data-only.
 

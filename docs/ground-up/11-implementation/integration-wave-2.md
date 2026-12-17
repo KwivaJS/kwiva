@@ -17,7 +17,7 @@
 
 ## 3. Cross-package reconciliation
 
-- [ ] `package.json` subpath for `@kwiva/core/kernel` added if `kernel.ts` exists.
+- [ ] `package.json` subpath for `@kwivajs/core/kernel` added if `kernel.ts` exists.
 - [ ] Barrels updated and `barrel-surface.snapshot.json` regenerated deliberately.
 - [ ] Size/function/folder baselines updated only with justification.
 - [ ] `docs/framework/api-reference.md` regenerated.

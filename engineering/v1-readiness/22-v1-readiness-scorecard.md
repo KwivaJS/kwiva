@@ -37,7 +37,7 @@ The R4 working tree remains uncommitted outside the Phase 0/1/2/3/4/5 commits.
 | Reliable routing          | **Ready**      | Elysia router + precedence gate; route id collisions avoidable with `name`                                        |
 | Predictable middleware    | **Ready**      | Documented ordering and short-circuit semantics                                                                   |
 | Safe context isolation    | **Ready**      | `getKysely()` resolves the app-owned handle from the ambient app scope; two apps/two DBs and row isolation tested |
-| Resource management       | **Ready**      | Coordinated shutdown in `@kwiva/testing`, CLI dev child and examples                                              |
+| Resource management       | **Ready**      | Coordinated shutdown in `@kwivajs/testing`, CLI dev child and examples                                            |
 | Efficient Bun integration | **Needs work** | Bun-native primitives used; dual pipeline bypasses Elysia compiled path (R-06)                                    |
 | Graceful termination      | **Ready**      | SIGINT/SIGTERM route through `server.shutdown()`/`booted.shutdown()`                                              |
 
@@ -47,7 +47,7 @@ The R4 working tree remains uncommitted outside the Phase 0/1/2/3/4/5 commits.
 | -------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Security review      | **Needs work** | Good primitives; proxy trust, cookie flags, malformed JSON need review (R-16 items)                                          |
 | Error handling       | **Ready**      | Single error contract across paths                                                                                           |
-| Logging              | **Ready**      | evlog via `@kwiva/core`; no ad-hoc console in runtime                                                                        |
+| Logging              | **Ready**      | evlog via `@kwivajs/core`; no ad-hoc console in runtime                                                                      |
 | Config validation    | **Ready**      | 10 sections validated through one seam                                                                                       |
 | Database lifecycle   | **Ready**      | App-owned `AppContext.database`; `configureDatabase()` is a documented deprecated shim                                       |
 | Resource limits      | **Needs work** | Rate-limit middleware exists; no documented production limits                                                                |

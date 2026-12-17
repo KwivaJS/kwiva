@@ -1,17 +1,17 @@
 # CLI reference
 
-The `kwiva` binary ships in `@kwiva/cli`. Application commands live in
+The `kwiva` binary ships in `@kwivajs/cli`. Application commands live in
 `src/app/commands/` and are discovered by `defineApp` (ADR-0013). The command
 contract is `defineCommand({ signature, handle(ctx) })` (ADR-0133); rendering
-and I/O are centralized in `@kwiva/cli` (ADR-0134); programmatic dispatch and
+and I/O are centralized in `@kwivajs/cli` (ADR-0134); programmatic dispatch and
 lifecycle events are exposed by the command bus (ADR-0135).
 
 ## Kwiva Framework identity, version, and banner
 
 The product is **Kwiva Framework**; `kwiva` is the executable, and
-`@kwiva/cli` is the npm package. `@kwiva/cli/package.json` is the source of
+`@kwivajs/cli` is the npm package. `@kwivajs/cli/package.json` is the source of
 truth for `CLI_VERSION` (currently `0.3.0`); do not maintain a second hardcoded
-version. `@kwiva/core` has its own independent package version.
+version. `@kwivajs/core` has its own independent package version.
 
 ```sh
 kwiva --version
@@ -37,7 +37,7 @@ without prose.
 ## Command authoring
 
 ```ts
-import { defineCommand } from "@kwiva/core";
+import { defineCommand } from "@kwivajs/core";
 
 export const SendInvoiceCommand = defineCommand({
   signature:
@@ -81,7 +81,7 @@ ANSI; color honors `NO_COLOR`/`FORCE_COLOR`, `TERM=dumb`, and TTY. `NO_COLOR`
 and `--no-ansi` win over forced color. Non-TTY, JSON, quiet, and buffered output
 remain safe. Command discovery is namespace-grouped; `formatCommandList` and
 `formatCommandHelp` retain plain-text defaults and accept optional CLI style
-only when supplied. `@kwiva/cli` exposes `renderBanner` for pure banner
+only when supplied. `@kwivajs/cli` exposes `renderBanner` for pure banner
 rendering.
 
 ## Output
@@ -90,7 +90,7 @@ rendering.
 `table`, `task`, `twoColumnDetail`, `progress`. `ctx.input` provides `ask`,
 `confirm`, `select`, `secret`. Spinner/progress and prompting are suppressed in
 non-interactive/JSON/quiet modes. Framework output never writes ad-hoc
-`console.log`; `@kwiva/cli` owns `@clack/prompts`, `yoctocolors`, and
+`console.log`; `@kwivajs/cli` owns `@clack/prompts`, `yoctocolors`, and
 `cli-table3`. `mcp` keeps stdout for the protocol and sends diagnostics to
 stderr.
 
@@ -121,7 +121,7 @@ machine consumption: `route:list --json` is the route manifest,
 `request --json` prints `{ status, headers, body }`, `snapshot` records JSONL,
 `diff` exits non-zero when a response changed, and `benchmark` prints
 mean/p50/p95 timings. `prerenderApp` and `createDevProxy` are also exported
-from `@kwiva/cli`, and `serverFetch` from `@kwiva/http` calls the app's own
+from `@kwivajs/cli`, and `serverFetch` from `@kwivajs/http` calls the app's own
 routes in-process.
 
 ## `make:*` generators
@@ -138,13 +138,13 @@ without writing. `stub:publish`, `stub:list`.
 
 ## `kwiva new` (alias `create`)
 
-Writes a runnable app: pinned `@kwiva/*` dependencies, a strict standalone
+Writes a runnable app: pinned `@kwivajs/*` dependencies, a strict standalone
 `tsconfig.json`, `bootstrap/app.ts` (boot declarations applied by the shared
 boot seam), typed config sections, a welcome controller, a first
 `withApp` test, README, `.gitignore` and `.env.example`. No manual edits are
 needed to install, typecheck, test or serve `GET /`.
 
-The release probe `bun run verify:scaffold` packs every `@kwiva/*` tarball,
+The release probe `bun run verify:scaffold` packs every `@kwivajs/*` tarball,
 installs the packed CLI, runs `kwiva new`, installs the generated app from those
 tarballs, typechecks and tests it, then boots both `kwiva dev` and
 `kwiva serve` to check `GET /`. `bun run verify:pack` covers the CLI binary
@@ -152,7 +152,7 @@ alone.
 
 ## Panel and UI-kit commands
 
-Panel commands are registered in `@kwiva/cli` and share one loader: they read
+Panel commands are registered in `@kwivajs/cli` and share one loader: they read
 `src/config/panel.ts` and the Panel descriptors discovered under
 `src/app/panel/` (including mirrored module folders). None of them accepts
 options.
@@ -180,7 +180,7 @@ options.
   a disabled dashboard/global search are warnings, and a run without errors
   prints `panel:doctor ok`.
 - `ui:add <name>` copies the ui-kit primitive source for `<name>` into
-  `src/ui/components/` and rewrites its relative imports to `@kwiva/ui-kit`.
+  `src/ui/components/` and rewrites its relative imports to `@kwivajs/ui-kit`.
 - `ui:diff` lists the local ui-kit overrides in `src/ui/components/` as a JSON
   array.
 - `ui:gallery` lists the app's gallery files in `src/ui/gallery/` as a JSON

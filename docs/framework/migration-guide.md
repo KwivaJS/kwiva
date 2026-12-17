@@ -14,9 +14,9 @@ All framework packages move to `1.0.0` together. Optional adapters stay at
 ```json
 {
   "dependencies": {
-    "@kwiva/core": "^1.0.0",
-    "@kwiva/http": "^1.0.0",
-    "@kwiva/data": "^1.0.0"
+    "@kwivajs/core": "^1.0.0",
+    "@kwivajs/http": "^1.0.0",
+    "@kwivajs/data": "^1.0.0"
   }
 }
 ```
@@ -124,7 +124,7 @@ are deferred or rejected. The full list with reconsideration criteria is in
 This is a breaking cutover with greenfield data only (ADR-0141). Old Kwiva auth
 tables and sessions are not migrated.
 
-- `@kwiva/auth-better-auth` is gone; `@kwiva/auth` now contains the Better Auth
+- `@kwivajs/auth-better-auth` is gone; `@kwivajs/auth` now contains the Better Auth
   adapter. Remove the old package from `package.json`.
 - `auth.driver` is removed: Better Auth is the only engine. `auth.baseURL` is
   removed too; use `BETTER_AUTH_URL` (or `client.baseURL`).
@@ -137,7 +137,7 @@ tables and sessions are not migrated.
 - Native login/register/logout controllers, `sessionController`, session/user
   stores and `hashPassword`/`verifyPassword` are removed. Mount the BA handler
   with `createAuthRuntime(...).install(appCtx, server)`.
-- `createRateLimiter` and its types moved to `@kwiva/core`.
+- `createRateLimiter` and its types moved to `@kwivajs/core`.
 - Apply the Better Auth schema to a fresh database and set
   `BETTER_AUTH_SECRET` before deploying.
 - See [docs/auth.md](../auth.md) for the config reference and examples.
@@ -149,7 +149,7 @@ internal models in the app definition, so `kwiva migrate` creates their tables
 alongside the app's own. With Panel disabled or unconfigured, nothing is
 registered.
 
-`@kwiva/audit` owns `audit_events` (Panel's explorer reads it; the old
+`@kwivajs/audit` owns `audit_events` (Panel's explorer reads it; the old
 `panel_audit_events` table is gone). Panel owns `panel_preferences`, `panel_saved_views`,
 `panel_notifications`, `panel_action_requests`, `panel_dashboards`,
 `panel_settings`, `panel_revisions`, `panel_comments`, `panel_attachments`,

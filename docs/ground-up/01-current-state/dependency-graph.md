@@ -1,7 +1,7 @@
 # Dependency graph (current state)
 
 > Built from the 18 `packages/*/package.json` manifests in the working tree
-> (Verified, 2026-12-10). Only `@kwiva/*` edges are shown; external engines are
+> (Verified, 2026-12-10). Only `@kwivajs/*` edges are shown; external engines are
 > listed per package in `package-inventory.md`.
 
 ## Edges
@@ -83,7 +83,7 @@ graph TD
 
 ## Properties (Verified by inspection)
 
-- **Acyclic.** `core` is the only root and has no `@kwiva/*` dependency.
+- **Acyclic.** `core` is the only root and has no `@kwivajs/*` dependency.
 - **Depth.** The longest chain is `core → data → http → auth → mcp → testing → cli`
   (7 levels) if `testing` and `cli` are counted as leaves.
 - **Fan-in.** `core` is depended on by 14 packages; `http` by 8; `data` by 6.
@@ -93,11 +93,11 @@ graph TD
 
 ## Observations (Analysis)
 
-1. `@kwiva/testing` is an integration hub by design, but it means testing cannot be
+1. `@kwivajs/testing` is an integration hub by design, but it means testing cannot be
    installed without the entire framework. A per-package test helper would be lighter.
-2. `@kwiva/cli` is coupled to nearly everything, so any package change can break the
+2. `@kwivajs/cli` is coupled to nearly everything, so any package change can break the
    CLI; this is the price of generators that must know every construct.
-3. `@kwiva/http` depends on `data` and `events`, which couples the HTTP engine to the
+3. `@kwivajs/http` depends on `data` and `events`, which couples the HTTP engine to the
    application stack; a lightweight HTTP app still loads those modules at import time
    if the barrel is used.
 4. `panel` and `ui` pull React into the server-side graph through peer/dependency edges.

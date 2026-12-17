@@ -40,7 +40,7 @@ scaffold + doc reconciliation, R-11 testing utilities (remainder).
   committed tree; the uncommitted R4 tree adds un-snapshotted exports
   (`workflows`, new data symbols) that belong to that track.
 - `bun run verify:pack` — green (Phase 1 evidence).
-- `bun run verify:scaffold` — green: packs all `@kwiva/*`, installs the packed
+- `bun run verify:scaffold` — green: packs all `@kwivajs/*`, installs the packed
   CLI, runs `kwiva -h` and `kwiva new demo`, installs the app from tarballs,
   typechecks, passes its first test, and serves `GET /` from both `kwiva dev`
   and `bootstrap/server.ts`.

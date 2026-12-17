@@ -1,4 +1,4 @@
-import { Link } from "@kwiva/ui";
+import { Link } from "@kwivajs/ui";
 import { ChevronRight, Search } from "lucide-react";
 
 import { Input } from "./ui/input";

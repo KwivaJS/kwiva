@@ -1,4 +1,4 @@
-// @kwiva/i18n — request locale resolution and middleware.
+// @kwivajs/i18n — request locale resolution and middleware.
 export { parseAcceptLanguage } from "./accept-language";
 export type { LanguageRange } from "./accept-language";
 export { localeFromRequest } from "./locale-from-request";

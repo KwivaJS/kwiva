@@ -6,7 +6,7 @@
 // this module is the seam they will plug into without changing `defineMail`'s
 // signature.)
 
-import { escapeHtml } from "@kwiva/core";
+import { escapeHtml } from "@kwivajs/core";
 
 const PLACEHOLDER =
   /\{\{\{\s*([A-Za-z0-9_.]+)\s*\}\}\}|\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/g;

@@ -1,6 +1,6 @@
 // Workflow client helpers for the desk module.
 //
-// Readiness comes from @kwiva/workflows itself: whichever host initialized the
+// Readiness comes from @kwivajs/workflows itself: whichever host initialized the
 // runtime (the app bootstrap, `kwiva dev`, or tests) makes these helpers live.
 // With no runtime they are safe no-ops.
 
@@ -8,7 +8,7 @@ import {
   hasWorkflowsRuntime,
   sendWorkflowSignal,
   type WorkflowHandle,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 import {
   TicketEscalationWorkflow,

@@ -2,7 +2,7 @@
 // Panel merges these into its internal units; a framework boot seam can mount
 // them independently once the `audit` config section is wired.
 
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 
 import { pruneAudit } from "../runtime";
 import { auditModel } from "../store";

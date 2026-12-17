@@ -1,7 +1,7 @@
 // Throttle store — the shared counter behind `throttle()`.
 //
 // The memory store is process-local. A durable implementation (for example in
-// @kwiva/jobs-pg-boss) makes the configured limit the effective limit across
+// @kwivajs/jobs-pg-boss) makes the configured limit the effective limit across
 // every worker sharing the backend.
 
 /** Fixed-window counter used by the throttle middleware. */

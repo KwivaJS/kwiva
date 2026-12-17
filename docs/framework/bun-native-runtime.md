@@ -2,7 +2,7 @@
 
 Kwiva is a Bun framework. Runtime code under `packages/*/src` uses Bun APIs
 (`Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto) and the shared helpers exported
-by `@kwiva/core` from `src/bun-native.ts`:
+by `@kwivajs/core` from `src/bun-native.ts`:
 
 - `bunNormalizePath`, `bunIsAbsolute`, `bunResolvePath`, `bunJoinPath`
 - `bunDirname`, `bunRelativePath`, `bunFileUrl`

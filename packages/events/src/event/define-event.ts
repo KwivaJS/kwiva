@@ -4,15 +4,15 @@
 // name argument, and by convention the const name ends with `Event`. Payloads
 // are plain generic records (`defineEvent<T extends Record<string, unknown>>`);
 // runtime schema validation is out of scope for M7, so there is deliberately no
-// @kwiva/data field-builder dependency (the `(f) => ({...})` sketch in the
+// @kwivajs/data field-builder dependency (the `(f) => ({...})` sketch in the
 // phase doc is future — this signature stays source-compatible with it).
 // `queued: true` defers each subscriber to the after-response scope; the
-// transactional outbox lives in `@kwiva/jobs` (`enqueueOutbox`). A
+// transactional outbox lives in `@kwivajs/jobs` (`enqueueOutbox`). A
 // broker-backed dispatcher will honor the same flag later without changing
 // this signature.
 //
 // Subscriber storage lives in `./subscribers`; fan-out lives in `./dispatch`;
-// Standard Schema payload validation reads through `@kwiva/core`.
+// Standard Schema payload validation reads through `@kwivajs/core`.
 
 import {
   afterResponse,
@@ -20,7 +20,7 @@ import {
   ValidationError,
   issuesToFields,
   validateStandard,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { EventBusMiddleware } from "../bus/define-event-bus";
 

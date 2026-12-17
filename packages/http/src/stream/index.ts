@@ -1,4 +1,4 @@
-// @kwiva/http — stream domain: SSE controller + heartbeat + iterable bridge.
+// @kwivajs/http — stream domain: SSE controller + heartbeat + iterable bridge.
 export { stream } from "./controller";
 export type {
   StreamCleanup,

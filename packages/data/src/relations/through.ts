@@ -5,7 +5,7 @@
 // target → through model) default to the `{singular_table}_id` convention.
 
 import pluralize from "pluralize";
-import type { RelationDefinition } from "@kwiva/core";
+import type { RelationDefinition } from "@kwivajs/core";
 
 import { boundOf, type BoundModel } from "../model/define-model";
 import { resolveModel } from "../model/register";

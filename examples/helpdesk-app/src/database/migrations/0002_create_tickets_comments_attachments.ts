@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /** Desk records, discussion and upload metadata. */
 export const createTicketsCommentsAttachments = defineMigration(

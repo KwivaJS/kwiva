@@ -1,4 +1,4 @@
-// Lazy ops surface: `@kwiva/panel/ops`.
+// Lazy ops surface: `@kwivajs/panel/ops`.
 
 export { OPS_SCREENS, availableOps } from "./screens";
 export type { OpsScreen } from "./screens";

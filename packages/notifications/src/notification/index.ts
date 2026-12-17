@@ -1,4 +1,4 @@
-// @kwiva/notifications — notification domain: defineNotification + types.
+// @kwivajs/notifications — notification domain: defineNotification + types.
 export {
   defineNotification,
   eraseNotification,

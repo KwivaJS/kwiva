@@ -11,7 +11,7 @@
 // the OUTPUT `unknown` (the wire shape differs); input stays precise.
 // `optional`/`fallback` WITH a default are required on output.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 import type { IntrospectedType } from "./types";
 import { introspectValibot } from "./valibot";

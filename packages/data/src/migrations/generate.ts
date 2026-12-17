@@ -4,7 +4,7 @@
 // CLI's job at M8). Extra live objects are reported, never dropped. Model
 // tables are created before any index/FK/pivot that references them.
 
-import type { ModelDefinition } from "@kwiva/core";
+import type { ModelDefinition } from "@kwivajs/core";
 
 import { boundOf } from "../model/register";
 import type { LiveSchema } from "./introspect";

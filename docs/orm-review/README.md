@@ -1,6 +1,6 @@
 # Kwiva ORM and Data Engine Review
 
-Source-grounded review of `@kwiva/data` and its database engine
+Source-grounded review of `@kwivajs/data` and its database engine
 (Kysely + PGlite + Bun SQL), conducted against the repository at
 `kwivajs` on 2026-12-10.
 

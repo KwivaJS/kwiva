@@ -1,10 +1,10 @@
 // Generated create/edit forms: one control per model column, typed by the
-// model IR kind and submitted through `@kwiva/client` mutations.
+// model IR kind and submitted through `@kwivajs/client` mutations.
 
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { useMutation, useResource } from "@kwiva/client";
-import { usePage, useRouter } from "@kwiva/ui";
+import { useMutation, useResource } from "@kwivajs/client";
+import { usePage, useRouter } from "@kwivajs/ui";
 import {
   Button,
   CheckboxField,
@@ -21,98 +21,21 @@ import {
   TextareaField,
   TimeField,
   UnsavedGuard,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 import { PanelPageHeader } from "../rendering";
+import {
+  bodyOf,
+  coerceFieldValue,
+  formFieldsOf,
+  humanize,
+  initialValueOf,
+  messageOf,
+  type FormField,
+} from "./resource-form-fields";
 
-export interface FormField {
-  readonly name: string;
-  readonly kind: string;
-  readonly nullable: boolean;
-  readonly primaryKey: boolean;
-  readonly hasDefault: boolean;
-  readonly enumValues?: readonly string[];
-}
-
-const SYSTEM_FIELDS = new Set([
-  "id",
-  "createdAt",
-  "updatedAt",
-  "deletedAt",
-  "createdBy",
-  "updatedBy",
-]);
-
-/** Editable fields: no primary key, system columns, or tenant column. */
-export function formFieldsOf(
-  fields: readonly FormField[],
-  tenantField?: string
-): FormField[] {
-  return fields.filter(
-    (field) =>
-      !field.primaryKey &&
-      !SYSTEM_FIELDS.has(field.name) &&
-      field.name !== tenantField
-  );
-}
-
-/** Convert a form value back to the JSON body type the IR expects. */
-export function coerceFieldValue(kind: string, raw: string | boolean): unknown {
-  if (typeof raw === "boolean") return raw;
-  if (kind === "boolean") return raw === "true";
-  if (kind === "json") return raw.trim() === "" ? null : JSON.parse(raw);
-  if (kind === "integer" || kind === "bigint") {
-    if (raw.trim() === "") return null;
-    const value = Number.parseInt(raw, 10);
-    if (Number.isNaN(value)) throw new TypeError("expected an integer");
-    return value;
-  }
-  if (kind === "float") {
-    if (raw.trim() === "") return null;
-    const value = Number(raw);
-    if (Number.isNaN(value)) throw new TypeError("expected a number");
-    return value;
-  }
-  return raw;
-}
-
-function humanize(name: string): string {
-  return name
-    .replace(/[_-]+/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/^\w/, (char) => char.toUpperCase());
-}
-
-/** Seed a control from a record value (dates normalize to input formats). */
-export function initialValueOf(field: FormField, value: unknown): unknown {
-  if (field.kind === "boolean") return value === true;
-  if (value === null || value === undefined) return "";
-  if (field.kind === "json") {
-    return typeof value === "string" ? value : JSON.stringify(value, null, 2);
-  }
-  if (field.kind === "dateTime") {
-    const date = new Date(String(value));
-    return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 16);
-  }
-  if (field.kind === "date") return String(value).slice(0, 10);
-  return String(value);
-}
-
-function messageOf(cause: unknown): string {
-  const shape = cause as {
-    message?: unknown;
-    fields?: Record<string, unknown>;
-  };
-  const fields = shape?.fields;
-  if (fields !== undefined) {
-    const parts = Object.entries(fields).map(([key, value]) => {
-      const text = Array.isArray(value) ? value.join(", ") : String(value);
-      return `${key}: ${text}`;
-    });
-    if (parts.length > 0) return parts.join("; ");
-  }
-  return typeof shape?.message === "string" ? shape.message : "Save failed.";
-}
+export { coerceFieldValue, formFieldsOf, initialValueOf };
+export type { FormField };
 
 function ScalarControl({
   field,
@@ -250,18 +173,6 @@ function useFormState(
     setValues((current) => ({ ...current, [name]: value }));
   };
   return { values, set, dirty, reset: () => setDirty(false) };
-}
-
-function bodyOf(
-  fields: readonly FormField[],
-  values: Record<string, unknown>
-): Record<string, unknown> {
-  return Object.fromEntries(
-    fields.map((field) => [
-      field.name,
-      coerceFieldValue(field.kind, values[field.name] as string | boolean),
-    ])
-  );
 }
 
 function FormError({ message }: { readonly message?: string }): ReactNode {

@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /** Weighted FTS for comment bodies (federated with ticket search). */
 export const addCommentSearch = defineMigration(

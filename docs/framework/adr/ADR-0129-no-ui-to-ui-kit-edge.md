@@ -2,25 +2,25 @@
 title: ADR-0129 — No ui → ui-kit edge
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, @kwiva/ui, docs
+scope: @kwivajs/ui-kit, @kwivajs/ui, docs
 ---
 
 # ADR-0129 — No `ui → ui-kit` edge
 
 ## Context
 
-`@kwiva/ui` is the renderer: pages, layouts, route wiring and rendering.
-`@kwiva/ui-kit` is the visual layer: tokens, components, patterns and
+`@kwivajs/ui` is the renderer: pages, layouts, route wiring and rendering.
+`@kwivajs/ui-kit` is the visual layer: tokens, components, patterns and
 engines. It is tempting to let the renderer import a button or a token, but
 that would make routing depend on presentation and blur which package owns
 the design language. Panel and apps already depend on ui-kit directly.
 
 ## Decision
 
-D1 — `@kwiva/ui` does not depend on `@kwiva/ui-kit`, and `@kwiva/ui-kit`
-does not depend on `@kwiva/ui` (or any other `@kwiva/*` package).
+D1 — `@kwivajs/ui` does not depend on `@kwivajs/ui-kit`, and `@kwivajs/ui-kit`
+does not depend on `@kwivajs/ui` (or any other `@kwivajs/*` package).
 
-D2 — `@kwiva/panel`, `@kwiva/cms`, `@kwiva/auth` and app code depend on
+D2 — `@kwivajs/panel`, `@kwivajs/cms`, `@kwivajs/auth` and app code depend on
 ui-kit.
 
 D3 — The renderer stays presentation-free: it owns no visual components,
@@ -49,7 +49,7 @@ needs them.
 - Let ui depend on ui-kit. Rejected: puts visual engines and tokens in the
   renderer.
 - Put shared helpers in ui-kit. Rejected: ui-kit is a leaf with no
-  `@kwiva/*` dependency.
+  `@kwivajs/*` dependency.
 
 ## References
 

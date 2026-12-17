@@ -1,4 +1,4 @@
-// @kwiva/ui — islands: selective client hydration.
+// @kwivajs/ui — islands: selective client hydration.
 
 export { defineIsland, renderIsland } from "./define-island";
 export type {

@@ -1,4 +1,4 @@
-// @kwiva/mail — templates domain: string-template rendering.
+// @kwivajs/mail — templates domain: string-template rendering.
 export { escapeHtml, renderString } from "./templates";
 export type { RenderStringOptions } from "./string";
 export { mailButton, mailPanel, mailTable } from "./components";

@@ -3,7 +3,7 @@
 // These restrict parents by a relation (correlated sub-selects) or attach
 // aggregate columns (`withCount`) — the SQL shapes live in `relations/plans`.
 
-import { toSnakeCase } from "@kwiva/core";
+import { toSnakeCase } from "@kwivajs/core";
 
 import type { BoundModel, RowOf } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";

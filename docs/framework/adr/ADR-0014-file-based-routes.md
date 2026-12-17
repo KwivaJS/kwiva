@@ -2,7 +2,7 @@
 title: ADR-0014 — File-based routes
 status: Accepted
 date: 2026-10-02
-scope: @kwiva/core, @kwiva/ui, @kwiva/cli
+scope: @kwivajs/core, @kwivajs/ui, @kwivajs/cli
 ---
 
 # ADR-0014 — File-based routes
@@ -68,18 +68,18 @@ adopted.
 
 ### D3 — Derivation and codegen ownership
 
-- **Derivation** (file → pattern) is part of `@kwiva/core`'s discovery: the
+- **Derivation** (file → pattern) is part of `@kwivajs/core`'s discovery: the
   `defineApp` scan of `src/ui/pages` derives each page's route pattern as it
   registers the module.
-- **Type codegen** is owned by `@kwiva/cli`: `kwiva dev` and `kwiva build`
+- **Type codegen** is owned by `@kwivajs/cli`: `kwiva dev` and `kwiva build`
   emit a route tree (patterns, page imports, lazy module refs) plus the
   derived route types into `src/.kwiva/types/route-tree.gen.ts`. The file is
   generated, gitignored, and cleaned by `scripts/clean.ts` (any `.kwiva/`).
-- **Consumption** is owned by `@kwiva/ui`: the renderer matches the derived
+- **Consumption** is owned by `@kwivajs/ui`: the renderer matches the derived
   registry and resolves layouts over it.
 
-`@kwiva/cli` already depends on `@kwiva/core` and nothing depends on
-`@kwiva/ui` or `@kwiva/cli` (ADR-0009), so this split adds no graph edges.
+`@kwivajs/cli` already depends on `@kwivajs/core` and nothing depends on
+`@kwivajs/ui` or `@kwivajs/cli` (ADR-0009), so this split adds no graph edges.
 
 ### D4 — Layout mirroring mirrors derived paths
 
@@ -120,8 +120,8 @@ never disagree.
 ## Amendment (V1 router refactor)
 
 D1–D4 remain. File derivation is unchanged; the **generated route tree becomes
-the single runtime source of truth**. `@kwiva/cli` emits `routes.gen.ts` with
-ranked descriptors (`src/.kwiva/routes.gen.ts`), and `@kwiva/ui` exposes one
+the single runtime source of truth**. `@kwivajs/cli` emits `routes.gen.ts` with
+ranked descriptors (`src/.kwiva/routes.gen.ts`), and `@kwivajs/ui` exposes one
 `matchRoute` implementation used by both server and browser. Static segments
 outrank dynamic segments, which outrank splats; `/posts/new` no longer loses to
 `/posts/:id`. The runtime `matchPath` scan remains only as a deprecated adapter.

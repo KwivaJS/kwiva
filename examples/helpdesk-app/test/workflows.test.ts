@@ -1,16 +1,16 @@
 // Durable workflow tests against an in-memory backend and the real app DB.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { loadService } from "@kwiva/core";
+import { loadService } from "@kwivajs/core";
 import {
   sendWorkflowSignal,
   startWorker,
   tickWorkflows,
   withWorkflows,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 import { boot, teardown } from "./harness";
-import type { BootedRoot } from "@kwiva/testing/boot";
+import type { BootedRoot } from "@kwivajs/testing/boot";
 import { TicketService } from "#/modules/desk/services/ticket-service";
 import { User } from "#/modules/workspace/models/user";
 import { WorkspaceService } from "#/modules/workspace/services/workspace-service";

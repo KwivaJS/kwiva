@@ -7,7 +7,7 @@
 // `invalidateRoute`) purges them across processes; tenant scope prefixes keys
 // and tag indexes through the facade itself.
 
-import { getCache } from "@kwiva/core";
+import { getCache } from "@kwivajs/core";
 
 import type { HttpContext } from "../../pipeline/context";
 import { inflightKey, responseCacheKey, routeTag } from "./key";

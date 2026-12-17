@@ -1,4 +1,4 @@
-import { defineCommand } from "@kwiva/cli";
+import { defineCommand } from "@kwivajs/cli";
 
 export const TrapCommand = defineCommand({
   signature: "trap",

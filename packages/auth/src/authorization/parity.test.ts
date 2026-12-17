@@ -1,8 +1,8 @@
 // One precedence, three surfaces: the HTTP route-permission checker, MCP's
 // ambient `can`, and the panel's `ctx.can` (installed by requireAuth).
 //
-// The panel contract is mirrored locally because @kwiva/auth must not depend
-// on @kwiva/panel; `canWithSession` there is exactly `can?.(ability, resource)`.
+// The panel contract is mirrored locally because @kwivajs/auth must not depend
+// on @kwivajs/panel; `canWithSession` there is exactly `can?.(ability, resource)`.
 
 import { describe, expect, test } from "bun:test";
 
@@ -14,8 +14,8 @@ import {
   type AuthScope,
   type RequestContext,
   type User,
-} from "@kwiva/core";
-import type { HttpContext, Middleware } from "@kwiva/http";
+} from "@kwivajs/core";
+import type { HttpContext, Middleware } from "@kwivajs/http";
 
 import type { AuthAuthorizationConfig } from "../config";
 import { requireAuth } from "../middleware/require-auth";
@@ -99,7 +99,7 @@ function mcpCan(user: User, ability: string): boolean {
   return runWithAuth(scopeFor(user), () => can(ability));
 }
 
-/** Panel mirror of `canWithSession` from @kwiva/panel. */
+/** Panel mirror of `canWithSession` from @kwivajs/panel. */
 function canWithSession(
   check: ((ability: string, resource?: unknown) => boolean) | undefined,
   ability: string

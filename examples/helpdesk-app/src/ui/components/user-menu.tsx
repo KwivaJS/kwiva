@@ -1,4 +1,4 @@
-import { Link } from "@kwiva/ui";
+import { Link } from "@kwivajs/ui";
 import { ChevronsUpDown, LayoutDashboard, Settings2 } from "lucide-react";
 
 import { initials, shortId } from "#/ui/lib/format";

@@ -1,7 +1,7 @@
 // dispatchSync — run one attempt inline (tests/simple flows) (M6, 6.1).
 
-import { captureExecutionMetadata, createLogger } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { captureExecutionMetadata, createLogger } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import { emitJobEvent } from "../events/job-events";
 import { runAttempt } from "../worker/run-attempt";

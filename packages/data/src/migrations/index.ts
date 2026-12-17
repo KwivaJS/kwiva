@@ -1,4 +1,4 @@
-// @kwiva/data — migrations domain: defineMigration + runner + drift.
+// @kwivajs/data — migrations domain: defineMigration + runner + drift.
 export { defineMigration } from "./define-migration";
 export type {
   Migration,

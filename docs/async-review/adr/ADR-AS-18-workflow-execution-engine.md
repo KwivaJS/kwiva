@@ -1,7 +1,7 @@
 # ADR-AS-18 — Workflow execution engine
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`
+- **Scope**: `@kwivajs/workflows`
 
 ## Context
 
@@ -16,7 +16,7 @@ Should Kwiva own durable workflow execution?
 - Durable replay, waits, signals, cancellation, recovery.
 - Bun-compatible.
 - No new infrastructure category in v1.
-- Replaceable behind `@kwiva/workflows`.
+- Replaceable behind `@kwivajs/workflows`.
 
 ## Alternatives
 
@@ -27,7 +27,7 @@ Should Kwiva own durable workflow execution?
 
 ## Decision
 
-Option 1 for v1, sealed in `@kwiva/workflows/src/engine/`. Re-evaluate only if an exit criterion is met: an unfixed correctness bug, an engine upgrade that cannot be mirrored for PGLite, or a required capability the engine cannot provide.
+Option 1 for v1, sealed in `@kwivajs/workflows/src/engine/`. Re-evaluate only if an exit criterion is met: an unfixed correctness bug, an engine upgrade that cannot be mirrored for PGLite, or a required capability the engine cannot provide.
 
 ## Rationale
 

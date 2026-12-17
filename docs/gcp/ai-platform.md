@@ -2,12 +2,12 @@
 
 **Status:** plan
 **Parent:** `README.md`
-**Scope:** Kwiva Cloud AI and `@kwiva/ai` implemented on Vertex AI.
+**Scope:** Kwiva Cloud AI and `@kwivajs/ai` implemented on Vertex AI.
 
 ## 1. Principles
 
 1. Model access lives only in the Cloud-side builder service, behind
-   `@kwiva/ai/providers`. No LLM call in framework runtime or MCP.
+   `@kwivajs/ai/providers`. No LLM call in framework runtime or MCP.
 2. The builder emits reviewable `AiPatch` artifacts. It never writes arbitrary source into
    an app.
 3. No secret, production row, or credential enters model context, patches, logs, traces,
@@ -18,38 +18,38 @@
 ## 2. Package architecture
 
 ```text
-@kwiva/ai                    browser-safe contracts
+@kwivajs/ai                    browser-safe contracts
   defineAiRecipe             recipe declaration
   AiPatch, AiTurn, AiAnchor  patch and conversation types
   risk, validation          risk classification and patch validation
   no provider SDK, no node:*, no secrets
 
-@kwiva/ai/providers          server-only
+@kwivajs/ai/providers          server-only
   vertex.ts                  Gemini via Vertex AI
   model-garden.ts            partner and open models
   byok.ts                    customer-supplied provider keys
   registry.ts                model catalog, capabilities, prices
   sole owner of LLM SDK imports
 
-@kwiva/ai/eval               evaluation harness
+@kwivajs/ai/eval               evaluation harness
   golden sets, graders, judge calibration, regression reports
 
-@kwiva/gcp                   Google Cloud engines
+@kwivajs/gcp                   Google Cloud engines
   run/, sql/, storage/, secrets/, pubsub/, kms/
-  Vertex AI SDK is owned by @kwiva/ai/providers, not here
+  Vertex AI SDK is owned by @kwivajs/ai/providers, not here
 ```
 
 Dependency direction:
 
 ```text
-@kwiva/ai        → @kwiva/core
-@kwiva/ai        → @kwiva/deploy
-@kwiva/ai/providers → @kwiva/gcp (non-LLM clients only)
-@kwiva/cloud     → @kwiva/ai
+@kwivajs/ai        → @kwivajs/core
+@kwivajs/ai        → @kwivajs/deploy
+@kwivajs/ai/providers → @kwivajs/gcp (non-LLM clients only)
+@kwivajs/cloud     → @kwivajs/ai
 ```
 
 The engine-seal gate must add Vertex AI and Model Garden clients under
-`@kwiva/ai/providers`, and Google Cloud management SDKs under `@kwiva/gcp`.
+`@kwivajs/ai/providers`, and Google Cloud management SDKs under `@kwivajs/gcp`.
 
 ## 3. Model catalog and routing
 
@@ -138,7 +138,7 @@ ai:
 ## 6. BYO provider keys and Model Garden
 
 - Customers may store an OpenAI, Anthropic, or other provider key in Secret Manager and
-  reference it from `@kwiva/ai/providers`.
+  reference it from `@kwivajs/ai/providers`.
 - Model Garden models are used only when a recipe declares them and the org has enabled
   the provider.
 - BYO keys are never logged, never placed in patches, and never shared across orgs.
@@ -160,7 +160,7 @@ ai:
 
 ## 8. Evaluation
 
-`@kwiva/ai/eval` is a first-class deliverable, not a later task.
+`@kwivajs/ai/eval` is a first-class deliverable, not a later task.
 
 - Golden set: real recipe tasks with expected validation outcomes, golden patches, and
   failure cases.
@@ -206,16 +206,16 @@ output_weight = model-specific (default 1)
 
 ## 12. Delivery phases
 
-| Phase | Deliverable                          | Exit                                       |
-| ----- | ------------------------------------ | ------------------------------------------ |
-| A1    | `@kwiva/ai` contracts and registry   | Typecheck, unit tests, no provider imports |
-| A2    | `@kwiva/ai/providers` Vertex adapter | Golden call, token metering                |
-| A3    | Eval harness and golden set          | Baseline report in BigQuery                |
-| A4    | Builder service on Cloud Run         | End-to-end patch → preview → approve       |
-| A5    | Safety controls                      | Model Armor, DLP, VPC-SC verified          |
-| A6    | BYO keys and Model Garden            | Provider switch test                       |
-| A7    | Quotas, credits, dashboards          | Cost per org visible                       |
-| A8    | Multi-region AI                      | Regional endpoint failover tested          |
+| Phase | Deliverable                            | Exit                                       |
+| ----- | -------------------------------------- | ------------------------------------------ |
+| A1    | `@kwivajs/ai` contracts and registry   | Typecheck, unit tests, no provider imports |
+| A2    | `@kwivajs/ai/providers` Vertex adapter | Golden call, token metering                |
+| A3    | Eval harness and golden set            | Baseline report in BigQuery                |
+| A4    | Builder service on Cloud Run           | End-to-end patch → preview → approve       |
+| A5    | Safety controls                        | Model Armor, DLP, VPC-SC verified          |
+| A6    | BYO keys and Model Garden              | Provider switch test                       |
+| A7    | Quotas, credits, dashboards            | Cost per org visible                       |
+| A8    | Multi-region AI                        | Regional endpoint failover tested          |
 
 ## 13. Open questions
 

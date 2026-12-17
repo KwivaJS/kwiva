@@ -1,5 +1,5 @@
-import { defineService } from "@kwiva/core";
-import type { User as SessionUser } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
+import type { User as SessionUser } from "@kwivajs/core";
 
 import { User } from "#/modules/workspace/models/user";
 

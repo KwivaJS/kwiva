@@ -1,7 +1,7 @@
 // MCP config section (ADR-0021 D2) — plain configuration, not a factory
 // (engineering standard rule 6). `auth: "none"` is valid only for stdio.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 export interface McpConfig {
   enabled?: boolean;

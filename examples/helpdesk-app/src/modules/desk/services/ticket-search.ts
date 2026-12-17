@@ -1,4 +1,4 @@
-import { searchAcross, type Model, type SearchHit } from "@kwiva/data";
+import { searchAcross, type Model, type SearchHit } from "@kwivajs/data";
 
 import type { SearchHitView, TicketFilters } from "#/app/contracts";
 import { Comment } from "#/modules/desk/models/comment";

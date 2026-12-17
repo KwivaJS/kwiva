@@ -32,7 +32,7 @@ const TSCONFIG = `${JSON.stringify(
   2
 )}\n`;
 
-const WELCOME = `import { defineController } from "@kwiva/http";
+const WELCOME = `import { defineController } from "@kwivajs/http";
 
 export const WelcomeController = defineController({
   routes: (api) => {
@@ -48,9 +48,9 @@ export const WelcomeController = defineController({
 });
 `;
 
-const ROOT_LAYOUT = `import { ClientProvider } from "@kwiva/client";
-import type { ClientProviderProps } from "@kwiva/client";
-import type { LayoutProps } from "@kwiva/ui";
+const ROOT_LAYOUT = `import { ClientProvider } from "@kwivajs/client";
+import type { ClientProviderProps } from "@kwivajs/client";
+import type { LayoutProps } from "@kwivajs/ui";
 
 export default function RootLayout({
   children,
@@ -69,7 +69,7 @@ export default function RootLayout({
 `;
 
 const TEST = `import { expect, test } from "bun:test";
-import { withApp } from "@kwiva/testing";
+import { withApp } from "@kwivajs/testing";
 
 test("GET / renders the welcome page", async () => {
   await withApp(async ({ http }) => {
@@ -84,7 +84,7 @@ test("GET / renders the welcome page", async () => {
 function readme(name: string): string {
   return `# ${name}
 
-A Kwiva app. App code imports only \`@kwiva/*\`.
+A Kwiva app. App code imports only \`@kwivajs/*\`.
 
 ## Run
 
@@ -133,20 +133,20 @@ export function scaffoldFiles(name: string): Record<string, string> {
           typecheck: "tsc --noEmit",
         },
         dependencies: {
-          "@kwiva/auth": v["@kwiva/auth"],
-          "@kwiva/client": v["@kwiva/client"],
-          "@kwiva/core": v["@kwiva/core"],
-          "@kwiva/data": v["@kwiva/data"],
-          "@kwiva/events": v["@kwiva/events"],
-          "@kwiva/http": v["@kwiva/http"],
-          "@kwiva/jobs": v["@kwiva/jobs"],
-          "@kwiva/ui": v["@kwiva/ui"],
+          "@kwivajs/auth": v["@kwivajs/auth"],
+          "@kwivajs/client": v["@kwivajs/client"],
+          "@kwivajs/core": v["@kwivajs/core"],
+          "@kwivajs/data": v["@kwivajs/data"],
+          "@kwivajs/events": v["@kwivajs/events"],
+          "@kwivajs/http": v["@kwivajs/http"],
+          "@kwivajs/jobs": v["@kwivajs/jobs"],
+          "@kwivajs/ui": v["@kwivajs/ui"],
           react: "^19.1.0",
           "react-dom": "^19.1.0",
         },
         devDependencies: {
-          "@kwiva/cli": v["@kwiva/cli"],
-          "@kwiva/testing": v["@kwiva/testing"],
+          "@kwivajs/cli": v["@kwivajs/cli"],
+          "@kwivajs/testing": v["@kwivajs/testing"],
           "@types/bun": "^1.4.2",
           "@types/react": "^19.1.0",
           "@types/react-dom": "^19.1.0",
@@ -157,22 +157,22 @@ export function scaffoldFiles(name: string): Record<string, string> {
       2
     )}\n`,
     "tsconfig.json": TSCONFIG,
-    "src/bootstrap/app.ts": `import { defineApp } from "@kwiva/core";\n\nexport const app = defineApp({ name: ${JSON.stringify(name)} });\n`,
-    "src/config/app.ts": `import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ name: ${JSON.stringify(
+    "src/bootstrap/app.ts": `import { defineApp } from "@kwivajs/core";\n\nexport const app = defineApp({ name: ${JSON.stringify(name)} });\n`,
+    "src/config/app.ts": `import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ name: ${JSON.stringify(
       name
     )}, port: 3000, url: "http://localhost:3000" });\n`,
     "src/config/database.ts":
-      'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "pglite" });\n',
+      'import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ driver: "pglite" });\n',
     "src/config/cache.ts":
-      'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n',
+      'import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ driver: "memory" });\n',
     "src/config/kv.ts":
-      'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ driver: "memory" });\n',
+      'import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ driver: "memory" });\n',
     "src/config/storage.ts":
-      'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ tenant: { scoped: true, prefix: "tenants" } });\n',
+      'import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ tenant: { scoped: true, prefix: "tenants" } });\n',
     "src/config/mcp.ts":
-      'import { defineConfig } from "@kwiva/core";\n\nexport default defineConfig({ enabled: false });\n',
-    "src/config/auth.ts": `import { emailPassword } from "@kwiva/auth";
-import { defineConfig } from "@kwiva/core";
+      'import { defineConfig } from "@kwivajs/core";\n\nexport default defineConfig({ enabled: false });\n',
+    "src/config/auth.ts": `import { emailPassword } from "@kwivajs/auth";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   appName: ${JSON.stringify(name)},

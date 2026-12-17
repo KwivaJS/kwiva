@@ -1,15 +1,15 @@
-# @kwiva/mail-resend
+# @kwivajs/mail-resend
 
-Opt-in [Resend](https://resend.com) transport for [`@kwiva/mail`](../mail).
+Opt-in [Resend](https://resend.com) transport for [`@kwivajs/mail`](../mail).
 The `resend` SDK is sealed inside this package.
 
-`@kwiva/mail` ships memory and console transports and built-in SMTP. Install
+`@kwivajs/mail` ships memory and console transports and built-in SMTP. Install
 this adapter to deliver through Resend.
 
 ## Install
 
 ```bash
-bun add @kwiva/mail-resend
+bun add @kwivajs/mail-resend
 ```
 
 ## Usage
@@ -17,7 +17,7 @@ bun add @kwiva/mail-resend
 ### Install the transport
 
 ```ts
-import { installResendTransport } from "@kwiva/mail-resend";
+import { installResendTransport } from "@kwivajs/mail-resend";
 
 const uninstall = installResendTransport({
   apiKey: process.env.RESEND_API_KEY!,
@@ -50,7 +50,7 @@ interface ResendTransportOptions {
 
 ```ts
 // src/config/mail.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   from: { address: "hello@example.com", name: "My App" },
@@ -64,7 +64,7 @@ Config names the transport; install the adapter in the app bootstrap entry
 
 ```ts
 // bootstrap/mail.ts
-import { installResendTransport } from "@kwiva/mail-resend";
+import { installResendTransport } from "@kwivajs/mail-resend";
 
 export const disposeMail = installResendTransport({
   apiKey: process.env.RESEND_API_KEY!,

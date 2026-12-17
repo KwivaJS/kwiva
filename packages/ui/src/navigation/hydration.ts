@@ -15,7 +15,7 @@ import {
 } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { parse as parseDevalue } from "devalue";
-import { isRecord } from "@kwiva/core/guards";
+import { isRecord } from "@kwivajs/core/guards";
 
 import type { DiscoveredLayout } from "../pages/layout-resolution";
 import { matchRoute } from "../routing";

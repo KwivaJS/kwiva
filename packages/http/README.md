@@ -1,16 +1,16 @@
-# @kwiva/http
+# @kwivajs/http
 
 HTTP for Kwiva: the Elysia-backed server, the route engine, the request
 pipeline, WebSocket channels, and Scalar OpenAPI docs.
 
 Elysia is sealed inside this package. Application code imports
-`@kwiva/http` (or only its own `@kwiva/*` packages) and never touches Elysia
+`@kwivajs/http` (or only its own `@kwivajs/*` packages) and never touches Elysia
 directly.
 
 ## Install
 
 ```bash
-bun add @kwiva/http
+bun add @kwivajs/http
 ```
 
 ## What it owns
@@ -32,8 +32,8 @@ Controllers group routes under one prefix. **Const names end with
 `Controller`:**
 
 ```ts
-import { requireAuth } from "@kwiva/auth";
-import { defineController } from "@kwiva/http";
+import { requireAuth } from "@kwivajs/auth";
+import { defineController } from "@kwivajs/http";
 
 export const PostsController = defineController({
   prefix: "/posts",
@@ -56,7 +56,7 @@ with `input`, `output`, `middleware` and `handler`.
 ### Contract-bound routes
 
 ```ts
-import { defineContract, defineRoute, v } from "@kwiva/http";
+import { defineContract, defineRoute, v } from "@kwivajs/http";
 
 const createPostContract = defineContract({
   request: { body: v.object({ title: v.string() }) },
@@ -74,7 +74,7 @@ client and OpenAPI output.
 ### Middleware
 
 ```ts
-import { defineMiddleware } from "@kwiva/http";
+import { defineMiddleware } from "@kwivajs/http";
 
 export const RequestIdMiddleware = defineMiddleware(async (ctx, next) => {
   ctx.setHeader("x-request-id", crypto.randomUUID());
@@ -88,7 +88,7 @@ headers, redirect, or throw typed errors.
 ### WebSocket
 
 ```ts
-import { channel, broadcast } from "@kwiva/http";
+import { channel, broadcast } from "@kwivajs/http";
 
 const chat = channel("chat.room-1").policy("chat.join");
 broadcast(chat, "message", { id: "m1" });
@@ -110,9 +110,9 @@ custom wiring.
 `broadcastEvent`, `emitAndBroadcast`, `cors`, `csrf`, `guard`, `rateLimit`,
 `redirect`, `back`, `away`, `mountOpenAPI`, `manifestReferences`,
 `modelSchemas`, `resolveServerLimits`, `validateServerConfig`, and `v`
-(Valibot builders re-exported so app code imports only `@kwiva/*`).
+(Valibot builders re-exported so app code imports only `@kwivajs/*`).
 
-Subpath export: `@kwiva/http/shared`.
+Subpath export: `@kwivajs/http/shared`.
 
 ## Configuration
 

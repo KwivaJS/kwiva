@@ -1,4 +1,4 @@
-import { Link } from "@kwiva/ui";
+import { Link } from "@kwivajs/ui";
 import { LifeBuoy, MessagesSquare, ShieldCheck, Ticket } from "lucide-react";
 import type { ReactNode } from "react";
 

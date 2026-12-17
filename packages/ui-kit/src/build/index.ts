@@ -1,7 +1,7 @@
 // Build descriptor for the app's Tailwind compiler. This package owns the CSS
 // source and the source globs; the app's local @tailwindcss/cli does the compile.
 
-export const STYLESHEET_SPECIFIER = "@kwiva/ui-kit/styles.css";
+export const STYLESHEET_SPECIFIER = "@kwivajs/ui-kit/styles.css";
 
 /** Tailwind v4 `@source` line for this package (relative to styles.css). */
 export const UI_SOURCE_DIRECTIVE = '@source "./src/**/*.{ts,tsx}";';
@@ -22,7 +22,7 @@ export function panelAssetDescriptor(appSource = "src"): UiAssetDescriptor {
     sourceDirectives: [
       UI_SOURCE_DIRECTIVE,
       `@source "./${appSource}/**/*.{ts,tsx}";`,
-      '@source "../../node_modules/@kwiva/panel/src/**/*.{ts,tsx}";',
+      '@source "../../node_modules/@kwivajs/panel/src/**/*.{ts,tsx}";',
     ],
     entries: { script: "client.js", stylesheet: "client.css" },
   };

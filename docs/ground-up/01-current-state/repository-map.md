@@ -6,7 +6,7 @@
 
 | Path                              | Contents                                                                                                                    | Notes                                                        |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `packages/`                       | 18 `@kwiva/*` packages                                                                                                      | The framework. Bun workspaces.                               |
+| `packages/`                       | 18 `@kwivajs/*` packages                                                                                                    | The framework. Bun workspaces.                               |
 | `examples/`                       | `helpdesk-app`, `todo-app-m2`, `todo-app-m3`, `todo-app-m4-m7`                                                              | Four example apps; `ci` typechecks/tests those with scripts. |
 | `test/functionality/`             | 17 gate tests + snapshots/baselines                                                                                         | Cross-package architectural gates.                           |
 | `bench/`                          | `run.ts`, `app.ts`, stored JSON/MD results, `public/`                                                                       | Kwiva-only benchmark harness (bombardier).                   |

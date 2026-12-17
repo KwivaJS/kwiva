@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /** Workspace-local label; joined to tickets through the TicketTag pivot. */
 export const Tag = defineModel(

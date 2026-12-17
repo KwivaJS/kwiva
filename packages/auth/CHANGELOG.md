@@ -1,18 +1,18 @@
-# @kwiva/auth
+# @kwivajs/auth
 
 ## 1.0.0
 
 ### Major Changes
 
-- 66db855: Replace `@kwiva/auth` internals with Better Auth (ADR-0141) and remove the
-  `@kwiva/auth-better-auth` package. Better Auth and `@better-auth/*` are now
-  sealed engines of `@kwiva/auth`; native session, password, login/register
+- 66db855: Replace `@kwivajs/auth` internals with Better Auth (ADR-0141) and remove the
+  `@kwivajs/auth-better-auth` package. Better Auth and `@better-auth/*` are now
+  sealed engines of `@kwivajs/auth`; native session, password, login/register
   controller, token/reset/2FA/magic-link/OAuth code is removed. Kwiva keeps its
   authorization APIs and composes them over BA admin/organization ACL.
   `src/config/auth.ts` is BA-backed and validated by `validateAuthConfig`
-  (fail-closed in production). The generic rate limiter moved to `@kwiva/core`.
+  (fail-closed in production). The generic rate limiter moved to `@kwivajs/core`.
   This is a breaking cutover with greenfield data only; see `docs/auth.md` and
-  the migration guide. `@kwiva/data` exposes `getKysely` for the sealed provider.
+  the migration guide. `@kwivajs/data` exposes `getKysely` for the sealed provider.
 - 170b6d2: Coordinated 1.0.0 release of the framework packages. The public contract is
   the frozen 23-factory surface, the additive model IR, the DI/API standards in
   ADR-0138/0139, the runnable scaffold and the documented migration path from
@@ -48,7 +48,7 @@
   rotate the lockout key; operators behind a known proxy must configure the
   trust policy explicitly.
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
@@ -62,7 +62,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -92,9 +92,9 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
-  - @kwiva/http@1.0.0
-  - @kwiva/data@1.0.0
+  - @kwivajs/core@1.0.0
+  - @kwivajs/http@1.0.0
+  - @kwivajs/data@1.0.0
 
 ## 0.2.0
 
@@ -102,21 +102,21 @@
 
 - 511f51f: R2b Wave 2: identity, deferred work, and event plumbing.
 
-  `@kwiva/auth` adds signed single-use tokens, password reset, email
+  `@kwivajs/auth` adds signed single-use tokens, password reset, email
   verification, magic links, TOTP two-factor with recovery codes, API tokens,
-  PKCE OAuth clients, and password confirmation. `@kwiva/core` adds the
+  PKCE OAuth clients, and password confirmation. `@kwivajs/core` adds the
   after-response scope (`afterResponse` / `runWithAfterResponse`) used by
-  queued work. `@kwiva/http` opens that scope around every handler.
-  `@kwiva/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
-  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwiva/events`
+  queued work. `@kwivajs/http` opens that scope around every handler.
+  `@kwivajs/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
+  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwivajs/events`
   honors `queued` events/listeners with retries and adds `defineSubscriber`.
-  `@kwiva/data` emits model lifecycle events through `onModelEvent`.
+  `@kwivajs/data` emits model lifecycle events through `onModelEvent`.
 
 ### Patch Changes
 
 - 511f51f: R1: reorganize the flat source into domain folders (`config/`, `session/`,
   `middleware/`, `login/`, `policy/`, `gate/`, `controller/`, `client/`) and
-  remove the unused `@kwiva/data` dependency. Public barrel unchanged.
+  remove the unused `@kwivajs/data` dependency. Public barrel unchanged.
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
@@ -126,8 +126,8 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
 
 ## 0.1.0
 
@@ -152,9 +152,9 @@
 - Updated dependencies [636e9be]
 - Updated dependencies [939f7da]
 - Updated dependencies [df47fd6]
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
-  - @kwiva/http@0.1.0
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
+  - @kwivajs/http@0.1.0
 
 ## 0.0.1
 
@@ -162,6 +162,6 @@
 
 - Updated dependencies [eb99db8]
 - Updated dependencies [5c60662]
-  - @kwiva/core@0.1.0
-  - @kwiva/data@0.1.0
-  - @kwiva/http@0.0.1
+  - @kwivajs/core@0.1.0
+  - @kwivajs/data@0.1.0
+  - @kwivajs/http@0.0.1

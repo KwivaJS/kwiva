@@ -1,13 +1,13 @@
 # Database architecture
 
 > Connections, drivers, transactions, tenancy and lifecycle. Engine: Kysely sealed
-> inside `@kwiva/data`; drivers PGlite (dev/test) and Bun.SQL (production Postgres).
+> inside `@kwivajs/data`; drivers PGlite (dev/test) and Bun.SQL (production Postgres).
 
 ## 1. Layers
 
 ```
 App code
-  └─ @kwiva/data   model DSL · query builder · migrations · relations
+  └─ @kwivajs/data   model DSL · query builder · migrations · relations
       └─ dialect/  Kysely adapter · PGlite driver · Bun.SQL driver · config
           └─ engines: kysely · @electric-sql/pglite · bun:sql
 ```
@@ -74,7 +74,7 @@ Driver errors are never returned to the client raw.
 
 ## 7. Migrations
 
-Owned by `@kwiva/data`; ledger table, batches, per-migration transaction,
+Owned by `@kwivajs/data`; ledger table, batches, per-migration transaction,
 post-commit operations, capability probing. See `orm-architecture.md` §7.
 
 ## 8. Search
@@ -93,7 +93,7 @@ Postgres full-text search: generated `tsvector` column + GIN index, query via
 
 ## 10. Rules
 
-- One package writes SQL (`@kwiva/data`).
+- One package writes SQL (`@kwivajs/data`).
 - One SQL compiler (Kysely).
 - No ORM engine imported by app code.
 - No connection at import time.

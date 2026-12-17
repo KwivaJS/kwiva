@@ -2,7 +2,7 @@
 // the before-handle integration that attaches merged rules to the ctx.
 
 import { describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { defineController } from "../../controller/define-controller";
 import { compileBeforeHandle } from "../../pipeline/before-handle";

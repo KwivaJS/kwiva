@@ -1,25 +1,25 @@
-# @kwiva/workflows
+# @kwivajs/workflows
 
 ## 1.0.0
 
 ### Major Changes
 
-- Promote `@kwiva/workflows` to 1.0.0 alongside the framework packages. The
+- Promote `@kwivajs/workflows` to 1.0.0 alongside the framework packages. The
   durable workflow surface (`defineWorkflow`, discovery, Postgres-backed worker
   and graceful shutdown) is frozen as a stable package contract; the
   OpenWorkflow engine and its driver stay sealed inside the package.
 
 ### Minor Changes
 
-- 4443d2e: Add `@kwiva/workflows`: durable, resumable workflows backed by OpenWorkflow
+- 4443d2e: Add `@kwivajs/workflows`: durable, resumable workflows backed by OpenWorkflow
   (ADR-0140). `defineWorkflow` ships with `kwiva make:workflow` and discovery
   from `src/app/workflows/`; the runtime initializes explicitly from
   `src/config/workflows.ts` (Postgres only — no SQLite backend), and
   `kwiva workflows:work` runs a Postgres-backed worker with graceful shutdown.
-  `@kwiva/core` learns the `workflows` unit kind and additive app registration;
-  `@kwiva/testing` validates the config section; `@kwiva/cli` gains the worker
+  `@kwivajs/core` learns the `workflows` unit kind and additive app registration;
+  `@kwivajs/testing` validates the config section; `@kwivajs/cli` gains the worker
   command and generator. The OpenWorkflow engine and its Postgres driver are
-  sealed inside `@kwiva/workflows`, and the test harness uses an in-memory
+  sealed inside `@kwivajs/workflows`, and the test harness uses an in-memory
   backend fake instead of any SQLite storage.
 
 ### Patch Changes
@@ -55,4 +55,4 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0

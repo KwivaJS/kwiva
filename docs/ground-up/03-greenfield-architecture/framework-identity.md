@@ -8,19 +8,19 @@
 A batteries-included TypeScript application framework for Bun, shipped as a
 monorepo of 18 packages:
 
-- **HTTP**: `@kwiva/http` on Elysia, with a Kwiva pipeline layered over it.
-- **Data**: `@kwiva/data` on Kysely + PGlite + Bun.SQL, with a model DSL,
+- **HTTP**: `@kwivajs/http` on Elysia, with a Kwiva pipeline layered over it.
+- **Data**: `@kwivajs/data` on Kysely + PGlite + Bun.SQL, with a model DSL,
   migrations, relations, search, factories and REST generation.
-- **Kernel**: `@kwiva/core` with `defineApp`, folder discovery, modules,
+- **Kernel**: `@kwivajs/core` with `defineApp`, folder discovery, modules,
   config, context, errors, logger, cache/KV, collections and the model IR.
 - **Application**: auth (Better Auth), client (Eden + TanStack Query), events,
   jobs (croner + pg-boss), mail (nodemailer + Resend), MCP, panel, storage,
   workflows, UI/UI kit.
-- **Tooling**: `@kwiva/cli`, and `@kwiva/testing` as the integration hub.
+- **Tooling**: `@kwivajs/cli`, and `@kwivajs/testing` as the integration hub.
 
-Its stated shape (from the code itself): app code imports only `@kwiva/*`;
+Its stated shape (from the code itself): app code imports only `@kwivajs/*`;
 every app-facing construct is a `defineX` factory with a `make:` generator;
-engines are sealed inside the one package that wraps them; the `@kwiva/*`
+engines are sealed inside the one package that wraps them; the `@kwivajs/*`
 dependency graph is acyclic.
 
 ## 2. The identity statement
@@ -92,7 +92,7 @@ design.
    common case; additive registration handles everything else.
 3. **Fast by construction.** Route tables, middleware chains and schemas are
    compiled at startup; the request path allocates only what it needs.
-4. **Batteries included, engines sealed.** One `@kwiva/*` package per engine;
+4. **Batteries included, engines sealed.** One `@kwivajs/*` package per engine;
    app code never imports the engine.
 5. **Testable without a port.** An app can boot and serve in-process.
 6. **Bun through and through.** One runtime, one package manager, one test

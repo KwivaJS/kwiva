@@ -7,7 +7,7 @@
 
 import pluralize from "pluralize";
 
-import { toSnakeCase, type ModelDefinition } from "@kwiva/core";
+import { toSnakeCase, type ModelDefinition } from "@kwivajs/core";
 
 import type { BoundModel } from "../model/define-model";
 import type { FieldRefArg, RelRefArg } from "./builder";

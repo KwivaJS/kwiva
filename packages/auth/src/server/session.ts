@@ -1,7 +1,7 @@
 // Resolve a Better Auth session into Kwiva's stable shapes.
 //
 // BA owns users, sessions, accounts and verification rows. Kwiva keeps the
-// `@kwiva/core` `User`/`Session` contract and the ambient `AuthScope`; this
+// `@kwivajs/core` `User`/`Session` contract and the ambient `AuthScope`; this
 // module is the single translation point between them.
 
 import {
@@ -9,7 +9,7 @@ import {
   type AuthScope,
   type Session,
   type User,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { PolicyRegistryLike } from "../policy/registry";
 import type { AuthInstance } from "./instance";

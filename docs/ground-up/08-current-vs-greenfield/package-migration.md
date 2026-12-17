@@ -46,7 +46,7 @@ one minor cycle:
 
 ```ts
 // packages/testing/src/boot/index.ts (deprecated)
-export { bootAppFromRoot as boot } from "@kwiva/core/kernel";
+export { bootAppFromRoot as boot } from "@kwivajs/core/kernel";
 ```
 
 `getElysia`, `configureDatabase` and the process-global cache/KV accessors are

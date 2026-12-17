@@ -2,7 +2,7 @@
 // transports and signed param selection (W4-05, ADR-0145).
 
 import { describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { defineController } from "../controller/define-controller";
 import { signed, signedUrl } from "./signed";

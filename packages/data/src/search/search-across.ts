@@ -1,8 +1,8 @@
 // Federated search across opted-in models (ADR-0020 D4). Uses only the
-// public model/query surface of @kwiva/data — the SQL seam stays in query/.
+// public model/query surface of @kwivajs/data — the SQL seam stays in query/.
 // Federated search across models, merging hits by normalized rank.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { boundOf, type Model } from "../model/define-model";
 import type { SearchOptions } from "../query/clauses/search";
@@ -46,7 +46,7 @@ interface RankedHit<
   rowIndex: number;
 }
 
-import { integer, numeric } from "@kwiva/core";
+import { integer, numeric } from "@kwivajs/core";
 
 function toRank(value: unknown): number {
   return numeric(value) ?? 0;

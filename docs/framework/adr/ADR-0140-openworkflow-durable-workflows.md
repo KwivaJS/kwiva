@@ -1,15 +1,15 @@
 ---
-title: ADR-0140 — Durable workflows: OpenWorkflow engine in @kwiva/workflows
+title: ADR-0140 — Durable workflows: OpenWorkflow engine in @kwivajs/workflows
 status: Accepted
 date: 2026-12-07
-scope: @kwiva/workflows
+scope: @kwivajs/workflows
 ---
 
-# ADR-0140 — Durable workflows: OpenWorkflow engine in @kwiva/workflows
+# ADR-0140 — Durable workflows: OpenWorkflow engine in @kwivajs/workflows
 
 ## Context
 
-`@kwiva/jobs` covers queued work: dispatch, retries, chains, batches, cron, and
+`@kwivajs/jobs` covers queued work: dispatch, retries, chains, batches, cron, and
 worker dispatch. It does not cover durable execution — memoized steps, replay
 after a crash or deploy, durable timers, signals, deadlines, and versioned
 in-flight runs. Applications need both, and the framework's catalog has no
@@ -27,9 +27,9 @@ small and its engine boundaries are explicit.
 ### D1 — One wrapper package, sealed engine
 
 `openworkflow`, `openworkflow/*`, and its optional `postgres` driver are
-imported **only** inside `@kwiva/workflows` (specifically `src/engine/`).
+imported **only** inside `@kwivajs/workflows` (specifically `src/engine/`).
 `test/functionality/engine-imports.test.ts` owns the engine entry. App code
-imports only `@kwiva/workflows` / `@kwiva/*`. No engine type or error reaches
+imports only `@kwivajs/workflows` / `@kwivajs/*`. No engine type or error reaches
 application code unless re-exported as a structural type from the wrapper.
 
 ### D2 — Postgres is the only durable backend
@@ -72,8 +72,8 @@ rename steps need an explicit `version` and a conditional code path.
 ### D6 — Complements jobs; no event bridge in v1
 
 A workflow orchestrates; a job performs a unit of queued work. Workflows may
-call `dispatch()` from `@kwiva/jobs` inside a step. Signal send/wait is exposed
-through the raw OpenWorkflow API; a bridge from `@kwiva/events` is deferred
+call `dispatch()` from `@kwivajs/jobs` inside a step. Signal send/wait is exposed
+through the raw OpenWorkflow API; a bridge from `@kwivajs/events` is deferred
 until its delivery semantics are specified.
 
 ## Rationale
@@ -88,11 +88,11 @@ until its delivery semantics are specified.
 ## Consequences
 
 - New dependency: `openworkflow@0.12.0` (plus optional `postgres` driver) in
-  `@kwiva/workflows`; the engine seal and defineX allowlist learn it.
-- `@kwiva/workflows` depends only on `@kwiva/core`, so the package graph stays
+  `@kwivajs/workflows`; the engine seal and defineX allowlist learn it.
+- `@kwivajs/workflows` depends only on `@kwivajs/core`, so the package graph stays
   acyclic; the CLI and testing packages depend on it.
 - Workflow tables (`workflow_runs`, `step_attempts`, `workflow_signals`,
-  schedules) are owned and migrated by OpenWorkflow, not by `@kwiva/data`
+  schedules) are owned and migrated by OpenWorkflow, not by `@kwivajs/data`
   migrations.
 - Tests use an in-memory backend fake; integration tests against a real
   Postgres instance remain a deployment concern.

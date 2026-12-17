@@ -1,4 +1,4 @@
-// @kwiva/core — model domain: frozen additive-only model IR.
+// @kwivajs/core — model domain: frozen additive-only model IR.
 export { MODEL_IR_VERSION } from "./definition";
 export type { ModelDefinition } from "./definition";
 export type {

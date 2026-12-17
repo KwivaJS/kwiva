@@ -1,7 +1,7 @@
 # Error architecture
 
 > One error contract from the database to the client. Current state: a centralized
-> error map exists in `@kwiva/http` and `@kwiva/core`, but each subsystem still
+> error map exists in `@kwivajs/http` and `@kwivajs/core`, but each subsystem still
 > has its own failure shapes.
 
 ## 1. Principles
@@ -96,7 +96,7 @@ paths rooted at the section.
 
 ## 8. Client propagation
 
-`@kwiva/client` maps the body to a typed `ClientError { status, code, message, fields, requestId }`, preserving the contract. Forms bind `fields` directly.
+`@kwivajs/client` maps the body to a typed `ClientError { status, code, message, fields, requestId }`, preserving the contract. Forms bind `fields` directly.
 
 ## 9. Anti-patterns rejected
 

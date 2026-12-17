@@ -1,4 +1,4 @@
-// @kwiva/data — migration ops domain.
+// @kwivajs/data — migration ops domain.
 export * from "./table";
 export * from "./laravel";
 export * from "./postgres18";

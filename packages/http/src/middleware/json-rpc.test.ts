@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import {
   JSON_RPC_ERROR_CODES,

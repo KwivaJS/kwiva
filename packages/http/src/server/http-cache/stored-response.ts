@@ -56,7 +56,7 @@ function decodeBody(value: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** Weak ETag of a body (the `etag` engine, sealed to @kwiva/http). */
+/** Weak ETag of a body (the `etag` engine, sealed to @kwivajs/http). */
 export function weakEtag(body: Uint8Array | string): string {
   return entityTag(body, { weak: true });
 }

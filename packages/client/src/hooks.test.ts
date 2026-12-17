@@ -5,8 +5,8 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Window } from "happy-dom";
 
-import { createAppContext, createLogger } from "@kwiva/core";
-import { bootApp, createServer, defineController, error } from "@kwiva/http";
+import { createAppContext, createLogger } from "@kwivajs/core";
+import { bootApp, createServer, defineController, error } from "@kwivajs/http";
 
 import { initClient, type RouteMap } from "./client";
 import { ClientProvider, resetQueryClient } from "./hooks/query-client";

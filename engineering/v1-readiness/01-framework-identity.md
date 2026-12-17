@@ -18,7 +18,7 @@ feature catalogue used as a scorecard.
 
 ## What Kwiva already is (evidence)
 
-- 19 `@kwiva/*` packages; `core` has zero `@kwiva/*` deps; graph is acyclic and
+- 19 `@kwivajs/*` packages; `core` has zero `@kwivajs/*` deps; graph is acyclic and
   enforced (`test/functionality/graph.test.ts:72-127`).
 - 23 public `defineX` factories allowlisted and snapshot-gated
   (`test/functionality/definex-surface.test.ts:9-33`); six provider-adapter
@@ -26,9 +26,9 @@ feature catalogue used as a scorecard.
 - Convention-based assembly: `defineApp` returns an additive record and
   discovery reads default folders (`core/src/app/define-app.ts:40-63`,
   `ADR-0013`).
-- Engines are sealed: Elysia in `@kwiva/http`, Kysely/PGLite/Bun.SQL in
-  `@kwiva/data`, evlog/Keyv in `@kwiva/core`, files-sdk in `@kwiva/storage`,
-  MCP v2 in `@kwiva/mcp` (`engine-imports.test.ts:13-61`).
+- Engines are sealed: Elysia in `@kwivajs/http`, Kysely/PGLite/Bun.SQL in
+  `@kwivajs/data`, evlog/Keyv in `@kwivajs/core`, files-sdk in `@kwivajs/storage`,
+  MCP v2 in `@kwivajs/mcp` (`engine-imports.test.ts:13-61`).
 - Application completeness is real, not speculative: helpdesk example boots
   auth, jobs, events, mail, storage, cache/KV, search, MCP, auto-REST, SSR and
   OpenAPI through the shared boot seam
@@ -70,7 +70,7 @@ which units exist or what they contribute.
 
 ### 4. Stability vs. engine currency
 
-`@kwiva/http` pins `elysia@2.0.0-beta.30`
+`@kwivajs/http` pins `elysia@2.0.0-beta.30`
 (`packages/http/package.json:37`) while Elysia's public site advertises Elysia 2
 as current (`https://elysiajs.com/`). Shipping 1.0 on a beta engine is a
 credibility and supply risk (R-01).
@@ -79,7 +79,7 @@ credibility and supply risk (R-01).
 
 > Kwiva is a Bun-first application framework. Apps are assembled from
 > `defineX` declarations in conventional folders; engines stay sealed behind
-> `@kwiva/*` packages; the HTTP pipeline is compiled at boot, validates against
+> `@kwivajs/*` packages; the HTTP pipeline is compiled at boot, validates against
 > Standard Schema, and exposes one typed context to controllers, services and
 > pages. Kwiva values explicit composition, strong inference, predictable
 > lifecycle, and measured runtime efficiency over decorators, reflection,

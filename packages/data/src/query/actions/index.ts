@@ -1,4 +1,4 @@
-// @kwiva/data — query actions (read/write/aggregates/iterate).
+// @kwivajs/data — query actions (read/write/aggregates/iterate).
 export { readMethods } from "./read";
 export type { ReadMethods } from "./read";
 export { writeMethods } from "./write";

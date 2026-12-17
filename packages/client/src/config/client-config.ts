@@ -5,7 +5,7 @@
 // client dependency surface minimal (the seal permits it, the weight is not
 // needed for a config shape).
 
-import { isRecord } from "@kwiva/core/guards";
+import { isRecord } from "@kwivajs/core/guards";
 
 /** WebSocket link options. */
 export interface WebSocketConfig {

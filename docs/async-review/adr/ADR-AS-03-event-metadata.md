@@ -1,7 +1,7 @@
 # ADR-AS-03 — Event metadata
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`, `@kwiva/core`
+- **Scope**: `@kwivajs/events`, `@kwivajs/core`
 
 ## Context
 

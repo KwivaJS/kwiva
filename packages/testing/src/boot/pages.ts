@@ -1,13 +1,13 @@
 // Pages controller assembly for the shared boot seam (ADR-0024).
 //
-// Discovered page units + layouts compile into ONE `@kwiva/http` fallback
-// controller. The query-rendering adapter comes from `@kwiva/client`; the UI
+// Discovered page units + layouts compile into ONE `@kwivajs/http` fallback
+// controller. The query-rendering adapter comes from `@kwivajs/client`; the UI
 // renderer only drives its opaque lifecycle (create → flush → dehydrate).
 
-import type { UnitRegistry } from "@kwiva/core";
-import type { Controller } from "@kwiva/http";
-import { pagesFromRegistry } from "@kwiva/ui";
-import { createPagesController, discoverLayouts } from "@kwiva/ui/server";
+import type { UnitRegistry } from "@kwivajs/core";
+import type { Controller } from "@kwivajs/http";
+import { pagesFromRegistry } from "@kwivajs/ui";
+import { createPagesController, discoverLayouts } from "@kwivajs/ui/server";
 
 import type { BootAppRootOptions } from "./boot-app-root";
 import { serverQueryRendering } from "./query-client";

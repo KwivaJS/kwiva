@@ -7,7 +7,7 @@
 // (`./page-route`); this module keeps the pieces both entries share:
 // render options, `<head>` markup and the HTML 404 shell.
 
-import { escapeHtml } from "@kwiva/core/html";
+import { escapeHtml } from "@kwivajs/core/html";
 
 import { resolveHead } from "../pages/define-page";
 import type { DiscoveredLayout } from "../pages/layout-resolution";
@@ -48,7 +48,7 @@ export interface RenderOptions {
   /** Extra `<body>` attributes (trusted HTML). */
   bodyAttributes?: string;
   /**
-   * Automatic SSR query-cache hydration seam (supplied by `@kwiva/client`).
+   * Automatic SSR query-cache hydration seam (supplied by `@kwivajs/client`).
    * Buffered document renders create one isolated query client, flush the
    * queries the tree starts, and embed the dehydrated cache in the seed.
    * Streaming renders and JSON envelopes skip it.

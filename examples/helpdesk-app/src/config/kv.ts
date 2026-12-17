@@ -1,4 +1,4 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 // `kv` — core section (KvConfig). Same sealed store seam as `cache` but
 // without tags; keys nest under `{prefix}:{namespace}:`. KV_* overrides apply.

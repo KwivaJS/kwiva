@@ -1,5 +1,5 @@
-import { definePage, Link } from "@kwiva/ui";
-import type { PageLoadContext } from "@kwiva/ui";
+import { definePage, Link } from "@kwivajs/ui";
+import type { PageLoadContext } from "@kwivajs/ui";
 import type { FormEvent } from "react";
 
 import { statsService } from "../lib/services";

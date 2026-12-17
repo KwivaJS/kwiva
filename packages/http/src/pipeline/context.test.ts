@@ -2,7 +2,7 @@
 // seam (R-07/H-2). `applyHeaders` mutates mutable responses instead of cloning.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { DEFAULT_SERVER_CONFIG, setServerConfig } from "../server/options";
 import {

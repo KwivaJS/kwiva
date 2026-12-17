@@ -1,11 +1,11 @@
 // Image errors — Kwiva taxonomy over the shared KwivaError shape (ADR-0143).
-// Reuses @kwiva/core's ErrorCode union; `imageCode` is the package-level detail.
+// Reuses @kwivajs/core's ErrorCode union; `imageCode` is the package-level detail.
 
 import {
   KwivaError,
   type ErrorCode,
   type KwivaErrorOptions,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 export type ImageErrorCode =
   | "IMAGE_INVALID_SOURCE"

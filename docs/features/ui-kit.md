@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build `@kwiva/ui-kit` as the single visual layer for Kwiva: a shadcn-derived component library with copy-in extensibility, Phosphor icons, Tailwind v4 semantic tokens, accessible primitives, dense data views, charts and the reference-parity shell. It is the sole owner of every UI engine and the design language used by `@kwiva/panel`, `@kwiva/cms`, `@kwiva/auth` screens and app pages.
+**Goal:** Build `@kwivajs/ui-kit` as the single visual layer for Kwiva: a shadcn-derived component library with copy-in extensibility, Phosphor icons, Tailwind v4 semantic tokens, accessible primitives, dense data views, charts and the reference-parity shell. It is the sole owner of every UI engine and the design language used by `@kwivajs/panel`, `@kwivajs/cms`, `@kwivajs/auth` screens and app pages.
 
 **Architecture:** shadcn component source is compiled into the package rather than installed as a runtime dependency. `@base-ui/react` is the **only primitive engine**; `cmdk`, `motion`, Tailwind v4 (build time only), React, TanStack Table, TanStack Virtual, dnd-kit, Recharts and Phosphor are sealed in clearly-named adapter files or folders and never re-exported unwrapped. The visual language is a strict adaptation of the Nexora CRM reference (`apps/web/src` and `packages/ui/src`): inset collapsible sidebar, 56px header, neutral oklch tokens, `0.625rem` radius base, Geist Variable, 4px spacing grid, compact controls, restrained ring-only cards, sheet forms, dense tables, card dashboards, 150–250 ms motion. Components are plain React exports, not `defineX` constructs; app-facing constructs remain factories. **There is no calendar component, calendar view or date-picker engine** — date inputs use styled native controls. Panel does not copy the reference's CRM demo sections; it reproduces the reference's chrome, hierarchy, spacing, states and interaction patterns on Kwiva's own surfaces.
 
@@ -30,12 +30,12 @@
 ## Global constraints
 
 - Runtime and package manager are Bun 1.4.0.
-- App code imports only `@kwiva/*`. Every third-party UI package (`@base-ui/react`, `cmdk`, `motion`, TanStack Table/Virtual, dnd-kit, Recharts, Phosphor, Tailwind) is imported only inside `@kwiva/ui-kit`, and only inside the adapter file or folder named for it (coding standard rule 4).
+- App code imports only `@kwivajs/*`. Every third-party UI package (`@base-ui/react`, `cmdk`, `motion`, TanStack Table/Virtual, dnd-kit, Recharts, Phosphor, Tailwind) is imported only inside `@kwivajs/ui-kit`, and only inside the adapter file or folder named for it (coding standard rule 4).
 - **Base UI is the only primitive engine.** No Radix package, no second headless primitive library, no shadcn runtime dependency.
-- `@kwiva/ui-kit` has **no `@kwiva/*` dependency**. React and React DOM are peer dependencies. `@kwiva/panel`, `@kwiva/cms`, `@kwiva/auth` and app code depend on ui-kit; `@kwiva/ui` does not.
+- `@kwivajs/ui-kit` has **no `@kwivajs/*` dependency**. React and React DOM are peer dependencies. `@kwivajs/panel`, `@kwivajs/cms`, `@kwivajs/auth` and app code depend on ui-kit; `@kwivajs/ui` does not.
 - UI components are plain React exports. No `defineX` factory or `make:` generator is required for them (coding standard rule 5). Only app-facing framework constructs use factories.
 - Base UI, shadcn source, Phosphor and motion are never bare re-exported. Every public export has an explicit Kwiva-owned return type (coding standard rule 3).
-- shadcn is a **code source**, not a runtime dependency. Components are generated into the package, kept readable, and can be copied into an app with `kwiva ui:add <component>` for local modification. Copied components keep importing `@kwiva/ui-kit/*`; they never introduce a bare engine import into app code.
+- shadcn is a **code source**, not a runtime dependency. Components are generated into the package, kept readable, and can be copied into an app with `kwiva ui:add <component>` for local modification. Copied components keep importing `@kwivajs/ui-kit/*`; they never introduce a bare engine import into app code.
 - The only icon set is Phosphor. No lucide, Heroicons or inline SVG icon library. App code references icon **names**, resolved through the registry.
 - No calendar: no `react-day-picker`, no `Calendar` component, no `CalendarView`, no calendar field, no calendar page, no calendar nav item. Native `<input type="date|datetime-local|time">` elements styled by ui-kit cover date entry. Date ranges use presets plus two native inputs in the reference-shaped popover.
 - The strict reference parity contract is binding: the reference's shell, headers, toolbars, tables, cards, sheets, dialogs, dashboards, settings, notifications, command palette and auth patterns are reproduced in anatomy and spacing. The reference's CRM demo sections (leads, deals, companies, team, reports, calendar) are **not** reproduced.
@@ -63,10 +63,10 @@ UI-kit owns:
 
 UI-kit does not own:
 
-- Application routes, route wiring, page discovery or navigation content — `@kwiva/ui` and apps do. UI-kit owns presentational shell and pattern components (`AppShell`, `Sidebar`, `Topbar`, `PageHeader`, auth layouts) that those routes render.
-- Descriptors, manifests, factories, security or audit — `@kwiva/panel` does.
-- Data fetching or query state — `@kwiva/client` hooks (TanStack Query) do. UI-kit components accept data and callbacks; they never call a route.
-- Auth logic, session state or redirects — `@kwiva/auth` does. UI-kit ships the auth page patterns it renders.
+- Application routes, route wiring, page discovery or navigation content — `@kwivajs/ui` and apps do. UI-kit owns presentational shell and pattern components (`AppShell`, `Sidebar`, `Topbar`, `PageHeader`, auth layouts) that those routes render.
+- Descriptors, manifests, factories, security or audit — `@kwivajs/panel` does.
+- Data fetching or query state — `@kwivajs/client` hooks (TanStack Query) do. UI-kit components accept data and callbacks; they never call a route.
+- Auth logic, session state or redirects — `@kwivajs/auth` does. UI-kit ships the auth page patterns it renders.
 - The Nexora CRM demo product (leads, deals, companies, team, reports) — Panel is a Kwiva app, not a CRM clone.
 - SQL, file bytes or provider SDKs.
 - A calendar or date-picker engine.
@@ -138,20 +138,20 @@ Coding standard rule 4 is satisfied by the adapter folder: `@base-ui/react` is o
 
 ### 1.1 Public subpaths
 
-| Subpath                    | Purpose                                                               |
-| -------------------------- | --------------------------------------------------------------------- |
-| `@kwiva/ui-kit`            | Components, shell, patterns, hooks, `cn`, formatters                  |
-| `@kwiva/ui-kit/tokens`     | Token types, presets, CSS variable helpers                            |
-| `@kwiva/ui-kit/forms`      | Field components and form layout                                      |
-| `@kwiva/ui-kit/table`      | Headless table + DataTable                                            |
-| `@kwiva/ui-kit/charts`     | Chart engine and chart types                                          |
-| `@kwiva/ui-kit/views`      | Board, timeline, gallery, split                                       |
-| `@kwiva/ui-kit/icons`      | Icon registry and resolver                                            |
-| `@kwiva/ui-kit/auth`       | Auth page patterns wired by `@kwiva/auth`                             |
-| `@kwiva/ui-kit/build`      | CSS entry, `@source` metadata, asset descriptor                       |
-| `@kwiva/ui-kit/styles.css` | CSS source entry imported by the app stylesheet; Tailwind compiles it |
+| Subpath                      | Purpose                                                               |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `@kwivajs/ui-kit`            | Components, shell, patterns, hooks, `cn`, formatters                  |
+| `@kwivajs/ui-kit/tokens`     | Token types, presets, CSS variable helpers                            |
+| `@kwivajs/ui-kit/forms`      | Field components and form layout                                      |
+| `@kwivajs/ui-kit/table`      | Headless table + DataTable                                            |
+| `@kwivajs/ui-kit/charts`     | Chart engine and chart types                                          |
+| `@kwivajs/ui-kit/views`      | Board, timeline, gallery, split                                       |
+| `@kwivajs/ui-kit/icons`      | Icon registry and resolver                                            |
+| `@kwivajs/ui-kit/auth`       | Auth page patterns wired by `@kwivajs/auth`                           |
+| `@kwivajs/ui-kit/build`      | CSS entry, `@source` metadata, asset descriptor                       |
+| `@kwivajs/ui-kit/styles.css` | CSS source entry imported by the app stylesheet; Tailwind compiles it |
 
-`@kwiva/panel` root must not pull Recharts, the table engine or the gallery. Panel's charts and table views import the narrow subpaths only. `@kwiva/ui-kit` has no `@kwiva/*` dependency; `@kwiva/ui` does not depend on it.
+`@kwivajs/panel` root must not pull Recharts, the table engine or the gallery. Panel's charts and table views import the narrow subpaths only. `@kwivajs/ui-kit` has no `@kwivajs/*` dependency; `@kwivajs/ui` does not depend on it.
 
 ---
 
@@ -182,7 +182,7 @@ Coding standard rule 4 is satisfied by the adapter folder: `@base-ui/react` is o
 | lucide-react icons                 | `@phosphor-icons/react` through a Kwiva icon registry (the icon set is the one agreed substitution). |
 | `cmdk` as a general primitive      | `cmdk` only beneath shadcn `Command`, sealed in one adapter                                          |
 | `cn` npm package                   | One local `cn` helper (clsx + tailwind-merge)                                                        |
-| `@tanstack/react-form`             | `@kwiva/client`'s `useForm`; ui-kit supplies fields and layout                                       |
+| `@tanstack/react-form`             | `@kwivajs/client`'s `useForm`; ui-kit supplies fields and layout                                     |
 | Vite/TanStack Start specifics      | Kwiva build and page system; Tailwind compiled by `@tailwindcss/cli`                                 |
 | `motion/react` for every animation | CSS transitions first; `motion` only where CSS cannot express it, sealed in one adapter              |
 | `date-fns` formatting              | `Intl.DateTimeFormat` / `Intl.NumberFormat`                                                          |
@@ -221,7 +221,7 @@ The Nexora implementation is the acceptance target for anatomy, hierarchy, spaci
 | Detail              | Header card with square avatar `size-14 rounded-xl`, title + status badge + meta row, actions; then `lg:grid-cols-3` 2/1 split; information cards use icon-labeled rows with `divide-y`.                                                                                                                                                                  |
 | Forms               | Right sheet with sticky footer and scrollable body; `sm:max-w-sm` simple, `sm:max-w-xl` complex; header `px-6 pt-6`; footer right-aligned Cancel + primary. Full-page creation is centered `max-w-5xl` with a 2/1 grid and sticky right rail.                                                                                                             |
 | Settings            | `max-w-7xl`, header, 16rem sticky sidebar with 11px uppercase group labels, active item `bg-primary/10 text-primary`, content cards.                                                                                                                                                                                                                      |
-| Auth pages          | Split layout: marketing column on large screens, `380px` card, social buttons, OR divider, `gap-5` form, legal footer. Owned by `@kwiva/ui-kit/auth`, wired by `@kwiva/auth`.                                                                                                                                                                             |
+| Auth pages          | Split layout: marketing column on large screens, `380px` card, social buttons, OR divider, `gap-5` form, legal footer. Owned by `@kwivajs/ui-kit/auth`, wired by `@kwivajs/auth`.                                                                                                                                                                         |
 | Density             | Comfortable is the reference default; compact and dense scale controls, rows, padding and font while preserving anatomy.                                                                                                                                                                                                                                  |
 
 The reference's CRM routes and demo entities are not part of the contract. The calendar route, calendar nav item and date-picker popover are excluded; the date-range trigger keeps its reference shape but opens presets plus native date inputs.
@@ -375,14 +375,14 @@ Each component is generated from shadcn's Base UI source, rewritten to import `@
 Extensibility contract for `kwiva ui:add <component>`:
 
 - copies the component source into `src/ui/components/` in the app
-- rewrites every engine import to `@kwiva/ui-kit/*`; a copied component never introduces `@base-ui/react`, `cmdk`, `motion`, `recharts`, `@phosphor-icons/react` or any other bare engine into app code
+- rewrites every engine import to `@kwivajs/ui-kit/*`; a copied component never introduces `@base-ui/react`, `cmdk`, `motion`, `recharts`, `@phosphor-icons/react` or any other bare engine into app code
 - preserves `data-slot` attributes so token overrides keep working
 - records the copied component in a manifest so `kwiva ui:diff` can show drift
 
 ### 4.2 Phosphor icon registry
 
 ```ts
-import { Icon } from "@kwiva/ui-kit/icons";
+import { Icon } from "@kwivajs/ui-kit/icons";
 
 <Icon name="article" weight="duotone" size={16} />
 ```
@@ -462,7 +462,7 @@ ChartContainer, AreaChart, LineChart, BarChart, StackedBarChart, HorizontalBarCh
 
 **A3 — Data display.** TanStack Table wrapper, virtualization, column manager, filter builder, pagination, selection, grouping, aggregates, board, timeline, gallery, split. Exit: 10k-row performance, keyboard grid, a11y. Confirm no calendar engine was introduced.
 
-**A4 — Shell and feedback.** App shell, inset sidebar with cookie and shortcut, 56px header, page header, breadcrumbs, settings layout, command palette, notification center, switchers, toasts, banners, confirm dialogs, sheets, drawers, resizable panels, skip links, auth page patterns for `@kwiva/auth`. Exit: shell keyboard flow, focus management, responsive layout, auth pattern set rendered.
+**A4 — Shell and feedback.** App shell, inset sidebar with cookie and shortcut, 56px header, page header, breadcrumbs, settings layout, command palette, notification center, switchers, toasts, banners, confirm dialogs, sheets, drawers, resizable panels, skip links, auth page patterns for `@kwivajs/auth`. Exit: shell keyboard flow, focus management, responsive layout, auth pattern set rendered.
 
 **A5 — Charts and stats.** Recharts wrapper, 15 chart types, stat cards, sparklines, gauges, funnels, heatmaps, accessible fallback, export. Exit: lazy chart chunk, visual snapshots, a11y.
 
@@ -489,8 +489,8 @@ ChartContainer, AreaChart, LineChart, BarChart, StackedBarChart, HorizontalBarCh
 | U-15 | Panel root chunk contains no Recharts/table/gallery code           | bundle scan                     |
 | U-16 | Every reference surface passes the parity gallery                  | screen-by-screen gallery review |
 | U-17 | `motion` is imported only by its adapter and honors reduced motion | source scan + DOM assertion     |
-| U-18 | Auth patterns render and `@kwiva/auth` owns their wiring           | integration test                |
-| U-19 | ui-kit has no `@kwiva/*` dependency                                | `package.json` assertion        |
+| U-18 | Auth patterns render and `@kwivajs/auth` owns their wiring         | integration test                |
+| U-19 | ui-kit has no `@kwivajs/*` dependency                              | `package.json` assertion        |
 | U-20 | No CRM demo section is reproduced                                  | route + source scan             |
 
 Gates: `engine-imports.test.ts` (extended to `.tsx`), `graph.test.ts`, `barrel-surface.test.ts`, `size-budget.test.ts` (extended to `.tsx`), `folder-convention.test.ts`, `browser-imports.test.ts` (ui-kit added), plus a new `ui-kit-gallery.test.ts`.
@@ -552,7 +552,7 @@ Slots are allocated by `ADR-0025`. UI-kit owns **ADR-0120–ADR-0131** after the
 - [ ] No calendar engine, component, field, view or nav item.
 - [ ] No CRM demo section, entity or route is reproduced.
 - [ ] `motion` is confined to its adapter and honors reduced motion.
-- [ ] ui-kit has no `@kwiva/*` dependency and `@kwiva/ui` has no ui-kit dependency.
+- [ ] ui-kit has no `@kwivajs/*` dependency and `@kwivajs/ui` has no ui-kit dependency.
 - [ ] Gallery renders every component in every state, both themes, three densities, LTR/RTL, plus the reference parity screens.
 - [ ] axe reports zero serious/critical findings; keyboard paths pass.
 - [ ] Bundle and performance budgets from `docs/features/panel.md` §14.3 met.

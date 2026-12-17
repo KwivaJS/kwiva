@@ -58,13 +58,13 @@
 
 ## Public API changes
 
-- `@kwiva/core`: `createCache`, `createKv`; generic `StoreDriver`; `CacheConfig.tenant`,
+- `@kwivajs/core`: `createCache`, `createKv`; generic `StoreDriver`; `CacheConfig.tenant`,
   `KvConfig.tenant`; `Kv.increment`.
-- `@kwiva/storage`: `StorageAdapter.close?`, `Disk.close`, async `dispose`, lazy adapter source,
+- `@kwivajs/storage`: `StorageAdapter.close?`, `Disk.close`, async `dispose`, lazy adapter source,
   `record` defaults to false.
-- `@kwiva/auth`: `AuthInstance` replaces `BetterAuthInstance`; `buildBetterAuthOptions` removed
+- `@kwivajs/auth`: `AuthInstance` replaces `BetterAuthInstance`; `buildBetterAuthOptions` removed
   from the barrel; narrower `SessionClient`.
-- `@kwiva/events`: `createEventsRuntime`, `EventsRuntime`, `EventsRuntimeOptions`,
+- `@kwivajs/events`: `createEventsRuntime`, `EventsRuntime`, `EventsRuntimeOptions`,
   `EventBus.installTransactionHook`.
 
 ## Debt closed / moved

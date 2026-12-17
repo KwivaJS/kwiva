@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /** Attachment display name (original filename), defaulted for old rows. */
 export const addAttachmentName = defineMigration(

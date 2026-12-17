@@ -1,6 +1,6 @@
-// After-commit hook — an optional host override so `@kwiva/events` never
-// imports a SQL engine or depends on `@kwiva/data`. Without a hook, delivery
-// uses `@kwiva/core`'s transaction scope: deferred to commit inside a
+// After-commit hook — an optional host override so `@kwivajs/events` never
+// imports a SQL engine or depends on `@kwivajs/data`. Without a hook, delivery
+// uses `@kwivajs/core`'s transaction scope: deferred to commit inside a
 // transaction, immediate outside one. This is what makes `afterCommit` honest
 // even when no host installs a hook.
 //
@@ -8,7 +8,7 @@
 // module-level `setTransactionHook` remains as a deprecated process default so
 // existing hosts keep working. A bus-local hook always wins over the default.
 
-import { currentTransactionId, onTransactionCommit } from "@kwiva/core";
+import { currentTransactionId, onTransactionCommit } from "@kwivajs/core";
 
 export type TransactionHook = (
   callback: () => void | Promise<void>

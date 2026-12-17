@@ -4,7 +4,7 @@
 // on the first failure (calls `catch`, returns `{ ok: false }` — never throws
 // for job failure).
 
-import type { Logger } from "@kwiva/core";
+import type { Logger } from "@kwivajs/core";
 
 import { executeWithRetry } from "../../worker/run-attempt";
 import type { RetryRunOptions } from "../../worker/run-attempt";

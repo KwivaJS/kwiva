@@ -2,7 +2,7 @@
 // normalization, one funnel for `get/first/find/pluck/value` and the
 // auto-exposed REST endpoints (kysely-pglite-bunsql.md D7).
 
-import type { FieldKind } from "@kwiva/core";
+import type { FieldKind } from "@kwivajs/core";
 
 import type { ResolvedBinding } from "./compiler";
 

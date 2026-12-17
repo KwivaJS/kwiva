@@ -18,11 +18,11 @@
 
 Replace **MikroORM** as the data engine with a **Kysely**-based stack:
 
-| Role | Engine | When |
-| --- | --- | --- |
-| Query builder / schema builder / introspection | **Kysely** (0.29.x) | always |
-| Database (dev/test, default) | **PGLite** (`@electric-sql/pglite`, 0.5.x) — embeddable Postgres | dev, tests, zero-setup |
-| Database (production) | **Bun.SQL** (Bun runtime built-in, native client) | prod / real Postgres |
+| Role                                           | Engine                                                           | When                   |
+| ---------------------------------------------- | ---------------------------------------------------------------- | ---------------------- |
+| Query builder / schema builder / introspection | **Kysely** (0.29.x)                                              | always                 |
+| Database (dev/test, default)                   | **PGLite** (`@electric-sql/pglite`, 0.5.x) — embeddable Postgres | dev, tests, zero-setup |
+| Database (production)                          | **Bun.SQL** (Bun runtime built-in, native client)                | prod / real Postgres   |
 
 Driver scope collapses to **Postgres-only**: both dialects speak PG dialect SQL, so the
 driver map no longer carries SQLite/MySQL variants.
@@ -66,7 +66,7 @@ main payoff (drift detection and `migrate:generate` stay tractable).
 No ORM layer, no unit-of-work, no identity map. Kysely provides: query compilation,
 schema builder, transactions API, database introspection. Everything else the model
 promise needs (relations, eager loading, hydration, naming, tenancy injection) is
-**framework-owned code inside `@kwiva/data`**.
+**framework-owned code inside `@kwivajs/data`**.
 
 ### D3 — Dev/test = PGLite; prod = Bun.SQL
 
@@ -82,17 +82,17 @@ Bun.SQL pool.
 ### D4 — Vendor the Bun.SQL dialect in-house
 
 We do **not** add `kysely-bun-sql` or `@bunit/qb` as dependencies. We implement a
-~200-line dialect inside `@kwiva/data` (`bun-sql-dialect.ts`), using Kysely's own
+~200-line dialect inside `@kwivajs/data` (`bun-sql-dialect.ts`), using Kysely's own
 `PostgresAdapter` / `PostgresIntrospector` / `PostgresQueryCompiler` and a custom
 `Driver` over Bun's `SQL` client.
 
 Rationale (verified 2026-09-27):
 
-| Package | Version | Peer `kysely` | Note |
-| --- | --- | --- | --- |
-| `kysely` | 0.29.6 (latest) | — | ships first-party `PGliteDialect` (confirmed in published `dist/dialect/pglite/*`) |
-| `kysely-bun-sql` | 0.2.0 | `^0.28.8` | peer range excludes current kysely; would force a 0.28 pin or a fork; single maintainer |
-| `@bunit/qb` | 0.0.4 | `^0.28.11` | same pin problem; 0.0.x maturity; multi-DB surface wider than our scope |
+| Package          | Version         | Peer `kysely` | Note                                                                                    |
+| ---------------- | --------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `kysely`         | 0.29.6 (latest) | —             | ships first-party `PGliteDialect` (confirmed in published `dist/dialect/pglite/*`)      |
+| `kysely-bun-sql` | 0.2.0           | `^0.28.8`     | peer range excludes current kysely; would force a 0.28 pin or a fork; single maintainer |
+| `@bunit/qb`      | 0.0.4           | `^0.28.11`    | same pin problem; 0.0.x maturity; multi-DB surface wider than our scope                 |
 
 Vendoring keeps the kysely version under our control, keeps engine seams ours
 (ADR-0009), and the dialect is small enough to own. `kysely-bun-sql`'s design is the
@@ -109,7 +109,7 @@ swap lands.
 
 ### D6 — Framework join planner for relations
 
-Kysely has no relation loading. `@kwiva/data` owns:
+Kysely has no relation loading. `@kwivajs/data` owns:
 
 - `belongsTo` → FK column + to-one join or batched `whereIn` follow-up.
 - `hasMany` → batched `whereIn` follow-up (no N+1) or LEFT JOIN when opted in.
@@ -128,7 +128,7 @@ Model fields stay camelCase (`publishedAt`); stored columns are snake_case
    funnel used by `get/first/find/pluck/value` and the auto-exposed REST endpoints.
 
 Rationale: neither Kysely nor Bun.SQL transforms case — Bun's own docs list
-column-name transforms as *unfinished roadmap*. Postgres convention and the
+column-name transforms as _unfinished roadmap_. Postgres convention and the
 Laravel-shaped docset (raw SQL in docs, `db:show`, migration files) all read
 snake_case. Table names: `snake_case(pluralize(constName))` (`Post` → `posts`,
 `BlogPost` → `blog_posts`), matching the documented `/api/{pluralized-model-name}`.
@@ -150,24 +150,24 @@ Kysely's `ColumnDefinitionBuilder.check()` compiles it; introspection for drift 
 
 ### D10 — Remaining type mappings (recorded here, spec'd in ADR-0010)
 
-| Field DSL | PG column | JS type (hydrated) | Notes |
-| --- | --- | --- | --- |
-| `f.id()` | `uuid` PK | `string` | framework-generated (D8) |
-| `f.string()` | `text` | `string` | length limits deferred (no `.max()` yet) |
-| `f.text()` | `text` | `string` | |
-| `f.integer()` | `integer` | `number` | |
-| `f.bigint()` | `bigint` | `bigint` | Bun.SQL client configured `bigint: true`; hydrator normalizes PGLite's default to match |
-| `f.float()` | `double precision` | `number` | |
-| `f.boolean()` | `boolean` | `boolean` | |
-| `f.date()` | `date` | `Date` | hydrator normalizes driver string → `Date` |
-| `f.time()` | `time` | `string` | `HH:MM:SS` |
-| `f.dateTime()` | `timestamptz` | `Date` | always timezone-aware |
-| `f.enum(...)` | `text` + `CHECK` | `string` | D9 |
-| `f.json()` | `jsonb` | parsed value | hydrator `JSON.parse`s if the driver returns a string — parity verified per dialect |
-| `f.belongsTo(rel)` | `{rel}_id uuid` + FK | hydrated relation | FK column named `snake_case(rel)_id` |
-| `f.hasMany` / `f.manyToMany` | — / pivot table | collection | pivot: `{a_id, b_id}` composite PK |
-| `timestamps` option | `created_at`/`updated_at timestamptz` | `Date` | default `now()`, framework-managed |
-| `softDelete` option | `deleted_at timestamptz null` | `Date \| null` | default scope filters it |
+| Field DSL                    | PG column                             | JS type (hydrated) | Notes                                                                                   |
+| ---------------------------- | ------------------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `f.id()`                     | `uuid` PK                             | `string`           | framework-generated (D8)                                                                |
+| `f.string()`                 | `text`                                | `string`           | length limits deferred (no `.max()` yet)                                                |
+| `f.text()`                   | `text`                                | `string`           |                                                                                         |
+| `f.integer()`                | `integer`                             | `number`           |                                                                                         |
+| `f.bigint()`                 | `bigint`                              | `bigint`           | Bun.SQL client configured `bigint: true`; hydrator normalizes PGLite's default to match |
+| `f.float()`                  | `double precision`                    | `number`           |                                                                                         |
+| `f.boolean()`                | `boolean`                             | `boolean`          |                                                                                         |
+| `f.date()`                   | `date`                                | `Date`             | hydrator normalizes driver string → `Date`                                              |
+| `f.time()`                   | `time`                                | `string`           | `HH:MM:SS`                                                                              |
+| `f.dateTime()`               | `timestamptz`                         | `Date`             | always timezone-aware                                                                   |
+| `f.enum(...)`                | `text` + `CHECK`                      | `string`           | D9                                                                                      |
+| `f.json()`                   | `jsonb`                               | parsed value       | hydrator `JSON.parse`s if the driver returns a string — parity verified per dialect     |
+| `f.belongsTo(rel)`           | `{rel}_id uuid` + FK                  | hydrated relation  | FK column named `snake_case(rel)_id`                                                    |
+| `f.hasMany` / `f.manyToMany` | — / pivot table                       | collection         | pivot: `{a_id, b_id}` composite PK                                                      |
+| `timestamps` option          | `created_at`/`updated_at timestamptz` | `Date`             | default `now()`, framework-managed                                                      |
+| `softDelete` option          | `deleted_at timestamptz null`         | `Date \| null`     | default scope filters it                                                                |
 
 Cross-dialect parity for every JS type is an explicit M2 test (PGLite vs Bun.SQL).
 
@@ -205,12 +205,14 @@ Version matrix recorded in ADR-0010; pinned at implementation:
 
 ```jsonc
 // packages/data/package.json (M2)
-{ "dependencies": { "kysely": "^0.29.6" },
-  "devDependencies": { "@electric-sql/pglite": "^0.5.8" } }
+{
+  "dependencies": { "kysely": "^0.29.6" },
+  "devDependencies": { "@electric-sql/pglite": "^0.5.8" },
+}
 ```
 
 (`@electric-sql/pglite` is needed at runtime for `driver: 'pglite'`; it is a direct
-dependency of `@kwiva/data`, never imported by app code.)
+dependency of `@kwivajs/data`, never imported by app code.)
 
 ---
 
@@ -218,10 +220,10 @@ dependency of `@kwiva/data`, never imported by app code.)
 
 ### 4.1 Package topology and seal
 
-All engines below live **only** inside `@kwiva/data`:
+All engines below live **only** inside `@kwivajs/data`:
 
 ```
-@kwiva/data
+@kwivajs/data
 ├─ kysely            (query/schema/introspection — the only SQL compiler)
 ├─ @electric-sql/pglite  (dev/test database; used via Kysely's PGliteDialect)
 ├─ bun:sql           (prod database; used via our vendored dialect)
@@ -229,7 +231,7 @@ All engines below live **only** inside `@kwiva/data`:
                       migrations, seeders, tenancy injection) — framework code
 ```
 
-App code and every other `@kwiva/*` package continue to import only the
+App code and every other `@kwivajs/*` package continue to import only the
 `defineX` surface. Engine-seal gate (`test/functionality/engine-imports.test.ts`):
 `kysely` and `@electric-sql/pglite` allowed only under `packages/data/src/**`
 (further: dialect files); `bun`'s `SQL` import allowed only in
@@ -279,19 +281,25 @@ export from `index.ts` has an explicit Kwiva-owned return type (rule 3).
 export default defineConfig({
   database: defineDatabase({
     // dev default
-    driver: 'pglite',
-    dataDir: './var/pgdata',      // omitted → in-memory (tests/scratch)
+    driver: "pglite",
+    dataDir: "./var/pgdata", // omitted → in-memory (tests/scratch)
   }),
-})
+});
 
 // production
 export default defineConfig({
   database: defineDatabase({
-    driver: 'postgres',
+    driver: "postgres",
     url: process.env.DATABASE_URL, // or host/port/database/username/password
-    pool: { max: 20, idleTimeout: 30, connectionTimeout: 10, prepare: true, bigint: true },
+    pool: {
+      max: 20,
+      idleTimeout: 30,
+      connectionTimeout: 10,
+      prepare: true,
+      bigint: true,
+    },
   }),
-})
+});
 ```
 
 - `driver` defaults to `'pglite'` when omitted (zero-setup first run).
@@ -314,35 +322,65 @@ export default defineConfig({
 
 ```ts
 // dialect/bun-sql.ts — sketch, the M2 implementation target
-import { PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler } from 'kysely'
-import { SQL } from 'bun'
+import {
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+} from "kysely";
+import { SQL } from "bun";
 
 export class BunSqlDialect implements Dialect {
-  createAdapter()        { return new PostgresAdapter() }
-  createQueryCompiler()  { return new PostgresQueryCompiler() }
-  createIntrospector(db) { return new PostgresIntrospector(db) }
-  createDriver()         { return new BunSqlDriver(this.#client) }
+  createAdapter() {
+    return new PostgresAdapter();
+  }
+  createQueryCompiler() {
+    return new PostgresQueryCompiler();
+  }
+  createIntrospector(db) {
+    return new PostgresIntrospector(db);
+  }
+  createDriver() {
+    return new BunSqlDriver(this.#client);
+  }
 }
 
 class BunSqlDriver implements Driver {
   async acquireConnection() {
-    const conn = await this.#client.reserve()   // exclusive pooled connection
-    return new BunSqlConnection(conn)
+    const conn = await this.#client.reserve(); // exclusive pooled connection
+    return new BunSqlConnection(conn);
   }
-  async beginTransaction(conn)   { await conn.raw('begin') }
-  async commitTransaction(conn)  { await conn.raw('commit') }
-  async rollbackTransaction(conn){ await conn.raw('rollback') }
-  async savepoint(conn, name)    { await conn.raw(`savepoint ${name}`) }   // nested tx
-  async releaseSavepoint(conn, name, rollback) { /* release / rollback to */ }
-  async releaseConnection(conn)  { conn.release() }   // back to pool
+  async beginTransaction(conn) {
+    await conn.raw("begin");
+  }
+  async commitTransaction(conn) {
+    await conn.raw("commit");
+  }
+  async rollbackTransaction(conn) {
+    await conn.raw("rollback");
+  }
+  async savepoint(conn, name) {
+    await conn.raw(`savepoint ${name}`);
+  } // nested tx
+  async releaseSavepoint(conn, name, rollback) {
+    /* release / rollback to */
+  }
+  async releaseConnection(conn) {
+    conn.release();
+  } // back to pool
 }
 
 class BunSqlConnection implements DatabaseConnection {
   async executeQuery({ sql, parameters }) {
-    try { return await this.#conn.unsafe(sql, parameters) }  // $1-style compiled params
-    catch (e) { throw mapPostgresError(e) }                   // §4.14
+    try {
+      return await this.#conn.unsafe(sql, parameters);
+    } catch (e) {
+      // $1-style compiled params
+      throw mapPostgresError(e);
+    } // §4.14
   }
-  async *streamQuery({ sql, parameters }) { /* chunked unsafe / cursor; see §8 risk R4 */ }
+  async *streamQuery({ sql, parameters }) {
+    /* chunked unsafe / cursor; see §8 risk R4 */
+  }
 }
 ```
 
@@ -351,38 +389,38 @@ Reference implementation credit: `kysely-bun-sql` (MIT) — same reserve/release
 
 ### 4.6 Naming rules (single source: `query/naming.ts`)
 
-| Input | Rule | Example |
-| --- | --- | --- |
-| table | `snakeCase(pluralize(entityName))` | `BlogPost` → `blog_posts` |
-| column | `snakeCase(fieldName)` | `publishedAt` → `published_at` |
-| FK column | `snakeCase(relationName) + '_id'` | `author` → `author_id` |
-| pivot | `snake_case(a) + '_' + snake_case(b)` two FK cols + composite PK | `post_tag` |
-| index/constraint | `{table}_{cols}_{kind}` | `posts_slug_unique` |
-| CHECK (enum) | PG default naming `{table}_{col}_check` (unnamed in DDL) | |
+| Input            | Rule                                                             | Example                        |
+| ---------------- | ---------------------------------------------------------------- | ------------------------------ |
+| table            | `snakeCase(pluralize(entityName))`                               | `BlogPost` → `blog_posts`      |
+| column           | `snakeCase(fieldName)`                                           | `publishedAt` → `published_at` |
+| FK column        | `snakeCase(relationName) + '_id'`                                | `author` → `author_id`         |
+| pivot            | `snake_case(a) + '_' + snake_case(b)` two FK cols + composite PK | `post_tag`                     |
+| index/constraint | `{table}_{cols}_{kind}`                                          | `posts_slug_unique`            |
+| CHECK (enum)     | PG default naming `{table}_{col}_check` (unnamed in DDL)         |                                |
 
 ### 4.7 Fluent → Kysely compilation map
 
-| Fluent call | Kysely |
-| --- | --- |
-| `Post.where(f => f.views, '>', 100)` | `selectFrom('posts').where('views', '>', 100)` |
-| `.where([...])` / `.orWhere(...)` | chained / `eb.or(...)` |
-| `.whereIn/.whereNull/.whereBetween/.whereLike` | matching `where` variants |
-| `.orderBy(f => f.createdAt, 'desc')` | `orderBy('created_at', 'desc')` |
-| `.limit/.offset` | `.limit/.offset` |
-| `.select(f => f.title)` | `.select(['title'])` then hydrate |
-| `.get/.first` | `.execute()` / `.executeTakeFirst()` |
-| `.find(id)` | `where('id', '=', id).executeTakeFirst()` |
-| `.count/.sum/.avg/.max/.exists` | `selectNoFrom` aggregates / `exists` |
-| `.pluck/.value` | `select(col)` → hydrate values |
-| `.insert/.create` | `insertInto(...).values(...).returningAll()` (id pre-generated) |
-| `.update` | `updateTable(...).where(...).returningAll()` |
-| `.delete` | `deleteFrom(...).where(...)` |
-| `.chunk(n, cb)` / `.lazy(n)` | batched `limit/offset` windows (stable under pglite; see R4) |
-| `.cursor()` | `.orderBy('id')` + `where('id', '>', last)` keyset loop |
-| `.join/.leftJoin` | Kysely `leftJoin` with quoted snake_case |
-| `scopes` | composed into the same builder chain |
-| hooks (`beforeCreate` …) | invoked by repository around the compiled op, inside ambient tx |
-| tenancy (`tenantField`) | injected as an extra `where('tenant_id', '=', ctx.tenant.id)` in the compiler before user conditions; write paths strip client-supplied `tenantId` |
+| Fluent call                                    | Kysely                                                                                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Post.where(f => f.views, '>', 100)`           | `selectFrom('posts').where('views', '>', 100)`                                                                                                     |
+| `.where([...])` / `.orWhere(...)`              | chained / `eb.or(...)`                                                                                                                             |
+| `.whereIn/.whereNull/.whereBetween/.whereLike` | matching `where` variants                                                                                                                          |
+| `.orderBy(f => f.createdAt, 'desc')`           | `orderBy('created_at', 'desc')`                                                                                                                    |
+| `.limit/.offset`                               | `.limit/.offset`                                                                                                                                   |
+| `.select(f => f.title)`                        | `.select(['title'])` then hydrate                                                                                                                  |
+| `.get/.first`                                  | `.execute()` / `.executeTakeFirst()`                                                                                                               |
+| `.find(id)`                                    | `where('id', '=', id).executeTakeFirst()`                                                                                                          |
+| `.count/.sum/.avg/.max/.exists`                | `selectNoFrom` aggregates / `exists`                                                                                                               |
+| `.pluck/.value`                                | `select(col)` → hydrate values                                                                                                                     |
+| `.insert/.create`                              | `insertInto(...).values(...).returningAll()` (id pre-generated)                                                                                    |
+| `.update`                                      | `updateTable(...).where(...).returningAll()`                                                                                                       |
+| `.delete`                                      | `deleteFrom(...).where(...)`                                                                                                                       |
+| `.chunk(n, cb)` / `.lazy(n)`                   | batched `limit/offset` windows (stable under pglite; see R4)                                                                                       |
+| `.cursor()`                                    | `.orderBy('id')` + `where('id', '>', last)` keyset loop                                                                                            |
+| `.join/.leftJoin`                              | Kysely `leftJoin` with quoted snake_case                                                                                                           |
+| `scopes`                                       | composed into the same builder chain                                                                                                               |
+| hooks (`beforeCreate` …)                       | invoked by repository around the compiled op, inside ambient tx                                                                                    |
+| tenancy (`tenantField`)                        | injected as an extra `where('tenant_id', '=', ctx.tenant.id)` in the compiler before user conditions; write paths strip client-supplied `tenantId` |
 
 ### 4.8 Relations and eager loading (D6)
 
@@ -429,26 +467,26 @@ the same repository + hydration path.
 
 ## 5. Documentation change set (file-by-file)
 
-| # | File | Change |
-| --- | --- | --- |
-| 1 | `docs/plans/kysely-pglite-bunsql.md` | **NEW** — this plan |
-| 2 | `docs/framework/adr/ADR-0010-kysely-pglite-bunsql.md` | **NEW** — Accepted ADR: context, decision (Kysely + PGLite + Bun.SQL, vendored dialect, Postgres-only), rationale, consequences, type-mapping summary, version matrix, source links |
-| 3 | `docs/framework/adr/ADR-0003-mikroorm-data-engine.md` | Frontmatter `status: Superseded` + header note pointing to ADR-0010 (body kept as historical record) |
-| 4 | `docs/framework/04-stack-decision.md` | Stack table row → `Query builder + PG driver layer \| Kysely / PGLite / Bun.SQL \| @kwiva/data \| ADR-0010`; replace MikroORM "Why" bullet with Kysely/PGLite/Bun.SQL rationale; engine-rules text unchanged |
-| 5 | `docs/framework/01-executive-summary.md:42` | Data bullet → Kysely + PGLite/Bun.SQL behind `@kwiva/data` (ADR-0010) |
-| 6 | `docs/framework/03-architecture-overview.md:24,90` | Sealed-engines diagram line + bootstrap paragraph reference → Kysely/PGLite/Bun.SQL (ADR-0010) |
-| 7 | `docs/framework/05-responsibility-matrix.md:13` | MikroORM row → Kysely row (query compilation, join planner, hydration, migrations/drift, driver dialects) + new rows: PGLite (dev/test driver), Bun.SQL (prod driver) |
-| 8 | `docs/framework/06-package-map.md:29` | `@kwiva/data` owns → Kysely behind the model DSL (ADR-0010), dialect files |
-| 9 | `docs/framework/10-database.md` | Config section (pglite/postgres drivers, dataDir, pool, env passthrough); "Drivers and the engine boundary" (Kysely/PGLite/Bun.SQL, D7 naming note); migrations section (Kysely schema builder, `pg_constraint` for CHECK drift, enum evolution); "Test and CI data" (in-memory PGLite per file, optional `DATABASE_URL` PG lane); **new "Field types on Postgres" subsection** carrying the D10 mapping table. Query/models/relations/tenancy sections untouched (D5) |
-| 10 | `docs/framework/project-structure.md:74` | `defineDatabase({ driver: 'sqlite', path: … })` → `defineDatabase({ driver: 'pglite', dataDir: './var/pgdata' })` |
-| 11 | `docs/framework/README.md:37` | One-paragraph summary: MikroORM → Kysely, plus "PGLite in dev, Bun.SQL in production" |
-| 12 | `docs/framework/adr/ADR-0009-definex-surface-covenant.md:61` | Engine list: `MikroORM (ADR-0003)` → `Kysely/PGLite/Bun.SQL (ADR-0010)` |
-| 13 | `docs/engineering-coding-standard.md:5,72` | Engine list line + rule 4 generalized to "one file per engine", example `dialect/kysely.ts` / `dialect/pglite.ts` / `dialect/bun-sql.ts` for `@kwiva/data` |
-| 14 | `AGENTS.md:18` | Hard-rule engine list: `MikroORM` → `Kysely`, `PGLite`, `Bun.SQL`; `ADR-0001–0005` → `ADR-0001–0005, ADR-0010` |
-| 15 | `docs/phases/M2-data.md` | Batch 2.2 rewritten: `dialect/kysely.ts`, `dialect/pglite.ts`, `dialect/bun-sql.ts` (vendored dialect), `query/compiler.ts` + `hydrate.ts` + `naming.ts`, `relations/*`, repository, error mapping, **tests on in-memory PGLite**; Batch 2.3: Kysely schema-builder migrations + introspection-based generate/drift + `pg_constraint` CHECK reads; Batch 2.5 + gate: engine-seal wording (`kysely`/`@electric-sql/pglite`/`bun:sql` sealed in dialect files), DONE list updated; skill table line 15 (`MikroORM migration patterns` → `Kysely schema/migration patterns`); commit messages updated |
-| 16 | `docs/framework/10-database.md#tenancy` | No change (scoping point still the compiler) — but the config example inside it (if it names drivers) is checked during execution |
-| 17 | `docs/phases/M0-foundation.md:91–95` | Engine-seal checklist: `'bun'` gains the `SQL`-in-`@kwiva/data` carve-out; `'@mikro-orm/*'` row → `kysely` / `@electric-sql/pglite` outside `@kwiva/data` |
-| 18 | `docs/framework/11-server.md:24` | Stale cross-docset `(ADR-0003 middleware doc)` reference (archive numbering) → `(ADR-0001)` — collided with the superseded data ADR |
+| #   | File                                                         | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `docs/plans/kysely-pglite-bunsql.md`                         | **NEW** — this plan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `docs/framework/adr/ADR-0010-kysely-pglite-bunsql.md`        | **NEW** — Accepted ADR: context, decision (Kysely + PGLite + Bun.SQL, vendored dialect, Postgres-only), rationale, consequences, type-mapping summary, version matrix, source links                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 3   | `docs/framework/adr/ADR-0003-mikroorm-data-engine.md`        | Frontmatter `status: Superseded` + header note pointing to ADR-0010 (body kept as historical record)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 4   | `docs/framework/04-stack-decision.md`                        | Stack table row → `Query builder + PG driver layer \| Kysely / PGLite / Bun.SQL \| @kwivajs/data \| ADR-0010`; replace MikroORM "Why" bullet with Kysely/PGLite/Bun.SQL rationale; engine-rules text unchanged                                                                                                                                                                                                                                                                                                                                                                                     |
+| 5   | `docs/framework/01-executive-summary.md:42`                  | Data bullet → Kysely + PGLite/Bun.SQL behind `@kwivajs/data` (ADR-0010)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 6   | `docs/framework/03-architecture-overview.md:24,90`           | Sealed-engines diagram line + bootstrap paragraph reference → Kysely/PGLite/Bun.SQL (ADR-0010)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 7   | `docs/framework/05-responsibility-matrix.md:13`              | MikroORM row → Kysely row (query compilation, join planner, hydration, migrations/drift, driver dialects) + new rows: PGLite (dev/test driver), Bun.SQL (prod driver)                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 8   | `docs/framework/06-package-map.md:29`                        | `@kwivajs/data` owns → Kysely behind the model DSL (ADR-0010), dialect files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 9   | `docs/framework/10-database.md`                              | Config section (pglite/postgres drivers, dataDir, pool, env passthrough); "Drivers and the engine boundary" (Kysely/PGLite/Bun.SQL, D7 naming note); migrations section (Kysely schema builder, `pg_constraint` for CHECK drift, enum evolution); "Test and CI data" (in-memory PGLite per file, optional `DATABASE_URL` PG lane); **new "Field types on Postgres" subsection** carrying the D10 mapping table. Query/models/relations/tenancy sections untouched (D5)                                                                                                                             |
+| 10  | `docs/framework/project-structure.md:74`                     | `defineDatabase({ driver: 'sqlite', path: … })` → `defineDatabase({ driver: 'pglite', dataDir: './var/pgdata' })`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 11  | `docs/framework/README.md:37`                                | One-paragraph summary: MikroORM → Kysely, plus "PGLite in dev, Bun.SQL in production"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 12  | `docs/framework/adr/ADR-0009-definex-surface-covenant.md:61` | Engine list: `MikroORM (ADR-0003)` → `Kysely/PGLite/Bun.SQL (ADR-0010)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 13  | `docs/engineering-coding-standard.md:5,72`                   | Engine list line + rule 4 generalized to "one file per engine", example `dialect/kysely.ts` / `dialect/pglite.ts` / `dialect/bun-sql.ts` for `@kwivajs/data`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 14  | `AGENTS.md:18`                                               | Hard-rule engine list: `MikroORM` → `Kysely`, `PGLite`, `Bun.SQL`; `ADR-0001–0005` → `ADR-0001–0005, ADR-0010`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 15  | `docs/phases/M2-data.md`                                     | Batch 2.2 rewritten: `dialect/kysely.ts`, `dialect/pglite.ts`, `dialect/bun-sql.ts` (vendored dialect), `query/compiler.ts` + `hydrate.ts` + `naming.ts`, `relations/*`, repository, error mapping, **tests on in-memory PGLite**; Batch 2.3: Kysely schema-builder migrations + introspection-based generate/drift + `pg_constraint` CHECK reads; Batch 2.5 + gate: engine-seal wording (`kysely`/`@electric-sql/pglite`/`bun:sql` sealed in dialect files), DONE list updated; skill table line 15 (`MikroORM migration patterns` → `Kysely schema/migration patterns`); commit messages updated |
+| 16  | `docs/framework/10-database.md#tenancy`                      | No change (scoping point still the compiler) — but the config example inside it (if it names drivers) is checked during execution                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 17  | `docs/phases/M0-foundation.md:91–95`                         | Engine-seal checklist: `'bun'` gains the `SQL`-in-`@kwivajs/data` carve-out; `'@mikro-orm/*'` row → `kysely` / `@electric-sql/pglite` outside `@kwivajs/data`                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 18  | `docs/framework/11-server.md:24`                             | Stale cross-docset `(ADR-0003 middleware doc)` reference (archive numbering) → `(ADR-0001)` — collided with the superseded data ADR                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Anchor/`grep` sweep after execution: no `MikroORM`/`mikroorm`/`drizzle` left outside
 ADR-0003 (superseded historical record) and `docs/research/` (copied provenance);
@@ -474,19 +512,19 @@ sequence after this plan lands:
 6. **2.5 (adjusted)** — exports, engine-seal wording, graph gate.
 7. **M2 gate** — `bun test` (PGLite) + optional `DATABASE_URL` lane + seal/graph gates.
 
-**Parity suite (new)**: a shared test file runs against *both* dialects where
+**Parity suite (new)**: a shared test file runs against _both_ dialects where
 available, asserting identical JS types and rows for every field in D10 (R1).
 
 ---
 
 ## 7. Gates and verification
 
-| Gate | Expectation |
-| --- | --- |
+| Gate                                                    | Expectation                                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Engine-seal `test/functionality/engine-imports.test.ts` | `kysely`, `@electric-sql/pglite` imports only under `packages/data/src/dialect/` (and query layer for `kysely` types); `{ SQL } from 'bun'` only in `dialect/bun-sql.ts`; updated engine list in AGENTS.md/coding-standard matches the gate's list |
-| Graph `test/functionality/graph.test.ts` | unchanged — no new package edges (PGLite + kysely are deps of `@kwiva/data` only) |
-| Docs sweep | grep for `MikroORM|mikroorm|drizzle` → only ADR-0003 (superseded) + research provenance; `driver: 'sqlite'` → zero |
-| M2 gate (later) | `bun test` on PGLite; typecheck; optional docker PG lane |
+| Graph `test/functionality/graph.test.ts`                | unchanged — no new package edges (PGLite + kysely are deps of `@kwivajs/data` only)                                                                                                                                                                |
+| Docs sweep                                              | grep for `MikroORM                                                                                                                                                                                                                                 | mikroorm | drizzle`→ only ADR-0003 (superseded) + research provenance;`driver: 'sqlite'` → zero |
+| M2 gate (later)                                         | `bun test` on PGLite; typecheck; optional docker PG lane                                                                                                                                                                                           |
 
 This execution (docs only) verifies: every edited file re-read for coherence,
 cross-references resolve (ADR-0010 ↔ ADR-0003 ↔ plan ↔ M2), and the grep sweeps above
@@ -496,15 +534,15 @@ pass.
 
 ## 8. Risks and mitigations
 
-| # | Risk | Mitigation |
-| --- | --- | --- |
-| R1 | **Driver type divergence** — PGLite vs Bun.SQL parse jsonb/date/bigint differently | D10 normalizations in `hydrate.ts`; cross-dialect parity test (M2) |
-| R2 | **Vendored dialect correctness** (savepoints, error classes, pooled release paths) | Credited reference design; unit tests per method + opt-in real-PG integration lane (6.3) |
-| R3 | **CHECK-constraint introspection gap** — Kysely's introspector doesn't expose them | Framework SQL over `pg_constraint` in the adapter; drift test with an out-of-date CHECK |
-| R4 | **Streaming** — `streamQuery` on each driver; PGLite cursor support unverified | `chunk()`/`lazy()` implemented as keyset/offset batches (stable everywhere); true `.stream()` only where verified — recorded as an M2 spike |
-| R5 | **PGLite single connection** — dev concurrency serializes | Acceptable for dev/test (documented); prod uses Bun.SQL pool |
-| R6 | **Performance regressions** (hydration/case mapping per row) | Mapping is O(fields) per row, no deep clones; benchmark smoke in M2 optional |
-| R7 | **Future kysely majors** (0.30 beta exists) | We vendor only the tiny driver; adapter/compiler come from kysely — upgrades are one dependency bump |
+| #   | Risk                                                                               | Mitigation                                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | **Driver type divergence** — PGLite vs Bun.SQL parse jsonb/date/bigint differently | D10 normalizations in `hydrate.ts`; cross-dialect parity test (M2)                                                                          |
+| R2  | **Vendored dialect correctness** (savepoints, error classes, pooled release paths) | Credited reference design; unit tests per method + opt-in real-PG integration lane (6.3)                                                    |
+| R3  | **CHECK-constraint introspection gap** — Kysely's introspector doesn't expose them | Framework SQL over `pg_constraint` in the adapter; drift test with an out-of-date CHECK                                                     |
+| R4  | **Streaming** — `streamQuery` on each driver; PGLite cursor support unverified     | `chunk()`/`lazy()` implemented as keyset/offset batches (stable everywhere); true `.stream()` only where verified — recorded as an M2 spike |
+| R5  | **PGLite single connection** — dev concurrency serializes                          | Acceptable for dev/test (documented); prod uses Bun.SQL pool                                                                                |
+| R6  | **Performance regressions** (hydration/case mapping per row)                       | Mapping is O(fields) per row, no deep clones; benchmark smoke in M2 optional                                                                |
+| R7  | **Future kysely majors** (0.30 beta exists)                                        | We vendor only the tiny driver; adapter/compiler come from kysely — upgrades are one dependency bump                                        |
 
 ---
 

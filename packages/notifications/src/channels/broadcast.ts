@@ -1,12 +1,12 @@
 // Broadcast channel — push a notification to a WS topic.
 //
-// The default sink broadcasts through @kwiva/http's hub and, when the content
-// names an `event` already registered on the @kwiva/events bus, emits that
+// The default sink broadcasts through @kwivajs/http's hub and, when the content
+// names an `event` already registered on the @kwivajs/events bus, emits that
 // event too (events stay the business signal; the hub is the transport). An
 // injected broadcaster replaces both.
 
-import { eventBus } from "@kwiva/events";
-import { broadcast as broadcastToHub } from "@kwiva/http";
+import { eventBus } from "@kwivajs/events";
+import { broadcast as broadcastToHub } from "@kwivajs/http";
 
 import type {
   BroadcastMessage,

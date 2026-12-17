@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { createEventBus } from "../bus";
 import { defineEvent } from "../event/define-event";
@@ -33,10 +33,7 @@ describe("listener idempotency", () => {
         },
       })
     );
-    const envelope = createEventEnvelope(
-      { name: "handled.once" },
-      { id: "1" }
-    );
+    const envelope = createEventEnvelope({ name: "handled.once" }, { id: "1" });
     await Handled.emit({ id: "1" }, envelope);
     await Handled.emit({ id: "1" }, envelope);
     expect(calls).toBe(1);
@@ -60,9 +57,9 @@ describe("listener idempotency", () => {
       { name: "handled.retry" },
       { id: "2" }
     );
-    await expect(
-      Handled.emit({ id: "2" }, envelope)
-    ).rejects.toThrow("Event listener failed");
+    await expect(Handled.emit({ id: "2" }, envelope)).rejects.toThrow(
+      "Event listener failed"
+    );
     await Handled.emit({ id: "2" }, envelope);
     expect(calls).toBe(2);
   });

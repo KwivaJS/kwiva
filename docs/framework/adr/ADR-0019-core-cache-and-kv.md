@@ -1,11 +1,11 @@
 ---
-title: ADR-0019 — @kwiva/core owns cache and KV stores (Keyv engine)
+title: ADR-0019 — @kwivajs/core owns cache and KV stores (Keyv engine)
 status: Accepted — amended 2026-11-06 (Keyv v6), 2026-12-15 (cache locks)
 date: 2026-11-06
-scope: @kwiva/core
+scope: @kwivajs/core
 ---
 
-# ADR-0019 — @kwiva/core owns cache and KV stores
+# ADR-0019 — @kwivajs/core owns cache and KV stores
 
 ## Context
 
@@ -24,12 +24,12 @@ belong there (like evlog and the ALS scopes).
 
 ## Decision
 
-### D1 — Superseded: engine is Keyv v6, sealed in `@kwiva/core`
+### D1 — Superseded: engine is Keyv v6, sealed in `@kwivajs/core`
 
 The original decision (framework-owned `StoreDriver`, no engine) is superseded:
-**Keyv** (keyv.org, v6) is the cache/KV engine, sealed inside `@kwiva/core`.
+**Keyv** (keyv.org, v6) is the cache/KV engine, sealed inside `@kwivajs/core`.
 
-- `keyv` is a runtime dependency of `@kwiva/core`, imported **only** in
+- `keyv` is a runtime dependency of `@kwivajs/core`, imported **only** in
   `packages/core/src/store/keyv-adapter.ts` (the sole file touching `keyv`
   and `@keyv/*`; engine-seal gate owns them).
 - One internal `StoreDriver` interface still fronts the facades — app code
@@ -41,7 +41,7 @@ The original decision (framework-owned `StoreDriver`, no engine) is superseded:
   - `memory` → Keyv's built-in `KeyvMemoryAdapter` (default).
   - `sqlite` (alias `file` — dev persistence under `file.dir`) →
     `@keyv/sqlite` using `bun:sqlite` under Bun, `node:sqlite`/better-sqlite3
-    elsewhere. Runtime dependency of `@kwiva/core`.
+    elsewhere. Runtime dependency of `@kwivajs/core`.
   - `redis` / `postgres` → `@keyv/redis` / `@keyv/postgres`, optional
     peer packages (documented in the storage docs; `kwiva doctor` reports
     a missing peer instead of a raw `ERR_MODULE_NOT_FOUND`).
@@ -159,8 +159,8 @@ compares them — a holder that ignores its token is not stopped by the lock.
 
 Reuse: the jobs scheduler keeps its own `SchedulerStore` lock contract
 (`tryLock`/`unlock`, no owner identity, extend or fencing token), implemented
-by external packages such as `@kwiva/jobs-pg-boss`; `withoutOverlap` in
-`@kwiva/jobs` is a module-local map. Replacing them with this primitive would
+by external packages such as `@kwivajs/jobs-pg-boss`; `withoutOverlap` in
+`@kwivajs/jobs` is a module-local map. Replacing them with this primitive would
 be a breaking redesign of jobs, so they stay separate.
 
 ## Rationale
@@ -171,13 +171,13 @@ be a breaking redesign of jobs, so they stay separate.
 
 ## Consequences
 
-- `@kwiva/core` grows `cache` and `kv` domains; `ConfigDefinition` additive.
+- `@kwivajs/core` grows `cache` and `kv` domains; `ConfigDefinition` additive.
 - `StoreDriver` gains optional atomic primitives (`add`, `compareAndDelete`,
   `compareAndSet`) and the cache facade gains leases (`cache.lock`) — both
   additive to the public surface.
 - Route-rule caching (M11c), model invalidation, and `kwiva dev --cache` all
   build on this surface — no second store allowed.
-- `keyv@^6`, `@keyv/sqlite` are runtime deps of `@kwiva/core`;
+- `keyv@^6`, `@keyv/sqlite` are runtime deps of `@kwivajs/core`;
   `@keyv/redis` / `@keyv/postgres` are optional peers.
 - No retention in repo changes except this ADR.
 

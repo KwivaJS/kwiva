@@ -1,5 +1,5 @@
 /**
- * Shared build script for all @kwiva/* packages.
+ * Shared build script for all @kwivajs/* packages.
  * Each package calls this via: "build": "bun run ../../build.ts"
  *
  * Builds TypeScript source from src/index.ts to dist/ with .js and .d.ts output.

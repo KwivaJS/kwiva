@@ -7,7 +7,7 @@ interpretation.
 
 | Capability           | Status                                                                          | Where                                            |
 | -------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Raw SQL (public)     | **Absent** from `@kwiva/data` barrel; internal `sql` tag only                   | `dialect/kysely.ts:137`, package `index.ts`      |
+| Raw SQL (public)     | **Absent** from `@kwivajs/data` barrel; internal `sql` tag only                 | `dialect/kysely.ts:137`, package `index.ts`      |
 | Raw identifiers      | Present (`join`, `SubQuery.from`, string refs, `select(column)`)                | `query/clauses/join.ts`, `query/subquery.ts`     |
 | Query scopes         | Model scopes + `scope(name)`, scope statics                                     | `builder.ts:76-97`, `concerns/statics.ts:96-104` |
 | Global scopes        | Present, opt out with `withoutGlobalScopes`                                     | `query/globals.ts`                               |

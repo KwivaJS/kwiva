@@ -4,7 +4,7 @@
 // `defineConfig({ storage: ... })`. Validation fails fast with a KwivaError so
 // an unknown driver is a config error, never a missing module at request time.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 export const STORAGE_DRIVERS = [
   "local",

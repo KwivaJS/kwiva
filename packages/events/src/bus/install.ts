@@ -11,7 +11,7 @@ import {
   KwivaError,
   type AppContext,
   type UnitRegistry,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { getEventsConfig } from "../config";
 import type { KwivaEvent } from "../event";
@@ -70,8 +70,7 @@ function isMountedListener(value: unknown): value is MountedListener {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as MountedListenerLike;
   return (
-    typeof candidate.name === "string" &&
-    typeof candidate.run === "function"
+    typeof candidate.name === "string" && typeof candidate.run === "function"
   );
 }
 

@@ -1,15 +1,15 @@
-# @kwiva/client
+# @kwivajs/client
 
 The typed client for Kwiva: a single RPC singleton built from configuration,
 plus data hooks, forms, SSR query hydration and WebSocket subscriptions.
 
 Eden Treaty and TanStack Query are sealed inside this package. Application code
-imports `@kwiva/client` — never Eden or TanStack directly.
+imports `@kwivajs/client` — never Eden or TanStack directly.
 
 ## Install
 
 ```bash
-bun add @kwiva/client
+bun add @kwivajs/client
 ```
 
 ## What it owns
@@ -35,7 +35,7 @@ The client is a plain section in `src/config/client.ts` — there is no
 
 ```ts
 // src/config/client.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   baseUrl: "http://localhost:3000",
@@ -47,7 +47,7 @@ export default defineConfig({
 ### Call routes
 
 ```ts
-import { client } from "@kwiva/client";
+import { client } from "@kwivajs/client";
 
 const post = await client.PostsController.get({ params: { id } });
 const created = await client.PostsController.create({
@@ -67,7 +67,7 @@ becomes a compile error at the call site.
 ### Hooks
 
 ```tsx
-import { useList, useResource } from "@kwiva/client";
+import { useList, useResource } from "@kwivajs/client";
 
 const { data: posts, isPending } = useList("PostsController.list", {
   query: { page: 1 },
@@ -83,7 +83,7 @@ Wrap the app in `ClientProvider` to share the query client, and use
 ### Forms
 
 ```tsx
-import { useForm } from "@kwiva/client";
+import { useForm } from "@kwivajs/client";
 
 const form = useForm({ title: "" });
 
@@ -94,7 +94,7 @@ await form.post("PostsController.create");
 ### WebSocket
 
 ```ts
-import { connectRoute, getClientSnapshot } from "@kwiva/client";
+import { connectRoute, getClientSnapshot } from "@kwivajs/client";
 
 const sub = connectRoute(
   "ChatController.stream",

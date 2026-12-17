@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { KwivaError, ValidationError } from "@kwiva/core";
-import { MemoryTransport } from "@kwiva/mail";
+import { KwivaError, ValidationError } from "@kwivajs/core";
+import { MemoryTransport } from "@kwivajs/mail";
 
 import {
   resetNotificationDeliveryContext,

@@ -2,7 +2,7 @@
 title: ADR-0122 — Phosphor as the single icon set
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0122 — Phosphor as the single icon set
@@ -12,7 +12,7 @@ scope: @kwiva/ui-kit, docs
 Icons appear in every surface: navigation, toolbars, tables, empty states,
 notifications and auth pages. Mixing icon sources produces inconsistent
 stroke weights, grids and optical sizes, and app code that imports an icon
-package directly breaks the "app code imports only `@kwiva/*`" rule. Bundle
+package directly breaks the "app code imports only `@kwivajs/*`" rule. Bundle
 size is the second risk: importing a whole icon barrel ships thousands of
 unused icons.
 

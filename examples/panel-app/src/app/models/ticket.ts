@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /** Minimal domain row: the Panel resource and auto-REST routes both use it. */
 export const Ticket = defineModel((f) => ({

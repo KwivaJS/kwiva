@@ -6,7 +6,7 @@
 // validate function really validates, delegating each field to its own
 // Standard Schema so nested valibot transforms still run.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 import * as v from "valibot";
 
 import type { StandardSchema } from "../define-controller";

@@ -16,13 +16,13 @@ factory.
 - **Bun all the way down.** Bun is the runtime, package manager, test runner and
   bundler. There is no Node compatibility shim and no second toolchain to keep
   in sync.
-- **One way to declare things.** Application code imports only `@kwiva/*`.
+- **One way to declare things.** Application code imports only `@kwivajs/*`.
   Models, controllers, middleware, policies, jobs, events, mail, pages, MCP
   tools, workflows and commands are `defineX` factories discovered from their
   default folders — no registration boilerplate.
 - **Engines are sealed.** Elysia, Eden, TanStack Query, Kysely, PGLite,
   Better Auth, pg-boss, Resend, evlog, Keyv and the Files SDK are imported only
-  by the single `@kwiva/*` package that wraps them. Swapping an engine is a
+  by the single `@kwivajs/*` package that wraps them. Swapping an engine is a
   wrapper change, not an application change.
 - **Acyclic package graph.** The framework is a DAG of small packages; the
   dependency direction is enforced by a test so architecture drift fails CI.
@@ -38,7 +38,7 @@ factory.
 ## Quick start
 
 ```bash
-bun add -d @kwiva/cli
+bun add -d @kwivajs/cli
 bun x kwiva new my-app
 cd my-app
 bun install
@@ -96,34 +96,34 @@ framework discovers lives in a default folder and follows a const-name suffix
 
 ## Packages
 
-Every public package publishes independently under `@kwiva/*`. Framework
+Every public package publishes independently under `@kwivajs/*`. Framework
 packages release together at `1.0.0`; optional adapters stay `0.x` until their
 own maturity review.
 
-| Package                                                    | What it provides                                                                               |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`@kwiva/core`](packages/core/README.md)                   | Kernel: `defineApp`, `defineConfig`, `loadConfig`, context, logger, errors, cache/KV, model IR |
-| [`@kwiva/http`](packages/http/README.md)                   | Elysia server, controllers, middleware, contracts, WebSocket, OpenAPI docs                     |
-| [`@kwiva/data`](packages/data/README.md)                   | Models, fluent query builder, migrations, seeders, factories, Postgres search                  |
-| [`@kwiva/auth`](packages/auth/README.md)                   | Better Auth sessions, `requireAuth`, policies, gates, client hooks                             |
-| [`@kwiva/client`](packages/client/README.md)               | Typed RPC client, data hooks, forms, WebSocket hooks                                           |
-| [`@kwiva/ui`](packages/ui/README.md)                       | Pages, file-based routing, layouts, SSR, hydration, SEO                                        |
-| [`@kwiva/events`](packages/events/README.md)               | Domain events, listeners, subscribers, outbox, event fakes                                     |
-| [`@kwiva/jobs`](packages/jobs/README.md)                   | Queued jobs, chains, batches, retries, worker and cron scheduler                               |
-| [`@kwiva/mail`](packages/mail/README.md)                   | Mailables, transports, Markdown/HTML rendering, attachments                                    |
-| [`@kwiva/storage`](packages/storage/README.md)             | Disk API over the sealed Files SDK: local, memory, S3, GCS, Azure, Vercel Blob                 |
-| [`@kwiva/mcp`](packages/mcp/README.md)                     | MCP v2 tools from models, controllers and custom `defineMcpTool` declarations                  |
-| [`@kwiva/workflows`](packages/workflows/README.md)         | Durable, resumable workflows backed by OpenWorkflow and Postgres                               |
-| [`@kwiva/testing`](packages/testing/README.md)             | `withApp` harness, in-process test client, per-test database lifecycle                         |
-| [`@kwiva/cli`](packages/cli/README.md)                     | The `kwiva` binary: dev, build, test, migrations, generators, MCP and queue commands           |
-| [`@kwiva/audit`](packages/audit/README.md)                 | Audit trail: append-only events, redaction, hash chaining, retention                           |
-| [`@kwiva/i18n`](packages/i18n/README.md)                   | Locale catalogs, translation, pluralization and request locale resolution                      |
-| [`@kwiva/image`](packages/image/README.md)                 | Image processing, conversions and storage integration (sharp sealed)                           |
-| [`@kwiva/notifications`](packages/notifications/README.md) | Multi-channel notifications: mail, database, broadcast, webhook                                |
-| [`@kwiva/panel`](packages/panel/README.md)                 | Generated/curated back-office panel, dashboards, actions and ops screens (0.x)                 |
-| [`@kwiva/ui-kit`](packages/ui-kit/README.md)               | Base UI component source, tokens, Phosphor icons, view engines and charts (0.x)                |
-| [`@kwiva/jobs-pg-boss`](packages/jobs-pg-boss/README.md)   | Opt-in pg-boss durable queue engine                                                            |
-| [`@kwiva/mail-resend`](packages/mail-resend/README.md)     | Opt-in Resend mail transport                                                                   |
+| Package                                                      | What it provides                                                                               |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| [`@kwivajs/core`](packages/core/README.md)                   | Kernel: `defineApp`, `defineConfig`, `loadConfig`, context, logger, errors, cache/KV, model IR |
+| [`@kwivajs/http`](packages/http/README.md)                   | Elysia server, controllers, middleware, contracts, WebSocket, OpenAPI docs                     |
+| [`@kwivajs/data`](packages/data/README.md)                   | Models, fluent query builder, migrations, seeders, factories, Postgres search                  |
+| [`@kwivajs/auth`](packages/auth/README.md)                   | Better Auth sessions, `requireAuth`, policies, gates, client hooks                             |
+| [`@kwivajs/client`](packages/client/README.md)               | Typed RPC client, data hooks, forms, WebSocket hooks                                           |
+| [`@kwivajs/ui`](packages/ui/README.md)                       | Pages, file-based routing, layouts, SSR, hydration, SEO                                        |
+| [`@kwivajs/events`](packages/events/README.md)               | Domain events, listeners, subscribers, outbox, event fakes                                     |
+| [`@kwivajs/jobs`](packages/jobs/README.md)                   | Queued jobs, chains, batches, retries, worker and cron scheduler                               |
+| [`@kwivajs/mail`](packages/mail/README.md)                   | Mailables, transports, Markdown/HTML rendering, attachments                                    |
+| [`@kwivajs/storage`](packages/storage/README.md)             | Disk API over the sealed Files SDK: local, memory, S3, GCS, Azure, Vercel Blob                 |
+| [`@kwivajs/mcp`](packages/mcp/README.md)                     | MCP v2 tools from models, controllers and custom `defineMcpTool` declarations                  |
+| [`@kwivajs/workflows`](packages/workflows/README.md)         | Durable, resumable workflows backed by OpenWorkflow and Postgres                               |
+| [`@kwivajs/testing`](packages/testing/README.md)             | `withApp` harness, in-process test client, per-test database lifecycle                         |
+| [`@kwivajs/cli`](packages/cli/README.md)                     | The `kwiva` binary: dev, build, test, migrations, generators, MCP and queue commands           |
+| [`@kwivajs/audit`](packages/audit/README.md)                 | Audit trail: append-only events, redaction, hash chaining, retention                           |
+| [`@kwivajs/i18n`](packages/i18n/README.md)                   | Locale catalogs, translation, pluralization and request locale resolution                      |
+| [`@kwivajs/image`](packages/image/README.md)                 | Image processing, conversions and storage integration (sharp sealed)                           |
+| [`@kwivajs/notifications`](packages/notifications/README.md) | Multi-channel notifications: mail, database, broadcast, webhook                                |
+| [`@kwivajs/panel`](packages/panel/README.md)                 | Generated/curated back-office panel, dashboards, actions and ops screens (0.x)                 |
+| [`@kwivajs/ui-kit`](packages/ui-kit/README.md)               | Base UI component source, tokens, Phosphor icons, view engines and charts (0.x)                |
+| [`@kwivajs/jobs-pg-boss`](packages/jobs-pg-boss/README.md)   | Opt-in pg-boss durable queue engine                                                            |
+| [`@kwivajs/mail-resend`](packages/mail-resend/README.md)     | Opt-in Resend mail transport                                                                   |
 
 ## Documentation
 
@@ -155,11 +155,11 @@ lives in this repository:
 
 ## Testing
 
-`@kwiva/testing` boots the real application in-process, with a fresh PGLite
+`@kwivajs/testing` boots the real application in-process, with a fresh PGLite
 database per test file and an in-process HTTP client:
 
 ```ts
-import { withApp } from "@kwiva/testing";
+import { withApp } from "@kwivajs/testing";
 
 test(
   "create + list a todo",
@@ -196,18 +196,18 @@ there is no second task runner.
 
 ### Gates
 
-| Gate                        | Guards                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| `engine-imports.test.ts`    | An engine is imported only by the `@kwiva/*` package that owns it.                           |
-| `graph.test.ts`             | The `@kwiva/*` graph is acyclic; core has no framework dependencies; no unused runtime deps. |
-| `barrel-surface.test.ts`    | Public barrel exports stay additive.                                                         |
-| `size-budget.test.ts`       | File and function size budgets hold; the committed baseline may only shrink.                 |
-| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`.                                           |
+| Gate                        | Guards                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `engine-imports.test.ts`    | An engine is imported only by the `@kwivajs/*` package that owns it.                           |
+| `graph.test.ts`             | The `@kwivajs/*` graph is acyclic; core has no framework dependencies; no unused runtime deps. |
+| `barrel-surface.test.ts`    | Public barrel exports stay additive.                                                           |
+| `size-budget.test.ts`       | File and function size budgets hold; the committed baseline may only shrink.                   |
+| `folder-convention.test.ts` | Every domain folder under `src` has an `index.ts`.                                             |
 
 ## Versioning and releases
 
 Packages are versioned independently with [Changesets](https://github.com/changesets/changesets)
-and published publicly to npm under `@kwiva/*`. Internal dependencies use
+and published publicly to npm under `@kwivajs/*`. Internal dependencies use
 `workspace:*` and are rewritten at publish time.
 
 ```bash

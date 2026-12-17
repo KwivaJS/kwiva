@@ -6,14 +6,20 @@
 // bypasses health probes, the Panel, configured IPs/CIDRs, verified internal
 // calls and already-signed requests.
 
-import { escapeHtml, getCache, getKv, type Cache, type Kv } from "@kwiva/core";
+import {
+  escapeHtml,
+  getCache,
+  getKv,
+  type Cache,
+  type Kv,
+} from "@kwivajs/core";
 import {
   bunExists,
   bunJoinPath,
   bunReadText,
   bunRemoveFile,
   bunWriteText,
-} from "@kwiva/core/bun-native";
+} from "@kwivajs/core/bun-native";
 import ipaddr from "ipaddr.js";
 
 import type { HttpContext } from "../pipeline/context";

@@ -1,4 +1,4 @@
-// @kwiva/mcp — server domain: HTTP handler + stdio transport.
+// @kwivajs/mcp — server domain: HTTP handler + stdio transport.
 // Governing ADR: ADR-0021 (engine sealed in ../mcp/mcp-adapter.ts).
 
 export { createMcpServerHandler } from "./create-mcp-fetch";

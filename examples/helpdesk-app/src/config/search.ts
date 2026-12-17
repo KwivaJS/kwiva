@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `search` — owned by @kwiva/data (SearchConfig, ADR-0020). Postgres FTS lives
+// `search` — owned by @kwivajs/data (SearchConfig, ADR-0020). Postgres FTS lives
 // in the SQL-owning package; the connection comes from database.ts. SEARCH_*
 // overrides apply on top.
 export default defineConfig({

@@ -16,8 +16,8 @@ source tree:
   Redis supplies shared cache/KV, Vercel Blob stores files, and Vercel static
   output serves the client bundle.
 
-`@kwiva/vercel` owns both sides of the production path: it builds the function
-bundle, generates `vercel.json`, and exposes the runtime adapter. `@kwiva/cli`
+`@kwivajs/vercel` owns both sides of the production path: it builds the function
+bundle, generates `vercel.json`, and exposes the runtime adapter. `@kwivajs/cli`
 exposes thin `kwiva vercel:*` commands that delegate to that package.
 
 This document mirrors `docs/integrations/neon.md` and
@@ -30,7 +30,7 @@ entry, stateless invocations, and no in-process background work.
 
 **In scope**
 
-- The `@kwiva/vercel` provider package and its subpath exports.
+- The `@kwivajs/vercel` provider package and its subpath exports.
 - The dual-runtime build target: Bun dev source and a Bun-runtime Vercel
   Function that exports one `fetch` handler.
 - Neon Postgres provisioning, pooled/direct URL split, migrations as a
@@ -48,7 +48,7 @@ entry, stateless invocations, and no in-process background work.
 
 **Out of scope**
 
-- `@kwiva/panel` and `@kwiva/ui-kit` (M12). Vercel AI Gateway and Edge Config
+- `@kwivajs/panel` and `@kwivajs/ui-kit` (M12). Vercel AI Gateway and Edge Config
   seams are deferred with an ADR-backed decision, not built in these waves.
 - Replacing Kwiva auth with a Vercel-native identity product.
 - Running PGLite in production. Its filesystem is instance-local and
@@ -64,7 +64,7 @@ entry, stateless invocations, and no in-process background work.
 
 - Engine seals (ADR-0001–0004, ADR-0009–0012, ADR-0018–0021) outrank the
   convenience of a provider SDK.
-- The `@kwiva/*` dependency graph stays acyclic (ADR-0009).
+- The `@kwivajs/*` dependency graph stays acyclic (ADR-0009).
 - The model IR stays frozen and additive-only.
 - Every new app-facing construct ships as a `defineX` factory plus a `make:`
   generator. Configuration, layouts, and the typed client remain plain
@@ -120,7 +120,7 @@ Verified against this repository:
   is the proven pattern.
 - Hashed asset names resolve through `assetUrl()` and
   `KWIVA_ASSET_MANIFEST` (`packages/storage/src/assets/assets.ts:47-56`).
-- No `@kwiva/vercel` package exists yet; this document is the integration plan.
+- No `@kwivajs/vercel` package exists yet; this document is the integration plan.
 - The stale Bun-on-Vercel note in `docs/research/08-bun.md` is corrected: Bun is
   an official Vercel Functions runtime and is the product-DX default.
 
@@ -258,27 +258,27 @@ service or a different runtime. This constraint drives V5 and V6 of this plan.
 
 ## Runtime seam audit
 
-| Concern    | Current Kwiva seam                                       | Vercel requirement                | Work                                           |
-| ---------- | -------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
-| HTTP       | `createServer()` / `AppServer.handle()`                  | one exported `fetch`              | Wrap and memoize; no `listen()` in production  |
-| Config     | `loadAppConfig()` / `applyConfigSections()`              | env-injected, validated at build  | Add provider preflight                         |
-| Database   | `driver: "pglite" \| "postgres"`, Bun.SQL dialect        | pooled external Postgres          | Force `postgres` in production; split URLs     |
-| Migrations | `@kwiva/data` runner                                     | pre-deploy, never at cold start   | New CLI command and CI job                     |
-| Cache      | Keyv `memory\|sqlite\|redis\|postgres`                   | shared Redis                      | Fail closed on memory/file                     |
-| KV         | same Keyv seam                                           | shared Redis, namespaced          | Per-environment namespace                      |
-| Search     | Postgres FTS in `@kwiva/data` / `@kwiva/search`          | same database                     | FTS indexes in migrations                      |
-| Storage    | `files-sdk` drivers incl. `vercel-blob`                  | Blob token and signed URLs        | Provider config mapping only                   |
-| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`                    | static output with hashed names   | Emit manifest alongside client bundle          |
-| Jobs       | memory driver + Croner scheduling                        | trigger endpoint + external queue | New queue seam, Vercel Cron                    |
-| Events     | `sync` / `queued` in-process                             | request-scoped by default         | Document boundary; external bus only if needed |
-| Realtime   | Elysia `.ws()` via Bun native WS                         | upgrade support unproven          | SSE fallback or external provider              |
-| Auth       | Kwiva sessions, tokens, OAuth, MFA; new `@kwiva/auth`    | edge gating plus app authority    | Coexistence, no automatic session sharing      |
-| Mail       | `@kwiva/mail` with `mail-resend` / `mail-smtp` providers | HTTP or outbound SMTP egress      | Prefer Resend HTTP; verify SMTP egress         |
-| MCP        | `createMcpFetch`, streamable/stdio                       | stateless streamable HTTP         | Mount manually, bearer auth                    |
-| Client     | Eden Treaty + typed client                               | static bundle, SPA fallback       | Build output and rewrites                      |
-| Logging    | `@kwiva/core` evlog logger                               | log drains and correlation ids    | Add request id propagation                     |
-| Testing    | `bun test`, dual-runtime parity                          | dev/prod equivalence              | Fetch-shim parity suite                        |
-| CLI        | thin provider commands                                   | build/deploy/env/migrate/logs     | Delegate to `@kwiva/vercel`                    |
+| Concern    | Current Kwiva seam                                         | Vercel requirement                | Work                                           |
+| ---------- | ---------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
+| HTTP       | `createServer()` / `AppServer.handle()`                    | one exported `fetch`              | Wrap and memoize; no `listen()` in production  |
+| Config     | `loadAppConfig()` / `applyConfigSections()`                | env-injected, validated at build  | Add provider preflight                         |
+| Database   | `driver: "pglite" \| "postgres"`, Bun.SQL dialect          | pooled external Postgres          | Force `postgres` in production; split URLs     |
+| Migrations | `@kwivajs/data` runner                                     | pre-deploy, never at cold start   | New CLI command and CI job                     |
+| Cache      | Keyv `memory\|sqlite\|redis\|postgres`                     | shared Redis                      | Fail closed on memory/file                     |
+| KV         | same Keyv seam                                             | shared Redis, namespaced          | Per-environment namespace                      |
+| Search     | Postgres FTS in `@kwivajs/data` / `@kwivajs/search`        | same database                     | FTS indexes in migrations                      |
+| Storage    | `files-sdk` drivers incl. `vercel-blob`                    | Blob token and signed URLs        | Provider config mapping only                   |
+| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`                      | static output with hashed names   | Emit manifest alongside client bundle          |
+| Jobs       | memory driver + Croner scheduling                          | trigger endpoint + external queue | New queue seam, Vercel Cron                    |
+| Events     | `sync` / `queued` in-process                               | request-scoped by default         | Document boundary; external bus only if needed |
+| Realtime   | Elysia `.ws()` via Bun native WS                           | upgrade support unproven          | SSE fallback or external provider              |
+| Auth       | Kwiva sessions, tokens, OAuth, MFA; new `@kwivajs/auth`    | edge gating plus app authority    | Coexistence, no automatic session sharing      |
+| Mail       | `@kwivajs/mail` with `mail-resend` / `mail-smtp` providers | HTTP or outbound SMTP egress      | Prefer Resend HTTP; verify SMTP egress         |
+| MCP        | `createMcpFetch`, streamable/stdio                         | stateless streamable HTTP         | Mount manually, bearer auth                    |
+| Client     | Eden Treaty + typed client                                 | static bundle, SPA fallback       | Build output and rewrites                      |
+| Logging    | `@kwivajs/core` evlog logger                               | log drains and correlation ids    | Add request id propagation                     |
+| Testing    | `bun test`, dual-runtime parity                            | dev/prod equivalence              | Fetch-shim parity suite                        |
+| CLI        | thin provider commands                                     | build/deploy/env/migrate/logs     | Delegate to `@kwivajs/vercel`                  |
 
 ## Full integration inventory
 
@@ -286,44 +286,44 @@ Every item below is either required for a production deployment, optional with
 a named trigger, or explicitly deferred. This is the checklist the phases
 consume.
 
-| #   | Kwiva concern                  | Vercel integration                                      | Owning package                       | Status                             |
-| --- | ------------------------------ | ------------------------------------------------------- | ------------------------------------ | ---------------------------------- |
-| 1   | HTTP routing                   | Functions, one fetch entry                              | `@kwiva/http`, `@kwiva/vercel`       | Required                           |
-| 2   | Runtime                        | Bun Functions, Fluid compute                            | `@kwiva/vercel`                      | Required                           |
-| 3   | Database                       | Neon Marketplace Postgres                               | `@kwiva/data`, `@kwiva/vercel`       | Required                           |
-| 4   | Pool                           | Neon transaction pooler                                 | `@kwiva/vercel`                      | Required                           |
-| 5   | Migrations                     | CI job via direct URL                                   | `@kwiva/data`, `@kwiva/vercel`       | Required                           |
-| 6   | Search                         | Postgres FTS                                            | `@kwiva/data`, `@kwiva/search`       | Required                           |
-| 7   | Cache                          | Upstash Redis                                           | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
-| 8   | KV                             | Upstash Redis, namespaced                               | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
-| 9   | File storage                   | Vercel Blob                                             | `@kwiva/storage`                     | Required                           |
-| 10  | Uploads                        | Signed URLs, CDN-enforced constraints                   | `@kwiva/storage`, `@kwiva/vercel`    | Required                           |
-| 11  | Static client                  | Static output + CDN                                     | `@kwiva/vercel`                      | Required                           |
-| 12  | Hashed assets                  | `KWIVA_ASSET_MANIFEST`                                  | `@kwiva/storage`, `@kwiva/vercel`    | Required                           |
-| 13  | MCP                            | Streamable HTTP at `/mcp`, bearer auth                  | `@kwiva/mcp`, `@kwiva/vercel`        | Required                           |
-| 14  | Auth                           | Kwiva auth authority + edge gating                      | `@kwiva/auth`, `@kwiva/vercel`       | Required                           |
-| 15  | Auth provider                  | `@kwiva/auth` coexistence                               | `@kwiva/auth`                        | Optional, ADR-gated                |
-| 16  | Mail                           | `mail-resend` or `mail-smtp`                            | `@kwiva/mail-*`                      | Required for apps that send mail   |
-| 17  | Jobs                           | Vercel Cron + external queue                            | `@kwiva/jobs`, `@kwiva/vercel`       | Required for scheduled/queued work |
-| 18  | Events                         | In-process sync/queued                                  | `@kwiva/events`                      | Required, no platform service      |
-| 19  | Realtime                       | SSE fallback or external provider                       | `@kwiva/http`, `@kwiva/vercel`       | Conditional; WS deferred           |
-| 20  | Health                         | `/health/live`, `/health/ready`                         | `@kwiva/vercel`                      | Required                           |
-| 21  | Logging                        | Log drain + correlation id                              | `@kwiva/core`, `@kwiva/vercel`       | Required                           |
-| 22  | Metrics and alerts             | Vercel observability + OTEL                             | `@kwiva/vercel`                      | Required                           |
-| 23  | Secrets                        | Project env, encrypted secrets                          | `@kwiva/vercel` CLI                  | Required                           |
-| 24  | Previews                       | Preview Deployments + branch data                       | `@kwiva/vercel`, `@kwiva/neon`       | Required                           |
-| 25  | Domains and TLS                | Cloudflare production domains; Vercel origin hosts only | `@kwiva/cloudflare`, `@kwiva/vercel` | Required                           |
-| 26  | Edge security                  | Cloudflare WAF/rate limiting; Vercel origin hardening   | `@kwiva/cloudflare`, `@kwiva/vercel` | Required                           |
-| 27  | Custom headers/redirects       | `vercel.json`                                           | `@kwiva/vercel`                      | Required                           |
-| 28  | Multi-tenancy                  | Tenant-scoped cache/storage prefixes                    | `@kwiva/data`, `@kwiva/core`         | Required when tenancy is enabled   |
-| 29  | Typed client                   | Eden Treaty against deployed URL                        | `@kwiva/client`                      | Required                           |
-| 30  | AI Gateway                     | Optional LLM/embedding calls                            | new subpath after ADR                | Deferred                           |
-| 31  | Edge Config                    | Optional feature flags                                  | new subpath after ADR                | Deferred                           |
-| 32  | Queue service                  | Vercel Queues or Upstash QStash                         | `@kwiva/jobs` after ADR              | Optional, spike in V0              |
-| 33  | Web Analytics / Speed Insights | Client-side snippets                                    | `@kwiva/vercel` config               | Optional                           |
-| 34  | Panel / ui-kit                 | M12 derivation                                          | `@kwiva/panel`, `@kwiva/ui-kit`      | Out of scope                       |
+| #   | Kwiva concern                  | Vercel integration                                      | Owning package                           | Status                             |
+| --- | ------------------------------ | ------------------------------------------------------- | ---------------------------------------- | ---------------------------------- |
+| 1   | HTTP routing                   | Functions, one fetch entry                              | `@kwivajs/http`, `@kwivajs/vercel`       | Required                           |
+| 2   | Runtime                        | Bun Functions, Fluid compute                            | `@kwivajs/vercel`                        | Required                           |
+| 3   | Database                       | Neon Marketplace Postgres                               | `@kwivajs/data`, `@kwivajs/vercel`       | Required                           |
+| 4   | Pool                           | Neon transaction pooler                                 | `@kwivajs/vercel`                        | Required                           |
+| 5   | Migrations                     | CI job via direct URL                                   | `@kwivajs/data`, `@kwivajs/vercel`       | Required                           |
+| 6   | Search                         | Postgres FTS                                            | `@kwivajs/data`, `@kwivajs/search`       | Required                           |
+| 7   | Cache                          | Upstash Redis                                           | `@kwivajs/core`, `@kwivajs/vercel`       | Required                           |
+| 8   | KV                             | Upstash Redis, namespaced                               | `@kwivajs/core`, `@kwivajs/vercel`       | Required                           |
+| 9   | File storage                   | Vercel Blob                                             | `@kwivajs/storage`                       | Required                           |
+| 10  | Uploads                        | Signed URLs, CDN-enforced constraints                   | `@kwivajs/storage`, `@kwivajs/vercel`    | Required                           |
+| 11  | Static client                  | Static output + CDN                                     | `@kwivajs/vercel`                        | Required                           |
+| 12  | Hashed assets                  | `KWIVA_ASSET_MANIFEST`                                  | `@kwivajs/storage`, `@kwivajs/vercel`    | Required                           |
+| 13  | MCP                            | Streamable HTTP at `/mcp`, bearer auth                  | `@kwivajs/mcp`, `@kwivajs/vercel`        | Required                           |
+| 14  | Auth                           | Kwiva auth authority + edge gating                      | `@kwivajs/auth`, `@kwivajs/vercel`       | Required                           |
+| 15  | Auth provider                  | `@kwivajs/auth` coexistence                             | `@kwivajs/auth`                          | Optional, ADR-gated                |
+| 16  | Mail                           | `mail-resend` or `mail-smtp`                            | `@kwivajs/mail-*`                        | Required for apps that send mail   |
+| 17  | Jobs                           | Vercel Cron + external queue                            | `@kwivajs/jobs`, `@kwivajs/vercel`       | Required for scheduled/queued work |
+| 18  | Events                         | In-process sync/queued                                  | `@kwivajs/events`                        | Required, no platform service      |
+| 19  | Realtime                       | SSE fallback or external provider                       | `@kwivajs/http`, `@kwivajs/vercel`       | Conditional; WS deferred           |
+| 20  | Health                         | `/health/live`, `/health/ready`                         | `@kwivajs/vercel`                        | Required                           |
+| 21  | Logging                        | Log drain + correlation id                              | `@kwivajs/core`, `@kwivajs/vercel`       | Required                           |
+| 22  | Metrics and alerts             | Vercel observability + OTEL                             | `@kwivajs/vercel`                        | Required                           |
+| 23  | Secrets                        | Project env, encrypted secrets                          | `@kwivajs/vercel` CLI                    | Required                           |
+| 24  | Previews                       | Preview Deployments + branch data                       | `@kwivajs/vercel`, `@kwivajs/neon`       | Required                           |
+| 25  | Domains and TLS                | Cloudflare production domains; Vercel origin hosts only | `@kwivajs/cloudflare`, `@kwivajs/vercel` | Required                           |
+| 26  | Edge security                  | Cloudflare WAF/rate limiting; Vercel origin hardening   | `@kwivajs/cloudflare`, `@kwivajs/vercel` | Required                           |
+| 27  | Custom headers/redirects       | `vercel.json`                                           | `@kwivajs/vercel`                        | Required                           |
+| 28  | Multi-tenancy                  | Tenant-scoped cache/storage prefixes                    | `@kwivajs/data`, `@kwivajs/core`         | Required when tenancy is enabled   |
+| 29  | Typed client                   | Eden Treaty against deployed URL                        | `@kwivajs/client`                        | Required                           |
+| 30  | AI Gateway                     | Optional LLM/embedding calls                            | new subpath after ADR                    | Deferred                           |
+| 31  | Edge Config                    | Optional feature flags                                  | new subpath after ADR                    | Deferred                           |
+| 32  | Queue service                  | Vercel Queues or Upstash QStash                         | `@kwivajs/jobs` after ADR                | Optional, spike in V0              |
+| 33  | Web Analytics / Speed Insights | Client-side snippets                                    | `@kwivajs/vercel` config                 | Optional                           |
+| 34  | Panel / ui-kit                 | M12 derivation                                          | `@kwivajs/panel`, `@kwivajs/ui-kit`      | Out of scope                       |
 
-## Package decision — `@kwiva/vercel`
+## Package decision — `@kwivajs/vercel`
 
 Add one provider package. Do not create separate packages per Vercel service;
 that would multiply the graph surface without adding a seam.
@@ -343,14 +343,14 @@ packages/vercel/
 
 ### Subpath exports
 
-| Export                  | Purpose                                                     |
-| ----------------------- | ----------------------------------------------------------- |
-| `@kwiva/vercel`         | Public facade and re-exports of stable contracts            |
-| `@kwiva/vercel/build`   | `defineVercelBuild`, bundle and `vercel.json` generation    |
-| `@kwiva/vercel/runtime` | `createVercelFetch`, memoized boot, MCP and health mounting |
-| `@kwiva/vercel/env`     | Env mapping and `preflightVercelEnv`                        |
-| `@kwiva/vercel/config`  | `VercelConfig` section types and validation                 |
-| `@kwiva/vercel/policy`  | Headers, redirects, cron triggers, firewall plan output     |
+| Export                    | Purpose                                                     |
+| ------------------------- | ----------------------------------------------------------- |
+| `@kwivajs/vercel`         | Public facade and re-exports of stable contracts            |
+| `@kwivajs/vercel/build`   | `defineVercelBuild`, bundle and `vercel.json` generation    |
+| `@kwivajs/vercel/runtime` | `createVercelFetch`, memoized boot, MCP and health mounting |
+| `@kwivajs/vercel/env`     | Env mapping and `preflightVercelEnv`                        |
+| `@kwivajs/vercel/config`  | `VercelConfig` section types and validation                 |
+| `@kwivajs/vercel/policy`  | Headers, redirects, cron triggers, firewall plan output     |
 
 Every app-facing construct follows the factory rule: `defineVercelBuild`,
 `defineVercelConfig`, `defineVercelHealth`, and the corresponding `make:`
@@ -359,29 +359,29 @@ generators ship together. Raw env reading and file writing stay internal.
 ### Dependency direction
 
 ```text
-@kwiva/cli  ->  @kwiva/vercel  ->  @kwiva/core
-                                 ->  @kwiva/http
-                                 ->  @kwiva/data
-                                 ->  @kwiva/storage
-                                 ->  @kwiva/search
-                                 ->  @kwiva/mcp
-                                 ->  @kwiva/jobs
-                                 ->  @kwiva/mail
-                                 ->  @kwiva/neon (branch helpers only)
+@kwivajs/cli  ->  @kwivajs/vercel  ->  @kwivajs/core
+                                 ->  @kwivajs/http
+                                 ->  @kwivajs/data
+                                 ->  @kwivajs/storage
+                                 ->  @kwivajs/search
+                                 ->  @kwivajs/mcp
+                                 ->  @kwivajs/jobs
+                                 ->  @kwivajs/mail
+                                 ->  @kwivajs/neon (branch helpers only)
 ```
 
-`@kwiva/vercel` never depends on `@kwiva/cli`. No provider package depends on
+`@kwivajs/vercel` never depends on `@kwivajs/cli`. No provider package depends on
 the other in a way that closes a cycle. If branch provisioning needs shared
-logic, put it in `@kwiva/neon` and consume it one-way.
+logic, put it in `@kwivajs/neon` and consume it one-way.
 
 ### Engine seal
 
-- No `@vercel/*` import in `@kwiva/vercel` unless a verified spike shows the
+- No `@vercel/*` import in `@kwivajs/vercel` unless a verified spike shows the
   build path needs a Vercel SDK. Build-time SDK use must be isolated in one
   `build/` file and added to the engine-import gate allowlist explicitly.
 - `@vercel/blob` never appears anywhere. Blob access goes through
-  `files-sdk/vercel-blob` inside `@kwiva/storage`.
-- `{ SQL } from "bun"` stays in `@kwiva/data/dialect/bun-sql.ts`.
+  `files-sdk/vercel-blob` inside `@kwivajs/storage`.
+- `{ SQL } from "bun"` stays in `@kwivajs/data/dialect/bun-sql.ts`.
 - `elysia`, `kysely`, `keyv`, and `@modelcontextprotocol/*` stay in their
   owning packages.
 
@@ -449,7 +449,7 @@ raising it.
 
 - `search: { engine: "postgres", language: "english" }`.
 - FTS indexes and any generated tsvector columns live in migrations owned by
-  `@kwiva/data`.
+  `@kwivajs/data`.
 - No separate search service. Verify search queries against a real Neon
   branch in V3; PGLite parity alone is not sufficient.
 
@@ -488,7 +488,7 @@ preflight emits a warning for that case. `memory`, `file`, and `sqlite` drivers
 fail the build in production because each instance would see a different
 cache.
 
-Tag invalidation in `@kwiva/core` relies on shared driver state. Cross-instance
+Tag invalidation in `@kwivajs/core` relies on shared driver state. Cross-instance
 invalidation tests are mandatory in V4.
 
 ### Search
@@ -516,19 +516,19 @@ export default {
 ```
 
 - The `vercel-blob` driver loads `files-sdk/vercel-blob` inside the sealed
-  adapter in `@kwiva/storage`.
+  adapter in `@kwivajs/storage`.
 - Uploads use Kwiva's `SignedUpload` contract. The provider maps it to Vercel
   signed URLs with short expiry, path prefixes, and `allowedContentTypes`.
   The client uploads directly to Blob; the function never proxies file bodies.
 - Private files use signed GET URLs. Public files use the Blob CDN URL with
-  cache headers emitted through `@kwiva/vercel/policy`.
+  cache headers emitted through `@kwivajs/vercel/policy`.
 - Tenant-scoped storage prefixes come from the existing storage scoping rules.
 - Asset names resolve through `assetUrl()` and the generated
   `KWIVA_ASSET_MANIFEST`, so a hashed client bundle works without app changes.
 
 ### MCP
 
-- Mount `createMcpFetch()` from `@kwiva/mcp` at `/mcp` inside the same function.
+- Mount `createMcpFetch()` from `@kwivajs/mcp` at `/mcp` inside the same function.
   It is not auto-mounted by `withApp`.
 - Register `defineMcpTool`s from `src/app/mcp/tools/` in the custom composition
   root.
@@ -537,7 +537,7 @@ export default {
   validator already rejects `auth: "none"` for streamable HTTP.
 - Put the bearer token in an encrypted Vercel secret, distinct per environment.
 - Management MCP tools for Vercel itself are development-only. If they are
-  ever exposed, normalize SDK calls through `@kwiva/vercel` with explicit
+  ever exposed, normalize SDK calls through `@kwivajs/vercel` with explicit
   approval gates.
 
 ## Auth, mail, events, and realtime
@@ -554,7 +554,7 @@ PKCE OAuth, and password confirmation.
 - Cloudflare WAF and rate limiting protect `/auth/*`, `/mcp`, and admin routes
   before requests reach the origin. Vercel Firewall may add allowlisting only.
   Either layer is a filter, not the auth authority.
-- `@kwiva/auth` (uncommitted follow-up work at the time of this
+- `@kwivajs/auth` (uncommitted follow-up work at the time of this
   plan) may coexist for platform-native JWT or preview testing. Do not share
   sessions automatically. Replacing Kwiva auth requires a separate ADR and
   migration plan.
@@ -563,9 +563,9 @@ PKCE OAuth, and password confirmation.
 
 ### Mail
 
-- `@kwiva/mail` owns the contract. Use `@kwiva/mail-resend` for HTTP-based
+- `@kwivajs/mail` owns the contract. Use `@kwivajs/mail-resend` for HTTP-based
   delivery in the first wave; it avoids SMTP egress questions on Vercel.
-- `@kwiva/mail-smtp` is supported after V0 verifies outbound SMTP from the
+- `@kwivajs/mail-smtp` is supported after V0 verifies outbound SMTP from the
   chosen runtime. Keep provider API keys in encrypted env variables.
 - Email verification and password reset links must build URLs from the
   request's canonical host or an explicit `APP_URL`, never from a preview
@@ -584,7 +584,7 @@ PKCE OAuth, and password confirmation.
   Vercel Functions are unproven and assumed unsupported.
 - V6 provides an SSE transport from the fetch handler for one-way streams and
   documents an external pub/sub provider for multi-party realtime.
-- Presence and channel state in `@kwiva/http` stay Bun-dev-only until an
+- Presence and channel state in `@kwivajs/http` stay Bun-dev-only until an
   external adapter exists. Do not silently degrade a working `api.ws()` route
   into a broken production route: fail the build when a Vercel-targeted app
   declares one without an explicit realtime mode.
@@ -600,7 +600,7 @@ Target shape:
 1. Vercel Cron fires an authenticated internal endpoint on a schedule, for
    example `/internal/cron/minute`.
 2. The endpoint verifies a shared secret header and enqueues work through an
-   external queue seam in `@kwiva/jobs`.
+   external queue seam in `@kwivajs/jobs`.
 3. A separate consumer — Vercel Queues, Upstash QStash, or a Redis-backed
    worker outside Vercel — invokes the app's job handler.
 4. Croner remains the in-process scheduler for Bun dev and standalone builds.
@@ -615,7 +615,7 @@ reuses an instance.
 - `/health/ready`: short-timeout checks for Postgres, Redis, and Blob. Return
   structured dependency status and a non-2xx code when a required dependency
   is unavailable.
-- All runtime logs go through `@kwiva/core`'s evlog-backed logger. Attach
+- All runtime logs go through `@kwivajs/core`'s evlog-backed logger. Attach
   `x-vercel-request-id` and `x-request-id` as correlation ids. No ad-hoc
   `console.log`.
 - Export OpenTelemetry spans for request duration, DB queries, cache calls,
@@ -648,8 +648,8 @@ origin hardening:
 - Secrets are encrypted project env variables referenced by name. No secrets
   in `vercel.json`, client bundles, or the repo.
 
-`@kwiva/vercel/policy` owns origin policy and generated config;
-`@kwiva/cloudflare` owns edge policy. App code never imports Vercel or
+`@kwivajs/vercel/policy` owns origin policy and generated config;
+`@kwivajs/cloudflare` owns edge policy. App code never imports Vercel or
 Cloudflare SDKs to set a header, firewall rule, or WAF rule.
 
 ## Build pipeline
@@ -676,20 +676,20 @@ module stays outside it so Vercel builds one function.
 
 Commands mirror the existing provider CLI surface:
 
-| Command                              | Owner           | Behaviour                                                |
-| ------------------------------------ | --------------- | -------------------------------------------------------- |
-| `kwiva make:vercel`                  | `@kwiva/cli`    | Scaffold config and entrypoints                          |
-| `kwiva vercel:build`                 | `@kwiva/vercel` | Produce function bundle and `vercel.json`                |
-| `kwiva vercel:status`                | `@kwiva/vercel` | Show linked project, env, domains, last deployment       |
-| `kwiva vercel:deploy:plan`           | `@kwiva/vercel` | Print changes, migrations, and env diff without applying |
-| `kwiva vercel:deploy`                | `@kwiva/vercel` | Deploy a prebuilt artifact                               |
-| `kwiva vercel:migrate`               | `@kwiva/vercel` | Run migrations against `DATABASE_URL_DIRECT`             |
-| `kwiva vercel:preview:create NAME`   | `@kwiva/vercel` | Create branch-scoped preview resources                   |
-| `kwiva vercel:preview:delete NAME`   | `@kwiva/vercel` | Tear down preview resources                              |
-| `kwiva vercel:env:pull ENV`          | `@kwiva/vercel` | Pull redacted env template                               |
-| `kwiva vercel:env --check`           | `@kwiva/vercel` | Fail on missing or unsafe config                         |
-| `kwiva vercel:logs`                  | `@kwiva/vercel` | Stream function logs with correlation ids                |
-| `kwiva vercel:promote DEPLOYMENT_ID` | `@kwiva/vercel` | Promote an immutable deployment                          |
+| Command                              | Owner             | Behaviour                                                |
+| ------------------------------------ | ----------------- | -------------------------------------------------------- |
+| `kwiva make:vercel`                  | `@kwivajs/cli`    | Scaffold config and entrypoints                          |
+| `kwiva vercel:build`                 | `@kwivajs/vercel` | Produce function bundle and `vercel.json`                |
+| `kwiva vercel:status`                | `@kwivajs/vercel` | Show linked project, env, domains, last deployment       |
+| `kwiva vercel:deploy:plan`           | `@kwivajs/vercel` | Print changes, migrations, and env diff without applying |
+| `kwiva vercel:deploy`                | `@kwivajs/vercel` | Deploy a prebuilt artifact                               |
+| `kwiva vercel:migrate`               | `@kwivajs/vercel` | Run migrations against `DATABASE_URL_DIRECT`             |
+| `kwiva vercel:preview:create NAME`   | `@kwivajs/vercel` | Create branch-scoped preview resources                   |
+| `kwiva vercel:preview:delete NAME`   | `@kwivajs/vercel` | Tear down preview resources                              |
+| `kwiva vercel:env:pull ENV`          | `@kwivajs/vercel` | Pull redacted env template                               |
+| `kwiva vercel:env --check`           | `@kwivajs/vercel` | Fail on missing or unsafe config                         |
+| `kwiva vercel:logs`                  | `@kwivajs/vercel` | Stream function logs with correlation ids                |
+| `kwiva vercel:promote DEPLOYMENT_ID` | `@kwivajs/vercel` | Promote an immutable deployment                          |
 
 The CLI stays thin: argument parsing, output formatting, and delegation only.
 
@@ -717,7 +717,7 @@ Preview data is never a copy of production. Use seeded fixtures. Use
 4. Configuration is validated before deploy, not on first request.
 5. Migrations are separate, forward-only, and expand/contract.
 6. Engines stay sealed in their owning package.
-7. Provider SDK calls stay inside `@kwiva/vercel`.
+7. Provider SDK calls stay inside `@kwivajs/vercel`.
 8. Cloudflare edge policy and Vercel origin policy filter; Kwiva auth decides.
 9. Preview environments are isolated by data, not just by hostname.
 10. Deployment artifacts are immutable; rollback is alias promotion.
@@ -733,7 +733,7 @@ ADR-0039 through ADR-0049. Do not hard-code ADR numbers in implementation code.
 | Topic              | Decision needed                                                   |
 | ------------------ | ----------------------------------------------------------------- |
 | Vercel Bun runtime | Bun as production target; Node fallback requires an ADR amendment |
-| Provider boundary  | `@kwiva/vercel` owns build, runtime, env, and policy              |
+| Provider boundary  | `@kwivajs/vercel` owns build, runtime, env, and policy            |
 | Production data    | Pooled Neon URL at runtime, direct URL in CI, no PGLite           |
 | Shared state       | Redis required in production; memory/file fail the build          |
 | Blob adapter       | Signed uploads through the existing `vercel-blob` driver          |
@@ -774,7 +774,7 @@ and signed ADR list. If Bun.SQL is not viable, stop and re-plan R1 before V1.
 
 ## Phase V1 — Provider package and guardrails
 
-**Goal:** create `@kwiva/vercel` without breaking any repository gate.
+**Goal:** create `@kwivajs/vercel` without breaking any repository gate.
 
 ### Changes
 
@@ -782,7 +782,7 @@ and signed ADR list. If Bun.SQL is not viable, stop and re-plan R1 before V1.
 - Add subpath exports from the Package decision table.
 - Add `VercelConfig`, `defineVercelConfig`, and `make:vercel-config`.
 - Add CLI command stubs that delegate to the provider.
-- Add graph edges: `@kwiva/cli -> @kwiva/vercel`, provider to core/http/data/
+- Add graph edges: `@kwivajs/cli -> @kwivajs/vercel`, provider to core/http/data/
   storage/search/mcp/jobs/mail/neon only.
 - Update barrel-surface snapshot additively; update engine-import allowlist
   only if a build-time SDK is genuinely required.
@@ -794,7 +794,7 @@ and signed ADR list. If Bun.SQL is not viable, stop and re-plan R1 before V1.
 - `bun run ci` from a clean `dist/`.
 - Functionality suite: `bun test test/functionality/ --path-ignore-patterns="archive"`.
 
-**Changeset:** `minor` for `@kwiva/vercel`, `minor` for `@kwiva/cli`.
+**Changeset:** `minor` for `@kwivajs/vercel`, `minor` for `@kwivajs/cli`.
 
 **Review stop V1:** show graph diff, new exports, and a clean gate run.
 
@@ -820,7 +820,7 @@ and signed ADR list. If Bun.SQL is not viable, stop and re-plan R1 before V1.
 - `vercel build` succeeds locally; `vercel dev` smoke passes.
 - No second Function is created from `api/`.
 
-**Changeset:** `minor` for `@kwiva/vercel`.
+**Changeset:** `minor` for `@kwivajs/vercel`.
 
 **Review stop V2:** show `api/index`, generated `vercel.json`, build report,
 and parity results.
@@ -844,7 +844,7 @@ and parity results.
 - 50 concurrent invocations stay under the connection ceiling.
 - FTS query parity between PGLite and Neon.
 
-**Changeset:** `minor` for `@kwiva/vercel`, `minor` for `@kwiva/data` if the
+**Changeset:** `minor` for `@kwivajs/vercel`, `minor` for `@kwivajs/data` if the
 migration runner gains a provider hook.
 
 **Review stop V3:** show migration plan, env wiring, and load test output.
@@ -870,7 +870,7 @@ migration runner gains a provider hook.
 - Preflight fails on unsafe drivers and missing token.
 - Engine seal passes with no direct Blob SDK import.
 
-**Changeset:** `minor` for `@kwiva/vercel`, `minor` for `@kwiva/storage` if the
+**Changeset:** `minor` for `@kwivajs/vercel`, `minor` for `@kwivajs/storage` if the
 signed-upload contract needs an additive option.
 
 **Review stop V4:** show storage/KV config, signed-URL flow, and isolation
@@ -886,9 +886,9 @@ platform.
 - Add canonical URL handling for cookies, CSRF, and email links.
 - Add env mapping for mail provider keys; prefer `mail-resend` HTTP transport.
 - Verify SMTP egress before enabling `mail-smtp`.
-- Document `@kwiva/auth` coexistence with no automatic session
+- Document `@kwivajs/auth` coexistence with no automatic session
   sharing.
-- Add edge policy inputs for `/auth/*` in `@kwiva/vercel/policy`.
+- Add edge policy inputs for `/auth/*` in `@kwivajs/vercel/policy`.
 - Document which `events` drivers are request-safe.
 
 ### Gates
@@ -898,8 +898,8 @@ platform.
 - Rate limiting on auth routes verified in preview.
 - No production secret reused in preview.
 
-**Changeset:** `minor` for `@kwiva/vercel`; `minor` for `@kwiva/auth` or
-`@kwiva/mail` only for additive provider-facing options.
+**Changeset:** `minor` for `@kwivajs/vercel`; `minor` for `@kwivajs/auth` or
+`@kwivajs/mail` only for additive provider-facing options.
 
 **Review stop V5:** show auth flow evidence and mail delivery in preview.
 
@@ -922,7 +922,7 @@ platform.
 - MCP error taxonomy preserved through the function shim.
 - Preflight rejects `transport: "streamable"` with `auth: "none"`.
 
-**Changeset:** `minor` for `@kwiva/vercel`, `minor` for `@kwiva/mcp` if the
+**Changeset:** `minor` for `@kwivajs/vercel`, `minor` for `@kwivajs/mcp` if the
 mount contract gains an additive option.
 
 **Review stop V6:** show MCP smoke and negative auth tests.
@@ -935,7 +935,7 @@ mount contract gains an additive option.
 
 - Add `/internal/cron/:schedule` endpoint with shared-secret verification.
 - Generate Vercel Cron triggers in `vercel.json`.
-- Define an external queue seam in `@kwiva/jobs`; choose Vercel Queues or
+- Define an external queue seam in `@kwivajs/jobs`; choose Vercel Queues or
   Upstash QStash after the V0 spike, with an ADR amendment.
 - Keep Croner as the Bun dev scheduler.
 - Add idempotency keys and retry/dead-letter documentation.
@@ -949,7 +949,7 @@ mount contract gains an additive option.
 - Retry and dead-letter behaviour measured.
 - No in-memory-only job path silently accepted in production.
 
-**Changeset:** `minor` for `@kwiva/jobs`, `minor` for `@kwiva/vercel`.
+**Changeset:** `minor` for `@kwivajs/jobs`, `minor` for `@kwivajs/vercel`.
 
 **Review stop V7:** show cron trace, queue trace, and restart survival.
 
@@ -973,7 +973,7 @@ mount contract gains an additive option.
 - Client type-checks against the deployed route manifest.
 - WS declaration produces either an explicit realtime mode or a build error.
 
-**Changeset:** `minor` for `@kwiva/vercel`, `minor` for `@kwiva/http` only if
+**Changeset:** `minor` for `@kwivajs/vercel`, `minor` for `@kwivajs/http` only if
 an additive realtime mode is introduced.
 
 **Review stop V8:** show SSE trace, asset manifest, and client smoke.
@@ -998,7 +998,7 @@ an additive realtime mode is introduced.
 - Logs contain correlation ids and no ad-hoc console output.
 - Domain TLS status is visible in `kwiva vercel:status`.
 
-**Changeset:** `minor` for `@kwiva/vercel`.
+**Changeset:** `minor` for `@kwivajs/vercel`.
 
 **Review stop V9:** show dashboards, alert firing, and generated policy config.
 
@@ -1026,7 +1026,7 @@ an additive realtime mode is introduced.
 - All ADRs and open decisions have an owner.
 - `docs/integrations/vercel.md` matches the shipped surface.
 
-**Changeset:** release cycle covering `@kwiva/vercel`, `@kwiva/cli`, and any
+**Changeset:** release cycle covering `@kwivajs/vercel`, `@kwivajs/cli`, and any
 additively changed packages.
 
 **Review stop V10 / final:** full gate run, docs review, and example walkthrough.
@@ -1055,14 +1055,14 @@ help-desk on Vercel
 ### Add the dependency
 
 ```bash
-bun add @kwiva/vercel
+bun add @kwivajs/vercel
 ```
 
 ### Add provider config
 
 ```ts
 // src/config/vercel.ts
-import { defineVercelConfig } from "@kwiva/vercel/config";
+import { defineVercelConfig } from "@kwivajs/vercel/config";
 
 export default defineVercelConfig({
   runtime: "bun",
@@ -1118,7 +1118,7 @@ export default { engine: "postgres", language: "english" };
 
 ```ts
 // src/bootstrap/server.ts (Vercel branch)
-import { createVercelFetch } from "@kwiva/vercel/runtime";
+import { createVercelFetch } from "@kwivajs/vercel/runtime";
 import { composeHelpDesk } from "./composition";
 
 const app = createVercelFetch({
@@ -1193,23 +1193,23 @@ bun x kwiva vercel:promote <previous-id>       # rollback, no DB change
 
 ### Engine-seal map
 
-| Engine                                                 | Only allowed in                             |
-| ------------------------------------------------------ | ------------------------------------------- |
-| `elysia`                                               | `@kwiva/http`                               |
-| `kysely`, `@electric-sql/pglite`, `{ SQL } from "bun"` | `@kwiva/data/dialect/*`                     |
-| `keyv` and adapters                                    | `@kwiva/core`                               |
-| `files-sdk` and subpaths                               | `@kwiva/storage`                            |
-| `@modelcontextprotocol/*`                              | `@kwiva/mcp`                                |
-| Vercel SDKs, if any                                    | one declared file in `@kwiva/vercel/build/` |
+| Engine                                                 | Only allowed in                               |
+| ------------------------------------------------------ | --------------------------------------------- |
+| `elysia`                                               | `@kwivajs/http`                               |
+| `kysely`, `@electric-sql/pglite`, `{ SQL } from "bun"` | `@kwivajs/data/dialect/*`                     |
+| `keyv` and adapters                                    | `@kwivajs/core`                               |
+| `files-sdk` and subpaths                               | `@kwivajs/storage`                            |
+| `@modelcontextprotocol/*`                              | `@kwivajs/mcp`                                |
+| Vercel SDKs, if any                                    | one declared file in `@kwivajs/vercel/build/` |
 
-App code imports only `@kwiva/*`.
+App code imports only `@kwivajs/*`.
 
 ### Dependency graph
 
-- `@kwiva/cli -> @kwiva/vercel`; never the reverse.
-- Core keeps zero `@kwiva/*` dependencies.
+- `@kwivajs/cli -> @kwivajs/vercel`; never the reverse.
+- Core keeps zero `@kwivajs/*` dependencies.
 - `KNOWN_UNUSED` may only shrink.
-- No cycle closes through `@kwiva/neon` or any other provider.
+- No cycle closes through `@kwivajs/neon` or any other provider.
 
 ### Bundle gates
 
@@ -1282,7 +1282,7 @@ No wave starts on an unverified assumption from a previous wave.
 - WebSocket upgrades inside Vercel Functions until a spike proves support.
 - In-memory-only jobs or events treated as durable.
 - Schema downgrades or automatic DB rollback.
-- Building `@kwiva/panel`, `@kwiva/ui-kit`, AI Gateway, or Edge Config
+- Building `@kwivajs/panel`, `@kwivajs/ui-kit`, AI Gateway, or Edge Config
   integrations in these waves.
 - One Vercel Function per route.
 
@@ -1301,7 +1301,7 @@ determines the build-time env contract.
 
 - Does the target Vercel plan expose Bun Functions with Bun.SQL egress in the
   required region? (V0)
-- Is Node a supported fallback, and if so does `@kwiva/data` gain a
+- Is Node a supported fallback, and if so does `@kwivajs/data` gain a
   `postgres.js` dialect and ADR? (V0, deferred)
 - Is the Vercel Bun function entry `export const fetch` or a default object?
   (V0)
@@ -1312,5 +1312,5 @@ determines the build-time env contract.
 - Are AI Gateway and Edge Config needed for a concrete app before M12? (V10)
 - How are ADR numbers allocated given the conflict recorded in
   `docs/features/cloud.md` §3.6? (V0)
-- Does `@kwiva/vercel` need a build-time Vercel SDK, or is generated
+- Does `@kwivajs/vercel` need a build-time Vercel SDK, or is generated
   `vercel.json` plus the Vercel CLI sufficient? (V1)

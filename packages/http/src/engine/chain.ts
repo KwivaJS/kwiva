@@ -4,7 +4,7 @@
 // continues; returning a `Response` short-circuits; neither is a programming
 // error naming the position.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { Middleware } from "../middleware/define-middleware";
 import type { HttpContext } from "../pipeline/context";

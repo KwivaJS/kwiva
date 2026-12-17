@@ -1,4 +1,4 @@
-// @kwiva/ui — SEO: sitemap + robots helpers.
+// @kwivajs/ui — SEO: sitemap + robots helpers.
 
 export { sitemap, sitemapResponse } from "./sitemap";
 export type { SitemapEntry, SitemapOptions } from "./sitemap";

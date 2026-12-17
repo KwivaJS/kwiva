@@ -1,14 +1,14 @@
 // Page-side service access (type-only).
 //
 // Pages live in the browser bundle, so a runtime import of an app service
-// would drag `@kwiva/data` (PGLite / bun:sql) into the client. `load` runs on
+// would drag `@kwivajs/data` (PGLite / bun:sql) into the client. `load` runs on
 // the server, where boot already instantiated services into the request
 // context; this module only types them from the factories
 // (`ServiceApi<typeof Factory>`) and reads the bag by key. The single cast
 // lives inside `pageService`. No `*ServiceApi` / `HelpdeskServices`.
 
-import type { ServiceApi, ServiceFactory } from "@kwiva/core";
-import type { PageLoadContext } from "@kwiva/ui";
+import type { ServiceApi, ServiceFactory } from "@kwivajs/core";
+import type { PageLoadContext } from "@kwivajs/ui";
 
 import type {
   ActivityView,

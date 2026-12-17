@@ -1,4 +1,4 @@
-// Audit benchmark for @kwiva/events, @kwiva/jobs and @kwiva/workflows.
+// Audit benchmark for @kwivajs/events, @kwivajs/jobs and @kwivajs/workflows.
 // Run from the repo root: bun docs/async-review/bench/async-bench.ts
 //
 // This is an audit artifact: it does not modify production code. Numbers are
@@ -220,7 +220,7 @@ async function main(): Promise<void> {
   await workflowBenchmarks();
   const heapAfter = process.memoryUsage().heapUsed;
   console.log(
-    `heapUsed delta: ${(((heapAfter - heapBefore) / 1024 / 1024).toFixed(1))} MB`
+    `heapUsed delta: ${((heapAfter - heapBefore) / 1024 / 1024).toFixed(1)} MB`
   );
   console.log(JSON.stringify({ results }, null, 2));
 }

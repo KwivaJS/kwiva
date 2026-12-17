@@ -2,8 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineJob } from "@kwiva/jobs";
-import type { QueuedJobRecord } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
+import type { QueuedJobRecord } from "@kwivajs/jobs";
 
 import {
   buildJobIndex,

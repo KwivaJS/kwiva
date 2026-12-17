@@ -8,12 +8,15 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { ConflictError, ValidationError, type Logger } from "@kwiva/core";
+import { ConflictError, ValidationError, type Logger } from "@kwivajs/core";
 
 import type { WorkflowsConfig } from "../config";
 import { validateWorkflowsConfig } from "../config";
 import type { AnyWorkflowDefinition } from "../definition";
-import { mountWorkflowTriggers, unmountWorkflowTriggers } from "../definition/event-bridge";
+import {
+  mountWorkflowTriggers,
+  unmountWorkflowTriggers,
+} from "../definition/event-bridge";
 import {
   createBackend,
   createClient,

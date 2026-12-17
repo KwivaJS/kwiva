@@ -1,4 +1,4 @@
-// @kwiva/data — dialect domain: sealed drivers + config + db helper.
+// @kwivajs/data — dialect domain: sealed drivers + config + db helper.
 export {
   createDatabase,
   createKysely,

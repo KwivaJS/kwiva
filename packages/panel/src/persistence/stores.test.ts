@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createAuditLog } from "@kwiva/audit";
+import { createAuditLog } from "@kwivajs/audit";
 
 import {
   createCollectionPreferences,
@@ -261,7 +261,7 @@ describe("Panel stores", () => {
     }
   });
 
-  test("audit retention is owned by @kwiva/audit, not Panel pruning", async () => {
+  test("audit retention is owned by @kwivajs/audit, not Panel pruning", async () => {
     const day = 24 * 60 * 60 * 1000;
     const stores = createPanelStores({
       seed: {

@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/storage",
+  "name": "@kwivajs/storage",
   "version": "1.0.0",
   "description": "Kwiva — disks API over Files SDK (sealed engine).",
   "type": "module",
@@ -29,7 +29,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
+    "@kwivajs/core": "workspace:*",
     "files-sdk": "^3.2.1"
   },
   "peerDependencies": {

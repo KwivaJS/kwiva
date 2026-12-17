@@ -2,7 +2,7 @@
 title: ADR-0003 — MikroORM as the data engine
 status: Superseded by ADR-0010 (2026-09-27)
 date: 2026-09-19
-scope: @kwiva/data
+scope: @kwivajs/data
 ---
 
 > **Superseded.** Replaced by `ADR-0010-kysely-pglite-bunsql.md` before any
@@ -23,15 +23,15 @@ contained.
 
 ## Decision
 
-`@kwiva/data` is the persistence wrapper and is built on **MikroORM** as the
+`@kwivajs/data` is the persistence wrapper and is built on **MikroORM** as the
 ORM core: entity mapping, repositories, the query builder, transaction
 boundaries, and schema synchronization against the supported driver map
-(SQLite, PostgreSQL, and MySQL-family drivers). `@kwiva/data` exposes the model
+(SQLite, PostgreSQL, and MySQL-family drivers). `@kwivajs/data` exposes the model
 DSL — `defineModel` with `f.id()`/`f.string()` and the `.optional()`,
 `.default()`, and `.unique()` chain helpers — plus `defineMigration` and
 `defineSeeder`, and provides generated repositories for each model. Physical
 migration files are produced from model definitions and applied through the
-`kwiva` CLI. MikroORM is imported only inside `@kwiva/data`.
+`kwiva` CLI. MikroORM is imported only inside `@kwivajs/data`.
 
 ## Rationale
 
@@ -47,5 +47,5 @@ migration files are produced from model definitions and applied through the
 - Database intent lives in `defineModel`; migration and seed artifacts are
   generated and drifted-checked by the CLI rather than hand-maintained.
 - Repository calls (`model.findAll`, relations) are typed from the model.
-- Driver-specific behavior and configuration are owned by `@kwiva/data`;
+- Driver-specific behavior and configuration are owned by `@kwivajs/data`;
   apps pick a driver in config, not in code.

@@ -69,17 +69,17 @@ dump, with a TTL, a reaper, and a per-plan cap. Production uses a protected data
 **Consequences:** Accepts slower provisioning and higher storage in exchange for one provider.
 Revisit if preview density becomes the bottleneck.
 
-### ADR-0xx: `@kwiva/gcp` and the engine seal
+### ADR-0xx: `@kwivajs/gcp` and the engine seal
 
 **Context:** Google Cloud SDKs must not leak into app code.
-**Decision:** Add `@kwiva/gcp` as the sole owner of Google Cloud management SDKs (Run, SQL,
-Storage, Secret Manager, Pub/Sub, KMS). Vertex AI SDK imports stay in `@kwiva/ai/providers`.
+**Decision:** Add `@kwivajs/gcp` as the sole owner of Google Cloud management SDKs (Run, SQL,
+Storage, Secret Manager, Pub/Sub, KMS). Vertex AI SDK imports stay in `@kwivajs/ai/providers`.
 **Consequences:** Update `test/functionality/engine-imports.test.ts` and the package map.
 
-### ADR-0xx: `@kwiva/ai` on Vertex AI
+### ADR-0xx: `@kwivajs/ai` on Vertex AI
 
-**Context:** `@kwiva/ai` is proposed and does not exist. Model access must be sealed.
-**Decision:** Implement `@kwiva/ai/providers` with Vertex AI Gemini first, Model Garden and BYO
+**Context:** `@kwivajs/ai` is proposed and does not exist. Model access must be sealed.
+**Decision:** Implement `@kwivajs/ai/providers` with Vertex AI Gemini first, Model Garden and BYO
 keys second. Evaluation is a release gate.
 **Consequences:** Ties the AI layer to GCP for v1. Keep the provider interface generic.
 
@@ -93,17 +93,17 @@ promotion runbook.
 
 ## 4. Phases
 
-| Phase | Work                                                                      | Exit criteria                                       |
-| ----- | ------------------------------------------------------------------------- | --------------------------------------------------- |
-| M0    | Accept the six ADRs; update the decision log                              | ADRs merged                                         |
-| M1    | GCP bootstrap: projects, IAM, network, quotas                             | `deployment-runbook.md` Phases 0–4 pass             |
-| M2    | Deploy `cloud-api`, `cloud-router`, worker, migrate job on Cloud Run      | Health checks pass; a test project deploys          |
-| M3    | Cloud SQL tenant model: database per environment/preview, reaper          | Preview isolation test passes; reaper holds the cap |
-| M4    | Edge: global LB, Certificate Manager, Cloud Armor, IAP, Cloud CDN         | WAF and IAP tests pass; `*.k.app` serves            |
-| M5    | AI: `@kwiva/ai` contracts, Vertex adapter, eval harness, Model Armor, DLP | Eval baseline; patch → preview → approve works      |
-| M6    | Pricing and metering: BigQuery events, plan gates, spend caps             | Invoice line per org matches the meters             |
-| M7    | Multi-region profile                                                      | Planned failover tested with RTO/RPO recorded       |
-| M8    | Decommission the old providers                                            | DNS cut over; old data retained read-only 30 days   |
+| Phase | Work                                                                        | Exit criteria                                       |
+| ----- | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| M0    | Accept the six ADRs; update the decision log                                | ADRs merged                                         |
+| M1    | GCP bootstrap: projects, IAM, network, quotas                               | `deployment-runbook.md` Phases 0–4 pass             |
+| M2    | Deploy `cloud-api`, `cloud-router`, worker, migrate job on Cloud Run        | Health checks pass; a test project deploys          |
+| M3    | Cloud SQL tenant model: database per environment/preview, reaper            | Preview isolation test passes; reaper holds the cap |
+| M4    | Edge: global LB, Certificate Manager, Cloud Armor, IAP, Cloud CDN           | WAF and IAP tests pass; `*.k.app` serves            |
+| M5    | AI: `@kwivajs/ai` contracts, Vertex adapter, eval harness, Model Armor, DLP | Eval baseline; patch → preview → approve works      |
+| M6    | Pricing and metering: BigQuery events, plan gates, spend caps               | Invoice line per org matches the meters             |
+| M7    | Multi-region profile                                                        | Planned failover tested with RTO/RPO recorded       |
+| M8    | Decommission the old providers                                              | DNS cut over; old data retained read-only 30 days   |
 
 ## 5. Data migration
 
@@ -153,7 +153,7 @@ promotion runbook.
 | IAP does not fit external preview users | Friction                 | Kwiva auth for external users; IAP for the team                          |
 | No Cloudflare in front                  | Different DDoS posture   | Cloud Armor + Google front end; BYO Cloudflare mode                      |
 | GCP credits expire                      | Cash burn                | Track expiry; price for positive margin                                  |
-| Engine seal violation                   | Gate failure             | `@kwiva/gcp` + `@kwiva/ai/providers` ownership                           |
+| Engine seal violation                   | Gate failure             | `@kwivajs/gcp` + `@kwivajs/ai/providers` ownership                       |
 | Multi-region failover untested          | False confidence         | Quarterly failover game day                                              |
 | Vendor concentration                    | Platform risk            | Keep the provider-neutral seams; do not delete the old adapters until M8 |
 

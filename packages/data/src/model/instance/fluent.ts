@@ -2,7 +2,7 @@
 // associate / dissociate (Eloquent parity, R2b Wave 1).
 
 import type { BoundModel } from "../types";
-import { NotFoundError } from "@kwiva/core";
+import { NotFoundError } from "@kwivajs/core";
 import { emptyState, resolveBinding, runSelect } from "../../query/compiler";
 import { getDb } from "../../runtime";
 import type { AnyInstance } from "./base";

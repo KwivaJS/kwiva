@@ -6,11 +6,11 @@
 
 ## 1. The problem
 
-| System             | Owns                                                         | Duplicates                   |
-| ------------------ | ------------------------------------------------------------ | ---------------------------- |
-| `@kwiva/jobs`      | queue, worker, retries, scheduler, batches, outbox, failures | retry/backoff, event emitter |
-| `@kwiva/events`    | bus, listeners, deferred/queued delivery                     | retry loop, queue seam       |
-| `@kwiva/workflows` | durable runs, steps, worker, leases                          | worker/lease/retry concepts  |
+| System               | Owns                                                         | Duplicates                   |
+| -------------------- | ------------------------------------------------------------ | ---------------------------- |
+| `@kwivajs/jobs`      | queue, worker, retries, scheduler, batches, outbox, failures | retry/backoff, event emitter |
+| `@kwivajs/events`    | bus, listeners, deferred/queued delivery                     | retry loop, queue seam       |
+| `@kwivajs/workflows` | durable runs, steps, worker, leases                          | worker/lease/retry concepts  |
 
 Three retry implementations, three worker lifecycles, three persistence stories.
 
@@ -28,7 +28,7 @@ Workflows (optional) ──┘         │
 - **Events** own pub/sub and listener registration. A queued listener is dispatched as a job.
 - **Jobs** own durable execution: queue, worker, retry policy, scheduler, batching, unique keys, outbox, failed registry, metrics.
 - **Mail** deferral uses jobs instead of `setTimeout`.
-- **Workflows** are either a jobs feature (long-running orchestration) or a separate optional engine with a clear boundary; v1 should not ship two durable engines. Recommendation: defer `@kwiva/workflows` until jobs is stable, or implement workflows on top of the jobs engine.
+- **Workflows** are either a jobs feature (long-running orchestration) or a separate optional engine with a clear boundary; v1 should not ship two durable engines. Recommendation: defer `@kwivajs/workflows` until jobs is stable, or implement workflows on top of the jobs engine.
 
 ## 3. Events design
 
@@ -64,7 +64,7 @@ startScheduler();
 - The queue engine contract is **async** (`enqueue/lease/ack/fail/due`) from the start; no sync contract with async hidden behind it.
 - Durable engine (pg-boss) implements the same async contract natively.
 - Worker uses leases + heartbeats so a crash recovers work.
-- One retry policy from `@kwiva/core/work`.
+- One retry policy from `@kwivajs/core/work`.
 - Outbox: database-backed for at-least-once dispatch after commit.
 - Scheduler: one leader election mechanism for multi-process.
 - Metrics and failed registry are queryable, not in-memory arrays.

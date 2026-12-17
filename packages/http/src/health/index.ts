@@ -1,4 +1,4 @@
-// @kwiva/http — health domain: defineHealthCheck units, the timeout-isolated
+// @kwivajs/http — health domain: defineHealthCheck units, the timeout-isolated
 // runner, built-in database/cache probes, and Response/handler builders for
 // liveness + readiness routes.
 export { defineHealthCheck, resolveHealthCheck } from "./define-health-check";

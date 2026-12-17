@@ -1,6 +1,6 @@
 // Shared test fixtures — a registered model with documented fields.
 
-import { defineModel, resetRegistry } from "@kwiva/data";
+import { defineModel, resetRegistry } from "@kwivajs/data";
 
 /** Register a fresh `Invoice` model for a test and return its const. */
 export function registerInvoiceModel(): object {

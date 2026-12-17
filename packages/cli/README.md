@@ -1,4 +1,4 @@
-# @kwiva/cli
+# @kwivajs/cli
 
 The `kwiva` command-line interface: scaffolding, generators, the dev server,
 builds, tests, migrations, queues, schedules, MCP and durable workflows.
@@ -9,7 +9,7 @@ commands look and behave like framework commands.
 ## Install
 
 ```bash
-bun add -d @kwiva/cli
+bun add -d @kwivajs/cli
 ```
 
 The package installs the `kwiva` binary.
@@ -73,7 +73,7 @@ Run `kwiva list` for everything, or `kwiva help <command>` for one command.
 `src/app/commands/` and are discovered by `defineApp`:
 
 ```ts
-import { defineCommand } from "@kwiva/core";
+import { defineCommand } from "@kwivajs/core";
 
 export const SendInvoiceCommand = defineCommand({
   signature: "billing:send {user} {invoice?} {--Q|queue=default}",

@@ -1,7 +1,7 @@
 // Nested auth section validation: session, cookies, email verification,
 // secondary storage, rate limits, client and engine extras.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 import type { AuthConfig } from "../auth-config";
 import {

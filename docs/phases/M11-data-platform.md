@@ -1,26 +1,26 @@
 # M11 — Data Platform (storage, cache/KV, search, MCP)
 
-**Goal:** Add the file-storage layer (`@kwiva/storage` over files-sdk), the
-cache and KV stores in `@kwiva/core`, declarative Postgres FTS search
-(`@kwiva/search` + `@kwiva/data` support), and `@kwiva/mcp` — exposing opted-in
+**Goal:** Add the file-storage layer (`@kwivajs/storage` over files-sdk), the
+cache and KV stores in `@kwivajs/core`, declarative Postgres FTS search
+(`@kwivajs/search` + `@kwivajs/data` support), and `@kwivajs/mcp` — exposing opted-in
 models/controllers as agent tools via MCP v2 — all inside sealed wrappers and
 ABAC with tenant scopes.
 
 **Depends on:** M0–M10. **Enables:** M12 (derivation); the upload path in
 `useUpload` can carry progress once uploads land.
 
-**Out of scope (deferred):** `@kwiva/panel`, `@kwiva/ui-kit` (moved to M12);
+**Out of scope (deferred):** `@kwivajs/panel`, `@kwivajs/ui-kit` (moved to M12);
 i18n; `PAT`/agent human–machine auth beyond MCP; any non-Postgres search
-engine; direct HTTP upload parsing in `@kwiva/http` (M11b covers the _storage
+engine; direct HTTP upload parsing in `@kwivajs/http` (M11b covers the _storage
 contract_ only; the multipart parser lands with the UploadedFile work, not here).
 
 ---
 
-## Batch 11.1 — `cache` and `kv` stores in `@kwiva/core`
+## Batch 11.1 — `cache` and `kv` stores in `@kwivajs/core`
 
 **ADR:** `ADR-0019`
 
-**Description:** Keyv-backed stores in `@kwiva/core` (sealed engine; memory by
+**Description:** Keyv-backed stores in `@kwivajs/core` (sealed engine; memory by
 default, sqlite/file persistence, optional redis/postgres peers), single-flight
 stampede, tenant-prefixes, `invalidateTags()`, dev behavior.
 
@@ -28,11 +28,11 @@ stampede, tenant-prefixes, `invalidateTags()`, dev behavior.
 
 - [x] `packages/core/src/store/keyv-adapter.ts` — the **only** file importing
       `keyv`/`@keyv/*`; `StoreDriver` interface preserved inside.
-- [x] `src/cache/{cache.ts, index.ts}` in `@kwiva/core` and
+- [x] `src/cache/{cache.ts, index.ts}` in `@kwivajs/core` and
       `src/kv/{kv.ts, index.ts}` — Kwiva facades (TTL, tags, singleflight,
       tenant prefixes) over the Keyv-backed driver.
 - [x] `packages/core/src/context/tenant-als.ts` — tenant scope ALS
-      (`runWithTenant` / `currentTenantId`); wired by `@kwiva/http`'s
+      (`runWithTenant` / `currentTenantId`); wired by `@kwivajs/http`'s
       beforeHandle once auth+tenancy are in; falls back to `undefined`.
 - [x] Config sections: `cache` / `kv` (validators + wired into
       `loadConfig` with memory fallbacks).
@@ -62,14 +62,14 @@ feat(core): cache and kv stores with tag invalidation + tenant scoping
 
 ---
 
-## Batch 11.2 — `@kwiva/storage` (files-sdk)
+## Batch 11.2 — `@kwivajs/storage` (files-sdk)
 
 **ADR:** `ADR-0018`
 
 ### Checklist
 
 - [x] Scaffold `packages/storage/` (`package.json`, `tsconfig.json`, workspace
-      dependency `@kwiva/core`, dep `files-sdk@^3.1.2`).
+      dependency `@kwivajs/core`, dep `files-sdk@^3.1.2`).
 - [x] ESM-only; `src/storage/files-adapter.ts` is the **only** file importing
       `files-sdk*` (engine-seal gate updated).
 - [x] Disks config in `src/config/storage.ts` (`defineConfig`); `drivers`
@@ -98,12 +98,12 @@ bun run typecheck && bun test
 ### Commit
 
 ```
-feat(storage): @kwiva/storage package over files-sdk (sealed)
+feat(storage): @kwivajs/storage package over files-sdk (sealed)
 ```
 
 ---
 
-## Batch 11.3 — Declarative FTS (`@kwiva/search` + `@kwiva/data`)
+## Batch 11.3 — Declarative FTS (`@kwivajs/search` + `@kwivajs/data`)
 
 **ADR:** `ADR-0020`, `ADR-0022`
 
@@ -118,8 +118,8 @@ feat(storage): @kwiva/storage package over files-sdk (sealed)
 includeSnippet }`; `WHERE search_vector @@ websearch_to_tsquery()`;
       rank ordering by default; `compiler.ts` holds the FTS node;
       hydration emits `searchRank`/`headline` raw.
-- [x] Cross-model helper `searchAcross(models, term, limit)` in `@kwiva/search`
-      (no Kysely import; calls `@kwiva/data` search API); tenant + policy
+- [x] Cross-model helper `searchAcross(models, term, limit)` in `@kwivajs/search`
+      (no Kysely import; calls `@kwivajs/data` search API); tenant + policy
       pre-filter; merges by normalized rank; documented in API.
 - [x] CLI: `kwiva search:reindex [model]` (REINDEX GIN + optional probe),
       `kwiva doctor` search-capability check (pg ≥ 12 — both supported drivers ok).
@@ -142,14 +142,14 @@ feat(search): Postgres FTS via model search declarations (ADR-0020/0022)
 
 ---
 
-## Batch 11.4 — `@kwiva/mcp` (MCP v2)
+## Batch 11.4 — `@kwivajs/mcp` (MCP v2)
 
 **ADR:** `ADR-0021`
 
 ### Checklist
 
-- [x] Scaffold `packages/mcp/` (deps: `@kwiva/core`, `@kwiva/http`,
-      `@kwiva/auth`, `@kwiva/data`; dep `@modelcontextprotocol/server@^2`).
+- [x] Scaffold `packages/mcp/` (deps: `@kwivajs/core`, `@kwivajs/http`,
+      `@kwivajs/auth`, `@kwivajs/data`; dep `@modelcontextprotocol/server@^2`).
 - [x] Sealed `mcp-adapter.ts`; `createMcpHandler({ responseMode: "json" })`;
       `registerTool` only; no v1 package.
 - [x] Model tool generation from config opt-in list (`mcp.models`);
@@ -177,7 +177,7 @@ bun run typecheck && bun test
 ### Commit
 
 ```
-feat(mcp): @kwiva/mcp over MCP v2 — models/controllers as agent tools
+feat(mcp): @kwivajs/mcp over MCP v2 — models/controllers as agent tools
 ```
 
 ---

@@ -17,7 +17,7 @@ const ROOT = resolve(import.meta.dir, "..");
 const PACKAGES = join(ROOT, "packages");
 const work = mkdtempSync(join(tmpdir(), "kwiva-scaffold-"));
 
-/** Pack every workspace package; map @kwiva/* to the resulting tarballs. */
+/** Pack every workspace package; map @kwivajs/* to the resulting tarballs. */
 async function packOverrides(
   tarballs: string
 ): Promise<Record<string, string>> {
@@ -31,7 +31,7 @@ async function packOverrides(
   for (const file of readdirSync(tarballs)) {
     const match = /^kwiva-(.+)-([0-9][^-]*)\.tgz$/.exec(file);
     if (match === null) continue;
-    overrides[`@kwiva/${match[1]}`] = `file:../tarballs/${file}`;
+    overrides[`@kwivajs/${match[1]}`] = `file:../tarballs/${file}`;
   }
   return overrides;
 }
@@ -88,7 +88,7 @@ try {
   mkdirSync(tarballs, { recursive: true });
   mkdirSync(install, { recursive: true });
   const overrides = await packOverrides(tarballs);
-  if (overrides["@kwiva/cli"] === undefined) {
+  if (overrides["@kwivajs/cli"] === undefined) {
     throw new Error("CLI tarball was not packed");
   }
 
@@ -99,7 +99,7 @@ try {
         name: "kwiva-scaffold-probe",
         private: true,
         type: "module",
-        dependencies: { "@kwiva/cli": overrides["@kwiva/cli"] },
+        dependencies: { "@kwivajs/cli": overrides["@kwivajs/cli"] },
         overrides,
       },
       null,

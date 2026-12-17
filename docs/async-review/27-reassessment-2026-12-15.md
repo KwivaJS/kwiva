@@ -10,16 +10,16 @@ event fixes), jobs-pg-boss 23, workflows 15 — all pass.
 
 Resolved or materially improved:
 
-| Old finding | Current evidence |
-| --- | --- |
-| Synchronous queue contract (H-5) | `QueueEngine` is async-native with `lease`, `heartbeat`, `ack`, `fail({retryAfterMs})`, `due`, `size`, `clear`, `has` (`packages/jobs/src/queue/engine.ts`) |
-| Durable acquisition unwired (CRIT-5) | Worker leases from the engine (`worker/worker.ts:268`) and heartbeats (`worker/settlement.ts:16-42`) |
-| No heartbeat (JB-21) | Implemented; `lostLeases` blocks settlement after lease loss |
-| pg-boss mirror inconsistency (JB-24) | Mirror removed; pg-boss is the queue (`packages/jobs-pg-boss/src/engine.ts`) |
-| Failed jobs memory-only (JB-05/JB-34) | `FailedRegistry` contract plus SQL driver (`jobs-pg-boss/src/failed-registry.ts`), instance-owned by `JobRuntime` |
-| Outbox memory-only (JB-06) | SQL outbox keyed by the job registry (`jobs-pg-boss/src/outbox.ts`); relay still not scheduled |
-| Duplicated event retry loop (M-15) | `listener/retry.ts` deleted; queued listeners warn and run once without a driver |
-| Global bus/engine seams | `EventsRuntime` and `JobRuntime` are instance-owned; global accessors deprecated |
+| Old finding                           | Current evidence                                                                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Synchronous queue contract (H-5)      | `QueueEngine` is async-native with `lease`, `heartbeat`, `ack`, `fail({retryAfterMs})`, `due`, `size`, `clear`, `has` (`packages/jobs/src/queue/engine.ts`) |
+| Durable acquisition unwired (CRIT-5)  | Worker leases from the engine (`worker/worker.ts:268`) and heartbeats (`worker/settlement.ts:16-42`)                                                        |
+| No heartbeat (JB-21)                  | Implemented; `lostLeases` blocks settlement after lease loss                                                                                                |
+| pg-boss mirror inconsistency (JB-24)  | Mirror removed; pg-boss is the queue (`packages/jobs-pg-boss/src/engine.ts`)                                                                                |
+| Failed jobs memory-only (JB-05/JB-34) | `FailedRegistry` contract plus SQL driver (`jobs-pg-boss/src/failed-registry.ts`), instance-owned by `JobRuntime`                                           |
+| Outbox memory-only (JB-06)            | SQL outbox keyed by the job registry (`jobs-pg-boss/src/outbox.ts`); relay still not scheduled                                                              |
+| Duplicated event retry loop (M-15)    | `listener/retry.ts` deleted; queued listeners warn and run once without a driver                                                                            |
+| Global bus/engine seams               | `EventsRuntime` and `JobRuntime` are instance-owned; global accessors deprecated                                                                            |
 
 Still open (verified):
 
@@ -37,7 +37,7 @@ Still open (verified):
 ### 2.1 Events correctness
 
 - `packages/events/src/bus/transaction.ts`: without a host hook,
-  `afterCommit` now uses `@kwiva/core`'s transaction scope (deferred to commit
+  `afterCommit` now uses `@kwivajs/core`'s transaction scope (deferred to commit
   inside a transaction; awaited immediately outside one). Previously it
   silently delivered inside the transaction.
 - `packages/events/src/event/dispatch.ts`: `emit` now reports **every**
@@ -95,19 +95,19 @@ Still open (verified):
 
 ### 2.5 Later increments (same audit, committed)
 
-| Commit | Change |
-| --- | --- |
-| `f6073fa` | Postgres-backed `SchedulerStore` (`createPgBossSchedulerStore`) on pg-boss's connection |
-| `9c9c43b` | Cooperative cancellation: `AbortSignal` in `JobExecutionContext`, timeout aborts, abortable backoff, graceful shutdown with `shutdownGraceMs`, aborted work requeued instead of failed |
-| `272b00a` | Serializable `EventEnvelope` (id, name, version, kind, occurredAt, source, metadata, attempt, payload) reaching handlers, pattern listeners and queued-listener drivers |
-| `3915e65` | Event outbox/inbox contracts, memory stores, `publish()` and at-least-once `relayOutbox()` with retry/dead-letter |
-| `fd0dc96` | Listener idempotency enforced through the event inbox |
-| `59e3a39` | Job retries persisted through the queue backend (`fail({ retryAfterMs, attempts })`) instead of sleeping in the worker |
-| `3dce40d` / `097f559` | Execution metadata captured at dispatch, exposed in job context, and persisted in the pg-boss envelope |
-| `05a8f4c` | Catalog name collisions rejected; listener timeouts with an abort signal |
-| `b42eb6a` | Event upcasters; newer-than-supported versions fail closed |
-| `b9c2451` / `13f8ffb` | Size-budget refactors (no behavior change) |
-| `6bac18c` | Regenerated barrel surface and API reference |
+| Commit                | Change                                                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `f6073fa`             | Postgres-backed `SchedulerStore` (`createPgBossSchedulerStore`) on pg-boss's connection                                                                                                |
+| `9c9c43b`             | Cooperative cancellation: `AbortSignal` in `JobExecutionContext`, timeout aborts, abortable backoff, graceful shutdown with `shutdownGraceMs`, aborted work requeued instead of failed |
+| `272b00a`             | Serializable `EventEnvelope` (id, name, version, kind, occurredAt, source, metadata, attempt, payload) reaching handlers, pattern listeners and queued-listener drivers                |
+| `3915e65`             | Event outbox/inbox contracts, memory stores, `publish()` and at-least-once `relayOutbox()` with retry/dead-letter                                                                      |
+| `fd0dc96`             | Listener idempotency enforced through the event inbox                                                                                                                                  |
+| `59e3a39`             | Job retries persisted through the queue backend (`fail({ retryAfterMs, attempts })`) instead of sleeping in the worker                                                                 |
+| `3dce40d` / `097f559` | Execution metadata captured at dispatch, exposed in job context, and persisted in the pg-boss envelope                                                                                 |
+| `05a8f4c`             | Catalog name collisions rejected; listener timeouts with an abort signal                                                                                                               |
+| `b42eb6a`             | Event upcasters; newer-than-supported versions fail closed                                                                                                                             |
+| `b9c2451` / `13f8ffb` | Size-budget refactors (no behavior change)                                                                                                                                             |
+| `6bac18c`             | Regenerated barrel surface and API reference                                                                                                                                           |
 
 Current suites: events 93, jobs 180, jobs-pg-boss 28, workflows 23, core 280;
 functionality suite 32 pass, 0 fail.
@@ -136,7 +136,7 @@ Three previously blocked items were unblocked by explicit decisions:
    `tenantInput` helpers; `defineWorkflow({ tenant })` extractor;
    `workflows:inspect --tenant` filters runs by `input.tenantId`. Documented
    as visibility/routing, not authorization.
-2. **Per-listener job registry.** `@kwiva/events` now registers mounted
+2. **Per-listener job registry.** `@kwivajs/events` now registers mounted
    listeners (`registerMountedListener`, `getMountedListener`,
    `listMountedListeners`, `MountedListener`). The CLI composes one durable job
    per queued listener with that listener's tries/backoff/queue, registers it on
@@ -161,12 +161,12 @@ metadata is already captured and propagated.
 
 ## 3. Revised readiness snapshot
 
-| Area | Earlier | Now | Reason |
-| --- | --- | --- | --- |
-| Jobs queue/worker | 2 | 4.0 | Async lease-based contract, heartbeat, pg-boss without mirror, SQL failure/outbox drivers, scheduler store contract + durable store, backend-owned retries, abort signal, metadata in context/envelope |
-| Events | 1.7 | 3.2 | Envelope, versioning/upcasters, outbox/inbox + relay, listener idempotency/timeouts, honest afterCommit, aggregate failures; still memory-only outbox and no boot relay |
-| Workflows | 3.5 | 3.8 | Version registry, retirement guard, compensation helper; still no event bridge |
-| Cross-cutting | 2.9 | 3.4 | Instance-owned runtimes, core metadata primitive propagated into jobs and events |
+| Area              | Earlier | Now | Reason                                                                                                                                                                                                 |
+| ----------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Jobs queue/worker | 2       | 4.0 | Async lease-based contract, heartbeat, pg-boss without mirror, SQL failure/outbox drivers, scheduler store contract + durable store, backend-owned retries, abort signal, metadata in context/envelope |
+| Events            | 1.7     | 3.2 | Envelope, versioning/upcasters, outbox/inbox + relay, listener idempotency/timeouts, honest afterCommit, aggregate failures; still memory-only outbox and no boot relay                                |
+| Workflows         | 3.5     | 3.8 | Version registry, retirement guard, compensation helper; still no event bridge                                                                                                                         |
+| Cross-cutting     | 2.9     | 3.4 | Instance-owned runtimes, core metadata primitive propagated into jobs and events                                                                                                                       |
 
 Production verdict is unchanged in kind: the jobs foundation is now credible,
 while events remains the blocking subsystem for reliable async work. The

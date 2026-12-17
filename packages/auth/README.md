@@ -1,13 +1,13 @@
-# @kwiva/auth
+# @kwivajs/auth
 
 Authentication and authorization for Kwiva. Better Auth is the sole auth
 engine and is sealed inside this package: application code imports only
-`@kwiva/*`, never `better-auth` or `@better-auth/*`.
+`@kwivajs/*`, never `better-auth` or `@better-auth/*`.
 
 ## Install
 
 ```bash
-bun add @kwiva/auth
+bun add @kwivajs/auth
 ```
 
 ## What it owns
@@ -31,8 +31,8 @@ bun add @kwiva/auth
 
 ```ts
 // src/config/auth.ts
-import { emailPassword, magicLink, type AuthConfig } from "@kwiva/auth";
-import { defineConfig, env } from "@kwiva/core";
+import { emailPassword, magicLink, type AuthConfig } from "@kwivajs/auth";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig<AuthConfig>({
   appName: "my-app",
@@ -58,8 +58,8 @@ URL from `BETTER_AUTH_URL` (the browser client takes `client.baseURL`).
 ### Protect routes
 
 ```ts
-import { guestOnly, requireAuth } from "@kwiva/auth";
-import { defineController } from "@kwiva/http";
+import { guestOnly, requireAuth } from "@kwivajs/auth";
+import { defineController } from "@kwivajs/http";
 
 export const AccountController = defineController({
   prefix: "/account",
@@ -83,7 +83,7 @@ export const LoginController = defineController({
 **Const names end with `Policy`:**
 
 ```ts
-import { definePolicy } from "@kwiva/auth";
+import { definePolicy } from "@kwivajs/auth";
 
 export const PostPolicy = definePolicy(
   {
@@ -103,7 +103,7 @@ short-circuits with `true`/`false` and falls through on `null`.
 ### Gates
 
 ```ts
-import { defineGate } from "@kwiva/auth";
+import { defineGate } from "@kwivajs/auth";
 
 export const BillingGate = defineGate({
   check: (user) => user?.plan === "pro",
@@ -113,7 +113,7 @@ export const BillingGate = defineGate({
 ### Client
 
 ```tsx
-import { useCan, useSession } from "@kwiva/auth";
+import { useCan, useSession } from "@kwivajs/auth";
 
 const { user, isPending } = useSession();
 const canEdit = useCan("posts.update");

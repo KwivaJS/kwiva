@@ -1,6 +1,6 @@
 // Read/terminal actions — fetch, find, first, create-by-record, insert, destroy.
 
-import { KwivaError, NotFoundError } from "@kwiva/core";
+import { KwivaError, NotFoundError } from "@kwivajs/core";
 
 import { getDb, transaction } from "../../runtime";
 import type { InputOf, RowOf } from "../../model/define-model";
@@ -26,6 +26,7 @@ import {
 import { scopedState } from "../globals";
 import { hydrateRow } from "../hydrate";
 import { errorCodeOf, modelOf, stateOf, toDriver } from "../state";
+import { prepareInsertRows } from "./insert-rows";
 
 /** Re-key `withCount`/`withAggregate` aliases to their camelCase keys. */
 function applyCounts(
@@ -283,33 +284,13 @@ export const readMethods: ReadMethods<any> = {
     };
     await transaction(() =>
       executeMapped(async () => {
-        const tenantField = tenantFieldOf(bound.ir);
-        const prepared: Array<Record<string, unknown>> = [];
-        for (const row of rows) {
-          const data = prepareWrite(
-            bound,
-            filterInput(bound, row as Record<string, unknown>)
-          );
-          stampDefaults(bound, data);
-          if (bound.ir.options.timestamps) {
-            const now = new Date();
-            if (data["createdAt"] === undefined) data["createdAt"] = now;
-            data["updatedAt"] = now;
-          }
-          if (state.tenantId !== undefined && tenantField !== undefined) {
-            data[tenantField] = state.tenantId;
-          }
-          await fireHooks(bound.hooks, "beforeSave", {}, data, identity, meta);
-          await fireHooks(
-            bound.hooks,
-            "beforeCreate",
-            {},
-            data,
-            identity,
-            meta
-          );
-          prepared.push(data);
-        }
+        const prepared = await prepareInsertRows(
+          bound,
+          rows as Array<Record<string, unknown>>,
+          state.tenantId,
+          identity,
+          meta
+        );
         const values = prepared.map((data) => {
           const out: Record<string, unknown> = {};
           for (const [key, value] of Object.entries(data)) {

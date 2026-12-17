@@ -8,8 +8,8 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import type { Session } from "@kwiva/core";
-import type { HttpContext } from "@kwiva/http";
+import type { Session } from "@kwivajs/core";
+import type { HttpContext } from "@kwivajs/http";
 
 import { matchPattern } from "../routing/match";
 import type { RouteMatchResult } from "../routing/types";
@@ -24,7 +24,7 @@ export interface LayoutProps {
   /** Matched path params (`{ id: "7" }`). */
   params: Record<string, string>;
   /**
-   * Per-render query client from `@kwiva/client` (SSR only, opaque here).
+   * Per-render query client from `@kwivajs/client` (SSR only, opaque here).
    * The generated root layout forwards it to `ClientProvider`.
    */
   queryClient?: unknown;

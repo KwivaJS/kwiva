@@ -1,5 +1,5 @@
-import { defineListener } from "@kwiva/events";
-import { broadcastEvent } from "@kwiva/http";
+import { defineListener } from "@kwivajs/events";
+import { broadcastEvent } from "@kwivajs/http";
 
 import { TodoCompletedEvent } from "../events/todo-completed";
 

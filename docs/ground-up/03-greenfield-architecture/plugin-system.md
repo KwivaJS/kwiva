@@ -1,7 +1,7 @@
 # Plugin system
 
 > Greenfield design. Current state: no first-class plugin concept; engines and
-> extensions are wired ad hoc through boot functions in `@kwiva/testing`.
+> extensions are wired ad hoc through boot functions in `@kwivajs/testing`.
 
 ## 1. Module vs plugin vs adapter
 
@@ -96,6 +96,6 @@ Plugins participate in the same phases as modules:
 
 ## 8. Open questions
 
-- **Q-P1.** Should plugins be packages (`@kwiva/plugin-auth`) or internal units? Recommend internal for first-party, package for third-party.
+- **Q-P1.** Should plugins be packages (`@kwivajs/plugin-auth`) or internal units? Recommend internal for first-party, package for third-party.
 - **Q-P2.** Is `requires` by name or by plugin identity? Recommend identity (typed), with capability names only for cross-package edges.
 - **Q-P3.** Do we need third-party plugins at v1? Recommend no: define the contract, ship first-party only.

@@ -1,4 +1,4 @@
-// @kwiva/core — app domain: defineApp, defineService, discovery, assembly.
+// @kwivajs/core — app domain: defineApp, defineService, discovery, assembly.
 export { defineApp } from "./define-app";
 export type {
   AppDefinition,

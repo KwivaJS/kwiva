@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/ui",
+  "name": "@kwivajs/ui",
   "version": "1.0.0",
   "description": "Kwiva — definePage, layout resolution, SSR, hydration.",
   "type": "module",
@@ -34,8 +34,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/http": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/http": "workspace:*",
     "devalue": "^6.0.4"
   },
   "peerDependencies": {

@@ -1,6 +1,6 @@
 // harness.integration — end-to-end: factory + in-process client.
 //
-// `defineFactory` (owned by `@kwiva/data`, F-DX-04) builds rows against
+// `defineFactory` (owned by `@kwivajs/data`, F-DX-04) builds rows against
 // the harness-managed PGLite; the in-process client reads them back.
 
 import { describe, expect, test } from "bun:test";

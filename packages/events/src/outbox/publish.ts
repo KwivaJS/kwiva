@@ -5,7 +5,7 @@
 // an after-commit callback, the row survives a crash between COMMIT and
 // delivery.
 
-import { ValidationError, type ExecutionMetadata } from "@kwiva/core";
+import { ValidationError, type ExecutionMetadata } from "@kwivajs/core";
 
 import type { KwivaEvent } from "../event/define-event";
 import {
@@ -15,10 +15,7 @@ import {
 } from "../event/envelope";
 
 import type { EventOutboxStore } from "./contracts";
-import {
-  createMemoryEventOutboxStore,
-  outboxRecord,
-} from "./memory";
+import { createMemoryEventOutboxStore, outboxRecord } from "./memory";
 
 let store: EventOutboxStore = createMemoryEventOutboxStore();
 
@@ -70,9 +67,7 @@ export async function publish<T extends Record<string, unknown>>(
       version: event.version,
       kind: options.kind ?? event.kind,
       ...(event.source === undefined ? {} : { source: event.source }),
-      ...(options.metadata === undefined
-        ? {}
-        : { metadata: options.metadata }),
+      ...(options.metadata === undefined ? {} : { metadata: options.metadata }),
     },
     data
   );

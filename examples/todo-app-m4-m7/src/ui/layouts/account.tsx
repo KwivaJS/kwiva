@@ -1,4 +1,4 @@
-import type { LayoutProps } from "@kwiva/ui";
+import type { LayoutProps } from "@kwivajs/ui";
 
 // AccountLayout — scopes `/account/**` (folder convention, ADR-0013 D3). The
 // deepest layout match wraps the page first; `root.tsx` composes outward.

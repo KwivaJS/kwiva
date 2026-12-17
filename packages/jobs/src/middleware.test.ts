@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { runWithBatch } from "@kwiva/core";
+import { runWithBatch } from "@kwivajs/core";
 
 import { defineJob, executeJobOnce } from "./job";
 import {
@@ -84,7 +84,11 @@ describe("throttle", () => {
         middleware: [throttle("shared", { max: 1, windowMs: 60_000, store })],
         handler: async () => "ok",
       });
-    await executeJobOnce(build(), undefined, { id: "a", queue: "q", attempt: 1 });
+    await executeJobOnce(build(), undefined, {
+      id: "a",
+      queue: "q",
+      attempt: 1,
+    });
     await expect(
       executeJobOnce(build(), undefined, { id: "b", queue: "q", attempt: 1 })
     ).rejects.toBeInstanceOf(JobReleaseError);

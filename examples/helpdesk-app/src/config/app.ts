@@ -1,4 +1,4 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 // `app` — framework-owned core section (AppConfig). Values read env through
 // the keyed `env("VAR", default)` helper; loadConfig still applies APP_*

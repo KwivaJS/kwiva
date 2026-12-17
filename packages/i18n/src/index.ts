@@ -1,4 +1,4 @@
-// @kwiva/i18n — catalogs, locale config, translation, pluralization and
+// @kwivajs/i18n — catalogs, locale config, translation, pluralization and
 // request locale resolution. Native `Intl` is the only engine.
 export * from "./config";
 export * from "./lang";

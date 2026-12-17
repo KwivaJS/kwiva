@@ -4,7 +4,7 @@
 // phase. The capability check fails first (with the available list) instead of
 // letting Postgres answer with a vague "extension does not exist".
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { OpBuildContext } from "./context";
 import { exec, quoteIdent } from "./sql";

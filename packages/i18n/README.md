@@ -1,4 +1,4 @@
-# @kwiva/i18n
+# @kwivajs/i18n
 
 Translations for Kwiva: file-based catalogs, a locale config section, an
 ambient locale scope, pluralization, and request locale resolution.
@@ -10,7 +10,7 @@ TypeScript records loaded with Bun's glob and TS import support.
 ## Install
 
 ```bash
-bun add @kwiva/i18n
+bun add @kwivajs/i18n
 ```
 
 ## Catalogs
@@ -34,7 +34,7 @@ keyed by CLDR plural category (`{ zero, one, two, few, many, other }`) with
 a missing catalog folder yields empty catalogs.
 
 ```ts
-import { loadCatalogs } from "@kwiva/i18n";
+import { loadCatalogs } from "@kwivajs/i18n";
 
 const catalogs = await loadCatalogs(process.cwd()); // src/lang/**
 ```
@@ -43,8 +43,8 @@ const catalogs = await loadCatalogs(process.cwd()); // src/lang/**
 
 ```ts
 // src/config/locale.ts
-import { defineConfig } from "@kwiva/core";
-import { validateLocaleConfig } from "@kwiva/i18n";
+import { defineConfig } from "@kwivajs/core";
+import { validateLocaleConfig } from "@kwivajs/i18n";
 
 export default defineConfig(
   validateLocaleConfig({
@@ -72,7 +72,7 @@ import {
   runWithLocale,
   translator,
   __,
-} from "@kwiva/i18n";
+} from "@kwivajs/i18n";
 
 await initI18n(
   { default: "en", supported: ["en", "pt-BR"] },
@@ -95,7 +95,7 @@ Missing keys are silent by default; pass `debug: true` or `onMissing` to
 ## Request resolution
 
 ```ts
-import { localeFromRequest, localeMiddleware } from "@kwiva/i18n";
+import { localeFromRequest, localeMiddleware } from "@kwivajs/i18n";
 
 const locale = localeFromRequest(request, config);
 
@@ -107,7 +107,7 @@ const middleware = localeMiddleware(config);
 `Accept-Language` is parsed locally (q-values, ties by header order) and each
 candidate is matched against `supported`: exact tag, same base language,
 then a regional variant. The middleware is structurally typed
-(`{ step(ctx, next) }`) and does not import `@kwiva/http`.
+(`{ step(ctx, next) }`) and does not import `@kwivajs/http`.
 
 ## Main exports
 

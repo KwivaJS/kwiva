@@ -1,9 +1,9 @@
-import { emailPassword, type AuthConfig } from "@kwiva/auth";
-import { defineConfig, env } from "@kwiva/core";
+import { emailPassword, type AuthConfig } from "@kwivajs/auth";
+import { defineConfig, env } from "@kwivajs/core";
 
 // Auth section (`src/config/auth.ts`, ADR-0013), validated by
 // `validateAuthConfig`. Better Auth is the sole engine; app code only sees
-// `@kwiva/auth`. Secrets are referenced by env var name, never stored here.
+// `@kwivajs/auth`. Secrets are referenced by env var name, never stored here.
 export default defineConfig<AuthConfig>({
   appName: "todo-app-m4-m7",
   env: { secret: "BETTER_AUTH_SECRET" },

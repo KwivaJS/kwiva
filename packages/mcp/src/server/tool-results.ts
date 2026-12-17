@@ -1,7 +1,7 @@
 // Tool result helpers — every failure is a tool error, never an HTTP 500
 // (ADR-0021 D4/D5). The error code is always present in the text payload.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { McpToolResult } from "../contract/types";
 

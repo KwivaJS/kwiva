@@ -1,4 +1,4 @@
-// @kwiva/audit — event domain: contract, redaction, diff and hash chain.
+// @kwivajs/audit — event domain: contract, redaction, diff and hash chain.
 export { AUDIT_GENESIS, isoAt } from "./event";
 export type {
   AuditChanges,

@@ -1,7 +1,7 @@
 # ADR-AS-02 — Event contract and versioning
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`
+- **Scope**: `@kwivajs/events`
 
 ## Context
 

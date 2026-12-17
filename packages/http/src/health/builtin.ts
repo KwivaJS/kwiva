@@ -4,8 +4,8 @@
 // edge that health does not need (AGENTS.md package-graph rule). Failures
 // throw; the runner captures them as `ok: false` entries with the message.
 
-import { getCache } from "@kwiva/core";
-import { getKysely } from "@kwiva/data";
+import { getCache } from "@kwivajs/core";
+import { getKysely } from "@kwivajs/data";
 
 import { defineHealthCheck, type HealthCheck } from "./define-health-check";
 

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { CommandContext, CommandDefinition } from "@kwiva/core";
+import type { CommandContext, CommandDefinition } from "@kwivajs/core";
 
 import { createOutput, type Output } from "../io/output";
 import { compareSnapshots, parseSnapshot } from "../server/prerender";

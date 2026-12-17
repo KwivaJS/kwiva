@@ -39,7 +39,7 @@ seals, graph, exports, budgets and folder conventions are machine-enforced.
 - Real integration tests for data (PGlite) and for the app boot/harness.
 - Examples are part of CI.
 - Architectural invariants are tested, not just documented.
-- `@kwiva/testing` provides in-process app testing with fakes (queue, events, mail, storage).
+- `@kwivajs/testing` provides in-process app testing with fakes (queue, events, mail, storage).
 - Shutdown and multi-app isolation have dedicated tests in the harness.
 
 ## 4. Gaps (Verified)

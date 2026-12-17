@@ -1,3 +1,3 @@
-// @kwiva/auth — provider domain: the internal Better Auth definition.
+// @kwivajs/auth — provider domain: the internal Better Auth definition.
 
 export * from "./definition";

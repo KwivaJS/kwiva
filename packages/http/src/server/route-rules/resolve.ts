@@ -12,7 +12,7 @@
 // carries none, the map installed with `installRouteRules` is used (tests and
 // boot code install it once).
 
-import { isRecord, type AppContext } from "@kwiva/core";
+import { isRecord, type AppContext } from "@kwivajs/core";
 
 import type { CorsOptions } from "../../middleware/cors";
 import type { CacheRule } from "../http-cache";

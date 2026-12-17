@@ -1,7 +1,7 @@
 # ADR-AS-09 — Job definition model
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

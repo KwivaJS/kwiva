@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /** Workspace ↔ User membership; `role` drives the workspace permission gate. */
 export const Membership = defineModel(

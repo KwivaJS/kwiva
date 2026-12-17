@@ -5,15 +5,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertEmitted, fakeEvents, restoreEvents } from "@kwiva/events";
-import { initStorage, getStorage } from "@kwiva/storage";
-import { validateMcpConfig } from "@kwiva/mcp";
-import { executeToolCall } from "@kwiva/mcp/server";
-import { runWithTenant } from "@kwiva/core";
+import { assertEmitted, fakeEvents, restoreEvents } from "@kwivajs/events";
+import { initStorage, getStorage } from "@kwivajs/storage";
+import { validateMcpConfig } from "@kwivajs/mcp";
+import { executeToolCall } from "@kwivajs/mcp/server";
+import { runWithTenant } from "@kwivajs/core";
 
 import { TicketCreatedEvent } from "#/modules/desk/events/ticket-created";
 import { User } from "#/modules/workspace/models/user";
-import { loadService } from "@kwiva/core";
+import { loadService } from "@kwivajs/core";
 
 import { requireAppContext } from "#/app/context";
 import { ActivityService } from "#/modules/desk/services/activity-service";
@@ -22,7 +22,7 @@ import { TicketService } from "#/modules/desk/services/ticket-service";
 import { WorkspaceService } from "#/modules/workspace/services/workspace-service";
 import { TriageTicketTool } from "#/modules/desk/mcp/tools/triage-ticket-tool";
 import { boot, teardown } from "./harness";
-import type { BootedRoot } from "@kwiva/testing/boot";
+import type { BootedRoot } from "@kwivajs/testing/boot";
 
 let app: BootedRoot;
 let workspaceId: string;

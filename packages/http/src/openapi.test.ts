@@ -4,8 +4,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
-import { defineModel, resetRegistry } from "@kwiva/data";
+import { createAppContext, createLogger } from "@kwivajs/core";
+import { defineModel, resetRegistry } from "@kwivajs/data";
 import * as v from "valibot";
 
 import { defineController, v as schema } from "./index";
@@ -200,7 +200,7 @@ describe("openapi", () => {
     }
   });
 
-  test("schema builders re-export via @kwiva/http (v)", () => {
+  test("schema builders re-export via @kwivajs/http (v)", () => {
     expect(typeof schema.object).toBe("function");
     expect(typeof schema.string).toBe("function");
   });

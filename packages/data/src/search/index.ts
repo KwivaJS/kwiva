@@ -1,4 +1,4 @@
-// @kwiva/data — search domain (ADR-0020). Config validation and federated
+// @kwivajs/data — search domain (ADR-0020). Config validation and federated
 // dispatch live here.
 
 export { validateSearchConfig } from "./search-config";

@@ -13,7 +13,7 @@ How should model metadata be represented, owned and mutated?
 
 ## Requirements
 
-- Cross-package IR contract (`@kwiva/core`).
+- Cross-package IR contract (`@kwivajs/core`).
 - Additive-only evolution.
 - Per-app isolation for tests and multi-app processes.
 - Cheap access at query and hydration time.

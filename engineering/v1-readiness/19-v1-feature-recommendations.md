@@ -11,7 +11,7 @@ reference these IDs. Format follows the master prompt exactly.
 
 **Category:** Release integrity / HTTP engine.
 
-**Current implementation:** `@kwiva/http` imports Elysia for routing, server, WS and OpenAPI; the manifest pins a beta.
+**Current implementation:** `@kwivajs/http` imports Elysia for routing, server, WS and OpenAPI; the manifest pins a beta.
 
 **Evidence:** `packages/http/package.json:37` (`"elysia": "2.0.0-beta.30"`); `packages/http/src/server/server.ts:7,31,44,58`; Elysia's public site announces Elysia 2 as current (`https://elysiajs.com/`).
 
@@ -39,13 +39,13 @@ reference these IDs. Format follows the master prompt exactly.
 
 **v1.0 requirement:** Yes.
 
-**Acceptance criteria:** No beta dependency in `@kwiva/http` manifest, or signed risk acceptance recorded; `bun run ci` green; benchmark re-run against same harness.
+**Acceptance criteria:** No beta dependency in `@kwivajs/http` manifest, or signed risk acceptance recorded; `bun run ci` green; benchmark re-run against same harness.
 
 ---
 
 ## R-02 — Fix the published CLI binary
 
-**Recommendation:** Make the npm-published `@kwiva/cli` binary executable from a clean install.
+**Recommendation:** Make the npm-published `@kwivajs/cli` binary executable from a clean install.
 
 **Category:** Release integrity / tooling.
 
@@ -53,7 +53,7 @@ reference these IDs. Format follows the master prompt exactly.
 
 **Evidence:** `packages/cli/package.json:15-18` (`files: ["dist","bin"]`), `:25-27` (`bin.kwiva`); `packages/cli/bin/kwiva:2` (`import { main } from "../src/commands/index.ts"`); `binary.test.ts:6-21` tests only the in-repo binary.
 
-**Problem:** `npm i -g @kwiva/cli` installs a binary that cannot resolve its entry module.
+**Problem:** `npm i -g @kwivajs/cli` installs a binary that cannot resolve its entry module.
 
 **Impact on developers:** The documented install path fails before any framework feature is used.
 
@@ -171,7 +171,7 @@ reference these IDs. Format follows the master prompt exactly.
 
 **Impact on developers:** False confidence in green CI.
 
-**Architectural implications:** Gate only; no package graph changes. Also add a browser-import gate for `@kwiva/core` root (ADR-012.12).
+**Architectural implications:** Gate only; no package graph changes. Also add a browser-import gate for `@kwivajs/core` root (ADR-012.12).
 
 **Reference framework inspiration:** Nitro v3's explicitness over implicit behavior; standard CI practice.
 

@@ -1,16 +1,16 @@
 // Better Auth instance construction and Elysia mounting.
 //
 // This is the engine boundary: `better-auth` and `@better-auth/kysely-adapter`
-// are imported only here (inside the owning `@kwiva/auth` package). The app's
-// config is normalized into BA options; the database seam is `@kwiva/data`'s
-// `getKysely()` so `@kwiva/data` remains the only SQL-writing package.
+// are imported only here (inside the owning `@kwivajs/auth` package). The app's
+// config is normalized into BA options; the database seam is `@kwivajs/data`'s
+// `getKysely()` so `@kwivajs/data` remains the only SQL-writing package.
 
 import { kyselyAdapter } from "@better-auth/kysely-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 
-import { readEnvRef } from "@kwiva/core";
-import { getKysely } from "@kwiva/data";
-import type { AppServer } from "@kwiva/http";
+import { readEnvRef } from "@kwivajs/core";
+import { getKysely } from "@kwivajs/data";
+import type { AppServer } from "@kwivajs/http";
 
 import {
   normalizeAuthConfig,
@@ -28,7 +28,7 @@ import { createSecondaryStorage } from "./secondary-storage";
 
 /**
  * Kwiva-owned view of the auth engine instance. Engine types stay inside this
- * package: apps and other `@kwiva/*` packages only see this seam.
+ * package: apps and other `@kwivajs/*` packages only see this seam.
  */
 export interface AuthInstance {
   handler(request: Request): Promise<Response>;

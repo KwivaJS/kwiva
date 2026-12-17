@@ -1,7 +1,7 @@
 # ADR-AS-16 — Concurrency and rate limiting
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

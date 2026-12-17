@@ -1,4 +1,4 @@
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 import type { TicketStatus } from "#/app/contracts";
 

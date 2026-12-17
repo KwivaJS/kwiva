@@ -1,5 +1,5 @@
 // Ambient request scope — the twin of `auth-als.ts`, used by the free
-// `request()` helper. `@kwiva/http` establishes the scope around each request;
+// `request()` helper. `@kwivajs/http` establishes the scope around each request;
 // core stays engine-free and only holds the ALS primitive.
 
 import { createAsyncLocalStorage } from "./async-storage";

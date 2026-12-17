@@ -1,5 +1,5 @@
-import type { BootedRoot } from "@kwiva/testing/boot";
-import { withBootedApp } from "@kwiva/testing/boot";
+import type { BootedRoot } from "@kwivajs/testing/boot";
+import { withBootedApp } from "@kwivajs/testing/boot";
 import { fileURLToPath } from "node:url";
 
 const APP_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));

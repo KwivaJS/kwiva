@@ -4,7 +4,7 @@
 // operators can list/prune/retry them across restarts. Job definitions are
 // stored by stable registry key, never serialized.
 
-import type { AnyJob, FailedJob, FailedRegistry } from "@kwiva/jobs";
+import type { AnyJob, FailedJob, FailedRegistry } from "@kwivajs/jobs";
 
 import type { PgBossLike } from "./engine";
 import { createTableBootstrap, requireDatabase } from "./sql";

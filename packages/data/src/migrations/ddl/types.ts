@@ -1,6 +1,6 @@
 // DDL types — column specs and the table builder surface.
 
-import type { OnDeleteAction } from "@kwiva/core";
+import type { OnDeleteAction } from "@kwivajs/core";
 
 import type { MigrationCapability } from "../capability";
 

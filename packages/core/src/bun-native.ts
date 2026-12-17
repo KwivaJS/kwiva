@@ -5,7 +5,7 @@
 // instead of `node:fs`, `node:path`, `node:url`, or `node:os`.
 //
 // These helpers are intentionally dependency-free. They are exported so every
-// `@kwiva/*` package can use one implementation without adding a package edge.
+// `@kwivajs/*` package can use one implementation without adding a package edge.
 
 /** Normalize separators and duplicate slashes without changing case. */
 export function bunNormalizePath(input: string): string {

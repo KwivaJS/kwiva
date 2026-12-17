@@ -2,7 +2,7 @@
 title: ADR-0147 — Route rules and the HTTP response cache
 status: Accepted
 date: 2026-12-16
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 # ADR-0147 — Route rules and the HTTP response cache
@@ -19,7 +19,7 @@ provide and Kwiva lacked:
   (ETag/304, `Cache-Control`, `Vary`, `X-Cache`, stale-while-revalidate and
   in-flight deduplication).
 
-`@kwiva/http` already owns the request pipeline, and `@kwiva/core` already
+`@kwivajs/http` already owns the request pipeline, and `@kwivajs/core` already
 owns the Keyv-backed cache facade (ADR-0019). This ADR fixes the rule model,
 precedence and cache behavior so the two are not re-litigated per feature.
 

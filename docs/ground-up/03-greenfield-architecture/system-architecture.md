@@ -90,7 +90,7 @@ This separation allows:
 
 ## 7. Package graph invariants
 
-1. `core` has no `@kwiva/*` dependency.
+1. `core` has no `@kwivajs/*` dependency.
 2. No cycles.
 3. Nothing depends on `cli`.
 4. An engine is imported by exactly one package.

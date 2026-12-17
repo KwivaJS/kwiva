@@ -2,7 +2,7 @@
 // object rules, resets, and per-route override precedence.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 
 import { cacheRuleOf } from "./apply";
 import {

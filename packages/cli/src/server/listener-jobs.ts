@@ -14,14 +14,14 @@ import {
   listMountedListeners,
   setListenerQueueDriver,
   type MountedListener,
-} from "@kwiva/events";
+} from "@kwivajs/events";
 import {
   defineJob,
   dispatch,
   type AnyJob,
   type Job,
   type QueueEngine,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 
 /** Serializable payload of a listener job. */
 export interface ListenerJobPayload {
@@ -60,9 +60,7 @@ export function defineListenerJob(
     handler: async (payload: ListenerJobPayload) => {
       const target = getMountedListener(getEventBus(), payload.listener);
       if (target === undefined) {
-        throw new Error(
-          `queued listener "${payload.listener}" is not mounted`
-        );
+        throw new Error(`queued listener "${payload.listener}" is not mounted`);
       }
       await target.run(payload.payload, {
         source: payload.eventName,
@@ -104,9 +102,7 @@ export function composeListenerJobs(engine: QueueEngine): ListenerJobs {
     setListenerQueueDriver((queued) => {
       const job = jobs.get(queued.name);
       if (job === undefined) {
-        throw new Error(
-          `no durable job for queued listener "${queued.name}"`
-        );
+        throw new Error(`no durable job for queued listener "${queued.name}"`);
       }
       return dispatch(
         job,

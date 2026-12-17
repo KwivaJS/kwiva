@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { ManifestEntry } from "@kwiva/http";
+import type { ManifestEntry } from "@kwivajs/http";
 
 import { validateMcpConfig } from "../config/mcp-config";
 import { toolName } from "../tool/define-mcp-tool";

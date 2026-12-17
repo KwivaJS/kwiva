@@ -1,5 +1,5 @@
-import { v } from "@kwiva/http";
-import { defineJob } from "@kwiva/jobs";
+import { v } from "@kwivajs/http";
+import { defineJob } from "@kwivajs/jobs";
 
 import { TodoDigestMail } from "../mail/todo-digest-mail";
 import { Todo } from "../models/todo";

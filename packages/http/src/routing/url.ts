@@ -2,7 +2,7 @@
 // a path (`:param` segments filled from `params`; leftovers become the query
 // string). Framework-side only: no engine, no request needed.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import type { ManifestEntry } from "../manifest";
 
 export type RouteParams = Record<

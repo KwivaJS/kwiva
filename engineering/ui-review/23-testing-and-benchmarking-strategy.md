@@ -14,7 +14,7 @@
 | -------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- | ---------------- |
 | Unit                 | `bun test src`                                   | pure routing, pages, render helpers, navigation modules, islands        | every commit     |
 | Functionality        | `bun test test/functionality`                    | cross-package invariants (SSR pipeline, matcher, imports, bundle split) | every commit     |
-| Integration (server) | `bun test packages/ui/test`                      | controller + executor + document over a real `@kwiva/http` server       | every commit     |
+| Integration (server) | `bun test packages/ui/test`                      | controller + executor + document over a real `@kwivajs/http` server     | every commit     |
 | Browser E2E          | Playwright against `kwiva dev` on an example app | clicks, history, blockers, prefetch, hydration, 404                     | release          |
 | Generated-app smoke  | build the todo example                           | entry + manifest + document assertions                                  | release          |
 | Performance          | `bench/ui.ts`                                    | matcher scaling, layout resolution count, render passes                 | release (ratios) |

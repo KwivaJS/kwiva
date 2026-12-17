@@ -4,11 +4,11 @@ Status: Accepted (reaffirms ADR-0009/ADR-0012 browser-safe subpaths)
 
 ## Context
 
-Bun.build lives in `@kwiva/cli`; `@kwiva/ui` ships two entries (`.` and
-`./server`). Browser-reachable code must not import the root `@kwiva/core`
+Bun.build lives in `@kwivajs/cli`; `@kwivajs/ui` ships two entries (`.` and
+`./server`). Browser-reachable code must not import the root `@kwivajs/core`
 barrel; React is sealed to UI packages. The root UI barrel still re-exports the
 server render pipeline (`renderRoute`, `streamPage`, …), which imports
-`@kwiva/http/shared`.
+`@kwivajs/http/shared`.
 
 ## Problem
 
@@ -50,4 +50,4 @@ Path allowlists drift; a marker fails at build/import time and is self-documenti
 
 ## Migration migration
 
-Deep imports of `render/route` from the root barrel are replaced by `@kwiva/ui/server`; barrel-surface changes are additive/removal-gated by the snapshot at the next major.
+Deep imports of `render/route` from the root barrel are replaced by `@kwivajs/ui/server`; barrel-surface changes are additive/removal-gated by the snapshot at the next major.

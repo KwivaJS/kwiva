@@ -1,4 +1,4 @@
-// @kwiva/data — REST domain: route specs + pagination.
+// @kwivajs/data — REST domain: route specs + pagination.
 export { restRoutes, restBasePath } from "./routes";
 export type {
   RestRouteSpec,
@@ -9,7 +9,8 @@ export type {
   RestAccess,
 } from "./routes";
 export { parsePagination } from "./pagination";
-export { parseRestQuery, applyRestQuery } from "./parse-rest-query";
+export { parseRestQuery } from "./parse-rest-query";
+export { applyRestQuery } from "./apply-rest-query";
 export type {
   RestQueryOptions,
   RestQueryPlan,

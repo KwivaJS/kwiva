@@ -5,7 +5,7 @@
 // (at-least-once). The inbox makes redelivery safe: a consumer records the
 // envelope id before processing and skips duplicates.
 //
-// Stores are persistence adapters. `@kwiva/events` ships in-memory
+// Stores are persistence adapters. `@kwivajs/events` ships in-memory
 // implementations; a SQL adapter lives where the app's database does.
 
 import type { EventEnvelope } from "../event/envelope";

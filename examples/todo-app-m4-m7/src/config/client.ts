@@ -3,7 +3,7 @@
 //
 // NOTE: this section ships to the browser (it is imported by the generated
 // client entry), so it must stay engine-free — a plain object, not
-// `defineConfig` from `@kwiva/core` (core pulls `node:url`/`node:fs` for
+// `defineConfig` from `@kwivajs/core` (core pulls `node:url`/`node:fs` for
 // discovery and cannot be bundled for the browser).
 const client = {
   baseUrl: "http://localhost:3000",

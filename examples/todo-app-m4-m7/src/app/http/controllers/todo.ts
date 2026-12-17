@@ -1,7 +1,7 @@
-import { authorize, authorizeGate } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
-import { defineController, error } from "@kwiva/http";
-import { dispatch, dispatchBatch } from "@kwiva/jobs";
+import { authorize, authorizeGate } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
+import { defineController, error } from "@kwivajs/http";
+import { dispatch, dispatchBatch } from "@kwivajs/jobs";
 
 import { TodoCompletedEvent } from "../../events/todo-completed";
 import { TodoCreatedEvent } from "../../events/todo-created";
@@ -18,7 +18,7 @@ import {
 } from "../contracts/todos";
 import { OwnerGate } from "../../policies/owner-gate";
 import { RequireAuth } from "../../auth/middleware";
-import { loadService } from "@kwiva/core";
+import { loadService } from "@kwivajs/core";
 import { TodoStatsService } from "../../services/todo-stats";
 import { Todo } from "../../models/todo";
 

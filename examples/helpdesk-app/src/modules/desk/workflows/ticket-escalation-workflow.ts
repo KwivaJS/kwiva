@@ -1,6 +1,6 @@
-import { runWithTenant } from "@kwiva/core";
-import { getDb } from "@kwiva/data";
-import { defineWorkflow } from "@kwiva/workflows";
+import { runWithTenant } from "@kwivajs/core";
+import { getDb } from "@kwivajs/data";
+import { defineWorkflow } from "@kwivajs/workflows";
 
 export interface TicketEscalationInput {
   readonly workspaceId: string;

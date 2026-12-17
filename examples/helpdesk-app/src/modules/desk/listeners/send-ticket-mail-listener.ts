@@ -1,9 +1,9 @@
-import { loadService } from "@kwiva/core";
+import { loadService } from "@kwivajs/core";
 import {
   defineListener,
   type ListenerContext,
   type ListenerQueue,
-} from "@kwiva/events";
+} from "@kwivajs/events";
 
 import type { TicketView } from "#/app/contracts";
 import { NotificationService } from "#/modules/desk/services/notification-service";

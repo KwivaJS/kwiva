@@ -1,13 +1,13 @@
 // Panel's internal persistence. These units are merged into the app's additive
 // arrays by the boot seam and CLI when config.panel is enabled.
 //
-// Registration is lazy: importing `@kwiva/panel/server` must not register a
+// Registration is lazy: importing `@kwivajs/panel/server` must not register a
 // single model in an app where Panel is disabled. The models are created on the
 // first access and cached thereafter (bindName is global).
 
-import { auditModel, auditPruneJob } from "@kwiva/audit";
-import { defineJob } from "@kwiva/jobs";
-import { defineModel } from "@kwiva/data";
+import { auditModel, auditPruneJob } from "@kwivajs/audit";
+import { defineJob } from "@kwivajs/jobs";
+import { defineModel } from "@kwivajs/data";
 
 import type { PanelConfig } from "../config";
 import { prunePanelData } from "./prune";
@@ -58,7 +58,7 @@ let cached: Record<PanelModelKey, object> | undefined;
 
 function build(): Record<PanelModelKey, object> {
   return {
-    // The audit table is owned by @kwiva/audit (ADR-0142) and mounted here
+    // The audit table is owned by @kwivajs/audit (ADR-0142) and mounted here
     // until the framework boot seam wires `auditUnits()` independently.
     audit: auditModel(),
     ...accountModels(),

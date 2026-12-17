@@ -2,7 +2,7 @@
 title: ADR-0121 — shadcn source over runtime dependency
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0121 — shadcn source over runtime dependency
@@ -34,7 +34,7 @@ beneath the shadcn `Command` component.
 
 D4 — `kwiva ui:add <component>` copies component source into
 `src/ui/components/` in the app, rewrites every engine import to
-`@kwiva/ui-kit/*`, preserves `data-slot` attributes (ADR-0130), and records
+`@kwivajs/ui-kit/*`, preserves `data-slot` attributes (ADR-0130), and records
 the copy in a manifest so `kwiva ui:diff` can show drift.
 
 D5 — No engine is bare re-exported. Every public export has an explicit

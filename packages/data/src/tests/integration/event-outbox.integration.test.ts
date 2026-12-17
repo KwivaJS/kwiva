@@ -10,8 +10,8 @@ import {
   test,
 } from "bun:test";
 
-import { createEventEnvelope } from "@kwiva/events";
-import type { EventOutboxRecord } from "@kwiva/events";
+import { createEventEnvelope } from "@kwivajs/events";
+import type { EventOutboxRecord } from "@kwivajs/events";
 import { sql } from "kysely";
 
 import {

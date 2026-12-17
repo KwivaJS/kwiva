@@ -1,4 +1,4 @@
-import { defineService } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
 
 export const GreetingService = defineService(() => ({
   greet: (name: string) => `hello ${name}`,

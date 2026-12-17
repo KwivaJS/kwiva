@@ -44,7 +44,7 @@ absolute capabilities.**
 Startup to first successful response: **296.4 ms** (cold, fresh process);
 earlier warm runs measured 3.2–19.2 ms with a Bun/fetch driver — different
 client and conditions, so treat the range as indicative only. Bundle:
-561.6 KB for the minified entry with `@kwiva/*` external — **not comparable** to
+561.6 KB for the minified entry with `@kwivajs/*` external — **not comparable** to
 SaltyAom's single-bundle figures.
 
 ## What the measurements do and do not show

@@ -6,7 +6,7 @@
 // process never share state. The process-global seams (`install`/`dispose`)
 // are deprecated compatibility shims for existing boot code and tests.
 
-import type { Logger } from "@kwiva/core";
+import type { Logger } from "@kwivajs/core";
 
 import { dispatch } from "./job/dispatch";
 import type { DispatchOptions } from "./job/dispatch";

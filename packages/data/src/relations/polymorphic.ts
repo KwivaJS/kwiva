@@ -3,7 +3,7 @@
 // The owning model is recorded in a `{morphName}_type` column (the model's
 // registered const name, e.g. `"Post"`) alongside the key in `{morphName}_id`.
 
-import type { RelationDefinition } from "@kwiva/core";
+import type { RelationDefinition } from "@kwivajs/core";
 
 import type { BoundModel } from "../model/define-model";
 import { boundOf } from "../model/define-model";

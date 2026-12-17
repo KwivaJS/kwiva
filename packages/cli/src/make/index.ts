@@ -1,4 +1,4 @@
-// @kwiva/cli — make domain: construct generators (`kwiva make:<kind>`).
+// @kwivajs/cli — make domain: construct generators (`kwiva make:<kind>`).
 
 export {
   planConstruct,

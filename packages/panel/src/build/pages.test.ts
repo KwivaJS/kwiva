@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { resetRegistry } from "@kwiva/data";
+import { resetRegistry } from "@kwivajs/data";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
@@ -28,21 +28,21 @@ async function fixture(
   };
   await write(
     "src/config/panel.ts",
-    `import { defineConfig } from "@kwiva/core";\nexport default defineConfig({ enabled: ${String(enabled)}, route: "/panel" });\n`
+    `import { defineConfig } from "@kwivajs/core";\nexport default defineConfig({ enabled: ${String(enabled)}, route: "/panel" });\n`
   );
   for (const [index, route] of extraPanels.entries()) {
     await write(
       `src/app/panel/panels/panel-${String(index)}.ts`,
-      `import { definePanel } from "@kwiva/panel";\nexport const Panel${String(index)} = definePanel({ label: "Extra ${String(index)}", route: "${route}" });\n`
+      `import { definePanel } from "@kwivajs/panel";\nexport const Panel${String(index)} = definePanel({ label: "Extra ${String(index)}", route: "${route}" });\n`
     );
   }
   await write(
     "src/app/models/post.ts",
-    `import { defineModel } from "@kwiva/data";\nexport const ${modelName} = defineModel((f) => ({ id: f.id(), title: f.string() }));\n`
+    `import { defineModel } from "@kwivajs/data";\nexport const ${modelName} = defineModel((f) => ({ id: f.id(), title: f.string() }));\n`
   );
   await write(
     "src/app/panel/resources/post-resource.ts",
-    `import { definePanelResource } from "@kwiva/panel";\nimport { ${modelName} } from "../../models/post";\nexport const ${modelName}Resource = definePanelResource({ model: ${modelName}, label: "Posts", slug: "posts" });\n`
+    `import { definePanelResource } from "@kwivajs/panel";\nimport { ${modelName} } from "../../models/post";\nexport const ${modelName}Resource = definePanelResource({ model: ${modelName}, label: "Posts", slug: "posts" });\n`
   );
   return root;
 }

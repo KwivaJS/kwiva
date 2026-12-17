@@ -1,4 +1,4 @@
-// @kwiva/auth — policy domain: define, registry, ambient, dispatch, enforce.
+// @kwivajs/auth — policy domain: define, registry, ambient, dispatch, enforce.
 
 export * from "./define-policy";
 export * from "./decision";

@@ -2,10 +2,10 @@
 // raw query strings, path params, headers and cookies. Validated input should
 // still go through the contract schemas.
 //
-// `numeric`/`integer`/`clamp`/`first` are re-exported from `@kwiva/core` so
+// `numeric`/`integer`/`clamp`/`first` are re-exported from `@kwivajs/core` so
 // handlers have one import for both.
 
-export { clamp, first, integer, numeric } from "@kwiva/core";
+export { clamp, first, integer, numeric } from "@kwivajs/core";
 
 const TRUTHY = new Set(["true", "1", "on", "yes"]);
 const FALSY = new Set(["false", "0", "off", "no"]);

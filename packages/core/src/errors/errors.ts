@@ -1,6 +1,6 @@
 // Typed error taxonomy (11-server.md#the-taxonomy, 11-server.md#error-handling).
 // Every framework error is a `KwivaError` with a stable `code`; HTTP mapping
-// happens in `@kwiva/http` (M3).
+// happens in `@kwivajs/http` (M3).
 
 export type ErrorCode =
   | "BAD_REQUEST"

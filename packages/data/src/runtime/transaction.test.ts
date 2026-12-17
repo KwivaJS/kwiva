@@ -13,7 +13,7 @@ import {
   KwivaError,
   onTransactionCommit,
   onTransactionRollback,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { defineModel } from "../model/define-model";
 import { setupTestDb, teardownTestDb, truncateAll } from "../tests/helpers";

@@ -4,7 +4,7 @@ import type {
   CommandArgs,
   CommandDefinition,
   ParsedOptions,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { Style } from "../io/style";
 

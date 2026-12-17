@@ -1,4 +1,4 @@
-// BA-backed secondary storage over `@kwiva/core` KV.
+// BA-backed secondary storage over `@kwivajs/core` KV.
 //
 // Better Auth stores sessions, verification values and rate-limit counters in
 // secondary storage when configured. The adapter is Kwiva-owned: values are
@@ -6,10 +6,10 @@
 // key is prefixed so auth data cannot collide with other KV users.
 //
 // Redis is never imported here. When the selector names Redis, the app's
-// `src/config/kv.ts` chooses the driver and `@kwiva/core` owns the connection;
+// `src/config/kv.ts` chooses the driver and `@kwivajs/core` owns the connection;
 // this adapter only adds a key prefix.
 
-import { getKv } from "@kwiva/core";
+import { getKv } from "@kwivajs/core";
 
 import type { SecondaryStorageConfig } from "../config/auth-config";
 

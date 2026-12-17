@@ -1,4 +1,4 @@
-// @kwiva/data — Kysely + PGLite + Bun.SQL behind the model DSL (ADR-0010).
+// @kwivajs/data — Kysely + PGLite + Bun.SQL behind the model DSL (ADR-0010).
 // Engines (kysely, PGLite, Bun SQL) are sealed in `dialect/` (ADR-0009).
 
 export { defineModel } from "./model/define-model";

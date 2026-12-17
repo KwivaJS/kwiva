@@ -76,7 +76,7 @@ describe("buildClientBundle", () => {
   test("imports the client config relative to the generated entry", async () => {
     const { mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
     const { mkdtempSync } = await import("node:fs");
-    // Inside the workspace so `@kwiva/*` (and react) resolve like a real app.
+    // Inside the workspace so `@kwivajs/*` (and react) resolve like a real app.
     const root = mkdtempSync(join(dirname(FIXTURE), "tmp-client-config-"));
     mkdirSync(join(root, "src", "config"), { recursive: true });
     writeFileSync(
@@ -115,7 +115,7 @@ describe("generation", () => {
 
   test("emitServeFile boots by root + port argv", () => {
     const serve = emitServeFile();
-    expect(serve).toContain("@kwiva/cli");
+    expect(serve).toContain("@kwivajs/cli");
     expect(serve).toContain("bootDevServer");
   });
 });

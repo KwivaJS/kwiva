@@ -1,6 +1,6 @@
 # Dependency graph
 
-> Verified 2026-12-15 from `packages/*/package.json`. Only internal `@kwiva/*`
+> Verified 2026-12-15 from `packages/*/package.json`. Only internal `@kwivajs/*`
 > runtime dependencies are graphed; peers and dev dependencies are excluded.
 
 ## 1. Edges
@@ -65,7 +65,7 @@ automated gate.
 
 ## 4. Engine ownership (the seals)
 
-Each third-party engine is imported by exactly one `@kwiva/*` package; the rest of
+Each third-party engine is imported by exactly one `@kwivajs/*` package; the rest of
 the framework talks to it through that package.
 
 | Engine                                                                                                | Owning package |

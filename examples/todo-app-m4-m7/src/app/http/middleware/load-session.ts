@@ -1,5 +1,5 @@
-import { resolveAuthInstance, resolveSession } from "@kwiva/auth";
-import { defineMiddleware } from "@kwiva/http";
+import { resolveAuthInstance, resolveSession } from "@kwivajs/auth";
+import { defineMiddleware } from "@kwivajs/http";
 
 // LoadSessionMiddleware — optional auth for public pages.
 //

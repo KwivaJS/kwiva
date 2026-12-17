@@ -5,7 +5,7 @@
 // uses (`resolveMaintenanceStore`), so a CLI toggle and a running server agree:
 // a shared cache/KV when configured, the flag file otherwise.
 
-import { defineCommand, type CommandDefinition } from "@kwiva/core";
+import { defineCommand, type CommandDefinition } from "@kwivajs/core";
 
 import {
   clearMaintenance,
@@ -15,7 +15,7 @@ import {
   writeMaintenance,
   type MaintenanceState,
   type MaintenanceStore,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import { loadAppConfig } from "../server/config-sections";
 

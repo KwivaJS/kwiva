@@ -1,5 +1,5 @@
-import { definePolicy } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
+import { definePolicy } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
 
 /** Structural resource the ticket rules read (a Ticket view satisfies it). */
 export interface TicketResource {

@@ -1,5 +1,5 @@
-// Test support: create the todos table (public @kwiva/* surface only).
-import { getDb } from "@kwiva/data";
+// Test support: create the todos table (public @kwivajs/* surface only).
+import { getDb } from "@kwivajs/data";
 
 export async function syncTestSchema(): Promise<void> {
   const db = getDb();

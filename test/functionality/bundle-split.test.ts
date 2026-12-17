@@ -3,7 +3,7 @@
 // Builds a small fixture app and verifies that the browser entry contains no
 // page body, every lazy page module becomes its own emitted chunk, and no
 // server-only specifier leaks into client output. The fixture is copied into
-// a temp dir under the workspace so `@kwiva/*` resolves exactly as it does
+// a temp dir under the workspace so `@kwivajs/*` resolves exactly as it does
 // for a real app.
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -74,7 +74,7 @@ describe("bundle splitting", () => {
       expect(fixture.entry).toContain("matchRoute(routeTree");
       expect(fixture.entry).toContain("tree: routeTree");
       expect(fixture.routes).toContain("() => import(");
-      expect(fixture.routes).toContain('declare module "@kwiva/ui"');
+      expect(fixture.routes).toContain('declare module "@kwivajs/ui"');
       expect(fixture.routes).toContain("interface RegisteredPages");
       expect(fixture.routes).toContain(
         '"/posts/:id": { params: { readonly id: string } }'
@@ -82,7 +82,7 @@ describe("bundle splitting", () => {
       const types = await Bun.file(
         bunJoinPath(fixture.root, "src", ".kwiva", "types", "route-tree.gen.ts")
       ).text();
-      expect(types).toContain('declare module "@kwiva/client"');
+      expect(types).toContain('declare module "@kwivajs/client"');
     } finally {
       rmSync(fixture.root, { recursive: true, force: true });
     }
@@ -125,7 +125,7 @@ describe("bundle splitting", () => {
         ].map((match) => match[1] ?? "");
         expect(
           specifiers.filter((value) =>
-            /\.server(?:\/|$)|@kwiva\/ui\/server|^(?:node:)?(?:fs|path|url|os|crypto)$/.test(
+            /\.server(?:\/|$)|@kwivajs\/ui\/server|^(?:node:)?(?:fs|path|url|os|crypto)$/.test(
               value
             )
           )

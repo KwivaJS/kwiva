@@ -2,14 +2,14 @@
 title: ADR-0133 — CLI application shell and signature contract
 status: Accepted
 date: 2026-12-01
-scope: @kwiva/core, @kwiva/cli
+scope: @kwivajs/core, @kwivajs/cli
 ---
 
 # ADR-0133 — CLI application shell and signature contract
 
 ## Context
 
-`@kwiva/cli` 0.3.0 has the command breadth of a mature framework CLI but not
+`@kwivajs/cli` 0.3.0 has the command breadth of a mature framework CLI but not
 its console framework. `src/commands/index.ts` is an argv `if/else` chain;
 each built-in re-parses its own flags. `defineCommand` understands only a
 `Record<string, CommandOption>` of `--flags` and `--options`: no positional
@@ -60,8 +60,8 @@ Parsed option values are exposed as `ParsedOptionValue` / `ParsedOptions`.
 
 `handle(ctx)` gets `args`, `options`, `io`, `input`, `call`, `callSilently`, and
 `trap`. The `io` and `input` members are structural interfaces declared in
-`@kwiva/core` (types only — core keeps zero `@kwiva/*` dependencies, ADR-0009)
-and implemented by `@kwiva/cli`. No app-facing construct imports a rendering
+`@kwivajs/core` (types only — core keeps zero `@kwivajs/*` dependencies, ADR-0009)
+and implemented by `@kwivajs/cli`. No app-facing construct imports a rendering
 engine.
 
 ### D3 — A declarative application shell replaces the argv switch
@@ -91,6 +91,6 @@ non-error output. All framework console output goes through the IO layer
 handler }` → `{ signature, handle }`. The changeset documents it.
 - The barrel-surface snapshot changes (removals plus additions); the graph
   stays acyclic and `core` gains no dependency.
-- Argument/help parsing is pure and unit-testable in `@kwiva/cli`.
+- Argument/help parsing is pure and unit-testable in `@kwivajs/cli`.
 
 **Related**: ADR-0009, ADR-0011 (CLI-first DX), ADR-0013, ADR-0134, ADR-0135.

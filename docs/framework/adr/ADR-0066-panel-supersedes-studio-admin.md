@@ -2,7 +2,7 @@
 title: ADR-0066 — Panel supersedes Studio/Admin
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, docs
+scope: @kwivajs/panel, docs
 ---
 
 # ADR-0066 — Panel supersedes Studio/Admin
@@ -21,11 +21,11 @@ package-level consequence of that supersession.
 
 ## Decision
 
-D1 — `@kwiva/panel` is the single back-office package. It absorbs the
+D1 — `@kwivajs/panel` is the single back-office package. It absorbs the
 generated-screen responsibilities of the Studio plan and the composition and
 navigation responsibilities of the Admin plan.
 
-D2 — No compatibility shims. No `@kwiva/studio` or `@kwiva/admin` package, alias,
+D2 — No compatibility shims. No `@kwivajs/studio` or `@kwivajs/admin` package, alias,
 re-export or deprecated subpath is created, and no source directory is kept for
 either name.
 
@@ -38,7 +38,7 @@ admin application and not a hosted control plane. It reads the app's models,
 policies, jobs, storage, search indexes, MCP tools and settings, and it uses the
 app's session and authorization.
 
-D5 — `@kwiva/cms` builds on Panel (`cms → panel`); Panel never depends on CMS or
+D5 — `@kwivajs/cms` builds on Panel (`cms → panel`); Panel never depends on CMS or
 on a provider package.
 
 D6 — ADR numbers ADR-0066–ADR-0079 are owned by this Panel block, and ADR-0025
@@ -54,7 +54,7 @@ Positive:
 
 Trade-offs:
 
-- `@kwiva/panel` is a large package with a wide surface; the lazy subpath split in
+- `@kwivajs/panel` is a large package with a wide surface; the lazy subpath split in
   ADR-0079 keeps the client cost bounded.
 - Documentation keeps two superseded plans for provenance, which can confuse
   readers unless the banners are maintained.
@@ -65,7 +65,7 @@ Trade-offs:
 
 - **Keep Studio and Admin as two packages.** Rejected: duplicated CRUD, shell,
   manifest and authorization seams, and two competing back offices.
-- **Ship a thin `@kwiva/admin` shim that re-exports Panel.** Rejected: a shim is a
+- **Ship a thin `@kwivajs/admin` shim that re-exports Panel.** Rejected: a shim is a
   permanent compatibility tax for a package that never shipped.
 - **Keep Admin as a composition layer over Panel.** Rejected: composition is
   already a Panel concern (`definePanel`, shell, navigation), so the layer would

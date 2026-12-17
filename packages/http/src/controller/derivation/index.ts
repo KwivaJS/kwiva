@@ -1,7 +1,7 @@
-// @kwiva/http — schema derivation (PAR-026): derive contract sections and
+// @kwivajs/http — schema derivation (PAR-026): derive contract sections and
 // object schemas with `partial`, `pick`, `omit`, `merge`. The `*Of` aliases
 // match the parity plan's naming. Supported sources: Valibot object schemas
-// (the `v` builders re-exported by @kwiva/http) and plain object shapes;
+// (the `v` builders re-exported by @kwivajs/http) and plain object shapes;
 // opaque Standard Schemas are rejected with a ValidationError.
 
 export {

@@ -1,14 +1,14 @@
-// @kwiva/testing — in-process test client (ADR-0024).
+// @kwivajs/testing — in-process test client (ADR-0024).
 //
-// `createTestClient` configures the `@kwiva/client` singleton with the
+// `createTestClient` configures the `@kwivajs/client` singleton with the
 // in-process transport (`instance`) — the ADR-0013 D2 escape hatch, so no
 // alternate client is ever constructed. The route map comes from options
 // or from the generated `route-tree.gen.ts` under the app root.
 
-import { initClient, type RouteMap, type TypedClient } from "@kwiva/client";
-import { bunFileUrl, bunJoinPath } from "@kwiva/core/bun-native";
+import { initClient, type RouteMap, type TypedClient } from "@kwivajs/client";
+import { bunFileUrl, bunJoinPath } from "@kwivajs/core/bun-native";
 
-/** In-process server handle shape (`@kwiva/http`'s `AppServer` fits). */
+/** In-process server handle shape (`@kwivajs/http`'s `AppServer` fits). */
 export interface TestServerHandle {
   handle(request: Request): Promise<Response>;
 }

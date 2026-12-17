@@ -9,7 +9,7 @@
 Kwiva uses **Standard Schema** rather than a validator dependency in core:
 `defineController` declares a minimal `StandardSchema` interface
 (`controller/define-controller.ts:15-22`), and `core/src/standard-schema.ts`
-provides shared helpers (R1.6 dedup target). Valibot is sealed in `@kwiva/http`
+provides shared helpers (R1.6 dedup target). Valibot is sealed in `@kwivajs/http`
 (`engine-imports.test.ts` owner map), Zod shapes are duck-typed via `.shape`,
 and the CLI introspector supports standard/zod/valibot shapes.
 

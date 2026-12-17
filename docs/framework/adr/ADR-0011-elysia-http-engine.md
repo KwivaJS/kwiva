@@ -2,14 +2,14 @@
 title: ADR-0011 — Elysia as the HTTP server and route engine
 status: Accepted
 date: 2026-10-01
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 # ADR-0011 — Elysia as the HTTP server and route engine
 
 ## Context
 
-ADR-0001 gave `@kwiva/http` an owned Bun.serve dispatch pipeline and ADR-0002
+ADR-0001 gave `@kwivajs/http` an owned Bun.serve dispatch pipeline and ADR-0002
 gave it oRPC as the route/RPC core. Before any implementation exists (M3 has
 not started), the engine choice is revised.
 
@@ -25,7 +25,7 @@ handling, route manifests, WebSocket support, and type inference.
 
 ## Decision
 
-`@kwiva/http` embeds **Elysia** as the HTTP framework and route/WebSocket
+`@kwivajs/http` embeds **Elysia** as the HTTP framework and route/WebSocket
 engine:
 
 - **Version**: the v2 line — pin `elysia@^2.0.0-beta` (beta channel until v2
@@ -38,7 +38,7 @@ engine:
     not needed.
 - **Bun stays the runtime and package manager.** Elysia runs on Bun.serve
   under the hood, but Kwiva code no longer imports `Bun.serve` (or any `bun`
-  runtime API) inside `@kwiva/http`; Bun.SQL in `@kwiva/data` (ADR-0010) is
+  runtime API) inside `@kwivajs/http`; Bun.SQL in `@kwivajs/data` (ADR-0010) is
   unaffected.
 - **Route contracts stay Standard Schema.** `input`/`output` schemas are
   declared with **Valibot by default** (app-facing, like React: apps may
@@ -57,7 +57,7 @@ engine:
 - **Logging and traces are unchanged**: evlog (ADR-0004) remains the logger;
   Elysia lifecycle events feed the existing OTel stage spans — no second
   logging path.
-- **Seal**: `elysia` is imported only inside `@kwiva/http`; `@orpc/*` leaves
+- **Seal**: `elysia` is imported only inside `@kwivajs/http`; `@orpc/*` leaves
   the dependency graph entirely.
 
 This ADR **supersedes ADR-0001 and ADR-0002**, and supersedes the
@@ -78,7 +78,7 @@ This ADR **supersedes ADR-0001 and ADR-0002**, and supersedes the
   contracts app-facing and engine-neutral; the validator can change without
   touching the engine, and vice versa.
 - **Swap path intact** (ADR-0009): everything engine-specific sits behind
-  `@kwiva/http`'s files, so replacing Elysia later remains a package-internal
+  `@kwivajs/http`'s files, so replacing Elysia later remains a package-internal
   change.
 
 ## Consequences
@@ -90,8 +90,8 @@ This ADR **supersedes ADR-0001 and ADR-0002**, and supersedes the
   batches reference Elysia hooks instead of oRPC. No later milestone's surface
   changes (M4–M8 build against `defineController`, the config-built `client`
   singleton (ADR-0013), and `definePage`).
-- **Engine-seal gate**: learns `elysia` (only `@kwiva/http`); the `@orpc/*`
-  row is replaced; the raw `'bun'` row narrows to `@kwiva/data` (`SQL` only).
+- **Engine-seal gate**: learns `elysia` (only `@kwivajs/http`); the `@orpc/*`
+  row is replaced; the raw `'bun'` row narrows to `@kwivajs/data` (`SQL` only).
 - **Beta-channel risk**: pinned range plus an explicit M3 re-verify gate; if
   v2 is not stable by M3, fall back to `1.4.30` — the surface does not depend
   on which line ships.
@@ -109,7 +109,7 @@ Elysia remains the HTTP engine for controllers, WS, SSE, OpenAPI, static assets,
 and the generated asset directory. It no longer decides page precedence:
 `createPagesController` now registers the generated page patterns as dispatch
 hints to **one** owned handler, plus a `/*` fallback for not-found. Ranking,
-param extraction, and nested layout composition are performed by `@kwiva/ui`'s
+param extraction, and nested layout composition are performed by `@kwivajs/ui`'s
 `matchRoute`. This preserves the engine seal and resolves the collision where a
 broad app route such as `/:id` otherwise outranks Elysia's `/*` wildcard.,
 `docs/framework/11-server.md`

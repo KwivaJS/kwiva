@@ -11,7 +11,7 @@
 // Throwing on a null dereference still resolves to false, so gates that
 // assume a user stay fail-closed without extra code.
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 /** One gate check: `(user, resource?) => allowed`. */
 export type GateCheck<TResource = unknown> = (

@@ -1,7 +1,7 @@
 // Shared query-state helpers — one home for driver-value coercion, Postgres
 // error-code extraction, and state cloning (DRY: builder + instances).
 
-import type { FieldKind } from "@kwiva/core";
+import type { FieldKind } from "@kwivajs/core";
 
 import type { BoundModel } from "../model/define-model";
 import type { QueryState } from "./compiler";

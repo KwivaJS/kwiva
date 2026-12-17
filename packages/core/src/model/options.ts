@@ -60,7 +60,7 @@ export interface ModelOptions {
   visible?: string[];
   /** Computed fields always included in serialized output (Eloquent `$appends`). */
   appends?: string[];
-  /** Computed/derived field names (runtime accessors live in @kwiva/data). */
+  /** Computed/derived field names (runtime accessors live in @kwivajs/data). */
   computed?: string[];
   /** Composite UNIQUE constraints (each inner array is a set of columns). */
   uniques?: string[][];

@@ -2,14 +2,14 @@
 title: ADR-0136 — Elysia 2 beta pin: risk acceptance
 status: Accepted
 date: 2026-12-04
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 # ADR-0136 — Elysia 2 beta pin: risk acceptance
 
 ## Context
 
-`@kwiva/http` seals Elysia as its HTTP engine (ADR-0011) and pins
+`@kwivajs/http` seals Elysia as its HTTP engine (ADR-0011) and pins
 `elysia@2.0.0-beta.30` plus `@elysia/openapi@2.0.0-beta.4`
 (`packages/http/package.json:31,37`). The v1.0 plan (R-01) required a stable
 engine. On 2026-12-04 the npm registry shows **no stable 2.0.0**: `latest` is
@@ -37,7 +37,7 @@ D2 — The upgrade trigger is: a **stable `elysia@2.x`** plus a stable compatibl
 Kwiva benchmark harness. An RC may be retried only with the same verification.
 
 D3 — Engine types remain sealed (`test/functionality/engine-imports.test.ts`)
-and no engine type leaks through `@kwiva/http`'s public barrel (coding standard
+and no engine type leaks through `@kwivajs/http`'s public barrel (coding standard
 rule 3). The risk is operational, not an API-contract breach.
 
 ## Consequences

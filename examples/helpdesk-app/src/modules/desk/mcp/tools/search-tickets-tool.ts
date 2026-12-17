@@ -1,5 +1,5 @@
-import { v } from "@kwiva/http";
-import { defineMcpTool, type McpInput } from "@kwiva/mcp";
+import { v } from "@kwivajs/http";
+import { defineMcpTool, type McpInput } from "@kwivajs/mcp";
 
 import { toolResult, toolTenantId, toolTicketService } from "./result";
 

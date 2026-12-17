@@ -1,11 +1,11 @@
 ---
-title: ADR-0146 — Resilience primitives (circuit breaker and bulkhead) in @kwiva/core
+title: ADR-0146 — Resilience primitives (circuit breaker and bulkhead) in @kwivajs/core
 status: Accepted
 date: 2026-12-16
-scope: @kwiva/core, @kwiva/http
+scope: @kwivajs/core, @kwivajs/http
 ---
 
-# ADR-0146 — Resilience primitives in @kwiva/core
+# ADR-0146 — Resilience primitives in @kwivajs/core
 
 ## Context
 
@@ -20,7 +20,7 @@ guards:
 - **Bulkhead** — cap how much concurrency one dependency may consume so a slow
   provider cannot exhaust the process.
 
-`@kwiva/core` already owns the stores (`cache`, `kv`) and their `StoreDriver`
+`@kwivajs/core` already owns the stores (`cache`, `kv`) and their `StoreDriver`
 seam (ADR-0019), including the atomic `add` / `compareAndSet` primitives added
 for cache locks (W2-07). That makes core the right home: both helpers are
 engine-free, and shared breaker state can ride the same primitives without a
@@ -43,7 +43,7 @@ await gate.execute(() => callProvider());
 
 Like `retry` / `rescue` (ADR-0023), these are runtime helpers, not app-facing
 constructs: no `defineX`, no `make:` generator, no model IR change. Both are
-exported from `@kwiva/core` (`packages/core/src/resilience/`).
+exported from `@kwivajs/core` (`packages/core/src/resilience/`).
 
 ### D2 — Breaker state machine
 
@@ -124,7 +124,7 @@ a distributed semaphore, not a counter, and is out of scope.
 
 ### D6 — Opt-in HTTP client integration
 
-`@kwiva/http` adds wrappers in `src/client/resilience.ts` (exported from the
+`@kwivajs/http` adds wrappers in `src/client/resilience.ts` (exported from the
 client barrel; no middleware or server files change):
 
 - `withBreaker(request, breaker)` and `withBulkhead(request, bulkhead)` return
@@ -137,7 +137,7 @@ client barrel; no middleware or server files change):
 
 ## Rationale
 
-- Core keeps the `@kwiva/*` graph acyclic and engine-free: no new dependency.
+- Core keeps the `@kwivajs/*` graph acyclic and engine-free: no new dependency.
 - Reusing the lock atomics avoids a second shared-state mechanism and keeps the
   honesty rule from ADR-0019 (no pretend distributed primitives).
 - Plain `execute(fn)` wrappers compose with `retry`/`rescue` and with each
@@ -147,10 +147,10 @@ client barrel; no middleware or server files change):
 
 ## Consequences
 
-- `@kwiva/core` grows a `resilience` domain; the barrel gains
+- `@kwivajs/core` grows a `resilience` domain; the barrel gains
   `circuitBreaker`, `bulkhead`, `CircuitOpenError`, `BulkheadFullError` and
   their types (additive).
-- `@kwiva/http` gains opt-in `withBreaker`, `withBulkhead`, `withResilience`
+- `@kwivajs/http` gains opt-in `withBreaker`, `withBulkhead`, `withResilience`
   wrappers (additive).
 - Shared breaker state on the Keyv-backed drivers is unavailable (they expose
   no portable atomics, per ADR-0019); the memory driver and external drivers

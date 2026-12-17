@@ -1,4 +1,4 @@
-# @kwiva/client
+# @kwivajs/client
 
 ## 1.0.0
 
@@ -37,15 +37,15 @@
   concurrent calls no longer race; family-targeted optimistic updates match their
   family key; `useForm` reads current data/transform; uploads use distinct file
   field names; and exhausted WebSocket sockets leave the aggregate registry.
-  `@kwiva/http` is now a dev dependency (test-only).
+  `@kwivajs/http` is now a dev dependency (test-only).
 - 66db855: Automatic SSR query-cache hydration. Buffered document renders now create one
   isolated query client per request, discovery-render the page tree so
   `useResource` / `useList` / `useInfiniteList` start their fetches, await them,
   and embed the dehydrated cache in the hydration seed; the browser restores it
-  through `ClientProvider` on first render. `@kwiva/ui` drives the lifecycle
+  through `ClientProvider` on first render. `@kwivajs/ui` drives the lifecycle
   through the opaque `QueryRendering` seam and injects `queryClient` /
-  `queryState` layout props, so TanStack Query stays sealed in `@kwiva/client`.
-  `@kwiva/client` adds `flushQueryClient`, `clearQueryCache`,
+  `queryState` layout props, so TanStack Query stays sealed in `@kwivajs/client`.
+  `@kwivajs/client` adds `flushQueryClient`, `clearQueryCache`,
   `createQueryRendering`, `ClientProviderProps`, and `SsrQueryRendering`; the
   shared boot seam configures the typed client in-process for server query
   calls. `kwiva new` generates `src/ui/layouts/root.tsx` with `ClientProvider`.
@@ -65,7 +65,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -93,7 +93,7 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0
 
 ## 0.2.0
 
@@ -101,9 +101,9 @@
 
 - 511f51f: R2b Wave 3: client & UI depth.
 
-  `@kwiva/client` adds optimistic mutations with rollback, `useUpload`,
+  `@kwivajs/client` adds optimistic mutations with rollback, `useUpload`,
   `prefetchRoute`, cache persistence, and a single-flight token-refresh fetch;
-  polling rides the query option passthrough. `@kwiva/ui` adds error boundaries
+  polling rides the query option passthrough. `@kwivajs/ui` adds error boundaries
   and error pages, streaming SSR, islands, an asset manifest, link prefetch,
   scroll restoration, and SEO helpers (canonical/robots/JSON-LD, sitemap,
   robots.txt).
@@ -112,7 +112,7 @@
 
 - 511f51f: R1: move the client config into `config/` and the route-tree types into
   `route-types.ts`, and add the `hooks/` domain barrel. Removes the unused
-  `@kwiva/auth` and `elysia` dependencies. Public barrel unchanged.
+  `@kwivajs/auth` and `elysia` dependencies. Public barrel unchanged.
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
@@ -122,8 +122,8 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
 
 ## 0.1.0
 
@@ -145,15 +145,15 @@
 - Updated dependencies [636e9be]
 - Updated dependencies [939f7da]
 - Updated dependencies [df47fd6]
-  - @kwiva/auth@0.1.0
-  - @kwiva/core@0.1.1
-  - @kwiva/http@0.1.0
+  - @kwivajs/auth@0.1.0
+  - @kwivajs/core@0.1.1
+  - @kwivajs/http@0.1.0
 
 ## 0.0.1
 
 ### Patch Changes
 
 - Updated dependencies [eb99db8]
-  - @kwiva/core@0.1.0
-  - @kwiva/auth@0.0.1
-  - @kwiva/http@0.0.1
+  - @kwivajs/core@0.1.0
+  - @kwivajs/auth@0.0.1
+  - @kwivajs/http@0.0.1

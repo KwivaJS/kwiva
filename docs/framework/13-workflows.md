@@ -1,6 +1,6 @@
 # Durable workflows
 
-`@kwiva/workflows` adds durable, resumable execution to Kwiva. It wraps
+`@kwivajs/workflows` adds durable, resumable execution to Kwiva. It wraps
 OpenWorkflow (ADR-0140) behind the normal factory surface. Use a workflow when
 work must survive a crash or deploy, pause for hours or months, wait for a
 signal, or replay steps deterministically. Use `defineJob` for ordinary queued
@@ -10,7 +10,7 @@ work.
 
 ```ts
 // src/app/workflows/send-welcome-email.ts
-import { defineWorkflow } from "@kwiva/workflows";
+import { defineWorkflow } from "@kwivajs/workflows";
 
 export const SendWelcomeEmailWorkflow = defineWorkflow(
   { name: "send-welcome-email" },
@@ -40,7 +40,7 @@ export const SendWelcomeEmailWorkflow = defineWorkflow(
 
 ```ts
 // src/config/workflows.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   backend: "postgres", // or "pglite"
@@ -95,7 +95,7 @@ poll.
 ## Testing
 
 ```ts
-import { defineWorkflow, withWorkflows } from "@kwiva/workflows";
+import { defineWorkflow, withWorkflows } from "@kwivajs/workflows";
 
 test("send welcome email", async () => {
   await withWorkflows([SendWelcomeEmailWorkflow], async () => {

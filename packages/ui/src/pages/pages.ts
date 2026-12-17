@@ -5,7 +5,7 @@
 // rejects duplicates. Pure (no filesystem imports, no engines): safe to bundle
 // for the browser. Server wiring (`createPagesController`) and layout
 // discovery live in `./server` (Bun-native server-only, under the
-// `@kwiva/ui/server` subpath).
+// `@kwivajs/ui/server` subpath).
 
 import type { Page } from "./define-page";
 

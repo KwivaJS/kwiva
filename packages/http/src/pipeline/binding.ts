@@ -2,7 +2,7 @@
 // hooks/handler run (`api.get("/:post", { bind: { post: Post } })`). Missing
 // records 404. Bound values land on `ctx.bound` (and stay in `ctx.params`).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import type { RouteDefinition } from "../controller/define-controller";
 import type { HttpContext } from "./context";
 

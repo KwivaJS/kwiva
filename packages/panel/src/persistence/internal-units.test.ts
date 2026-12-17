@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resetRegistry } from "@kwiva/data";
+import { resetRegistry } from "@kwivajs/data";
 import { resolve } from "node:path";
 
 import { panelInternalUnits } from "./internal-units";
@@ -14,10 +14,10 @@ const config = validatePanelConfig(undefined);
 const root = resolve(import.meta.dir, "..", "..");
 
 describe("panelInternalUnits", () => {
-  test("importing @kwiva/panel/server registers no panel models", () => {
+  test("importing @kwivajs/panel/server registers no panel models", () => {
     const script = `
-      import { boundOf, registeredModels } from "@kwiva/data";
-      await import("@kwiva/panel/server");
+      import { boundOf, registeredModels } from "@kwivajs/data";
+      await import("@kwivajs/panel/server");
       const names = registeredModels()
         .map((model) => boundOf(model)?.name ?? "")
         .filter((name) => name.startsWith("panel_"));

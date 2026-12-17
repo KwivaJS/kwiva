@@ -1,7 +1,7 @@
 # ADR-AS-06 — Transactional outbox
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`, `@kwiva/jobs`, `@kwiva/data`
+- **Scope**: `@kwivajs/events`, `@kwivajs/jobs`, `@kwivajs/data`
 
 ## Context
 
@@ -19,7 +19,7 @@ times as the relay can guarantee?
 - Atomic with the business transaction.
 - Serializable record.
 - Retryable relay with backoff and dead-letter.
-- No SQL in `@kwiva/events`; no events import in `@kwiva/jobs`.
+- No SQL in `@kwivajs/events`; no events import in `@kwivajs/jobs`.
 - Per-aggregate ordering available.
 
 ## Alternatives
@@ -32,9 +32,9 @@ times as the relay can guarantee?
 
 Option 3:
 
-- `@kwiva/events` owns the envelope and the `EventOutboxStore`/relay contracts.
-- `@kwiva/data` owns the `event_outbox` SQL implementation and migration.
-- `@kwiva/jobs` runs the relay through an injected event source, as a durable
+- `@kwivajs/events` owns the envelope and the `EventOutboxStore`/relay contracts.
+- `@kwivajs/data` owns the `event_outbox` SQL implementation and migration.
+- `@kwivajs/jobs` runs the relay through an injected event source, as a durable
   scheduled job.
 - Relay marks delivered only after publication; failure backs off and
   eventually dead-letters.

@@ -1,4 +1,4 @@
-// @kwiva/data — query domain: fluent builder, compiler, hydration, instances.
+// @kwivajs/data — query domain: fluent builder, compiler, hydration, instances.
 export { QueryBuilder, SubQuery } from "./builder";
 export type {
   FieldRefArg,

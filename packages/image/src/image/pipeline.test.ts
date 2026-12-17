@@ -2,7 +2,7 @@
 // sealed engine for the end-to-end fixture path.
 
 import { describe, expect, test } from "bun:test";
-import { createStorage } from "@kwiva/storage";
+import { createStorage } from "@kwivajs/storage";
 
 import type { ImageEngine, RenderOptions } from "../engine/types";
 import { fixturePng } from "./fixtures/png";

@@ -1,5 +1,5 @@
-// Canonical error → HTTP contract. Shared by @kwiva/http (thrown → wire) and
-// @kwiva/client (wire → thrown) so a new error code is added in one place.
+// Canonical error → HTTP contract. Shared by @kwivajs/http (thrown → wire) and
+// @kwivajs/client (wire → thrown) so a new error code is added in one place.
 
 import { isRecord } from "../guards";
 import { KwivaError, type ErrorCode } from "./errors";

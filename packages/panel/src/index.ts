@@ -1,4 +1,4 @@
-// @kwiva/panel — browser-safe composition surface.
+// @kwivajs/panel — browser-safe composition surface.
 
 export {
   PANEL_KIND,
@@ -32,10 +32,10 @@ export * from "./revisions";
 
 export * from "./actions";
 export * from "./dashboards";
-// Deprecated audit aliases (ADR-0142): the trail lives in @kwiva/audit.
-export { redactValue } from "@kwiva/audit";
-export type { AuditEvent } from "@kwiva/audit";
-export type { AuditLog as AuditSink } from "@kwiva/audit";
+// Deprecated audit aliases (ADR-0142): the trail lives in @kwivajs/audit.
+export { redactValue } from "@kwivajs/audit";
+export type { AuditEvent } from "@kwivajs/audit";
+export type { AuditLog as AuditSink } from "@kwivajs/audit";
 export { createAuditSink } from "./compat-audit";
 export * from "./search";
 export * from "./commands";

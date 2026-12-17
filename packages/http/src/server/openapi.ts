@@ -7,14 +7,14 @@
 // out of `paths` and are surfaced as `x-kwiva-websockets`.
 
 import { toJsonSchema } from "@valibot/to-json-schema";
-import { bunDirname, bunJoinPath } from "@kwiva/core/bun-native";
 
-import type { FieldDefinition, ModelDefinition } from "@kwiva/core";
-import { boundOf, registeredModels } from "@kwiva/data";
+import type { FieldDefinition, ModelDefinition } from "@kwivajs/core";
+import { boundOf, registeredModels } from "@kwivajs/data";
 
 import type { ManifestEntry } from "../manifest";
 import { splitInput } from "../pipeline/context";
 import type { AppServer } from "./server";
+import { localScalarBundle, scalarDocsHtml } from "./scalar-docs";
 
 export interface OpenAPIOptions {
   /** Mount OpenAPI docs + spec. @default true */
@@ -343,32 +343,6 @@ function openAPIDocument(
   };
 }
 
-/** Scalar API reference page (UI bundle pointed at the spec). */
-function scalarDocsHtml(options: OpenAPIOptions = {}): string {
-  const specPath = options.specPath ?? "/openapi.json";
-  const scriptUrl =
-    options.docsScriptUrl ??
-    "https://cdn.jsdelivr.net/npm/@scalar/api-reference";
-  const configuration =
-    options.scalar === undefined ? undefined : JSON.stringify(options.scalar);
-  const attributes = [
-    `id="api-reference"`,
-    `data-url="${specPath}"`,
-    ...(configuration !== undefined
-      ? [`data-configuration='${configuration.replaceAll("'", "&#39;")}'`]
-      : []),
-  ].join(" ");
-  return `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8" /><title>API Reference</title>
-<meta name="viewport" content="width=device-width, initial-scale=1" /></head>
-<body>
-<script ${attributes}></script>
-<script src="${scriptUrl}"></script>
-</body>
-</html>`;
-}
-
 /** Serve the Scalar docs page + JSON spec from the Kwiva engine. */
 export function mountOpenAPI(
   server: AppServer,
@@ -407,19 +381,4 @@ export function mountOpenAPI(
   server.mountFetch(options.specPath ?? "/openapi.json", () =>
     Response.json(document)
   );
-}
-
-/**
- * The Scalar browser bundle when `@scalar/api-reference` is installed
- * (optional peer). Returns undefined so the docs page falls back to the CDN.
- */
-function localScalarBundle(): string | undefined {
-  try {
-    const entry = Bun.resolveSync("@scalar/api-reference", import.meta.dir);
-    const bundle = bunJoinPath(bunDirname(entry), "browser", "standalone.js");
-    // `size` is synchronous and throws when the file is absent.
-    return Bun.file(bundle).size > 0 ? bundle : undefined;
-  } catch {
-    return undefined;
-  }
 }

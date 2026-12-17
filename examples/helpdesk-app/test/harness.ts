@@ -8,16 +8,16 @@
 // Everything app-specific (migrations, auth, MCP, event context, page
 // middleware) is declared in `src/bootstrap/app.ts`; the harness only boots it.
 
-import type { AuthInstance } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
-import { closeDatabase, resetRegistry } from "@kwiva/data";
-import { resetChannels, resetHub } from "@kwiva/http";
-import { resetTransport } from "@kwiva/mail";
-import { resetStorage } from "@kwiva/storage";
-import { bootAppFromRoot, type BootedRoot } from "@kwiva/testing/boot";
+import type { AuthInstance } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
+import { closeDatabase, resetRegistry } from "@kwivajs/data";
+import { resetChannels, resetHub } from "@kwivajs/http";
+import { resetTransport } from "@kwivajs/mail";
+import { resetStorage } from "@kwivajs/storage";
+import { bootAppFromRoot, type BootedRoot } from "@kwivajs/testing/boot";
 import { fileURLToPath } from "node:url";
 
-import type { AssetManifest } from "@kwiva/ui";
+import type { AssetManifest } from "@kwivajs/ui";
 import { User as UserModel } from "../src/modules/workspace/models/user";
 import { seedDemo } from "../src/database/seeders/demo-seeder";
 

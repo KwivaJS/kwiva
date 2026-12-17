@@ -9,7 +9,7 @@ import {
   type ConfigDefinition,
   type JobsRuntimeLike,
   type UnitRegistry,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   createJobRuntime,
   getDefaultEngine,
@@ -19,12 +19,12 @@ import {
   type QueueEngine,
   type SchedulerStore,
   type Task,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 import {
   getWorkflowsRuntime,
   hasWorkflowsRuntime,
   startWorker as startWorkflowWorker,
-} from "@kwiva/workflows";
+} from "@kwivajs/workflows";
 
 import { composeListenerJobs } from "./listener-jobs";
 
@@ -117,8 +117,7 @@ function startJobs(
   // Durable listener jobs must exist before the worker leases anything.
   const listenerJobs = composeListenerJobs(engine);
   const schedulerStore = jobsRuntime?.schedulerStore as
-    | SchedulerStore
-    | undefined;
+    SchedulerStore | undefined;
   const scheduler =
     schedulerConfig?.enabled === false || tasks.length === 0
       ? undefined

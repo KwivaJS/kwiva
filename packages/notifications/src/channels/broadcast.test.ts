@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { defineEvent, disposeEventBus, installEventBus } from "@kwiva/events";
-import { resetHub, subscribe } from "@kwiva/http";
+import { defineEvent, disposeEventBus, installEventBus } from "@kwivajs/events";
+import { resetHub, subscribe } from "@kwivajs/http";
 
 import {
   resetNotificationDeliveryContext,

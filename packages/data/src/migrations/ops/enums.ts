@@ -4,7 +4,7 @@
 // added inside a transaction is not usable until it commits), never removed or
 // reordered without a table rewrite. Those attempts fail at DSL time.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { QueueEntry } from "../phases";
 import type { OpBuildContext } from "./context";

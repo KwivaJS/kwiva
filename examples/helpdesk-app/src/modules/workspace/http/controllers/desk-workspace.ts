@@ -1,6 +1,6 @@
-import { authorizeGate } from "@kwiva/auth";
-import { loadService } from "@kwiva/core";
-import { defineController } from "@kwiva/http";
+import { authorizeGate } from "@kwivajs/auth";
+import { loadService } from "@kwivajs/core";
+import { defineController } from "@kwivajs/http";
 
 import {
   EnsureAuthenticatedMiddleware,

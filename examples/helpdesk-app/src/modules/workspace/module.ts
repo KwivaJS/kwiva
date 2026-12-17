@@ -1,4 +1,4 @@
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 
 // WorkspaceModule — tenant roots, memberships, the profile directory and the
 // workspace settings surface. Units are namespaced `workspace.*`.

@@ -1,7 +1,7 @@
 // Deterministic manifest lowering from discovered Panel descriptors.
 
-import { boundOf } from "@kwiva/data";
-import type { ModelDefinition, RegisteredUnit } from "@kwiva/core";
+import { boundOf } from "@kwivajs/data";
+import type { ModelDefinition, RegisteredUnit } from "@kwivajs/core";
 
 import type { PanelConfig } from "../config";
 import { isPanelUnit } from "../core/unit";

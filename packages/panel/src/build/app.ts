@@ -2,7 +2,7 @@
 // One loader so `panel:build`, `panel:doctor`, `panel:install` and the boot seam
 // agree on what the app contains.
 
-import { discoverAppKind, loadConfig } from "@kwiva/core";
+import { discoverAppKind, loadConfig } from "@kwivajs/core";
 
 import type { PanelConfig } from "../config";
 import { buildPanelManifest, type PanelManifest } from "../manifest";

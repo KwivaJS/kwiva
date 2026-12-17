@@ -1,6 +1,6 @@
 // Content negotiation for the route pipeline.
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 /**
  * True when the client asked for the JSON envelope instead of a document.

@@ -1,6 +1,6 @@
 // Wave 1 integration proof: health units discovered from the app definition
 // are mounted as routes, and the boot seam installs the notification delivery
-// context. Kept in @kwiva/testing because it is the one package that may
+// context. Kept in @kwivajs/testing because it is the one package that may
 // depend on every runtime package (ADR-0024).
 
 import { describe, expect, test } from "bun:test";
@@ -8,8 +8,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { defineApp } from "@kwiva/core";
-import { defineHealthCheck } from "@kwiva/http";
+import { defineApp } from "@kwivajs/core";
+import { defineHealthCheck } from "@kwivajs/http";
 import {
   assertSentOn,
   defineNotification,
@@ -17,7 +17,7 @@ import {
   getNotificationDeliveryContext,
   notify,
   restoreNotifications,
-} from "@kwiva/notifications";
+} from "@kwivajs/notifications";
 
 import { bootAppFromRoot } from "./boot-app-root";
 

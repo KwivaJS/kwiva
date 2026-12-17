@@ -2,7 +2,7 @@
 
 **Status**: In progress · **Date**: 2026-11-17 (updated 2026-12-09)
 **Implemented**: M0–M2 core contract/discovery/assembly/boot/config and M3 CLI
-generators/loaders (ADR-0108, `@kwiva/core`). M4–M6 remain.
+generators/loaders (ADR-0108, `@kwivajs/core`). M4–M6 remain.
 **ADR**: this plan owns `ADR-0108 — app feature modules` and
 `ADR-0109 — module-aware generated manifest` under the numbering registry in
 `docs/framework/adr/ADR-0025-adr-numbering-registry.md`. Phase M5 may write the
@@ -49,11 +49,11 @@ for each construct.
 
 ### In scope
 
-- `defineModule` in `@kwiva/core`.
+- `defineModule` in `@kwivajs/core`.
 - Module discovery under `src/modules/<scope>/`.
 - Scoped unit identity and module route prefixes.
 - Additive module registration on `AppDefinition`.
-- Boot-seam support in `@kwiva/testing/boot`.
+- Boot-seam support in `@kwivajs/testing/boot`.
 - `kwiva make:module` and `--module` on existing generators.
 - Optional module config and module-local migrations in later phases.
 - Generated-manifest support for bundled providers.
@@ -62,7 +62,7 @@ for each construct.
 
 ### Out of scope
 
-- New `@kwiva/modules` package.
+- New `@kwivajs/modules` package.
 - New engine, runtime, or dependency edge.
 - Nest-style `imports`/`exports` between modules in the first waves.
 - A module-level DI container.
@@ -79,7 +79,7 @@ for each construct.
 ## 2. Design principles
 
 1. **Core owns composition.** `defineApp`, config loading, discovery, and
-   assembly already live in `@kwiva/core`; modules belong there too.
+   assembly already live in `@kwivajs/core`; modules belong there too.
 2. **No new engine.** No engine-seal entry and no package graph edge are added.
 3. **Convention before configuration.** Const export name is identity; folder
    name is scope; file location is registration.
@@ -151,7 +151,7 @@ src/modules/blog/
 
 ```ts
 // src/modules/blog/module.ts
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 
 export const BlogModule = defineModule({
   prefix: "/blog",
@@ -167,7 +167,7 @@ supplies identity.
 
 ### 4.1 `defineModule`
 
-Add to `@kwiva/core`:
+Add to `@kwivajs/core`:
 
 ```ts
 export interface ModuleDefinition {
@@ -248,7 +248,7 @@ fields do not change.
 
 ### 4.4 Barrel additions
 
-Add to the `@kwiva/core` barrel:
+Add to the `@kwivajs/core` barrel:
 
 - `defineModule`
 - `ModuleDefinition`
@@ -471,7 +471,7 @@ Example:
 
 ```ts
 // src/modules/blog/config.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   postsPerPage: 20,
@@ -520,7 +520,7 @@ factories.
 
 ## 10. Boot seam
 
-`@kwiva/testing/boot` remains the only orchestration home (ADR-0024).
+`@kwivajs/testing/boot` remains the only orchestration home (ADR-0024).
 
 Changes in `packages/testing/src/boot/boot-app-root.ts`:
 
@@ -550,7 +550,7 @@ Creates the folder tree from §3 with `index.ts` files in every discovered
 folder and a starter `module.ts`:
 
 ```ts
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 
 export const BlogModule = defineModule({
   prefix: "/blog",
@@ -632,7 +632,7 @@ This is an additive contract; no current manifest entry is removed.
 | ---------------------------------------------------------------- | ------------------------------------------------- |
 | `docs/framework/project-structure.md`                            | Add `src/modules/` tree and directory rules       |
 | `docs/framework/07-feature-catalog.md`                           | Add `defineModule` entry and generator name       |
-| `docs/framework/06-package-map.md`                               | Add module exports to `@kwiva/core`               |
+| `docs/framework/06-package-map.md`                               | Add module exports to `@kwivajs/core`             |
 | `docs/framework/adr/ADR-0108-app-feature-modules.md`             | New ADR                                           |
 | `docs/framework/adr/ADR-0109-module-aware-generated-manifest.md` | New ADR in M5                                     |
 | `docs/r1-r2-r3.md` or new cycle doc                              | Sequence module work separately                   |
@@ -648,7 +648,7 @@ This is an additive contract; no current manifest entry is removed.
 
 Decision record covering:
 
-- `defineModule` in `@kwiva/core`
+- `defineModule` in `@kwivajs/core`
 - folder-derived scope and const-derived identity
 - additive discovery alongside global folders
 - scoped unit identity
@@ -682,12 +682,12 @@ Changes:
 - Add `defineModule`, `ModuleDefinition`, and barrel exports.
 - Add `AppDefinition.modules`.
 - Add unit tests for factory pass-through and additive registration.
-- Add `minor` changeset for `@kwiva/core`.
+- Add `minor` changeset for `@kwivajs/core`.
 
 **Exit criteria**
 
 - ADR merged.
-- `@kwiva/core` exports the new surface.
+- `@kwivajs/core` exports the new surface.
 - Barrel snapshot updated additively.
 - Tests pass.
 
@@ -721,7 +721,7 @@ Changes:
 
 **Changeset**
 
-- `minor` for `@kwiva/core`.
+- `minor` for `@kwivajs/core`.
 
 ---
 
@@ -748,7 +748,7 @@ Changes:
 
 **Changeset**
 
-- `minor` for `@kwiva/core`, `@kwiva/testing`.
+- `minor` for `@kwivajs/core`, `@kwivajs/testing`.
 
 ---
 
@@ -773,7 +773,7 @@ Changes:
 
 **Changeset**
 
-- `minor` for `@kwiva/cli`.
+- `minor` for `@kwivajs/cli`.
 
 ---
 
@@ -824,8 +824,8 @@ Changes:
 
 **Changeset**
 
-- `minor` for `@kwiva/core`
-- `minor` for `@kwiva/data` if migration APIs change
+- `minor` for `@kwivajs/core`
+- `minor` for `@kwivajs/data` if migration APIs change
 
 ---
 
@@ -849,7 +849,7 @@ Each candidate needs its own ADR and changeset.
 
 ## 16. Test plan
 
-### Unit tests — `@kwiva/core`
+### Unit tests — `@kwivajs/core`
 
 - `defineModule` returns options unchanged except shallow copy.
 - Module discovery ignores empty folders.
@@ -863,7 +863,7 @@ Each candidate needs its own ADR and changeset.
 - Duplicate identity in one scope throws.
 - Duplicate final route throws.
 
-### Boot tests — `@kwiva/testing`
+### Boot tests — `@kwivajs/testing`
 
 - Module controller answers under module prefix.
 - Module page renders with global layout.
@@ -873,7 +873,7 @@ Each candidate needs its own ADR and changeset.
 - Module state/decorate/resolve appears in app context.
 - Global units and module units coexist.
 
-### Generator tests — `@kwiva/cli`
+### Generator tests — `@kwivajs/cli`
 
 - `make:module` creates expected tree.
 - All created folders contain `index.ts`.
@@ -913,7 +913,7 @@ bun x changeset status
 Additional gates:
 
 - Engine-seal map: no new engine owner.
-- Graph gate: `@kwiva/core` still has zero `@kwiva/*` dependencies.
+- Graph gate: `@kwivajs/core` still has zero `@kwivajs/*` dependencies.
 - Barrel surface: additions only.
 - Size budget: no baseline increase.
 - Folder convention: every new `src` folder has `index.ts`.
@@ -976,7 +976,7 @@ Recommended defaults are listed first.
 The feature is done when:
 
 - ADR-0108 and ADR-0109 are merged.
-- `defineModule` is public from `@kwiva/core` with a `make:module` generator.
+- `defineModule` is public from `@kwivajs/core` with a `make:module` generator.
 - Modules are discovered from `src/modules/<scope>/module.ts`.
 - Module units are scoped and merged with global units.
 - Module prefixes apply to controllers and pages.

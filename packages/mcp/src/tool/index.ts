@@ -1,4 +1,4 @@
-// @kwiva/mcp — tool domain: defineMcpTool + input helpers.
+// @kwivajs/mcp — tool domain: defineMcpTool + input helpers.
 export {
   MCP_TOOL_SUFFIX,
   defineMcpTool,

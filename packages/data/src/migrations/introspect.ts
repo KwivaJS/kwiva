@@ -1,7 +1,7 @@
 // Live schema introspection — `information_schema` + `pg_constraint` CHECK
 // reads, since Kysely's introspector does not expose CHECK constraints.
 
-import type { OnDeleteAction } from "@kwiva/core";
+import type { OnDeleteAction } from "@kwivajs/core";
 
 import { sql } from "../dialect/kysely";
 

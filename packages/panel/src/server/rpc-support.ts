@@ -1,7 +1,7 @@
 // Shared RPC plumbing: actor/tenant resolution, ability gate, audit events.
 
-import { currentTenant } from "@kwiva/core";
-import type { HttpContext } from "@kwiva/http";
+import { currentTenant } from "@kwivajs/core";
+import type { HttpContext } from "@kwivajs/http";
 
 import type { PanelScope } from "../scope";
 import type { PanelContext } from "./context";

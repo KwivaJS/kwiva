@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 import { broadcastEvent, emitAndBroadcast } from "./event-bridge";
 import { resetHub, subscribe } from "./hub.js";

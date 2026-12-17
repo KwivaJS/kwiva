@@ -4,9 +4,9 @@
 
 **Goal:** Build Kwiva Cloud as a hosted control plane that gives Vercel-like project and deployment workflows, Drizzle Studio-like database work, Laravel Cloud-like runtime operations, and Mastra Cloud-like agent observability over Kwiva apps, using Neon data services, Cloudflare edge policy, and Vercel product-DX compute through provider-neutral seams.
 
-**Architecture:** Add engine-free `@kwiva/deploy` and `@kwiva/cloud` packages. `@kwiva/deploy` owns provider-neutral deployment records, artifacts, environments, previews, promotion, and rollback. `@kwiva/cloud` is the dashboard-facing facade for projects, members, secrets, audit, usage, and capability composition. Provider SDKs stay sealed in `@kwiva/neon`, `@kwiva/cloudflare`, and `@kwiva/vercel`. Each deployment fans out to capability adapters rather than a single forced topology. `docs/features/cloud-platform-integrations.md` is the source of truth for the combined three-provider plan and locked decisions D1–D7; this file is the control-plane implementation plan.
+**Architecture:** Add engine-free `@kwivajs/deploy` and `@kwivajs/cloud` packages. `@kwivajs/deploy` owns provider-neutral deployment records, artifacts, environments, previews, promotion, and rollback. `@kwivajs/cloud` is the dashboard-facing facade for projects, members, secrets, audit, usage, and capability composition. Provider SDKs stay sealed in `@kwivajs/neon`, `@kwivajs/cloudflare`, and `@kwivajs/vercel`. Each deployment fans out to capability adapters rather than a single forced topology. `docs/features/cloud-platform-integrations.md` is the source of truth for the combined three-provider plan and locked decisions D1–D7; this file is the control-plane implementation plan.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, `Bun.build({ files })` generated manifests, Neon Functions on Node 24, Neon Postgres branches and pooled connections, Cloudflare Workers, Hyperdrive, Static Assets, R2, WAF, Access, Turnstile, rate limiting, domains and TLS, Wrangler, Vercel Bun Functions with Bun.SQL, Vercel Blob, Cron, and log drains, `@kwiva/*` package graph, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, `Bun.build({ files })` generated manifests, Neon Functions on Node 24, Neon Postgres branches and pooled connections, Cloudflare Workers, Hyperdrive, Static Assets, R2, WAF, Access, Turnstile, rate limiting, domains and TLS, Wrangler, Vercel Bun Functions with Bun.SQL, Vercel Blob, Cron, and log drains, `@kwivajs/*` package graph, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -31,22 +31,22 @@
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
-- App code imports only `@kwiva/*`. Neon SDKs, Wrangler, Cloudflare Management API clients, and any future provider SDK are imported only inside their owning `@kwiva/*` package.
+- App code imports only `@kwivajs/*`. Neon SDKs, Wrangler, Cloudflare Management API clients, and any future provider SDK are imported only inside their owning `@kwivajs/*` package.
 - Every public app-facing construct ships a `defineX` factory and a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
 - Provider adapters are configuration-selected, not public constructs. `src/config/*.ts` names a driver and env/secret keys; credentials stay in the environment or Cloud secret store. No provider adapter ships as `defineX` or a `make:` target.
-- The `@kwiva/*` dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` dependency graph is strictly acyclic. `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`.
 - Configuration uses one `defineConfig` file per section under `src/config/`, with file name equal to the section key.
 - Public barrel exports are additive-only.
 - New source files are at most 400 lines. New non-test functions are at most 80 lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime code goes through `@kwiva/core`'s logger. Do not add ad-hoc `console.log`.
+- Logging in framework runtime code goes through `@kwivajs/core`'s logger. Do not add ad-hoc `console.log`.
 - Generated source and deployment artifacts contain no timestamps, absolute local paths, credentials, connection strings, provider tokens, or management API secrets.
 - Provider secrets are injected at runtime from the Cloud secrets store. They are never embedded in `Bun.build` output, `wrangler.jsonc`, `neon.ts`, logs, or audit diffs.
 - Cloudflare Access does not replace Kwiva authentication. Kwiva remains the app-facing authority.
 - Neon and Cloudflare management MCP tools are development-only and never appear in production app `/mcp` surfaces. Vercel management tools follow the same rule; the app's `/mcp` surface remains in the selected runtime.
-- Postgres full-text search stays in `@kwiva/data`. SQL is not moved into provider packages.
-- `@kwiva/jobs` remains the app-facing job contract. Functions, Queues, Workflows, and Worker `waitUntil` are adapters underneath it.
+- Postgres full-text search stays in `@kwivajs/data`. SQL is not moved into provider packages.
+- `@kwivajs/jobs` remains the app-facing job contract. Functions, Queues, Workflows, and Worker `waitUntil` are adapters underneath it.
 - The first cloud increment includes every Vercel-like capability in the roadmap, split into independently shippable slices C0 through C7. Deferred capabilities remain visible in the inventory with an explicit tier.
 - Locked decisions D1–D7 in `docs/features/cloud-platform-integrations.md` govern provider selection. Cloudflare owns production edge policy for every edge-fronted topology, including Vercel compute; Vercel is a hardened origin there.
 - Runtime is singular per deployment: Vercel Bun for the product-DX preset, Neon Functions for Balanced, Cloudflare Worker for edge-first, and Neon Functions without an external edge for Neon-only.
@@ -59,18 +59,18 @@ Kwiva Cloud is a separate hosted product above Kwiva apps. It manages projects, 
 
 Kwiva Cloud does not do the following:
 
-- Replace the opt-in `/panel` route. That remains `@kwiva/panel`.
-- Host the Panel or CMS authoring UI as a Cloud control plane. `@kwiva/panel` and `@kwiva/cms` are separately installed app packages; Cloud only deploys apps that contain them.
+- Replace the opt-in `/panel` route. That remains `@kwivajs/panel`.
+- Host the Panel or CMS authoring UI as a Cloud control plane. `@kwivajs/panel` and `@kwivajs/cms` are separately installed app packages; Cloud only deploys apps that contain them.
 - Treat Cloudflare Access as a replacement for CMS preview abilities. Cloudflare protects the preview hostname; CMS still checks `cms.preview` and revision scope.
 - Manage provider resources on behalf of CMS extensions. CMS extension families emit cache, redirect, security-header, and preview descriptors only; Cloud applies policy and never exposes provider management to extension code.
 - Replace Kwiva auth with Neon Managed Better Auth or Cloudflare Access.
-- Move SQL or FTS out of `@kwiva/data`.
-- Replace `@kwiva/jobs` with provider queue primitives.
+- Move SQL or FTS out of `@kwivajs/data`.
+- Replace `@kwivajs/jobs` with provider queue primitives.
 - Force every project into one runtime topology.
 - Let Vercel Firewall, domains, or rate limiting own production edge policy; Cloudflare remains the edge owner for every edge-fronted topology, including Vercel compute.
 - Use a public `defineX` factory to select a Better Auth, mail, Redis, pg-boss, or event-bus adapter. Those are config-selected driver packages.
 - Rebuild the Neon, Cloudflare, or Vercel dashboards. It presents one Kwiva-specific surface over provider capabilities.
-- Import provider SDKs into app code or into `@kwiva/cloud` directly.
+- Import provider SDKs into app code or into `@kwivajs/cloud` directly.
 
 Provider roles are capability-based:
 
@@ -86,13 +86,13 @@ Provider roles are capability-based:
 | Turnstile                       | Cloudflare                                             | None in first increment                                                    | Bot-resistant form submission at protected entry points.                            |
 | Transactional app data          | Neon Postgres                                          | None in first increment                                                    | Kwiva data layer remains Postgres-first.                                            |
 | Auth                            | Kwiva auth                                             | Neon Managed Better Auth coexistence                                       | Kwiva remains authority; Neon native auth only for provider-native cases.           |
-| Object storage                  | Neon Object Storage for Balanced                       | Vercel Blob for product DX; R2 for edge-first                              | Preset-driven through the existing `@kwiva/storage` contract.                       |
-| Cache and KV                    | `@kwiva/core` Keyv over Postgres                       | Upstash Redis for product DX; Cloudflare KV after ADR                      | Transactional state stays in Postgres; shared state uses config-selected drivers.   |
-| Durable jobs                    | Config-selected `@kwiva/jobs` adapters                 | pg-boss, Cloudflare Queues/Workflows, Vercel Cron trigger + external queue | Keep the app-facing contract stable; no hard-coded queue service.                   |
+| Object storage                  | Neon Object Storage for Balanced                       | Vercel Blob for product DX; R2 for edge-first                              | Preset-driven through the existing `@kwivajs/storage` contract.                     |
+| Cache and KV                    | `@kwivajs/core` Keyv over Postgres                     | Upstash Redis for product DX; Cloudflare KV after ADR                      | Transactional state stays in Postgres; shared state uses config-selected drivers.   |
+| Durable jobs                    | Config-selected `@kwivajs/jobs` adapters               | pg-boss, Cloudflare Queues/Workflows, Vercel Cron trigger + external queue | Keep the app-facing contract stable; no hard-coded queue service.                   |
 | Realtime                        | Neon Realtime                                          | SSE for product DX; Cloudflare Durable Object hub                          | Choose by topology and pooling constraints.                                         |
-| Search                          | `@kwiva/data` Postgres FTS                             | Later vector adapter via approved ADR                                      | SQL stays in the SQL-owning package.                                                |
+| Search                          | `@kwivajs/data` Postgres FTS                           | Later vector adapter via approved ADR                                      | SQL stays in the SQL-owning package.                                                |
 | Observability                   | Unified Cloud facade                                   | Neon, Cloudflare, and Vercel provider-native deep links                    | One deployment ID correlates all three providers.                                   |
-| AI generation                   | `@kwiva/ai`                                            | Neon or Cloudflare AI Gateway behind ADR                                   | Keep model access out of framework runtime code.                                    |
+| AI generation                   | `@kwivajs/ai`                                          | Neon or Cloudflare AI Gateway behind ADR                                   | Keep model access out of framework runtime code.                                    |
 
 ## 1. Reading order
 
@@ -138,10 +138,10 @@ Deliver a cloud product with these outcomes:
 The active repo has 16 packages:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
-@kwiva/jobs-pg-boss, @kwiva/mail-resend
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/jobs, @kwivajs/events, @kwivajs/mail, @kwivajs/cli,
+@kwivajs/testing, @kwivajs/storage, @kwivajs/mcp, @kwivajs/workflows,
+@kwivajs/jobs-pg-boss, @kwivajs/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and
@@ -149,12 +149,12 @@ installers; none exposes an app-facing `defineX` factory. The following packages
 are proposed and do not exist yet:
 
 ```text
-@kwiva/deploy
-@kwiva/cloud
-@kwiva/ai
-@kwiva/neon
-@kwiva/cloudflare
-@kwiva/vercel
+@kwivajs/deploy
+@kwivajs/cloud
+@kwivajs/ai
+@kwivajs/neon
+@kwivajs/cloudflare
+@kwivajs/vercel
 ```
 
 `docs/integrations/neon.md` and `docs/integrations/cloudflare.md` are both marked `Status: Proposed`. They are detailed research plans, not shipped implementations.
@@ -205,7 +205,7 @@ From `docs/integrations/cloudflare.md`:
 - Maintain two bindings: cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH` for search after write.
 - `ctx.waitUntil` caps at 30 seconds; durable work must overflow to Queues.
 - Static Assets use hashed names and explicit `run_worker_first` routes.
-- R2 is an existing `@kwiva/storage` s3 disk, not a new storage engine.
+- R2 is an existing `@kwivajs/storage` s3 disk, not a new storage engine.
 - Workers KV needs an ADR-0019 amendment before replacing Keyv.
 - Postgres FTS works over Hyperdrive; use `HYPERDRIVE_FRESH` after writes.
 - Cloudflare Access is documented only for preview protection and does not replace Kwiva auth.
@@ -222,7 +222,7 @@ From `docs/integrations/vercel.md` and `docs/features/cloud-platform-integration
   `globalThis` per warm instance.
 - `kwiva-vercel` uses Bun.SQL; a `node-pg` fallback requires an ADR amendment
   and a new plan gate.
-- Uploads use Vercel Blob signed URLs through the existing `@kwiva/storage`
+- Uploads use Vercel Blob signed URLs through the existing `@kwivajs/storage`
   `vercel-blob` driver, with per-preview prefixes.
 - Cache/KV in production uses Upstash Redis or Postgres Keyv. Memory is not a
   durable production adapter.
@@ -230,7 +230,7 @@ From `docs/integrations/vercel.md` and `docs/features/cloud-platform-integration
   endpoint that hands work to an external queue; Fluid reuse is not durability.
 - Realtime is SSE in the product-DX preset; WebSocket upgrades are out of scope
   until a spike proves support.
-- Provider SDKs stay in `@kwiva/vercel`; CLI commands are thin wrappers.
+- Provider SDKs stay in `@kwivajs/vercel`; CLI commands are thin wrappers.
 
 Confirm on Vercel Bun runtime before V1: outbound TCP for Bun.SQL, entry export
 shape, `maxDuration` and memory, Fluid reuse, Blob token option and env name,
@@ -254,7 +254,7 @@ The provider plans do not cover the full Vercel-like security and edge surface. 
 - Vercel origin hardening behind the Cloudflare edge owner.
 - AI builder deployment hook.
 
-These additions must stay inside `@kwiva/cloudflare` or `@kwiva/cloud` facades and never import provider SDKs in app code.
+These additions must stay inside `@kwivajs/cloudflare` or `@kwivajs/cloud` facades and never import provider SDKs in app code.
 
 ### 3.7 ADR numbering conflict
 
@@ -359,33 +359,33 @@ Defaults by preset:
 Proposed graph. Arrows mean depends on. These packages are ADR-gated and must not be created before approval.
 
 ```text
-@kwiva/deploy → @kwiva/core
-@kwiva/neon → @kwiva/core
-@kwiva/neon → @kwiva/deploy
-@kwiva/cloudflare → @kwiva/core
-@kwiva/cloudflare → @kwiva/deploy
-@kwiva/vercel → @kwiva/core
-@kwiva/vercel → @kwiva/deploy
-@kwiva/cloud → @kwiva/core
-@kwiva/cloud → @kwiva/deploy
-@kwiva/cloud → @kwiva/neon
-@kwiva/cloud → @kwiva/cloudflare
-@kwiva/cloud → @kwiva/vercel
-@kwiva/ai → @kwiva/core
-@kwiva/ai → @kwiva/deploy
-@kwiva/cloud → @kwiva/ai
-@kwiva/cli → @kwiva/deploy, @kwiva/neon, @kwiva/cloudflare, @kwiva/vercel, @kwiva/cloud, @kwiva/ai
+@kwivajs/deploy → @kwivajs/core
+@kwivajs/neon → @kwivajs/core
+@kwivajs/neon → @kwivajs/deploy
+@kwivajs/cloudflare → @kwivajs/core
+@kwivajs/cloudflare → @kwivajs/deploy
+@kwivajs/vercel → @kwivajs/core
+@kwivajs/vercel → @kwivajs/deploy
+@kwivajs/cloud → @kwivajs/core
+@kwivajs/cloud → @kwivajs/deploy
+@kwivajs/cloud → @kwivajs/neon
+@kwivajs/cloud → @kwivajs/cloudflare
+@kwivajs/cloud → @kwivajs/vercel
+@kwivajs/ai → @kwivajs/core
+@kwivajs/ai → @kwivajs/deploy
+@kwivajs/cloud → @kwivajs/ai
+@kwivajs/cli → @kwivajs/deploy, @kwivajs/neon, @kwivajs/cloudflare, @kwivajs/vercel, @kwivajs/cloud, @kwivajs/ai
 ```
 
 Rules:
 
-- `@kwiva/deploy` is engine-free and contains no provider SDK import.
-- `@kwiva/cloud` is the dashboard facade. It may depend on provider facade packages and `@kwiva/ai`, never on provider SDKs directly.
-- Provider packages (`@kwiva/neon`, `@kwiva/cloudflare`, `@kwiva/vercel`) depend
-  on core and deploy only. They do not depend on cloud, ai, or cli. `@kwiva/vercel`
+- `@kwivajs/deploy` is engine-free and contains no provider SDK import.
+- `@kwivajs/cloud` is the dashboard facade. It may depend on provider facade packages and `@kwivajs/ai`, never on provider SDKs directly.
+- Provider packages (`@kwivajs/neon`, `@kwivajs/cloudflare`, `@kwivajs/vercel`) depend
+  on core and deploy only. They do not depend on cloud, ai, or cli. `@kwivajs/vercel`
   owns build, runtime, env, and origin policy; its CLI commands are thin wrappers.
-- `@kwiva/ai` depends only on core and deploy. It calls the deployment pipeline through `@kwiva/deploy` contracts and never imports provider packages directly. The AI builder contract is defined in `docs/features/ai-builder.md`.
-- No package depends on `@kwiva/cli`.
+- `@kwivajs/ai` depends only on core and deploy. It calls the deployment pipeline through `@kwivajs/deploy` contracts and never imports provider packages directly. The AI builder contract is defined in `docs/features/ai-builder.md`.
+- No package depends on `@kwivajs/cli`.
 - Adding a provider package requires a new engine seal entry in `test/functionality/engine-imports.test.ts` and a graph-gate review.
 - `KNOWN_UNUSED` may only shrink.
 
@@ -545,14 +545,14 @@ Composition rules:
 - Assets use Cloudflare Static Assets by default. R2 serves large objects;
   product DX may also emit Vercel static output behind Cloudflare.
 - Storage is preset-driven: Vercel Blob for product DX, Neon Object Storage for
-  Balanced, and R2 for edge-first, always through `@kwiva/storage`.
-- Jobs are config-selected adapters behind `@kwiva/jobs`: memory for dev,
+  Balanced, and R2 for edge-first, always through `@kwivajs/storage`.
+- Jobs are config-selected adapters behind `@kwivajs/jobs`: memory for dev,
   pg-boss for Postgres, Cloudflare Queues/Workflows at the edge, and a Vercel
   Cron trigger plus an external queue for product DX.
 - Cache defaults to Postgres Keyv. Upstash Redis is an opt-in product-DX driver;
   Cloudflare KV or Durable Objects require an ADR-0019 amendment and explicit opt-in.
-- Search remains Postgres FTS through `@kwiva/data`.
-- AI Gateway usage is a later adapter and never a replacement for `@kwiva/ai`.
+- Search remains Postgres FTS through `@kwivajs/data`.
+- AI Gateway usage is a later adapter and never a replacement for `@kwivajs/ai`.
 
 ### 4.7 Security and tenancy model
 
@@ -620,7 +620,7 @@ Every item is in the first cloud increment roadmap. Bracketed labels show the sl
 - [ ] Hyperdrive cached and fresh bindings [C3/V1]
 - [ ] Static Assets with hashed names and `run_worker_first` [C3/V1]
 - [ ] R2 bucket through existing s3 disk [C3/V1.x]
-- [ ] Cloudflare Queues and Workflows behind `@kwiva/jobs` [C5/V1.x]
+- [ ] Cloudflare Queues and Workflows behind `@kwivajs/jobs` [C5/V1.x]
 - [ ] Durable Object realtime adapter [C5/Later]
 - [ ] Custom domain per environment [C3/V1]
 - [ ] Preview hostname per deployment [C3/V1]
@@ -703,7 +703,7 @@ C0 through C7 together form the first cloud increment. Each slice is independent
 
 **Interfaces:**
 
-- Consumes: `@kwiva/core`, current graph invariants, and ADR decisions from S0.
+- Consumes: `@kwivajs/core`, current graph invariants, and ADR decisions from S0.
 - Produces: project, environment, secret, audit, capability registry, and RBAC contracts used by every later slice.
 
 - [ ] **Step 1: Scaffold both packages** with every domain folder and an `index.ts`.
@@ -713,7 +713,7 @@ C0 through C7 together form the first cloud increment. Each slice is independent
 - [ ] **Step 5: Implement RBAC** with owner, admin, developer, viewer, and billing roles. Deny by default.
 - [ ] **Step 6: Implement encrypted secret storage** with environment scoping, version IDs, and no plaintext in API responses.
 - [ ] **Step 7: Implement audit events** with actor, action, target, project, environment, timestamp, and redacted diff.
-- [ ] **Step 8: Add engine seals** for any control-plane SDK. Do not add provider SDK imports to `@kwiva/deploy` or `@kwiva/cloud`.
+- [ ] **Step 8: Add engine seals** for any control-plane SDK. Do not add provider SDK imports to `@kwivajs/deploy` or `@kwivajs/cloud`.
 - [ ] **Step 9: Write tests** for capability selection, RBAC deny paths, secret encryption and redaction, audit immutability, graph acyclicity, and barrel additive behavior.
 - [ ] **Step 10: Run gates and commit.**
 
@@ -776,7 +776,7 @@ git commit -m "feat(cloud): add git builds and provider-neutral deployments"
 - Consumes: C1 deployment plan and artifact.
 - Produces: Neon Functions deployment, branch management, migrations, and runtime env contract.
 
-- [ ] **Step 1: Scaffold `@kwiva/neon`** and add `@neon/*` SDK imports only under `src/sdk/` and `src/deploy/`.
+- [ ] **Step 1: Scaffold `@kwivajs/neon`** and add `@neon/*` SDK imports only under `src/sdk/` and `src/deploy/`.
 - [ ] **Step 2: Add `directUrl` additively** to `DatabaseConfig` without changing the existing driver union.
 - [ ] **Step 3: Add Node pg dialect** as the only `pg`-importing file and select it with the `kwiva-neon` export condition.
 - [ ] **Step 4: Attach the pool** with `attachDatabasePool` through `onPool` and keep `max` small.
@@ -787,7 +787,7 @@ git commit -m "feat(cloud): add git builds and provider-neutral deployments"
 - [ ] **Step 9: Add branch lifecycle** for create, reset, delete, and preview mapping.
 - [ ] **Step 10: Add instant restore and snapshot policy** hooks for C4 UI.
 - [ ] **Step 11: Add runtime env contract** using secret references from C0. Do not inline secrets.
-- [ ] **Step 12: Add Object Storage disk binding** through `@kwiva/storage` s3 contract.
+- [ ] **Step 12: Add Object Storage disk binding** through `@kwivajs/storage` s3 contract.
 - [ ] **Step 13: Keep Auth coexistence.** Kwiva remains the app-facing authority.
 - [ ] **Step 14: Reuse existing CLI commands** from section 3.3 and wire them into `kwiva deploy:*`.
 - [ ] **Step 15: Write tests** for bundle gates, forbidden `bun` specifiers, pool attachment, branch lifecycle, migration ordering, restore metadata, and secret non-inlining.
@@ -815,7 +815,7 @@ git commit -m "feat(cloud): add neon baked deployment"
 - Consumes: C1 deployment plan and artifact, Neon Postgres connection metadata for Hyperdrive.
 - Produces: Worker deployment, static assets, domains, TLS, DNS, WAF, Access, rate limits, Turnstile, and cache policy.
 
-- [ ] **Step 1: Scaffold `@kwiva/cloudflare`** and seal Wrangler, `cloudflare:workers`, and Management API clients under its own package.
+- [ ] **Step 1: Scaffold `@kwivajs/cloudflare`** and seal Wrangler, `cloudflare:workers`, and Management API clients under its own package.
 - [ ] **Step 2: Add Hyperdrive dialect** as the only per-request `pg` client path and select it with `kwiva-cloudflare`.
 - [ ] **Step 3: Add cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH` bindings.**
 - [ ] **Step 4: Build Worker bundle** with `target: 'browser'`, `conditions: ['kwiva-cloudflare']`, and `env: 'disable'`.
@@ -824,7 +824,7 @@ git commit -m "feat(cloud): add neon baked deployment"
 - [ ] **Step 7: Build client assets** into `public` with hashed names and `publicPath: '/assets/'`.
 - [ ] **Step 8: Generate `wrangler.jsonc`** with compatibility date, `nodejs_compat`, assets, Hyperdrive bindings, queues, vars, and `run_worker_first`.
 - [ ] **Step 9: Add Static Assets deployment** and asset probe.
-- [ ] **Step 10: Add R2 disk binding** through the existing `@kwiva/storage` s3 disk.
+- [ ] **Step 10: Add R2 disk binding** through the existing `@kwivajs/storage` s3 disk.
 - [ ] **Step 11: Add domain records** for production and preview hostnames.
 - [ ] **Step 12: Add DNS generation and drift detection** with explicit apply confirmation.
 - [ ] **Step 13: Add TLS mode and certificate status** with validation state in the Cloud UI contract.
@@ -863,7 +863,7 @@ git commit -m "feat(cloud): add cloudflare edge and security layer"
 - Produces: Vercel Bun Function bundle, `vercel.json`, env references, Blob wiring, and origin policy.
 
 - [ ] **Step 1: Resolve V0 spikes** for Bun.SQL egress, entry export shape, Fluid reuse, Blob token option, and queue availability. Stop if Bun.SQL fails; amend D3 before continuing.
-- [ ] **Step 2: Scaffold `@kwiva/vercel`** with Vercel SDK imports only inside its build/runtime owner files.
+- [ ] **Step 2: Scaffold `@kwivajs/vercel`** with Vercel SDK imports only inside its build/runtime owner files.
 - [ ] **Step 3: Build one `api/index` fetch entry** from `AppServer.handle()` and memoize boot per warm instance.
 - [ ] **Step 4: Build with `kwiva-vercel` condition and Bun.SQL**; fail the gate on any `node-pg` or second Function entry.
 - [ ] **Step 5: Generate `vercel.json`** with build settings, rewrites, regions, `maxDuration`, and Cron triggers, with no secret literals.
@@ -895,7 +895,7 @@ git commit -m "feat(cloud): add vercel product-dx runtime"
 - Consumes: C2 Neon branch lifecycle and C0 RBAC and audit.
 - Produces: schema browser, table editor, query console, migration controls, backups, and restore.
 
-- [ ] **Step 1: Add schema reader** from Neon branches without importing SQL outside `@kwiva/data` contracts.
+- [ ] **Step 1: Add schema reader** from Neon branches without importing SQL outside `@kwivajs/data` contracts.
 - [ ] **Step 2: Add table browser** with pagination, filters, sorting, and relation summaries.
 - [ ] **Step 3: Add row editor** with per-table ability checks and optimistic concurrency.
 - [ ] **Step 4: Add read-only query console** with statement timeout, row cap, and confirmation for destructive statements when later enabled.
@@ -939,7 +939,7 @@ git commit -m "feat(cloud): add database studio"
 - [ ] **Step 5: Add latency, error rate, cold start, and request count metrics.**
 - [ ] **Step 6: Add trace view** across edge, runtime, and database spans.
 - [ ] **Step 7: Add error grouping and assignment.**
-- [ ] **Step 8: Add job runs, schedules, retries, and dead-letter views** through `@kwiva/jobs`.
+- [ ] **Step 8: Add job runs, schedules, retries, and dead-letter views** through `@kwivajs/jobs`.
 - [ ] **Step 9: Add Cloudflare Queues and Workflows adapter views** when those adapters are enabled.
 - [ ] **Step 10: Add MCP tool run views** without logging tool payloads or persisting bearer tokens.
 - [ ] **Step 11: Add health checks** for app route, asset route, database, migrations, manifest, bindings, and domain.
@@ -1046,13 +1046,13 @@ Run these after every slice and before any merge.
 
 Gate updates expected:
 
-| Gate                        | Required change                                                                                                                               |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `engine-imports.test.ts`    | Add Neon SDKs only to `@kwiva/neon`, Wrangler and Cloudflare SDKs only to `@kwiva/cloudflare`, and any LLM SDK only to `@kwiva/ai/providers`. |
-| `graph.test.ts`             | New packages remain acyclic. Core stays zero-`@kwiva/*`. `KNOWN_UNUSED` only shrinks.                                                         |
-| `barrel-surface.test.ts`    | New subpaths add symbols. Existing symbols are never removed or renamed.                                                                      |
-| `size-budget.test.ts`       | New files at most 400 lines and new functions at most 80 lines. Baseline only shrinks.                                                        |
-| `folder-convention.test.ts` | Every new domain folder has an `index.ts`. No baseline entries.                                                                               |
+| Gate                        | Required change                                                                                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine-imports.test.ts`    | Add Neon SDKs only to `@kwivajs/neon`, Wrangler and Cloudflare SDKs only to `@kwivajs/cloudflare`, and any LLM SDK only to `@kwivajs/ai/providers`. |
+| `graph.test.ts`             | New packages remain acyclic. Core stays zero-`@kwivajs/*`. `KNOWN_UNUSED` only shrinks.                                                             |
+| `barrel-surface.test.ts`    | New subpaths add symbols. Existing symbols are never removed or renamed.                                                                            |
+| `size-budget.test.ts`       | New files at most 400 lines and new functions at most 80 lines. Baseline only shrinks.                                                              |
+| `folder-convention.test.ts` | Every new domain folder has an `index.ts`. No baseline entries.                                                                                     |
 
 ## 8. Documentation and release updates
 
@@ -1079,7 +1079,7 @@ below are planning labels only, not ADR numbers.
 
 | ADR          | Decision                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Cloud ADR 1  | Add engine-free `@kwiva/deploy` and `@kwiva/cloud` packages with an acyclic graph.                                            |
+| Cloud ADR 1  | Add engine-free `@kwivajs/deploy` and `@kwivajs/cloud` packages with an acyclic graph.                                        |
 | Cloud ADR 2  | Capability-based provider composition selects Neon, Cloudflare, and Vercel features per environment.                          |
 | Cloud ADR 3  | Immutable deployment artifact and provider-neutral deployment plan define promotion and rollback.                             |
 | Cloud ADR 4  | Neon is the first-increment database; the runtime is preset-driven between Vercel Bun and Neon Functions.                     |
@@ -1094,37 +1094,37 @@ below are planning labels only, not ADR numbers.
 
 ## 10. Risks and mitigations
 
-| Risk                                                    | Mitigation                                                                                                                            |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `@kwiva/cloud` becomes a god package                    | Keep deploy contracts in `@kwiva/deploy`; provider behavior in provider packages; cloud only orchestrates dashboard-facing workflows. |
-| Provider SDK leaks into app code                        | Engine seals and artifact scans. App code imports only `@kwiva/*`.                                                                    |
-| Capability composition creates unsupported combinations | Capability registry validates every environment. Unknown combinations fail with actionable errors.                                    |
-| Secret embedded in `Bun.build` output                   | Use `env: 'disable'`, secret references, artifact scans, and secret-pattern tests.                                                    |
-| Worker startup exceeds 1 second or size exceeds 64 MiB  | Lazy boot, separate assets, size checks, and `wrangler check startup` in C3.                                                          |
-| Functions lose module-scope state                       | Persist durable state in Postgres and document isolate eviction.                                                                      |
-| Migration runs through pooled connection                | Require unpooled direct URL and migration ordering gate before activation.                                                            |
-| Preview reads production data                           | Branch per preview, environment-scoped secrets, RBAC, and isolation tests.                                                            |
-| Cloudflare Access replaces Kwiva auth by mistake        | Explicit ADR, app-facing authority stays Kwiva, preview-only Access scope.                                                            |
-| Domain or TLS drift breaks production                   | Plan, status, drift detection, explicit apply confirmation, and rollback drill.                                                       |
-| Database Studio destroys data                           | Read-only query console first, row caps, confirmations, ability checks, branch scoping, and audit.                                    |
-| Logs or traces leak payloads                            | Redaction at ingestion, no MCP payload logging, and security scans.                                                                   |
-| AI builder bypasses gates                               | Preview hook accepts only validated patch artifacts and requires approval.                                                            |
-| Scope exceeds first increment                           | Every capability has a slice or an explicit Later decision. C7 verifies coverage.                                                     |
-| ADR numbering collision                                 | Use the ADR-0025 registry blocks and keep numbers out of code.                                                                        |
+| Risk                                                    | Mitigation                                                                                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `@kwivajs/cloud` becomes a god package                  | Keep deploy contracts in `@kwivajs/deploy`; provider behavior in provider packages; cloud only orchestrates dashboard-facing workflows. |
+| Provider SDK leaks into app code                        | Engine seals and artifact scans. App code imports only `@kwivajs/*`.                                                                    |
+| Capability composition creates unsupported combinations | Capability registry validates every environment. Unknown combinations fail with actionable errors.                                      |
+| Secret embedded in `Bun.build` output                   | Use `env: 'disable'`, secret references, artifact scans, and secret-pattern tests.                                                      |
+| Worker startup exceeds 1 second or size exceeds 64 MiB  | Lazy boot, separate assets, size checks, and `wrangler check startup` in C3.                                                            |
+| Functions lose module-scope state                       | Persist durable state in Postgres and document isolate eviction.                                                                        |
+| Migration runs through pooled connection                | Require unpooled direct URL and migration ordering gate before activation.                                                              |
+| Preview reads production data                           | Branch per preview, environment-scoped secrets, RBAC, and isolation tests.                                                              |
+| Cloudflare Access replaces Kwiva auth by mistake        | Explicit ADR, app-facing authority stays Kwiva, preview-only Access scope.                                                              |
+| Domain or TLS drift breaks production                   | Plan, status, drift detection, explicit apply confirmation, and rollback drill.                                                         |
+| Database Studio destroys data                           | Read-only query console first, row caps, confirmations, ability checks, branch scoping, and audit.                                      |
+| Logs or traces leak payloads                            | Redaction at ingestion, no MCP payload logging, and security scans.                                                                     |
+| AI builder bypasses gates                               | Preview hook accepts only validated patch artifacts and requires approval.                                                              |
+| Scope exceeds first increment                           | Every capability has a slice or an explicit Later decision. C7 verifies coverage.                                                       |
+| ADR numbering collision                                 | Use the ADR-0025 registry blocks and keep numbers out of code.                                                                          |
 
 ## 11. Open decisions
 
 Recommended defaults are reflected in this plan. Confirm them in C0.
 
-1. Add `@kwiva/deploy` and `@kwiva/cloud` only after their ADRs are approved.
+1. Add `@kwivajs/deploy` and `@kwivajs/cloud` only after their ADRs are approved.
 2. Product DX uses Vercel Bun behind Cloudflare; Balanced uses Neon Functions; edge-first uses a Cloudflare Worker.
 3. Database is Neon Postgres for every first-increment deployment.
 4. Cloudflare owns security and domains for every production and preview deployment with an edge; Vercel policy is origin-only.
-5. Jobs are config-selected adapters behind `@kwiva/jobs`: pg-boss for Postgres, Cloudflare Queues/Workflows at the edge, and an external queue for Vercel.
+5. Jobs are config-selected adapters behind `@kwivajs/jobs`: pg-boss for Postgres, Cloudflare Queues/Workflows at the edge, and an external queue for Vercel.
 6. Cache defaults to Postgres Keyv. Upstash Redis is the product-DX driver; Cloudflare KV and Durable Objects require an amendment to ADR-0019.
-7. Search remains Postgres FTS through `@kwiva/data`.
+7. Search remains Postgres FTS through `@kwivajs/data`.
 8. AI Gateway and provider-native AI subpaths stay deferred until the AI builder ADR defines the seam.
-9. WAF, rate limit, Turnstile, domain, DNS, and TLS adapters are implemented in `@kwiva/cloudflare`, not in `@kwiva/cloud`.
+9. WAF, rate limit, Turnstile, domain, DNS, and TLS adapters are implemented in `@kwivajs/cloudflare`, not in `@kwivajs/cloud`.
 10. ADR numbering comes from the ADR-0025 registry; Cloud uses ADR-0050 through ADR-0065.
 11. Exact Git provider adapters and billing provider are confirmed in C1 and C6.
 12. Exact retention windows for previews, artifacts, logs, and audit are confirmed in C7.
@@ -1159,4 +1159,4 @@ Confirm these facts during C0 and update this plan when resolved:
 - Retention windows for artifacts, logs, traces, audit events, and preview branches.
 - Whether Cloudflare Workers KV or Durable Objects are approved before any cache adapter uses them.
 - Whether Neon AI Gateway or Cloudflare AI Gateway is approved for the AI builder before any provider AI adapter is implemented.
-- Whether `@kwiva/ai` is approved as a package before C6.
+- Whether `@kwivajs/ai` is approved as a package before C6.

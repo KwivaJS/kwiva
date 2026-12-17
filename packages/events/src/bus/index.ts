@@ -1,4 +1,4 @@
-// @kwiva/events — bus domain: catalog, middleware, delivery driver, internal
+// @kwivajs/events — bus domain: catalog, middleware, delivery driver, internal
 // installation and convention-based unit mounting.
 
 export { createEventBus } from "./define-event-bus";

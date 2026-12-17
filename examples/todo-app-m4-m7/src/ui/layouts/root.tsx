@@ -1,5 +1,5 @@
 import { Nav } from "../components/nav";
-import type { LayoutProps } from "@kwiva/ui";
+import type { LayoutProps } from "@kwivajs/ui";
 
 // RootLayout — wraps every page (`src/ui/layouts/root.tsx`). The renderer
 // injects `children`, `session`, `url`, and `params` (never each page). The

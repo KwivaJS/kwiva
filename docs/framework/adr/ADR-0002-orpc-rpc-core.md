@@ -2,7 +2,7 @@
 title: ADR-0002 — oRPC as the typed RPC and route core
 status: Superseded by ADR-0011 (2026-10-01)
 date: 2026-09-19
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 > **Superseded.** Replaced by `ADR-0011-elysia-http-engine.md` before any
@@ -23,14 +23,14 @@ client call — instead of separate contract files that must be kept in sync.
 
 ## Decision
 
-`@kwiva/http` embeds **oRPC** as the route and RPC core. Every controller route
+`@kwivajs/http` embeds **oRPC** as the route and RPC core. Every controller route
 declares a named input schema, an output (result) contract, and a handler. oRPC
 routes compose into the Bun.serve dispatch pipeline (ADR-0001) and drive the
 `onParse` and `onTransform` phases of the request lifecycle
 (`11-server.md#request-lifecycle`). The same route metadata produces the typed
-client surface in `@kwiva/client` (ADR-0006), so `client.posts.get(id)` is
+client surface in `@kwivajs/client` (ADR-0006), so `client.posts.get(id)` is
 derived from, and verified against, `posts.get` on the server. oRPC is imported
-only inside `@kwiva/http`.
+only inside `@kwivajs/http`.
 
 ## Rationale
 

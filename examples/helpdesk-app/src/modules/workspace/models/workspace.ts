@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /** Tenant root. `settings` is a JSON column with a read/write cast. */
 export const Workspace = defineModel(

@@ -7,23 +7,23 @@ the code.
 
 - Runtime and package manager: Bun 1.4 (`package.json` engines).
 - Workspaces: `packages/*`, `examples/*`.
-- Internal deps use `workspace:*`; public packages publish as `@kwiva/*`.
+- Internal deps use `workspace:*`; public packages publish as `@kwivajs/*`.
 - Root gates: `bun run workspace <build|test|typecheck|lint>` via
   `scripts/workspace.ts`; `bun run ci` via `scripts/ci-validate.ts`.
 - Strict TypeScript from the root `tsconfig.json`.
 
 ## Packages that participate in the data engine
 
-| Package               | Role in data access                                                                                                                                                                                             | Evidence                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `@kwiva/data`         | The entire ORM and data engine: model DSL, IR compilation, query builder, SQL grammar, hydration, relations, transactions, migrations, seeders, factories, REST specs, search helpers, PGlite/Bun SQL dialects. | `packages/data/src` (149 files)                                             |
-| `@kwiva/core`         | Owns the frozen `ModelDefinition` IR types, `FieldKind`/`RelationKind`, errors, and the AsyncLocalStorage transaction scope (`runInTransaction`, `onTransactionCommit`, `flushTransactionCommit`).              | `packages/core/src/model/*`, `packages/core/src/context/transaction-als.ts` |
-| `@kwiva/http`         | Mounts the REST route specs emitted by `@kwiva/data`; passes request access into handlers.                                                                                                                      | `packages/data/src/rest/routes.ts` header; http router                      |
-| `@kwiva/jobs-pg-boss` | Consumes the ambient PGlite instance via `getPglite()` for its native adapter.                                                                                                                                  | `packages/data/src/dialect/pglite.ts:57-64`                                 |
-| `@kwiva/cli`          | Discovery of models/migrations/seeders and the `kwiva migrate                                                                                                                                                   | seed                                                                        | db:show` commands. | `packages/cli/src/commands` |
-| `@kwiva/testing`      | Test-facing helpers around app boot and database setup.                                                                                                                                                         | `packages/testing/src`                                                      |
+| Package                 | Role in data access                                                                                                                                                                                             | Evidence                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `@kwivajs/data`         | The entire ORM and data engine: model DSL, IR compilation, query builder, SQL grammar, hydration, relations, transactions, migrations, seeders, factories, REST specs, search helpers, PGlite/Bun SQL dialects. | `packages/data/src` (149 files)                                             |
+| `@kwivajs/core`         | Owns the frozen `ModelDefinition` IR types, `FieldKind`/`RelationKind`, errors, and the AsyncLocalStorage transaction scope (`runInTransaction`, `onTransactionCommit`, `flushTransactionCommit`).              | `packages/core/src/model/*`, `packages/core/src/context/transaction-als.ts` |
+| `@kwivajs/http`         | Mounts the REST route specs emitted by `@kwivajs/data`; passes request access into handlers.                                                                                                                    | `packages/data/src/rest/routes.ts` header; http router                      |
+| `@kwivajs/jobs-pg-boss` | Consumes the ambient PGlite instance via `getPglite()` for its native adapter.                                                                                                                                  | `packages/data/src/dialect/pglite.ts:57-64`                                 |
+| `@kwivajs/cli`          | Discovery of models/migrations/seeders and the `kwiva migrate                                                                                                                                                   | seed                                                                        | db:show` commands. | `packages/cli/src/commands` |
+| `@kwivajs/testing`      | Test-facing helpers around app boot and database setup.                                                                                                                                                         | `packages/testing/src`                                                      |
 
-## `@kwiva/data` internal domains (actual boundaries)
+## `@kwivajs/data` internal domains (actual boundaries)
 
 | Folder                   | Responsibility                                                                                                                                                                                                                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,8 +41,8 @@ the code.
 
 ```mermaid
 graph TD
-  core["@kwiva/core (IR types, errors, transaction ALS)"]
-  data["@kwiva/data (ORM, query, migrations)"]
+  core["@kwivajs/core (IR types, errors, transaction ALS)"]
+  data["@kwivajs/data (ORM, query, migrations)"]
   kysely["kysely 0.29.9 (compiler, schema, introspection)"]
   pglite["@electric-sql/pglite 0.6.3"]
   bunsql["Bun SQL (bun runtime)"]
@@ -53,9 +53,9 @@ graph TD
   data --> pglite
   data --> pluralize
   data --> bunsql
-  http["@kwiva/http"] --> data
-  jobs["@kwiva/jobs-pg-boss"] --> data
-  cli["@kwiva/cli"] --> data
+  http["@kwivajs/http"] --> data
+  jobs["@kwivajs/jobs-pg-boss"] --> data
+  cli["@kwivajs/cli"] --> data
 ```
 
 ## Key facts
@@ -63,11 +63,11 @@ graph TD
 - The engine seal is real: `kysely` is imported only in `dialect/*` and as
   types in `query/*`; `@electric-sql/pglite` only in `dialect/pglite.ts`;
   `bun:sql` only in `dialect/bun-sql.ts`.
-- `@kwiva/data` is the sole SQL-writing package (ADR-0020 keeps Postgres FTS
+- `@kwivajs/data` is the sole SQL-writing package (ADR-0020 keeps Postgres FTS
   here).
 - The public barrel (`src/index.ts`) exposes the model, query, migration,
   seeder, factory, search, runtime `db`, and dialect config surfaces. It does
   not expose the Kysely instance or raw `sql` tag.
 - The database handle is process-global (`dialect/kysely.ts` ambient), with an
-  app-owned override read from `@kwiva/core` context. This is the known R-03
+  app-owned override read from `@kwivajs/core` context. This is the known R-03
   weakness recorded in `engineering/v1-readiness/15-orm-and-database.md`.

@@ -1,4 +1,4 @@
-// @kwiva/i18n — ambient locale scope and runtime state.
+// @kwivajs/i18n — ambient locale scope and runtime state.
 export { ambientLocale, runWithLocale } from "./locale-als";
 export {
   localeChain,

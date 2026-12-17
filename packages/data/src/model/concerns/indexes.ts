@@ -1,6 +1,6 @@
 // Compile option `indexes` + `uniques` into IR index definitions.
 
-import type { IndexDefinition } from "@kwiva/core";
+import type { IndexDefinition } from "@kwivajs/core";
 
 export interface IndexOptions {
   indexes?: Array<{ columns: string[]; unique?: boolean; name?: string }>;

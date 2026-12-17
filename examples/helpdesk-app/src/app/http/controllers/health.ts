@@ -2,7 +2,7 @@
 // dependency-free and unauthenticated: a reverse proxy or process manager
 // can poll it without touching the database or session store.
 
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 
 export const HealthController = defineController({
   routes: (api) => {

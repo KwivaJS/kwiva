@@ -4,7 +4,7 @@
 // `head: (props) => pageHead({ ... })`; the renderer applies it on first paint
 // and `applyHead` applies the same fields on every soft visit.
 
-import type { PageHead } from "@kwiva/ui";
+import type { PageHead } from "@kwivajs/ui";
 
 export const SITE_ORIGIN = "https://helpdesk.example.com";
 export const SITE_DESCRIPTION =

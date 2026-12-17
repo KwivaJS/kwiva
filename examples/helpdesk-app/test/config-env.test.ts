@@ -1,6 +1,6 @@
 // Config sections read env with the keyed `env("VAR", default)` form (Laravel
 // coercion, default only when the variable is UNSET). `cache.ts` / `kv.ts`
-// keep the raw no-key mode (`env().VAR || fixed`). @kwiva/core's SECTION_KEY
+// keep the raw no-key mode (`env().VAR || fixed`). @kwivajs/core's SECTION_KEY
 // overlay still applies afterwards (it skips empty-string values).
 //
 // Config modules evaluate once per process, so the probe runs in a fresh Bun
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 const SCRIPT = `
-import { loadConfig } from "@kwiva/core";
+import { loadConfig } from "@kwivajs/core";
 const loaded = await loadConfig(
   "src/config",
   process.env["PROBE_ROOT"],

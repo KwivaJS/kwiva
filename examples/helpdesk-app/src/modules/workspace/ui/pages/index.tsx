@@ -1,5 +1,5 @@
-import { useForm } from "@kwiva/client";
-import { definePage, Link } from "@kwiva/ui";
+import { useForm } from "@kwivajs/client";
+import { definePage, Link } from "@kwivajs/ui";
 import {
   AlertTriangle,
   Archive,

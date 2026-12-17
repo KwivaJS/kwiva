@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/i18n",
+  "name": "@kwivajs/i18n",
   "version": "1.0.0",
   "description": "Kwiva — locale catalogs, translation, pluralization and request locale resolution.",
   "type": "module",

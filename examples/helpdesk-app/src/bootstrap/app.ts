@@ -3,11 +3,11 @@ import {
   currentContext,
   defineApp,
   maybeLoadService,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   installPgBossQueue,
   type PgBossQueueOptions,
-} from "@kwiva/jobs-pg-boss";
+} from "@kwivajs/jobs-pg-boss";
 
 import {
   EnsureAuthenticatedMiddleware,

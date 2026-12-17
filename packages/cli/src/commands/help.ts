@@ -5,7 +5,7 @@ import {
   KwivaError,
   type CommandDefinition,
   type CommandIO,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { commandName, formatCommandHelp, formatCommandList } from "../command";
 import type { Output } from "../io/output";

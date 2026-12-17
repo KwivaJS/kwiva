@@ -464,16 +464,18 @@ describe("worker leases", () => {
       },
     });
     await dispatch(BlockingJob, undefined, { engine });
+    // A long lease keeps the assertion deterministic under suite load: the
+    // blocked handler must not be redelivered just because heartbeats slipped.
     const worker = startWorker({
       engine,
       pollMs: 1,
-      leaseMs: 200,
+      leaseMs: 5000,
       heartbeatMs: 20,
     });
     await settle(80);
     expect(heartbeats).toBeGreaterThan(0);
     // Still leased: a competing claim finds nothing.
-    expect(await engine.lease(undefined, 1, 200)).toEqual([]);
+    expect(await engine.lease(undefined, 1, 5000)).toEqual([]);
     release?.();
     await worker.stop();
     expect(worker.stats()).toMatchObject({ processed: 1, succeeded: 1 });

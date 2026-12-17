@@ -9,7 +9,7 @@ import {
   KwivaError,
   runInTransaction,
   runWithAfterResponse,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { resetEventsConfig, setEventsConfig } from "../config";
 import { defineEvent } from "../event/define-event";

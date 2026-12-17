@@ -1,6 +1,6 @@
-// defineCommand now lives in @kwiva/core (the app-facing factory belongs in
+// defineCommand now lives in @kwivajs/core (the app-facing factory belongs in
 // the kernel, not the binary package). Re-exported here so existing app
-// imports from @kwiva/cli keep working.
+// imports from @kwivajs/cli keep working.
 
 export {
   defineCommand,
@@ -14,4 +14,4 @@ export {
   type CommandProgress,
   type ParsedOptionValue,
   type ParsedOptions,
-} from "@kwiva/core";
+} from "@kwivajs/core";

@@ -1,4 +1,4 @@
-// SMTP transport — Nodemailer sealed in @kwiva/mail.
+// SMTP transport — Nodemailer sealed in @kwivajs/mail.
 // Node/Bun and Neon Functions only; not usable in Cloudflare Workers.
 
 import nodemailer, { type Transporter } from "nodemailer";

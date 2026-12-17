@@ -2,7 +2,7 @@
 title: ADR-0071 — One lowering pipeline
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel
+scope: @kwivajs/panel
 ---
 
 # ADR-0071 — One lowering pipeline

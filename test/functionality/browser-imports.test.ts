@@ -1,7 +1,7 @@
 // Browser-reachable code (client, ui render) must not import the root
-// `@kwiva/core` barrel: it re-exports Bun filesystem helpers and the
+// `@kwivajs/core` barrel: it re-exports Bun filesystem helpers and the
 // `node:async_hooks` context exception (ADR decision 12.12). Subpaths
-// (`@kwiva/core/guards`, `/values`, `/html`, `/errors`, `/standard-schema`) are
+// (`@kwivajs/core/guards`, `/values`, `/html`, `/errors`, `/standard-schema`) are
 // safe. Type-only imports are erased and therefore allowed; `ui/render/server.ts`
 // is server-only and documented as never entering a browser bundle.
 
@@ -51,7 +51,7 @@ describe("browser-safe core imports", () => {
         const source = await readFile(file, "utf8");
         const lines = source.split("\n");
         for (let i = 0; i < lines.length; i++) {
-          if (!/from\s+["']@kwiva\/core["']/.test(lines[i] ?? "")) continue;
+          if (!/from\s+["']@kwivajs\/core["']/.test(lines[i] ?? "")) continue;
           const statement = lines.slice(Math.max(0, i - 12), i + 1).join("\n");
           if (!isTypeOnly(statement)) violations.push(`${relative}:${i + 1}`);
         }

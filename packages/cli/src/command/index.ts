@@ -1,4 +1,4 @@
-// @kwiva/cli — command domain: `defineCommand`, parsing, discovery, dispatch.
+// @kwivajs/cli — command domain: `defineCommand`, parsing, discovery, dispatch.
 
 export { defineCommand } from "./define-command";
 export type {

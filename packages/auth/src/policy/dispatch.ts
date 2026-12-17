@@ -7,7 +7,7 @@
 //   the user from the ambient auth scope. Reserved key: no ability may be
 //   named `before`.
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 import { ambientPermissions, ambientPolicy, ambientScope } from "./ambient";
 import type { Policy } from "./define-policy";

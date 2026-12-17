@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `mail` — owned by @kwiva/mail (MailConfig). Memory transport is hermetic;
+// `mail` — owned by @kwivajs/mail (MailConfig). Memory transport is hermetic;
 // set MAIL_TRANSPORT=smtp (with the env vars named below) to opt into a real
 // provider. No credential values live in this file. MAIL_* overrides apply.
 export default defineConfig({

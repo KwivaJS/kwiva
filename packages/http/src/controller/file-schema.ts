@@ -11,7 +11,7 @@
 // of a route using them will fail. Document multipart fields by hand as
 // `{ type: "string", format: "binary" }` (`items` for arrays).
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 import * as v from "valibot";
 
 /** Allowlist and limits applied to one uploaded file. */

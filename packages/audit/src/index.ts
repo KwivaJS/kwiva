@@ -1,4 +1,4 @@
-// @kwiva/audit — audit trail: events, redaction, hash chaining, query and
+// @kwivajs/audit — audit trail: events, redaction, hash chaining, query and
 // retention (ADR-0142). Panel consumes this package; there is one audit table.
 
 export * from "./config";

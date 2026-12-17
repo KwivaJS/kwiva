@@ -1,4 +1,4 @@
-// @kwiva/cli — the `kwiva` binary (M4: dev/build/test; full suite in M8).
+// @kwivajs/cli — the `kwiva` binary (M4: dev/build/test; full suite in M8).
 
 import { main } from "./commands";
 

@@ -6,19 +6,19 @@
 
 ## What exists
 
-`@kwiva/testing@0.1.0` exports (`src/index.ts:9-38`):
+`@kwivajs/testing@0.1.0` exports (`src/index.ts:9-38`):
 
 - `withApp` — boots an app in-process with a typed client, no listening socket
   (`harness/with-app.ts:29-139`). Teardown resets client, query client, auth
   registry, WS channels/hub, DB and server. Nested `withApp` throws (`:69,90-94`).
-- `createTestClient` — configures the `@kwiva/client` singleton with
+- `createTestClient` — configures the `@kwivajs/client` singleton with
   `instance: server`, using generated route-tree paths when no explicit map is
   given (`harness/create-test-client.ts:26-53`).
 - `bootAppFromRoot` — the shared boot seam (also used by `kwiva dev`), returns
   `{server, registry, config, manifest, models, appUnits, kernel}` and never
   listens (`boot/boot-app-root.ts:188-258`).
 - Re-exports `defineFactory`, `setupTestDb`/`teardownTestDb`/`truncateAll`
-  (`@kwiva/data/testing`), `fakeQueue` (`@kwiva/jobs`) and nine event
+  (`@kwivajs/data/testing`), `fakeQueue` (`@kwivajs/jobs`) and nine event
   fakes/assertions.
 
 Unit tests are co-located by domain (coding standard rule 11); integration and
@@ -42,7 +42,7 @@ route pipeline.
 
 ## Recommendation R-11 — first-class testing utilities (P1)
 
-Add to `@kwiva/testing`:
+Add to `@kwivajs/testing`:
 
 1. `http.get/post/put/patch/delete(path, init)` helpers built on the existing
    `handler`, returning the raw `Response` plus a `json()`/`text()` convenience
@@ -68,7 +68,7 @@ Add to `@kwiva/testing`:
 2. Include `examples/*` in the workspace loop or a dedicated CI job.
 3. Make baseline auto-write opt-in via an explicit `--update-baselines` flag;
    a missing baseline must fail in CI.
-4. Add a browser-import gate for `@kwiva/core` root from client/ui modules
+4. Add a browser-import gate for `@kwivajs/core` root from client/ui modules
    (ADR decision 12.12).
 5. Add a packed-tarball CLI install test (R-02).
 

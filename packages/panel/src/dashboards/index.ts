@@ -1,6 +1,6 @@
 // Typed metric runner. No raw SQL, no string expressions.
 
-import { numeric } from "@kwiva/core/values";
+import { numeric } from "@kwivajs/core/values";
 
 export interface MetricRequest {
   readonly aggregation:

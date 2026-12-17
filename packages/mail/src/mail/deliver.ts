@@ -2,7 +2,7 @@
 // as a typed framework error. `deliverLater` defers delivery in-process until
 // the M6 dispatcher honors it without a signature change.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { OutgoingMessage, Transport } from "../transports/transports";
 import {

@@ -29,7 +29,7 @@ export interface StandardSchema<TOutput = unknown> {
   };
 }
 
-/** Official Standard Schema issue helpers, sealed in @kwiva/core. */
+/** Official Standard Schema issue helpers, sealed in @kwivajs/core. */
 export { getDotPath, SchemaError } from "@standard-schema/utils";
 
 /** Fold Standard Schema issues into a `fields` record (`a.b` → messages). */

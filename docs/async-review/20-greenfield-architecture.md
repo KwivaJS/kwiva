@@ -27,15 +27,15 @@ No new package is required.
 
 ```mermaid
 graph TD
-  core["@kwiva/core<br/>execution metadata · transaction ALS · after-response · errors · backoff"]
-  events["@kwiva/events<br/>event contracts · envelope · local bus · listeners · outbox/inbox contracts"]
-  jobs["@kwiva/jobs<br/>job contracts · queue contract · worker · scheduler · outbox relay · failure store"]
-  pgboss["@kwiva/jobs-pg-boss<br/>durable queue adapter"]
-  workflows["@kwiva/workflows<br/>OpenWorkflow adapter · version registry · event bridge · compensation helper"]
-  data["@kwiva/data<br/>SQL outbox/inbox stores · migrations"]
-  http["@kwiva/http<br/>realtime bridge"]
-  cli["@kwiva/cli<br/>workers · inspector"]
-  testing["@kwiva/testing<br/>fakes · boot harness"]
+  core["@kwivajs/core<br/>execution metadata · transaction ALS · after-response · errors · backoff"]
+  events["@kwivajs/events<br/>event contracts · envelope · local bus · listeners · outbox/inbox contracts"]
+  jobs["@kwivajs/jobs<br/>job contracts · queue contract · worker · scheduler · outbox relay · failure store"]
+  pgboss["@kwivajs/jobs-pg-boss<br/>durable queue adapter"]
+  workflows["@kwivajs/workflows<br/>OpenWorkflow adapter · version registry · event bridge · compensation helper"]
+  data["@kwivajs/data<br/>SQL outbox/inbox stores · migrations"]
+  http["@kwivajs/http<br/>realtime bridge"]
+  cli["@kwivajs/cli<br/>workers · inspector"]
+  testing["@kwivajs/testing<br/>fakes · boot harness"]
 
   events --> core
   jobs --> core
@@ -55,7 +55,7 @@ graph TD
   workflows -. "event bridge via injected handlers" .-> events
 ```
 
-## 3. Shared execution model (in `@kwiva/core`)
+## 3. Shared execution model (in `@kwivajs/core`)
 
 ```ts
 interface ExecutionMetadata {
@@ -85,8 +85,8 @@ const OrderPlaced = defineEvent({
   name: "order.placed",
   version: 1,
   schema: orderPlacedSchema,
-  delivery: "durable",        // "local" (default) | "durable"
-  afterCommit: true,          // only meaningful for local delivery
+  delivery: "durable", // "local" (default) | "durable"
+  afterCommit: true, // only meaningful for local delivery
   broadcast: (e) => `orders.${e.orderId}`,
 });
 ```
@@ -114,13 +114,13 @@ interface EventEnvelope<T> {
 
 ### 4.3 Delivery paths
 
-| API | Guarantee |
-| --- | --- |
-| `emit(event, payload)` | Local, awaited. Listeners run; first failure surfaces |
-| `emitAsync(event, payload)` | Local, after-response / microtask. Best effort, documented |
-| `publish(event, payload)` | Integration: writes the envelope to the outbox inside the caller's transaction; a relay delivers at-least-once |
-| `emitUntil` | Local first-response |
-| `bus.defer(fn)` | Buffered local, discard on failure |
+| API                         | Guarantee                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `emit(event, payload)`      | Local, awaited. Listeners run; first failure surfaces                                                          |
+| `emitAsync(event, payload)` | Local, after-response / microtask. Best effort, documented                                                     |
+| `publish(event, payload)`   | Integration: writes the envelope to the outbox inside the caller's transaction; a relay delivers at-least-once |
+| `emitUntil`                 | Local first-response                                                                                           |
+| `bus.defer(fn)`             | Buffered local, discard on failure                                                                             |
 
 `afterCommit` for local events uses core's transaction ALS (not a separate
 hook). If no transaction is open, delivery is immediate and documented. For
@@ -192,7 +192,12 @@ const SendReceipt = defineJob({
 
 ```ts
 interface QueueBackend {
-  capabilities(): { delayed: boolean; leases: boolean; retries: boolean; priorities: boolean };
+  capabilities(): {
+    delayed: boolean;
+    leases: boolean;
+    retries: boolean;
+    priorities: boolean;
+  };
   enqueue(record: NewJobRecord): Promise<JobRecord>;
   reserve(request: ReserveRequest): Promise<JobRecord[]>;
   extend(id: string, leaseMs: number): Promise<void>;
@@ -260,18 +265,24 @@ permissions and audit.
 Keep OpenWorkflow for v1.
 
 ```ts
-const TicketEscalation = defineWorkflow({
-  name: "ticket.escalation",
-  version: "2",
-  schema: escalationInput,
-  retryPolicy: { maximumAttempts: 3 },
-  concurrencyKey: (input) => `tenant:${input.tenantId}`,
-}, async ({ input, step, run }) => {
-  const ticket = await step.run("load", () => loadTicket(input.ticketId));
-  await step.emit("ticket.escalated", { ticketId: ticket.id });   // memoized + outbox-safe
-  const approval = await step.waitForSignal({ name: "approval", signal: `ticket:${ticket.id}` });
-  await step.run("apply", () => applyEscalation(ticket, approval));
-});
+const TicketEscalation = defineWorkflow(
+  {
+    name: "ticket.escalation",
+    version: "2",
+    schema: escalationInput,
+    retryPolicy: { maximumAttempts: 3 },
+    concurrencyKey: (input) => `tenant:${input.tenantId}`,
+  },
+  async ({ input, step, run }) => {
+    const ticket = await step.run("load", () => loadTicket(input.ticketId));
+    await step.emit("ticket.escalated", { ticketId: ticket.id }); // memoized + outbox-safe
+    const approval = await step.waitForSignal({
+      name: "approval",
+      signal: `ticket:${ticket.id}`,
+    });
+    await step.run("apply", () => applyEscalation(ticket, approval));
+  }
+);
 ```
 
 Additions over today:
@@ -290,15 +301,15 @@ Do not build a workflow DSL. Do not reimplement the engine.
 
 ## 7. Persistence model
 
-| Table | Owner | Purpose |
-| --- | --- | --- |
-| `event_outbox` | `@kwiva/data` (migration) | Reliable integration-event publication |
-| `event_inbox` | `@kwiva/data` | Consumer dedupe |
-| `jobs` / pg-boss schema | pg-boss | Durable job records |
-| `failed_jobs` | `@kwiva/jobs` store contract | Failure inspection |
-| `scheduler_runs` | `@kwiva/jobs` | Distributed scheduler state |
-| `scheduler_locks` | `@kwiva/jobs` | Leader election |
-| OpenWorkflow tables | `@kwiva/workflows` (engine-owned) | Run and step history |
+| Table                   | Owner                               | Purpose                                |
+| ----------------------- | ----------------------------------- | -------------------------------------- |
+| `event_outbox`          | `@kwivajs/data` (migration)         | Reliable integration-event publication |
+| `event_inbox`           | `@kwivajs/data`                     | Consumer dedupe                        |
+| `jobs` / pg-boss schema | pg-boss                             | Durable job records                    |
+| `failed_jobs`           | `@kwivajs/jobs` store contract      | Failure inspection                     |
+| `scheduler_runs`        | `@kwivajs/jobs`                     | Distributed scheduler state            |
+| `scheduler_locks`       | `@kwivajs/jobs`                     | Leader election                        |
+| OpenWorkflow tables     | `@kwivajs/workflows` (engine-owned) | Run and step history                   |
 
 ## 8. Failure and recovery flows
 
@@ -316,15 +327,15 @@ Do not build a workflow DSL. Do not reimplement the engine.
 
 ## 9. Trade-offs
 
-| Decision | Benefit | Cost |
-| --- | --- | --- |
-| Keep OpenWorkflow | Real durability now | Engine coupling, PGLite mirror, upgrade risk |
-| pg-boss as the durable queue | Proven Postgres queue, less code | Opaque semantics, adapter maintenance |
-| Outbox in events, relay in jobs | Correct ownership, acyclic | Needs injected relay seam |
-| No broker in v1 | Operationally simple | Throughput ceiling, polling latency |
-| Metadata in core | One model everywhere | Core grows slightly |
-| At-least-once + inbox | Honest, achievable | Requires idempotent consumers |
-| No workflow DSL | Ordinary TypeScript | Less static structure |
+| Decision                        | Benefit                          | Cost                                         |
+| ------------------------------- | -------------------------------- | -------------------------------------------- |
+| Keep OpenWorkflow               | Real durability now              | Engine coupling, PGLite mirror, upgrade risk |
+| pg-boss as the durable queue    | Proven Postgres queue, less code | Opaque semantics, adapter maintenance        |
+| Outbox in events, relay in jobs | Correct ownership, acyclic       | Needs injected relay seam                    |
+| No broker in v1                 | Operationally simple             | Throughput ceiling, polling latency          |
+| Metadata in core                | One model everywhere             | Core grows slightly                          |
+| At-least-once + inbox           | Honest, achievable               | Requires idempotent consumers                |
+| No workflow DSL                 | Ordinary TypeScript              | Less static structure                        |
 
 ## 10. Explicit non-goals for v1
 

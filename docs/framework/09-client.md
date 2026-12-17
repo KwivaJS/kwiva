@@ -10,7 +10,7 @@ Configure once, import anywhere:
 
 ```ts
 // src/config/client.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   baseUrl: "http://localhost:3000",
@@ -20,7 +20,7 @@ export default defineConfig({
 ```
 
 ```ts
-import { client } from "@kwiva/client";
+import { client } from "@kwivajs/client";
 
 const post = await client.PostsController.get({ params: { id } });
 const created = await client.PostsController.create({
@@ -35,7 +35,7 @@ a route id (`PostsController.get`, `PostsController.create`) and typed by the ro
 error here. One app has one client; alternate clients are not constructed
 (per-call options and env-backed config cover the real cases).
 
-Transport is Eden Treaty at runtime, sealed inside `@kwiva/client`
+Transport is Eden Treaty at runtime, sealed inside `@kwivajs/client`
 (ADR-0012, ADR-0016): the proxy walks treaty paths from generated route
 templates, so app code never touches Eden. Eden's static types target
 Elysia 1.x — Kwiva supplies its own route-tree types over the untyped
@@ -54,7 +54,7 @@ section + generated route map; throws when unconfigured).
 
 `initClient` also accepts an `instance` (`ServerHandle`) option: an
 in-process server whose `handle(request)` the client calls instead of the
-network. `@kwiva/testing`'s `createTestClient` uses it to configure the one
+network. `@kwivajs/testing`'s `createTestClient` uses it to configure the one
 client singleton to talk to a booted app in tests (ADR-0024). App code does
 not construct alternate clients.
 
@@ -168,7 +168,7 @@ reconnects automatically. Subscription hooks re-subscribe on reconnect.
 Subscribe to a server-pushed stream (async generator route):
 
 ```tsx
-import { useWsSubscription, useConnectionState } from "@kwiva/client";
+import { useWsSubscription, useConnectionState } from "@kwivajs/client";
 
 function ChatFeed({ roomId }: { roomId: string }) {
   const { status } = useConnectionState();
@@ -223,7 +223,7 @@ what `completed` observes). Pure server-push streams ack each event.
 Track the WebSocket connection state:
 
 ```tsx
-import { useConnectionState } from "@kwiva/client";
+import { useConnectionState } from "@kwivajs/client";
 
 function ConnectionBadge() {
   const { status } = useConnectionState();
@@ -250,7 +250,7 @@ sees.
 
 ### The hook set
 
-All hooks are direct exports of `@kwiva/client`, bound to the singleton:
+All hooks are direct exports of `@kwivajs/client`, bound to the singleton:
 
 ```ts
 import {
@@ -260,7 +260,7 @@ import {
   useInfiniteList,
   invalidate,
   useForm,
-} from "@kwiva/client";
+} from "@kwivajs/client";
 ```
 
 | Hook              | Use for              | Maps to                          |
@@ -349,7 +349,7 @@ wraps `useMutation` and maps `{ file, files, field, fields }` onto
 ### Prefetch, polling, and persistence
 
 `prefetchRoute(routeId, args?)` warms the shared cache (pair it with
-`setLinkPrefetcher` from `@kwiva/ui`). Polling uses the query option
+`setLinkPrefetcher` from `@kwivajs/ui`). Polling uses the query option
 passthrough (`refetchInterval`). `enableCachePersistence({ storage })`
 hydrates the cache once and writes throttled snapshots (default 24h
 `maxAge`); the returned disposer stops writes, `clearPersistedCache()`
@@ -397,14 +397,14 @@ reuses the server data instead of fetching it again.
 
 ### Query cache lifecycle
 
-Beyond the hooks, `@kwiva/client` exposes the cache lifecycle for SSR and
+Beyond the hooks, `@kwivajs/client` exposes the cache lifecycle for SSR and
 identity switches:
 
 - `flushQueryClient(client)` awaits in-flight queries without rejecting on
   individual failures.
 - `clearQueryCache(client?)` empties the in-memory cache (logout, tenant
   switch); pair it with `clearPersistedCache()` when persistence is enabled.
-- `createQueryRendering()` returns the opaque adapter `@kwiva/ui` consumes
+- `createQueryRendering()` returns the opaque adapter `@kwivajs/ui` consumes
   (`createClient` / `flush` / `dehydrate`) so the query engine stays sealed
   here.
 - `createQueryClient` / `getQueryClient` / `dehydrateClient` /

@@ -6,8 +6,8 @@
 // `vector` field and the embedding must be a finite `number[]` matching the
 // declared dimensions.
 
-import { KwivaError } from "@kwiva/core";
-import type { FieldDefinition } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
+import type { FieldDefinition } from "@kwivajs/core";
 
 import type { BoundModel } from "../../model/define-model";
 import type { FieldsRecord } from "../../model/fields";

@@ -1,7 +1,7 @@
 // Built-in job middleware — throttle, withoutOverlap,
 // skipIfBatchCancelled (M6, B1; Laravel job-middleware equivalents).
 
-import { currentBatchId } from "@kwiva/core";
+import { currentBatchId } from "@kwivajs/core";
 
 import type { JobExecutionContext, JobMiddleware } from "../job/definition";
 import { isBatchCancelled } from "../batch/state";

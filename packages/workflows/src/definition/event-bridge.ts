@@ -5,9 +5,9 @@
 // `emitFromStep` publishes from inside `step.run`, so a replayed workflow does
 // not publish twice.
 //
-// The source is structural: @kwiva/workflows does not import @kwiva/events.
+// The source is structural: @kwivajs/workflows does not import @kwivajs/events.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type { OwStep } from "../engine";
 import type { AnyWorkflowDefinition } from "./define-workflow";
@@ -18,10 +18,7 @@ export interface WorkflowEventSource {
   readonly name?: string;
   on(
     listener: string,
-    handler: (
-      payload: Record<string, unknown>,
-      envelope?: unknown
-    ) => unknown
+    handler: (payload: Record<string, unknown>, envelope?: unknown) => unknown
   ): () => void;
 }
 
@@ -36,8 +33,7 @@ export interface WorkflowTriggerOptions<RawInput> {
 
 /** A bare event source or an explicit trigger declaration. */
 export type WorkflowTrigger<RawInput> =
-  | WorkflowEventSource
-  | WorkflowTriggerOptions<RawInput>;
+  WorkflowEventSource | WorkflowTriggerOptions<RawInput>;
 
 /** Normalized trigger stored on the workflow definition. */
 export interface NormalizedWorkflowTrigger<RawInput> {

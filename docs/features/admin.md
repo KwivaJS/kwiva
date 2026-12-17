@@ -1,6 +1,6 @@
 # Kwiva Admin (Panel Builder) Implementation Plan
 
-> **SUPERSEDED — 2026-11-28.** `@kwiva/admin` is merged into `@kwiva/panel`.
+> **SUPERSEDED — 2026-11-28.** `@kwivajs/admin` is merged into `@kwivajs/panel`.
 > This document is kept only as historical rationale for Nova/Filament-style
 > resources, actions, lenses, metrics and widgets. The canonical plans are
 > `docs/features/panel.md` and `docs/features/ui-kit.md`. Its ADR block was
@@ -11,9 +11,9 @@
 
 **Goal:** Build Kwiva Admin as a separately installed, opinionated panel builder for Kwiva apps. It combines Nova-style resources, actions, filters, lenses, metrics, custom tools, authorization, and inline relationships with Filament-style panels, schemas, forms, infolists, tables, actions, widgets, notifications, and plugin composition, while compiling everything through Kwiva’s in-built, opt-in Studio surface and its frozen model IR.
 
-**Architecture:** Add `@kwiva/admin` as a separate package with browser, manifest, server, and build subpaths. Admin descriptors are declared with `defineX` factories under default folders, compiled by the CLI into a deterministic `AdminManifest`, and lowered into in-built Studio screen descriptors plus concrete generated `/admin/**` pages. Admin never reimplements CRUD; it owns the back-office composition layer. Studio remains the in-built, opt-in generated UI surface, not a separate app or hosted control plane.
+**Architecture:** Add `@kwivajs/admin` as a separate package with browser, manifest, server, and build subpaths. Admin descriptors are declared with `defineX` factories under default folders, compiled by the CLI into a deterministic `AdminManifest`, and lowered into in-built Studio screen descriptors plus concrete generated `/admin/**` pages. Admin never reimplements CRUD; it owns the back-office composition layer. Studio remains the in-built, opt-in generated UI surface, not a separate app or hosted control plane.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/studio` as the in-built generated-screen engine, `@kwiva/ui-kit` as the sole owner of Base UI and Tailwind, `@kwiva/core` model IR, `@kwiva/auth` policies and gates, `@kwiva/client` hooks, `@kwiva/http` controllers, `@kwiva/jobs` queued actions, `@kwiva/events` notifications, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwivajs/studio` as the in-built generated-screen engine, `@kwivajs/ui-kit` as the sole owner of Base UI and Tailwind, `@kwivajs/core` model IR, `@kwivajs/auth` policies and gates, `@kwivajs/client` hooks, `@kwivajs/http` controllers, `@kwivajs/jobs` queued actions, `@kwivajs/events` notifications, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -30,21 +30,21 @@
 
 **Document map:** This file covers the separately installed Admin panel builder. See `docs/features/studio.md` for the in-built, opt-in embedded UI engine, `docs/features/cms.md` for the separately installed CMS package built on Admin, `docs/features/cloud.md` for the hosted control plane, and `docs/features/ai-builder.md` for the Lovable-like app builder.
 
-**Audience and outcome:** This plan is for framework and package maintainers. After implementation, an app installs `@kwiva/admin`, enables `src/config/admin.ts`, declares panels and resources with `defineX` factories, and gets a polished back office with resources, forms, tables, actions, lenses, metrics, widgets, dashboards, and policies. The same generated Admin UI works in local Bun, Neon Functions, and Cloudflare Workers builds.
+**Audience and outcome:** This plan is for framework and package maintainers. After implementation, an app installs `@kwivajs/admin`, enables `src/config/admin.ts`, declares panels and resources with `defineX` factories, and gets a polished back office with resources, forms, tables, actions, lenses, metrics, widgets, dashboards, and policies. The same generated Admin UI works in local Bun, Neon Functions, and Cloudflare Workers builds.
 
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
 - Studio is in-built and opt-in. It is enabled with `src/config/studio.ts` and its generated screen engine is available to installed packages. Admin is a separate package and is never merged into the framework core.
-- App code imports only `@kwiva/*`. Base UI, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, and MCP SDK imports stay in their owning packages.
+- App code imports only `@kwivajs/*`. Base UI, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, and MCP SDK imports stay in their owning packages.
 - Every public app-facing construct ships as a `defineX` factory plus a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
-- The `@kwiva/*` package dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` package dependency graph is strictly acyclic. `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`. Admin consumes model references; it does not change their core shape.
 - Configuration uses one `defineConfig` file per section under `src/config/`, with file name equal to the section key.
 - Public barrel exports are additive-only. Existing symbols are never removed or renamed in additive work.
 - New source files are at most 400 lines. New non-test functions are at most 80 lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime code goes through `@kwiva/core`’s logger. Do not add ad-hoc `console.log`.
+- Logging in framework runtime code goes through `@kwivajs/core`’s logger. Do not add ad-hoc `console.log`.
 - Generated source contains no timestamps, absolute local paths, credentials, connection strings, provider tokens, or management API secrets.
 - Admin never imports a provider SDK or management client. Provider build packages only inject generated app artifacts.
 - Admin does not replace Kwiva auth, policies, gates, tenancy, or the existing REST surface.
@@ -67,18 +67,18 @@ Admin is not any of the following:
 - A visual layout editor or runtime UI descriptor store.
 - A provider dashboard for Neon, Cloudflare, domains, deployments, or secrets.
 - An AI chat that edits source code.
-- A content authoring system. That is the role of the separately installed `@kwiva/cms` package.
+- A content authoring system. That is the role of the separately installed `@kwivajs/cms` package.
 - A plugin runtime. CMS extension families register Admin panels and pages through Admin primitives; they do not introduce a second UI descriptor system.
 - A hosted product. That is the role of Kwiva Cloud.
 
-| Concern                                                                | Owner                           | Packaging            | Document                      |
-| ---------------------------------------------------------------------- | ------------------------------- | -------------------- | ----------------------------- |
-| Embedded generated CRUD and ops UI derived from the model IR           | `@kwiva/studio`                 | In-built, opt-in     | `docs/features/studio.md`     |
-| Curated back-office panels, resources, actions, lenses, metrics, tools | `@kwiva/admin`                  | Separate package     | This plan                     |
-| Content authoring and delivery                                         | `@kwiva/cms`                    | Separate package     | `docs/features/cms.md`        |
-| CMS extension panels (commerce, forms, SEO, security, backups, etc.)   | `@kwiva/cms-*`                  | Separate packages    | `docs/features/cms.md`        |
-| Hosted projects, deployments, domains, security, observability         | `@kwiva/cloud`, `@kwiva/deploy` | Hosted product       | `docs/features/cloud.md`      |
-| Prompt-to-app generation                                               | `@kwiva/ai`                     | Cloud-hosted builder | `docs/features/ai-builder.md` |
+| Concern                                                                | Owner                               | Packaging            | Document                      |
+| ---------------------------------------------------------------------- | ----------------------------------- | -------------------- | ----------------------------- |
+| Embedded generated CRUD and ops UI derived from the model IR           | `@kwivajs/studio`                   | In-built, opt-in     | `docs/features/studio.md`     |
+| Curated back-office panels, resources, actions, lenses, metrics, tools | `@kwivajs/admin`                    | Separate package     | This plan                     |
+| Content authoring and delivery                                         | `@kwivajs/cms`                      | Separate package     | `docs/features/cms.md`        |
+| CMS extension panels (commerce, forms, SEO, security, backups, etc.)   | `@kwivajs/cms-*`                    | Separate packages    | `docs/features/cms.md`        |
+| Hosted projects, deployments, domains, security, observability         | `@kwivajs/cloud`, `@kwivajs/deploy` | Hosted product       | `docs/features/cloud.md`      |
+| Prompt-to-app generation                                               | `@kwivajs/ai`                       | Cloud-hosted builder | `docs/features/ai-builder.md` |
 
 ### 0.1 Relationship to Studio
 
@@ -117,7 +117,7 @@ Build a panel builder that satisfies eight promises:
 5. **Nova/Filament feature depth:** resources, actions, filters, lenses, metrics, custom tools, custom fields, search, notifications, inline relationships, conditional fields, multiple panels, schemas, tables, forms, infolists, and widgets.
 6. **One app in every runtime:** the same Admin manifest and assets work under Bun dev, Neon Functions, and Cloudflare Workers.
 7. **Brandable but replaceable:** apps can override tokens, navigation, fields, tables, actions, widgets, whole pages, and tools.
-8. **Separately installed:** `@kwiva/admin` is never required by framework core and is never required by apps that only use Studio.
+8. **Separately installed:** `@kwivajs/admin` is never required by framework core and is never required by apps that only use Studio.
 
 Include as much as possible by designing the full inventory now, tagging every item with a tier and wave, and shipping V1 and V1.x in contiguous waves. Later features stay behind explicit adapters so they do not distort V1.
 
@@ -128,11 +128,11 @@ Include as much as possible by designing the full inventory now, tagging every i
 The active repo has 19 packages:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
-@kwiva/mail-smtp, @kwiva/store-redis
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/jobs, @kwivajs/events, @kwivajs/mail, @kwivajs/cli,
+@kwivajs/testing, @kwivajs/storage, @kwivajs/search, @kwivajs/mcp,
+@kwivajs/auth, @kwivajs/jobs-pg-boss, @kwivajs/mail-resend,
+@kwivajs/mail-smtp, @kwivajs/store-redis
 ```
 
 The provider packages are config-selected adapters with internal builders and
@@ -141,15 +141,15 @@ installers; none is an app-facing `defineX` factory.
 The following packages are proposed or planned and do not exist yet:
 
 ```text
-@kwiva/ui-kit
-@kwiva/studio
-@kwiva/admin
-@kwiva/cms
-@kwiva/deploy
-@kwiva/cloud
-@kwiva/ai
-@kwiva/neon
-@kwiva/cloudflare
+@kwivajs/ui-kit
+@kwivajs/studio
+@kwivajs/admin
+@kwivajs/cms
+@kwivajs/deploy
+@kwivajs/cloud
+@kwivajs/ai
+@kwivajs/neon
+@kwivajs/cloudflare
 ```
 
 Studio is in-built and opt-in in product terms. It remains a framework-owned package in the implementation plan, but apps enable its surface through `src/config/studio.ts` and do not install a separate product. Admin and CMS are separately installed packages.
@@ -173,7 +173,7 @@ Studio is in-built and opt-in in product terms. It remains a framework-owned pac
   - `studioScreens`
   - `studioActions`
   - `studioWidgets`
-- Server controller through `@kwiva/studio/server`.
+- Server controller through `@kwivajs/studio/server`.
 - Per-model abilities derived from the pluralized model segment.
 - Tenant filtering from `currentTenant()` and `tenantField`.
 - Audit sink for create, update, delete, restore, purge, impersonation, and tenant bypass.
@@ -222,12 +222,12 @@ Important gate facts:
 | Reference feature                           | Source   | Kwiva Admin response                                                             |
 | ------------------------------------------- | -------- | -------------------------------------------------------------------------------- |
 | Resource management with all relation types | Nova     | `defineAdminResource` compiles to Studio screen descriptors and relation panels. |
-| Actions, including queued actions           | Nova     | `defineAdminAction` with sync or queued execution through `@kwiva/jobs`.         |
+| Actions, including queued actions           | Nova     | `defineAdminAction` with sync or queued execution through `@kwivajs/jobs`.       |
 | Filters and soft-deleted resource filter    | Nova     | `defineAdminFilter`; trashed state comes from model IR and Studio.               |
 | Lenses with custom query control            | Nova     | `defineAdminLens` with typed, whitelisted query descriptors.                     |
 | Metrics and cards                           | Nova     | `defineAdminMetric` and `defineAdminWidget`.                                     |
 | Custom tools                                | Nova     | `defineAdminTool` with generated route shell.                                    |
-| Authorization integrated with policies      | Nova     | Reuse `@kwiva/auth` abilities; no separate admin role string.                    |
+| Authorization integrated with policies      | Nova     | Reuse `@kwivajs/auth` abilities; no separate admin role string.                  |
 | Custom fields                               | Nova     | `defineAdminField`; packaged custom fields are V1.x.                             |
 | Powerful search                             | Nova     | Additive REST query contract from Studio S4 plus Postgres FTS where configured.  |
 | Notifications                               | Nova     | `defineAdminNotification` over events, mail, and in-app toast/region.            |
@@ -236,7 +236,7 @@ Important gate facts:
 | Panel builder and multiple panels           | Filament | `defineAdminPanel` with independent base path, guard, and navigation.            |
 | Schemas, forms, infolists, tables, actions  | Filament | Admin descriptors compile to UI-kit patterns; no new UI engine.                  |
 | Widgets and dashboard                       | Filament | `defineAdminWidget` plus generated dashboard.                                    |
-| Token-based styling                         | Filament | Theme tokens in `@kwiva/ui-kit`; no separate CSS engine.                         |
+| Token-based styling                         | Filament | Theme tokens in `@kwivajs/ui-kit`; no separate CSS engine.                       |
 | Plugin ecosystem                            | Filament | App-local custom fields/tools in V1; packaged extensions in V1.x.                |
 
 ### 3.6 ADR numbering conflict
@@ -309,42 +309,42 @@ Interpretation of include as much as possible: design the full inventory now, sh
 Admin is a separate package. Arrows mean depends on.
 
 ```text
-@kwiva/admin → @kwiva/studio
-             → @kwiva/ui-kit
-             → @kwiva/core
-             → @kwiva/auth
-             → @kwiva/client
-             → @kwiva/data
-             → @kwiva/http
-             → @kwiva/jobs
-             → @kwiva/events
-             → @kwiva/mail
+@kwivajs/admin → @kwivajs/studio
+             → @kwivajs/ui-kit
+             → @kwivajs/core
+             → @kwivajs/auth
+             → @kwivajs/client
+             → @kwivajs/data
+             → @kwivajs/http
+             → @kwivajs/jobs
+             → @kwivajs/events
+             → @kwivajs/mail
 
-@kwiva/cli     → @kwiva/admin/manifest, @kwiva/admin/build
-@kwiva/testing → @kwiva/admin
-@kwiva/cms     → @kwiva/admin
+@kwivajs/cli     → @kwivajs/admin/manifest, @kwivajs/admin/build
+@kwivajs/testing → @kwivajs/admin
+@kwivajs/cms     → @kwivajs/admin
 provider builds → generated artifacts only
 ```
 
 Rules:
 
-- `@kwiva/admin` is not a dependency of `@kwiva/core`, `@kwiva/studio`, or any provider package.
-- `@kwiva/admin` never imports `@kwiva/cli`, `@kwiva/cloud`, `@kwiva/neon`, or `@kwiva/cloudflare`.
-- `@kwiva/cli` imports only the pure `/manifest` and `/build` subpaths for deterministic generation.
-- `@kwiva/testing` may import `@kwiva/admin/server` for boot-seam validation and controller registration.
+- `@kwivajs/admin` is not a dependency of `@kwivajs/core`, `@kwivajs/studio`, or any provider package.
+- `@kwivajs/admin` never imports `@kwivajs/cli`, `@kwivajs/cloud`, `@kwivajs/neon`, or `@kwivajs/cloudflare`.
+- `@kwivajs/cli` imports only the pure `/manifest` and `/build` subpaths for deterministic generation.
+- `@kwivajs/testing` may import `@kwivajs/admin/server` for boot-seam validation and controller registration.
 - Provider build packages inject generated Admin source with `Bun.build({ files })`, the same mechanism used for Studio.
-- Adding opaque Admin unit kinds to `@kwiva/core` is additive and engine-free.
+- Adding opaque Admin unit kinds to `@kwivajs/core` is additive and engine-free.
 
 ### 5.2 Public subpaths
 
-| Subpath                 | Runtime            | Exports                                                                                                                                                                                                                                                                 | Rule                                                                                                        |
-| ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@kwiva/admin`          | Browser and SSR    | `defineAdminPanel`, `defineAdminResource`, `defineAdminField`, `defineAdminAction`, `defineAdminFilter`, `defineAdminLens`, `defineAdminMetric`, `defineAdminWidget`, `defineAdminPage`, `defineAdminTool`, `defineAdminNotification`, shell components, helpers, types | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                                                     |
-| `@kwiva/admin/manifest` | Browser and server | `AdminManifest`, descriptor builders, merge and dedupe helpers, validation for generated source                                                                                                                                                                         | Pure and deterministic. No React-only types in server-critical paths.                                       |
-| `@kwiva/admin/server`   | Server only        | `createAdminController`, config validation, adapter interfaces, action runner, audit sink, policy scoping                                                                                                                                                               | May use `@kwiva/http`, `@kwiva/data`, auth, jobs, events, mail. No Bun-specific import and no provider SDK. |
-| `@kwiva/admin/build`    | Build time         | Deterministic codegen descriptors and asset descriptor                                                                                                                                                                                                                  | Owns no engine. No React imports. Consumed by CLI and provider builds through generated output.             |
+| Subpath                   | Runtime            | Exports                                                                                                                                                                                                                                                                 | Rule                                                                                                            |
+| ------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `@kwivajs/admin`          | Browser and SSR    | `defineAdminPanel`, `defineAdminResource`, `defineAdminField`, `defineAdminAction`, `defineAdminFilter`, `defineAdminLens`, `defineAdminMetric`, `defineAdminWidget`, `defineAdminPage`, `defineAdminTool`, `defineAdminNotification`, shell components, helpers, types | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                                                         |
+| `@kwivajs/admin/manifest` | Browser and server | `AdminManifest`, descriptor builders, merge and dedupe helpers, validation for generated source                                                                                                                                                                         | Pure and deterministic. No React-only types in server-critical paths.                                           |
+| `@kwivajs/admin/server`   | Server only        | `createAdminController`, config validation, adapter interfaces, action runner, audit sink, policy scoping                                                                                                                                                               | May use `@kwivajs/http`, `@kwivajs/data`, auth, jobs, events, mail. No Bun-specific import and no provider SDK. |
+| `@kwivajs/admin/build`    | Build time         | Deterministic codegen descriptors and asset descriptor                                                                                                                                                                                                                  | Owns no engine. No React imports. Consumed by CLI and provider builds through generated output.                 |
 
-Do not put server-only code in `@kwiva/admin` or browser components in `@kwiva/admin/server`. The barrel-surface gate snapshots all entry points.
+Do not put server-only code in `@kwivajs/admin` or browser components in `@kwivajs/admin/server`. The barrel-surface gate snapshots all entry points.
 
 ### 5.3 File and artifact map
 
@@ -439,14 +439,14 @@ dist/admin.js
 dist/admin.css
 ```
 
-Provider builds inject generated modules only. They never import `@kwiva/admin` runtime code into build packages.
+Provider builds inject generated modules only. They never import `@kwivajs/admin` runtime code into build packages.
 
 ### 5.4 Config section
 
 Default file: `src/config/admin.ts`.
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig<AdminConfig>({
   enabled: true,
@@ -495,7 +495,7 @@ All factories use convention-based naming. The const name is the identity and mu
 
 ```ts
 // src/app/admin/resources/posts-admin-resource.ts
-import { defineAdminResource } from "@kwiva/admin";
+import { defineAdminResource } from "@kwivajs/admin";
 import { Post } from "../../models/post";
 import { OperationsPanel } from "../panels/operations-admin-panel";
 
@@ -520,7 +520,7 @@ export const PostsAdminResource = defineAdminResource(Post, {
 
 ```ts
 // src/app/admin/actions/publish-posts-admin-action.ts
-import { defineAdminAction } from "@kwiva/admin";
+import { defineAdminAction } from "@kwivajs/admin";
 
 export const PublishPostsAdminAction = defineAdminAction({
   label: "Publish",
@@ -610,14 +610,14 @@ adminTools
 adminNotifications
 ```
 
-Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwiva/admin` import in core.
+Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwivajs/admin` import in core.
 
 `packages/testing/src/boot/boot-app-root.ts` does the real wiring:
 
 1. Validate `config.admin`.
 2. Load discovered Admin units.
 3. Build `adminManifest` with an explicit option taking precedence over discovery.
-4. Create the Admin controller through `@kwiva/admin/server`.
+4. Create the Admin controller through `@kwivajs/admin/server`.
 5. Register generated additive pages.
 6. Apply Studio integration and conflict policy.
 
@@ -625,7 +625,7 @@ CLI codegen emits concrete additive pages through `definePage(path, ...)`. Route
 
 ### 5.8 Security model
 
-1. **Shell guard:** every Admin page and API request calls `can(guard)` from `@kwiva/auth`. `requireAuth` runs first. An absent ability denies access.
+1. **Shell guard:** every Admin page and API request calls `can(guard)` from `@kwivajs/auth`. `requireAuth` runs first. An absent ability denies access.
 2. **Panel guard:** each panel has its own ability. A user authorized for `/admin` is not automatically authorized for `/support`.
 3. **Resource abilities:** derived from Studio model abilities: `{segment}.view`, `.create`, `.update`, `.delete`, `.restore`, `.forceDelete`, `.export`, `.audit`, `.attach`, `.detach`.
 4. **Action abilities:** `defineAdminAction.ability` is checked when enqueued and again when queued work executes.
@@ -646,10 +646,10 @@ CLI codegen emits concrete additive pages through `definePage(path, ...)`. Route
 defineAdmin* units under default folders
   → core discovery
   → admin.manifest.gen.ts + admin-pages.gen.ts
-  → shared boot seam (@kwiva/testing/boot)
+  → shared boot seam (@kwivajs/testing/boot)
   → Admin controller + additive pages
   → Studio screen engine + UI-kit components
-  → typed REST routes + @kwiva/client hooks
+  → typed REST routes + @kwivajs/client hooks
   → policy, tenant, action, audit, and notification middleware on every request
 ```
 
@@ -658,7 +658,7 @@ Admin is a client of the same REST surface as the app. It does not create a para
 ### 5.10 Deployment-target parity
 
 - Dev writes generated modules to `src/.kwiva/`.
-- `@kwiva/neon/build` and `@kwiva/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
+- `@kwivajs/neon/build` and `@kwivajs/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
 - Asset URLs come from the Admin asset manifest, never from disk paths.
 - Bundles contain no `bun` specifier, no `node:fs` in browser code, no source-tree path, and no connection string or secret literal.
 - Queued actions declare non-durable limitations through capability badges when the host adapter cannot guarantee durability.
@@ -708,7 +708,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Row, bulk, and global actions [V1/AD5]
 - [ ] Confirmation dialogs and danger labels [V1/AD5]
 - [ ] Synchronous actions through typed client calls [V1/AD5]
-- [ ] Queued actions through `@kwiva/jobs` [V1/AD5]
+- [ ] Queued actions through `@kwivajs/jobs` [V1/AD5]
 - [ ] Action request records and replay protection [V1/AD5]
 - [ ] Reauthorization inside queued jobs [V1/AD5]
 - [ ] Action audit rows with redacted input diffs [V1/AD5]
@@ -729,13 +729,13 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] `defineAdminTool` for generated custom tool shells [V1/AD6]
 - [ ] In-app notification center [V1/AD5]
 - [ ] Flash notifications [V1/AD5]
-- [ ] Database notifications through `@kwiva/data` [V1/AD5]
-- [ ] Mail notifications through `@kwiva/mail` [V1.x/AD7]
-- [ ] Broadcast notifications through `@kwiva/http` channels [V1.x/AD7]
+- [ ] Database notifications through `@kwivajs/data` [V1/AD5]
+- [ ] Mail notifications through `@kwivajs/mail` [V1.x/AD7]
+- [ ] Broadcast notifications through `@kwivajs/http` channels [V1.x/AD7]
 
 ### 6.7 Customization and extensions
 
-- [ ] Token-based theming through `@kwiva/ui-kit` [V1/AD2]
+- [ ] Token-based theming through `@kwivajs/ui-kit` [V1/AD2]
 - [ ] Navigation overrides [V1/AD2]
 - [ ] Field, table, and form overrides [V1/AD3]
 - [ ] Resource, action, lens, metric, and widget replacement by const reference [V1/AD5]
@@ -768,14 +768,14 @@ Each wave ends with a green local gate, a small changeset, and no provider-manag
 
 **Produces:** written decisions that unblock AD1.
 
-- [ ] **Step 1: Confirm package placement.** Record that Studio is in-built and opt-in, while `@kwiva/admin` is a separate installed package.
+- [ ] **Step 1: Confirm package placement.** Record that Studio is in-built and opt-in, while `@kwivajs/admin` is a separate installed package.
 - [ ] **Step 2: Confirm the default base path.** Use `/admin` for the primary panel and configurable base paths for additional panels.
 - [ ] **Step 3: Confirm the Studio relationship.** Admin compiles through Studio screen descriptors; it does not fork CRUD.
 - [ ] **Step 4: Confirm Studio integration modes.** Use `manifest-only`, `mount`, and `disabled` as defined in section 5.4.
 - [ ] **Step 5: Confirm default conflict policy.** Use `admin-wins-redirect-studio`.
 - [ ] **Step 6: Confirm descriptor policy.** V1 descriptors are source-only; no runtime UI descriptor store.
 - [ ] **Step 7: Confirm query safety.** No raw SQL lenses or metrics in V1.
-- [ ] **Step 8: Confirm package names and subpaths.** Use `@kwiva/admin@0.0.1` with `.`, `/manifest`, `/server`, and `/build`.
+- [ ] **Step 8: Confirm package names and subpaths.** Use `@kwivajs/admin@0.0.1` with `.`, `/manifest`, `/server`, and `/build`.
 - [ ] **Step 9: Use the resolved ADR numbering.** Admin draws from ADR-0074
       through ADR-0079 in the ADR-0025 registry.
 - [ ] **Step 10: Commit the decision record.**
@@ -805,7 +805,7 @@ git commit -m "docs(admin): confirm panel builder scope and decisions"
 
 - [ ] **Step 1: Scaffold the package** with all subpaths and domain folders.
 - [ ] **Step 2: Implement manifest types and builders** with deterministic sorting and dedupe.
-- [ ] **Step 3: Implement `validateAdminManifest`** and export it from `@kwiva/admin/manifest`.
+- [ ] **Step 3: Implement `validateAdminManifest`** and export it from `@kwivajs/admin/manifest`.
 - [ ] **Step 4: Add opaque core unit kinds** for all eleven Admin construct types. Do not import Admin in core.
 - [ ] **Step 5: Add the eleven factories** with suffix validation and frozen return values.
 - [ ] **Step 6: Add the eleven CLI generator targets** using existing generator helpers.
@@ -842,7 +842,7 @@ git commit -m "feat(admin): add panel builder contracts and generators"
 - Consumes: `AdminManifest`, core unit kinds, Studio config and asset manifest.
 - Produces: `AdminConfig`, `createAdminController`, generated dashboard and custom page routes.
 
-- [ ] **Step 1: Implement `validateAdminConfig`** in `@kwiva/admin/server`.
+- [ ] **Step 1: Implement `validateAdminConfig`** in `@kwivajs/admin/server`.
 - [ ] **Step 2: Implement `defineAdminPanel`** with base path, ability, title, and order.
 - [ ] **Step 3: Implement `createAdminController`** with shell guard and health route.
 - [ ] **Step 4: Add CLI codegen** that emits `admin.manifest.gen.ts`, `admin-pages.gen.ts`, `admin.assets.gen.ts`, and `entry.admin.tsx`.
@@ -850,7 +850,7 @@ git commit -m "feat(admin): add panel builder contracts and generators"
 - [ ] **Step 6: Extend the boot seam** with `adminManifest`, validate config, mount controller, and register generated pages. Keep `enabled: false` a true no-op.
 - [ ] **Step 7: Implement `AdminShell`, `Sidebar`, `Topbar`, `Breadcrumbs`, and `CommandPalette`.**
 - [ ] **Step 8: Implement multiple panels** with independent guards and navigation.
-- [ ] **Step 9: Add theme token overrides** through `@kwiva/ui-kit`.
+- [ ] **Step 9: Add theme token overrides** through `@kwivajs/ui-kit`.
 - [ ] **Step 10: Write tests** for config validation, panel guards, generated routes, deny-by-default, no Studio routes in `manifest-only`, and no Admin chunk on public pages.
 - [ ] **Step 11: Run gates and commit.**
 
@@ -920,7 +920,7 @@ git commit -m "feat(admin): add filters lenses and search"
 - [ ] **Step 1: Implement `defineAdminAction`** with row, bulk, and global scopes.
 - [ ] **Step 2: Add confirmation dialogs, danger labels, and disabled reasons.**
 - [ ] **Step 3: Add sync action execution** through typed client calls.
-- [ ] **Step 4: Add queued action execution** through `@kwiva/jobs`.
+- [ ] **Step 4: Add queued action execution** through `@kwivajs/jobs`.
 - [ ] **Step 5: Add `AdminActionRequest` records** and replay protection.
 - [ ] **Step 6: Reauthorize queued actions inside the job before execution.**
 - [ ] **Step 7: Implement `defineAdminMetric`** with typed aggregation descriptors.
@@ -1014,7 +1014,7 @@ Required E2E checks:
 
 ## 9. Documentation and release updates
 
-- [ ] `docs/framework/06-package-map.md`: add `@kwiva/admin`, its subpaths, ownership, and dependency edges.
+- [ ] `docs/framework/06-package-map.md`: add `@kwivajs/admin`, its subpaths, ownership, and dependency edges.
 - [ ] `docs/framework/07-feature-catalog.md`: add all Admin factories with suffixes, folders, and generators.
 - [ ] `docs/framework/project-structure.md`: add `src/app/admin/*` and `src/config/admin.ts`.
 - [ ] `docs/features/studio.md`: link to Admin and document Studio lowering.
@@ -1065,7 +1065,7 @@ numbers below are planning labels only.
 
 Admin is complete when all of the following are true:
 
-1. `@kwiva/admin` is a separately installed package with `.`, `/manifest`, `/server`, and `/build` subpaths.
+1. `@kwivajs/admin` is a separately installed package with `.`, `/manifest`, `/server`, and `/build` subpaths.
 2. Studio remains in-built and opt-in; Admin consumes its compiler without forking CRUD.
 3. Every public Admin construct has a `defineX` factory and a `kwiva make:*` generator.
 4. The Admin manifest is deterministic, validated, and additive-only.

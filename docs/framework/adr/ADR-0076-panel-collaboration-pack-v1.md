@@ -2,7 +2,7 @@
 title: ADR-0076 — Collaboration pack ships in V1
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/data, @kwiva/storage
+scope: @kwivajs/panel, @kwivajs/data, @kwivajs/storage
 ---
 
 # ADR-0076 — Collaboration pack ships in V1
@@ -27,7 +27,7 @@ tables in §7.2. `kwiva panel:install --features=core,imports,comments` creates
 only the selected tables.
 
 D3 — Installation is idempotent, and `kwiva panel:doctor` reports missing or
-drifted tables. Migrations are authored in `@kwiva/data`, never as raw SQL.
+drifted tables. Migrations are authored in `@kwivajs/data`, never as raw SQL.
 
 D4 — Attachments use storage signed URLs with short TTLs. Comments and rich text
 render as escaped text or sanitized Markdown; no raw HTML field exists in V1.
@@ -66,7 +66,7 @@ Trade-offs:
   and imports/exports visibly incomplete.
 - **Always install every table.** Rejected: apps that do not use shares should
   not carry the table or its pruning job.
-- **A separate `@kwiva/panel-collaboration` package.** Rejected: it would split
+- **A separate `@kwivajs/panel-collaboration` package.** Rejected: it would split
   the manifest, abilities and audit sink for no boundary benefit.
 
 ## References

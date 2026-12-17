@@ -1,8 +1,8 @@
 // DDL apply — IR→DDL compilation shared by `migrateGenerate` and test
 // schema sync, plus the Kysely column-emitter helpers.
 
-import { toSnakeCase } from "@kwiva/core";
-import type { FieldKind, ModelDefinition, OnDeleteAction } from "@kwiva/core";
+import { toSnakeCase } from "@kwivajs/core";
+import type { FieldKind, ModelDefinition, OnDeleteAction } from "@kwivajs/core";
 
 import { fkColumn } from "../../query/naming";
 import { sql } from "../../dialect/kysely";

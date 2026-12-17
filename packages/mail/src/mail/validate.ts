@@ -1,6 +1,6 @@
 // Mail section validation — `src/config/mail.ts` (ADR-0013).
 
-import { checkEnvRefs } from "@kwiva/core";
+import { checkEnvRefs } from "@kwivajs/core";
 
 import type { MailConfig } from "./config";
 

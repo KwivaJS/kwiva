@@ -1,6 +1,6 @@
-import { defineService, getKv, KwivaError, NotFoundError } from "@kwiva/core";
-import { emit } from "@kwiva/events";
-import { getStorage, type DiskLike } from "@kwiva/storage";
+import { defineService, getKv, KwivaError, NotFoundError } from "@kwivajs/core";
+import { emit } from "@kwivajs/events";
+import { getStorage, type DiskLike } from "@kwivajs/storage";
 
 import type { AttachmentView } from "#/app/contracts";
 import { AttachmentAddedEvent } from "#/modules/desk/events/attachment-added";

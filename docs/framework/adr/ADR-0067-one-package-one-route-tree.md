@@ -2,7 +2,7 @@
 title: ADR-0067 — One package, one route tree
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/core, @kwiva/ui, @kwiva/cli
+scope: @kwivajs/panel, @kwivajs/core, @kwivajs/ui, @kwivajs/cli
 ---
 
 # ADR-0067 — One package, one route tree
@@ -28,7 +28,7 @@ paths fail.
 
 D3 — Panel routes are emitted as real page files under `src/.kwiva/pages/panel/**`.
 They are ordinary discovered pages, so route-tree entries, typed links, layouts,
-hydration and the asset manifest come from the existing `@kwiva/ui` pipeline.
+hydration and the asset manifest come from the existing `@kwivajs/ui` pipeline.
 There is no separate Panel client entry, hydration root or asset system.
 
 D4 — `{base}/{resource}` uses the model's REST segment as its default slug
@@ -37,7 +37,7 @@ to escape a reserved word or a collision. Reserved slugs (`pages`, `tools`,
 `settings`, `notifications`, `audit`, `search`, `imports`, `exports`, `_rpc`) are
 validated at build time.
 
-D5 — `@kwiva/core` gains one `panel` discovery kind, not eighteen. It is
+D5 — `@kwivajs/core` gains one `panel` discovery kind, not eighteen. It is
 recursive like `pages`, accepts only objects tagged with a Panel descriptor kind
 through a generic `accept` predicate, and maps to one additive
 `AppDefinition.panel?: PanelUnit[]` array. Core never names a Panel type.
@@ -71,7 +71,7 @@ Trade-offs:
 ## Alternatives considered
 
 - **A separate Panel SPA with its own client entry and hydration root.**
-  Rejected: it duplicates the `@kwiva/ui` pipeline and splits layouts and typed
+  Rejected: it duplicates the `@kwivajs/ui` pipeline and splits layouts and typed
   links.
 - **Eighteen `UnitKind` entries and eighteen `AppDefinition` arrays.**
   Rejected: it makes the kernel name a package's taxonomy and expands every

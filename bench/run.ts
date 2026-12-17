@@ -158,14 +158,14 @@ async function bundleSize(): Promise<string> {
       outdir,
       minify: true,
       target: "bun",
-      external: ["@kwiva/*"],
+      external: ["@kwivajs/*"],
     });
     if (!result.success) return "build failed";
     let total = 0;
     for (const output of result.outputs) {
       total += (await Bun.file(output.path).arrayBuffer()).byteLength;
     }
-    return `${(total / 1024).toFixed(1)} KB (entry only; @kwiva/* external)`;
+    return `${(total / 1024).toFixed(1)} KB (entry only; @kwivajs/* external)`;
   } catch (error) {
     return `not measured: ${error instanceof Error ? error.message : String(error)}`;
   } finally {

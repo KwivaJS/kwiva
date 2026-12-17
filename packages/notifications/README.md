@@ -1,4 +1,4 @@
-# @kwiva/notifications
+# @kwivajs/notifications
 
 Multi-channel notifications for Kwiva: declare one notification, deliver it
 over mail, database, broadcast and webhook.
@@ -13,16 +13,16 @@ over mail, database, broadcast and webhook.
   delivery, `queue` and `afterCommit` handling.
 - The delivery context seam: `setNotificationDeliveryContext`,
   `getNotificationDeliveryContext`, `resetNotificationDeliveryContext`.
-- Channels: mail (through `@kwiva/mail`), database (through `@kwiva/data`),
-  broadcast (`@kwiva/events` + `@kwiva/http`), webhook (HMAC-SHA256 signed,
-  retried through `@kwiva/jobs` when a dispatcher is wired).
+- Channels: mail (through `@kwivajs/mail`), database (through `@kwivajs/data`),
+  broadcast (`@kwivajs/events` + `@kwivajs/http`), webhook (HMAC-SHA256 signed,
+  retried through `@kwivajs/jobs` when a dispatcher is wired).
 - Testing: `fakeNotifications`, `assertSent`, `assertSentOn`,
   `assertNothingSent`, `restoreNotifications`.
 
 ## Usage
 
 ```ts
-import { defineNotification, notify } from "@kwiva/notifications";
+import { defineNotification, notify } from "@kwivajs/notifications";
 
 export const InvoicePaidNotification = defineNotification<{
   invoiceId: string;
@@ -64,12 +64,12 @@ The context is empty by default. App boot wires the real pieces; each field is
 optional and falls back to the ambient package state:
 
 ```ts
-import { dispatch } from "@kwiva/jobs";
-import { setNotificationDeliveryContext } from "@kwiva/notifications";
+import { dispatch } from "@kwivajs/jobs";
+import { setNotificationDeliveryContext } from "@kwivajs/notifications";
 
 setNotificationDeliveryContext({
-  mail: transport, // default: @kwiva/mail's configured transport
-  database: dbHandle, // default: @kwiva/data's installed handle
+  mail: transport, // default: @kwivajs/mail's configured transport
+  database: dbHandle, // default: @kwivajs/data's installed handle
   webhookSecret: process.env.NOTIFICATION_WEBHOOK_SECRET,
   jobs: dispatch, // enables queued delivery + webhook retries
 });
@@ -80,15 +80,15 @@ setNotificationDeliveryContext({
   (`NOTIFICATIONS_TABLE`) through a `DatabaseHandle`, or hands the row to a
   custom writer. No database anywhere throws a typed
   `NotificationDeliveryError` (`reason: "missing-context"`).
-- **broadcast** publishes to the `@kwiva/http` WS hub and emits a registered
-  `@kwiva/events` event when the content names one.
+- **broadcast** publishes to the `@kwivajs/http` WS hub and emits a registered
+  `@kwivajs/events` event when the content names one.
 - **webhook** POSTs the JSON body with
   `x-kwiva-signature: sha256=<hex>` (HMAC-SHA256 via `crypto.subtle`). It
   requires `webhookSecret`; with `jobs` wired the POST is dispatched as
   `DeliverWebhookJob` (3 tries, exponential backoff) instead of sent inline.
 
 `queue: true` dispatches `notification.deliver` through `jobs` when available,
-otherwise defers with `@kwiva/core`'s after-response scope. `afterCommit: true`
+otherwise defers with `@kwivajs/core`'s after-response scope. `afterCommit: true`
 holds delivery until the ambient transaction commits.
 
 ## Testing
@@ -100,7 +100,7 @@ import {
   assertSentOn,
   fakeNotifications,
   restoreNotifications,
-} from "@kwiva/notifications";
+} from "@kwivajs/notifications";
 
 fakeNotifications();
 await notify(user, InvoicePaidNotification, data);

@@ -1,4 +1,4 @@
-# @kwiva/jobs
+# @kwivajs/jobs
 
 ## 1.0.0
 
@@ -20,7 +20,7 @@
   Auth, pg-boss, Resend and SMTP.
 - 7279845: Wave 6 of the architecture redesign: an additive `DurableQueueEngine` contract
   implemented by pg-boss with real lease/retry/fail and awaited persistence;
-  federated search moved into `@kwiva/data` with typed hits, weights and cursor
+  federated search moved into `@kwivajs/data` with typed hits, weights and cursor
   pagination; one `PageSnapshot`
   contract, one `composeTree` and shared head semantics across server and client
   rendering; plus workspace-protocol internal dependencies and removal of the
@@ -31,7 +31,7 @@
 ### Patch Changes
 
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
@@ -45,7 +45,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -73,7 +73,7 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
+  - @kwivajs/core@1.0.0
 
 ## 0.2.0
 
@@ -81,21 +81,21 @@
 
 - 511f51f: R2b Wave 2: identity, deferred work, and event plumbing.
 
-  `@kwiva/auth` adds signed single-use tokens, password reset, email
+  `@kwivajs/auth` adds signed single-use tokens, password reset, email
   verification, magic links, TOTP two-factor with recovery codes, API tokens,
-  PKCE OAuth clients, and password confirmation. `@kwiva/core` adds the
+  PKCE OAuth clients, and password confirmation. `@kwivajs/core` adds the
   after-response scope (`afterResponse` / `runWithAfterResponse`) used by
-  queued work. `@kwiva/http` opens that scope around every handler.
-  `@kwiva/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
-  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwiva/events`
+  queued work. `@kwivajs/http` opens that scope around every handler.
+  `@kwivajs/jobs` adds payload encryption (AES-256-GCM), `dispatchAfterResponse`,
+  and a transactional outbox (`enqueueOutbox` / `drainOutbox`). `@kwivajs/events`
   honors `queued` events/listeners with retries and adds `defineSubscriber`.
-  `@kwiva/data` emits model lifecycle events through `onModelEvent`.
+  `@kwivajs/data` emits model lifecycle events through `onModelEvent`.
 
 ### Patch Changes
 
 - 511f51f: R1: reorganize the flat source into domain folders (`job/`, `queue/`,
   `worker/`, `schedule/`, `batch/`, `failed/`, `middleware/`, `events/`,
-  `config/`, `testing/`) and remove the unused `@kwiva/data` dependency. Public
+  `config/`, `testing/`) and remove the unused `@kwivajs/data` dependency. Public
   barrel unchanged.
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
@@ -103,7 +103,7 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/core@0.2.0
+  - @kwivajs/core@0.2.0
 
 ## 0.1.0
 
@@ -115,7 +115,7 @@
 ### Patch Changes
 
 - f6dd386: Loosen the job `input` schema seam to `validate(value: unknown): unknown` (the
-  same structural `StandardSchema` contract `@kwiva/http` uses). Real schemas
+  same structural `StandardSchema` contract `@kwivajs/http` uses). Real schemas
   pin their own result unions — valibot's `StandardIssue.path` is wider than the
   shape-only `StandardIssue` — so the previous signature made them unassignable.
   `validateJobInput` narrows the result and still raises `ValidationError`.
@@ -124,8 +124,8 @@
 - Updated dependencies [1935cf5]
 - Updated dependencies [6404c55]
 - Updated dependencies [6404c55]
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
 
 ## 0.0.1
 
@@ -133,5 +133,5 @@
 
 - Updated dependencies [eb99db8]
 - Updated dependencies [5c60662]
-  - @kwiva/core@0.1.0
-  - @kwiva/data@0.1.0
+  - @kwivajs/core@0.1.0
+  - @kwivajs/data@0.1.0

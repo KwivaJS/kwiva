@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import { defineEvent } from "../event/define-event";
 import type { EventOutboxStore } from "./contracts";
@@ -23,10 +23,14 @@ const OrderPlaced = defineEvent<{ id: string }>({
 describe("event outbox", () => {
   test("publish appends an envelope with contract identity", async () => {
     const store = createMemoryEventOutboxStore();
-    const envelope = await publish(OrderPlaced, { id: "1" }, {
-      store,
-      now: () => 1_000,
-    });
+    const envelope = await publish(
+      OrderPlaced,
+      { id: "1" },
+      {
+        store,
+        now: () => 1_000,
+      }
+    );
     expect(envelope.name).toBe("order.placed");
     expect(envelope.version).toBe(2);
     expect(envelope.kind).toBe("integration");
@@ -78,7 +82,11 @@ describe("event outbox", () => {
     expect(store.rows()[0]?.lastError).toBe("sink down");
 
     // Not due yet.
-    const early = await relayOutbox({ store, deliver: failing, now: () => clock });
+    const early = await relayOutbox({
+      store,
+      deliver: failing,
+      now: () => clock,
+    });
     expect(early).toEqual({ delivered: 0, retried: 0, dead: 0 });
 
     clock = 500;
@@ -115,7 +123,12 @@ describe("event outbox", () => {
     const deliver = async (envelope: { id: string }): Promise<void> => {
       delivered.push(envelope.id);
     };
-    await relayOutbox({ store: flaky, deliver, now: () => 1, retryDelay: () => 0 });
+    await relayOutbox({
+      store: flaky,
+      deliver,
+      now: () => 1,
+      retryDelay: () => 0,
+    });
     await relayOutbox({ store: flaky, deliver, now: () => 1 });
     expect(delivered).toHaveLength(2);
     expect(await inner.size()).toBe(0);

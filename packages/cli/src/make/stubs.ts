@@ -1,6 +1,6 @@
 // Stub customization (`stub:publish` / `stub:list`, ADR-0133 generator parity).
 
-import { bunExists, bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
+import { bunExists, bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
 
 import { MAKE_KINDS, type MakeKind } from "./registry";
 import { STUB_SOURCES } from "./stub-sources";

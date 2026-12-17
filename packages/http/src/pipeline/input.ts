@@ -3,7 +3,7 @@
 // (pipeline/context); this module drives them and normalizes failures into the
 // VALIDATION error contract.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { issuesToFields } from "./error-map";
 import {

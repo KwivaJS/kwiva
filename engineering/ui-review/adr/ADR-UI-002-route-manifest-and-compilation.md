@@ -18,7 +18,7 @@ other fails at runtime. Matching is also a linear scan (measured 11/46/355 µs a
 ## Constraints
 
 Deterministic generated output, no new engine, additive-only generated changes
-within a major, `@kwiva/cli` owns codegen (ADR-0014 D3).
+within a major, `@kwivajs/cli` owns codegen (ADR-0014 D3).
 
 ## Considered options
 

@@ -37,13 +37,13 @@ the additive changes required in the Cloud plans.
 **In scope**
 
 - A generic long-lived-Bun-host engine and its Railway reference adapter.
-- `PORT` and hostname binding in `@kwiva/http`; `/health/live` and
+- `PORT` and hostname binding in `@kwivajs/http`; `/health/live` and
   `/health/ready`; a production start entry.
 - A container artifact: generated `Dockerfile`, host config
   (`railway.json`/`railway.toml`), and the hashed client asset manifest.
 - Pooled and unpooled Postgres URLs, pre-deploy migrations, and Postgres FTS.
 - Redis cache/KV and an explicit replica-state policy; the opt-in
-  `@kwiva/jobs-pg-boss` engine; in-process Croner scheduling alongside host
+  `@kwivajs/jobs-pg-boss` engine; in-process Croner scheduling alongside host
   cron services.
 - Local disk storage on a volume and the S3-compatible disk for multi-replica
   deployments; streamable HTTP MCP and native WebSockets.
@@ -62,27 +62,27 @@ the additive changes required in the Cloud plans.
   serve more than one replica.
 - An additional SQL dialect. Production Postgres uses the sealed Bun.SQL dialect
   (`packages/data/src/dialect/bun-sql.ts`).
-- An additional storage, cache, search, queue, or MCP engine. Existing `@kwiva/*`
+- An additional storage, cache, search, queue, or MCP engine. Existing `@kwivajs/*`
   seams and opt-in provider packages cover each concern.
-- An `@kwiva/railway` package in the first waves. Ownership is decided
+- An `@kwivajs/railway` package in the first waves. Ownership is decided
   below; a provider package is ADR-gated if a host SDK is ever needed.
 - Provider-native identity, edge WAF, or database products replacing Kwiva
-  auth, Cloudflare edge policy, or `@kwiva/data`.
+  auth, Cloudflare edge policy, or `@kwivajs/data`.
 - Automatic schema rollback, down migrations during deploy, and committing
   live-provider credentials or generated secrets.
-- Building `@kwiva/panel`, `@kwiva/ui-kit`, or the AI builder in these waves.
+- Building `@kwivajs/panel`, `@kwivajs/ui-kit`, or the AI builder in these waves.
 
-| Field                  | Value                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| Status                 | Proposed                                                                                             |
-| Research date          | 2026-11-25                                                                                           |
-| Source of truth        | Railway docs linked below, `docs/research/08-bun.md`, and the repository paths cited in Source basis |
-| Related execution plan | `docs/r1-r2-r3.md`                                                                                   |
-| Related provider plans | `docs/integrations/neon.md`, `cloudflare.md`, `vercel.md`                                            |
-| Related Cloud plans    | `docs/features/cloud.md`, `docs/features/cloud-platform-integrations.md`                             |
-| Sequence               | Independent of the Neon dialect seam; depends on the `@kwiva/deploy` ADR for the Cloud wiring in B6  |
-| Gate model             | ADR-gated, like the R3 new-engine track                                                              |
-| CLI prefix             | `kwiva deploy:*`; reference command `kwiva deploy:railway`                                           |
+| Field                  | Value                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| Status                 | Proposed                                                                                              |
+| Research date          | 2026-11-25                                                                                            |
+| Source of truth        | Railway docs linked below, `docs/research/08-bun.md`, and the repository paths cited in Source basis  |
+| Related execution plan | `docs/r1-r2-r3.md`                                                                                    |
+| Related provider plans | `docs/integrations/neon.md`, `cloudflare.md`, `vercel.md`                                             |
+| Related Cloud plans    | `docs/features/cloud.md`, `docs/features/cloud-platform-integrations.md`                              |
+| Sequence               | Independent of the Neon dialect seam; depends on the `@kwivajs/deploy` ADR for the Cloud wiring in B6 |
+| Gate model             | ADR-gated, like the R3 new-engine track                                                               |
+| CLI prefix             | `kwiva deploy:*`; reference command `kwiva deploy:railway`                                            |
 
 ## Source basis
 
@@ -137,9 +137,9 @@ Verified in this repository:
   (`packages/cli/src/commands/index.ts:131-138`).
 - The jobs config validates `driver: "memory"` only
   (`packages/jobs/src/config/jobs-config.ts:30,57`); the durable opt-in engine
-  is `@kwiva/jobs-pg-boss` (`packages/jobs-pg-boss/src/engine.ts:249`).
+  is `@kwivajs/jobs-pg-boss` (`packages/jobs-pg-boss/src/engine.ts:249`).
 - Store drivers are `memory`, `file`, `sqlite`, `redis`, and `postgres`
-  (`packages/core/src/store/types.ts:12`); `@kwiva/store-redis` registers
+  (`packages/core/src/store/types.ts:12`); `@kwivajs/store-redis` registers
   `redis-direct` (per `docs/features/cloud-platform-integrations.md:111-112`).
 - Storage drivers are `local`, `memory`, `s3`, `gcs`, `azure`, and
   `vercel-blob` (`packages/storage/src/storage/files-adapter.ts:35-52`).
@@ -198,17 +198,17 @@ else is a provider adapter behind `kwiva deploy:*`.
 
 ## Why this is platform integration
 
-A Kwiva app imports only `@kwiva/*`. The host touches six framework seams at
+A Kwiva app imports only `@kwivajs/*`. The host touches six framework seams at
 once, so host-specific work belongs behind the framework boundary:
 
-| Host concern | Kwiva seam                              | Work                                                       |
-| ------------ | --------------------------------------- | ---------------------------------------------------------- |
-| HTTP entry   | `AppServer.start()` / `handle()`        | Add `PORT` and hostname binding; keep `handle()` untouched |
-| Runtime      | Bun + Bun.SQL dialect                   | No change; container keeps the dev runtime                 |
-| State        | Keyv store drivers, session stores      | Replica policy and Redis validation                        |
-| Files        | `@kwiva/storage` `local` and `s3` disks | Volume path mapping and asset manifest                     |
-| Work         | `@kwiva/jobs`, Croner, `QueueEngine`    | Host cron boundary and opt-in durable engine               |
-| Trust        | Kwiva auth and `@kwiva/core` logger     | Proxy trust, secrets, health hostname, correlation ids     |
+| Host concern | Kwiva seam                                | Work                                                       |
+| ------------ | ----------------------------------------- | ---------------------------------------------------------- |
+| HTTP entry   | `AppServer.start()` / `handle()`          | Add `PORT` and hostname binding; keep `handle()` untouched |
+| Runtime      | Bun + Bun.SQL dialect                     | No change; container keeps the dev runtime                 |
+| State        | Keyv store drivers, session stores        | Replica policy and Redis validation                        |
+| Files        | `@kwivajs/storage` `local` and `s3` disks | Volume path mapping and asset manifest                     |
+| Work         | `@kwivajs/jobs`, Croner, `QueueEngine`    | Host cron boundary and opt-in durable engine               |
+| Trust        | Kwiva auth and `@kwivajs/core` logger     | Proxy trust, secrets, health hostname, correlation ids     |
 
 The practical consequence: unlike Vercel or Worker plans, there is no bundle
 to prove equivalent. Parity is between two ways of _starting the same process_,
@@ -246,7 +246,7 @@ Consequences for the locked decisions in
   hardened origin. Host-level domains and TLS are acceptable only for
   deployments without a Cloudflare edge.
 - **D4 stays unchanged.** Queue adapters remain config-selected. In-process
-  Croner is the bun-host default; `@kwiva/jobs-pg-boss` or a Redis-backed
+  Croner is the bun-host default; `@kwivajs/jobs-pg-boss` or a Redis-backed
   engine is the multi-replica option.
 - **D7 stays satisfied.** ADR-0025 resolved the conflict; this engine draws
   from ADR-0110 through ADR-0119 and no number is hard-coded in code.
@@ -267,17 +267,17 @@ That document is engine-agnostic and must not name providers.
 
 Ownership is split so no package becomes a god package:
 
-| Concern                              | Owner                                        |
-| ------------------------------------ | -------------------------------------------- |
-| Deployment records, artifacts, plans | `@kwiva/deploy` (ADR-gated, engine-free)     |
-| `PORT`, hostname, health endpoints   | `@kwiva/http`                                |
-| `kwiva deploy:*` commands            | `@kwiva/cli`, thin delegation                |
-| Host config generation and preflight | `@kwiva/cli` in B1–B5; `@kwiva/deploy` in B6 |
-| Cloud composition, secrets, audit    | `@kwiva/cloud`                               |
-| Provider API calls                   | none in the first waves; host CLI only       |
-| Database, cache, storage, MCP        | their existing `@kwiva/*` owners             |
+| Concern                              | Owner                                            |
+| ------------------------------------ | ------------------------------------------------ |
+| Deployment records, artifacts, plans | `@kwivajs/deploy` (ADR-gated, engine-free)       |
+| `PORT`, hostname, health endpoints   | `@kwivajs/http`                                  |
+| `kwiva deploy:*` commands            | `@kwivajs/cli`, thin delegation                  |
+| Host config generation and preflight | `@kwivajs/cli` in B1–B5; `@kwivajs/deploy` in B6 |
+| Cloud composition, secrets, audit    | `@kwivajs/cloud`                                 |
+| Provider API calls                   | none in the first waves; host CLI only           |
+| Database, cache, storage, MCP        | their existing `@kwivajs/*` owners               |
 
-No `@kwiva/railway` package lands in these waves. Railway-specific facts live
+No `@kwivajs/railway` package lands in these waves. Railway-specific facts live
 in generated config and docs, not in a package. If a later wave needs a
 Railway SDK, a provider package and an engine-seal entry are ADR-gated.
 
@@ -353,26 +353,26 @@ single-process defaults. This is the central state rule of this plan.
 
 ## Runtime seam audit
 
-| Concern    | Current Kwiva seam                          | Host requirement                     | Work                                                    |
-| ---------- | ------------------------------------------- | ------------------------------------ | ------------------------------------------------------- |
-| HTTP       | `createServer()` / `AppServer.start(port)`  | Listen on injected `PORT`, `0.0.0.0` | Add hostname option; read `PORT` at the start entry     |
-| Config     | `loadAppConfig()` / `applyConfigSections()` | Env-injected, validated at build     | Host preflight in `kwiva deploy:build`                  |
-| Database   | `driver` pglite/postgres, Bun.SQL dialect   | Pooled external Postgres             | Force `postgres`; split pooled/unpooled URLs            |
-| Migrations | `@kwiva/data` runner, `kwiva migrate`       | Pre-deploy, never at boot            | Separate command and CI step over the unpooled URL      |
-| Cache      | Keyv memory/file/sqlite/redis/postgres      | Shared state across replicas         | Fail closed on local drivers when replicas > 1          |
-| KV         | same Keyv seam                              | Shared, namespaced                   | Per-environment namespace                               |
-| Search     | Postgres FTS in `@kwiva/data`               | Same database                        | FTS indexes in migrations; no boot DDL                  |
-| Storage    | `local`, `s3`, and other sealed disks       | Volume or object storage             | Map volume path; prefer `s3` for multiple replicas      |
-| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`       | Static files in the image            | Emit manifest beside the client bundle                  |
-| Jobs       | memory queue + Croner                       | Durable or single-replica            | Opt-in queue engine; host cron for run-and-exit tasks   |
-| Events     | `sync` / `queued` in-process                | Request-scoped by default            | Document the boundary; external bus for durable work    |
-| Realtime   | Elysia `.ws()` over Bun native WS           | Proxy must allow upgrades            | Spike B0; SSE fallback documented if it fails           |
-| Auth       | Kwiva sessions, policies, gates             | Behind host proxy                    | Configure `trustProxy`; keep Kwiva as authority         |
-| Mail       | `@kwiva/mail` and providers                 | Outbound SMTP or HTTP                | Prefer HTTP transport; verify SMTP egress in B0         |
-| MCP        | `createMcpFetch`, streamable HTTP           | Always-on process                    | Mount manually with bearer auth                         |
-| Health     | no endpoints today                          | Deploy-time `2xx` gate               | Add `/health/live` and `/health/ready` in `@kwiva/http` |
-| Logging    | `@kwiva/core` evlog logger                  | Host log drain                       | Attach request and deployment ids; no ad-hoc console    |
-| CLI        | `kwiva dev`, `build`, `migrate`, `doctor`   | Reproducible deploy operations       | `kwiva deploy:*` commands delegating to the engine      |
+| Concern    | Current Kwiva seam                          | Host requirement                     | Work                                                      |
+| ---------- | ------------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| HTTP       | `createServer()` / `AppServer.start(port)`  | Listen on injected `PORT`, `0.0.0.0` | Add hostname option; read `PORT` at the start entry       |
+| Config     | `loadAppConfig()` / `applyConfigSections()` | Env-injected, validated at build     | Host preflight in `kwiva deploy:build`                    |
+| Database   | `driver` pglite/postgres, Bun.SQL dialect   | Pooled external Postgres             | Force `postgres`; split pooled/unpooled URLs              |
+| Migrations | `@kwivajs/data` runner, `kwiva migrate`     | Pre-deploy, never at boot            | Separate command and CI step over the unpooled URL        |
+| Cache      | Keyv memory/file/sqlite/redis/postgres      | Shared state across replicas         | Fail closed on local drivers when replicas > 1            |
+| KV         | same Keyv seam                              | Shared, namespaced                   | Per-environment namespace                                 |
+| Search     | Postgres FTS in `@kwivajs/data`             | Same database                        | FTS indexes in migrations; no boot DDL                    |
+| Storage    | `local`, `s3`, and other sealed disks       | Volume or object storage             | Map volume path; prefer `s3` for multiple replicas        |
+| Assets     | `assetUrl()` + `KWIVA_ASSET_MANIFEST`       | Static files in the image            | Emit manifest beside the client bundle                    |
+| Jobs       | memory queue + Croner                       | Durable or single-replica            | Opt-in queue engine; host cron for run-and-exit tasks     |
+| Events     | `sync` / `queued` in-process                | Request-scoped by default            | Document the boundary; external bus for durable work      |
+| Realtime   | Elysia `.ws()` over Bun native WS           | Proxy must allow upgrades            | Spike B0; SSE fallback documented if it fails             |
+| Auth       | Kwiva sessions, policies, gates             | Behind host proxy                    | Configure `trustProxy`; keep Kwiva as authority           |
+| Mail       | `@kwivajs/mail` and providers               | Outbound SMTP or HTTP                | Prefer HTTP transport; verify SMTP egress in B0           |
+| MCP        | `createMcpFetch`, streamable HTTP           | Always-on process                    | Mount manually with bearer auth                           |
+| Health     | no endpoints today                          | Deploy-time `2xx` gate               | Add `/health/live` and `/health/ready` in `@kwivajs/http` |
+| Logging    | `@kwivajs/core` evlog logger                | Host log drain                       | Attach request and deployment ids; no ad-hoc console      |
+| CLI        | `kwiva dev`, `build`, `migrate`, `doctor`   | Reproducible deploy operations       | `kwiva deploy:*` commands delegating to the engine        |
 
 ## Gap register
 
@@ -383,7 +383,7 @@ wave starts with a gap in an earlier row unresolved.
 | ------------------------------------------ | --------------------------------------------------------------------------- | ---- | -------------------------------------------------------- |
 | `PORT` is never read                       | Start entry passes `process.env.PORT` to `server.start()`                   | B1   | Probe container answers on the injected port             |
 | Hostname is not configurable               | Add `ServerOptions.hostname`; start with `0.0.0.0`                          | B1   | Bind probe and parity test                               |
-| No health endpoints                        | `@kwiva/http` exports `/health/live` and `/health/ready`                    | B1   | Both return `2xx`; ready reports dependency status       |
+| No health endpoints                        | `@kwivajs/http` exports `/health/live` and `/health/ready`                  | B1   | Both return `2xx`; ready reports dependency status       |
 | Healthcheck hostname may be rejected       | Health route accepts `healthcheck.railway.app`                              | B1   | Regression test with that `Host` header                  |
 | No production start command                | `kwiva start` calls the app's exported start function through the boot seam | B1   | Start a built container with no dev server               |
 | No container artifact                      | Generate `Dockerfile` + host config from the deploy plan                    | B2   | Image builds from a clean checkout; no secret in image   |
@@ -442,7 +442,7 @@ large pool exhausts the database connection ceiling before the pooler does.
 
 `search: { engine: "postgres", language: "english" }` shares the application
 database. FTS indexes and generated `tsvector` columns live in migrations
-owned by `@kwiva/data`. No separate search service, secret, or network hop.
+owned by `@kwivajs/data`. No separate search service, secret, or network hop.
 
 ## Cache, KV, storage, MCP, and realtime
 
@@ -499,7 +499,7 @@ changes.
 
 ### MCP
 
-Mount `createMcpFetch()` from `@kwiva/mcp` at `/mcp` in the custom composition
+Mount `createMcpFetch()` from `@kwivajs/mcp` at `/mcp` in the custom composition
 root; `withApp` does not mount it. Use `transport: "streamable"` with
 `auth: "bearer"`. A long-lived process does not need session affinity, but
 bearer auth keeps the deployment stateless and matches the Cloud inventory in
@@ -522,7 +522,7 @@ plans, and it is the default for a single replica.
 
 For multiple replicas or work that must survive a restart:
 
-- Configure the opt-in `@kwiva/jobs-pg-boss` `QueueEngine` through the
+- Configure the opt-in `@kwivajs/jobs-pg-boss` `QueueEngine` through the
   `setDefaultEngine()` seam, or a Redis-backed engine added after an ADR.
 - Elect one scheduler replica so Croner doesn't fire duplicate jobs.
 - Use idempotency keys for host-triggered work.
@@ -541,7 +541,7 @@ queue seam.
 
 - Kwiva remains the identity authority. Behind a host proxy, set
   `auth.trustProxy` to the exact number of trusted hops; without it,
-  `@kwiva/auth` ignores forwarded IP headers and rate limits collapse to a
+  `@kwivajs/auth` ignores forwarded IP headers and rate limits collapse to a
   single proxy address.
 - Give each environment its own session signing keys and MCP token. Never
   reuse production secrets in a preview.
@@ -556,7 +556,7 @@ queue seam.
   when a required dependency is unavailable. Railway uses the configured
   healthcheck path only at deploy time, so Cloud or an external uptime
   service owns continuous monitoring.
-- All runtime logs go through the `@kwiva/core` logger with request and
+- All runtime logs go through the `@kwivajs/core` logger with request and
   deployment IDs. No ad-hoc `console.log` in framework runtime code.
 
 ## Build pipeline and CLI
@@ -582,20 +582,20 @@ Provider-neutral commands take a `--host` flag with `railway` as the reference
 value; `kwiva deploy:railway` is the reference entry that runs the full
 sequence with review stops between plan, build, migrate, and deploy.
 
-| Command                                | Owner        | Behaviour                                                |
-| -------------------------------------- | ------------ | -------------------------------------------------------- |
-| `kwiva deploy:init HOST`               | `@kwiva/cli` | Scaffold the Dockerfile, host config, and config files   |
-| `kwiva deploy:plan HOST`               | engine       | Print changes, migrations, and env diff without applying |
-| `kwiva deploy:build HOST`              | engine       | Produce the image inputs and generated config            |
-| `kwiva deploy:migrate HOST`            | `@kwiva/cli` | Run `kwiva migrate` over the unpooled URL                |
-| `kwiva deploy:env HOST --check`        | engine       | Fail on missing or unsafe config                         |
-| `kwiva deploy:up HOST`                 | engine       | Deploy the prebuilt artifact through the host CLI        |
-| `kwiva deploy:status HOST`             | engine       | Show service, environment, domains, and last deployment  |
-| `kwiva deploy:logs HOST`               | engine       | Stream logs with correlation ids                         |
-| `kwiva deploy:promote HOST DEPLOYMENT` | engine       | Activate an existing immutable deployment                |
-| `kwiva deploy:rollback HOST`           | engine       | Promote the previous deployment; no DB change            |
-| `kwiva deploy:railway`                 | `@kwiva/cli` | Reference alias: plan → build → migrate → up             |
-| `kwiva deploy:railway:preview NAME`    | `@kwiva/cli` | Create an isolated PR environment                        |
+| Command                                | Owner          | Behaviour                                                |
+| -------------------------------------- | -------------- | -------------------------------------------------------- |
+| `kwiva deploy:init HOST`               | `@kwivajs/cli` | Scaffold the Dockerfile, host config, and config files   |
+| `kwiva deploy:plan HOST`               | engine         | Print changes, migrations, and env diff without applying |
+| `kwiva deploy:build HOST`              | engine         | Produce the image inputs and generated config            |
+| `kwiva deploy:migrate HOST`            | `@kwivajs/cli` | Run `kwiva migrate` over the unpooled URL                |
+| `kwiva deploy:env HOST --check`        | engine         | Fail on missing or unsafe config                         |
+| `kwiva deploy:up HOST`                 | engine         | Deploy the prebuilt artifact through the host CLI        |
+| `kwiva deploy:status HOST`             | engine         | Show service, environment, domains, and last deployment  |
+| `kwiva deploy:logs HOST`               | engine         | Stream logs with correlation ids                         |
+| `kwiva deploy:promote HOST DEPLOYMENT` | engine         | Activate an existing immutable deployment                |
+| `kwiva deploy:rollback HOST`           | engine         | Promote the previous deployment; no DB change            |
+| `kwiva deploy:railway`                 | `@kwivajs/cli` | Reference alias: plan → build → migrate → up             |
+| `kwiva deploy:railway:preview NAME`    | `@kwivajs/cli` | Create an isolated PR environment                        |
 
 Commands and APIs in this table are proposed surfaces for B1 through B6.
 
@@ -624,18 +624,18 @@ Numbering follows the ADR-0025 registry in
 `docs/framework/adr/ADR-0025-adr-numbering-registry.md`: this plan owns
 ADR-0110 through ADR-0119. Do not hard-code numbers in implementation code.
 
-| Topic             | Decision needed                                                            |
-| ----------------- | -------------------------------------------------------------------------- |
-| Bun host runtime  | Long-lived Bun container as a Cloud compute engine; dev/prod parity rule   |
-| Engine ownership  | No provider package in B1–B5; `@kwiva/deploy` owns neutral artifacts in B6 |
-| Runtime contract  | `PORT` + hostname in `@kwiva/http`; health endpoints as a framework seam   |
-| Production data   | Pooled runtime URL, unpooled migration URL, no PGLite                      |
-| State policy      | Redis or Postgres when replicas > 1; single-replica defaults documented    |
-| Work              | Croner default; durable opt-in engine and one scheduler replica            |
-| Realtime          | WS when the proxy allows it; SSE fallback otherwise                        |
-| CLI               | `kwiva deploy:*` prefix; `kwiva deploy:railway` as reference alias         |
-| Cloud composition | Additive `bun-host` runtime and topology preset                            |
-| Secrets and trust | Per-environment secrets; `auth.trustProxy` set to the proxy hop count      |
+| Topic             | Decision needed                                                              |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Bun host runtime  | Long-lived Bun container as a Cloud compute engine; dev/prod parity rule     |
+| Engine ownership  | No provider package in B1–B5; `@kwivajs/deploy` owns neutral artifacts in B6 |
+| Runtime contract  | `PORT` + hostname in `@kwivajs/http`; health endpoints as a framework seam   |
+| Production data   | Pooled runtime URL, unpooled migration URL, no PGLite                        |
+| State policy      | Redis or Postgres when replicas > 1; single-replica defaults documented      |
+| Work              | Croner default; durable opt-in engine and one scheduler replica              |
+| Realtime          | WS when the proxy allows it; SSE fallback otherwise                          |
+| CLI               | `kwiva deploy:*` prefix; `kwiva deploy:railway` as reference alias           |
+| Cloud composition | Additive `bun-host` runtime and topology preset                              |
+| Secrets and trust | Per-environment secrets; `auth.trustProxy` set to the proxy hop count        |
 
 ## Phase B0 — spikes and ADRs
 
@@ -666,7 +666,7 @@ on an unverified assumption; ADRs accepted or explicitly deferred.
 
 - Add `hostname` to `ServerOptions` and pass it to `elysia.listen()`
   (`packages/http/src/server/server.ts`). Keep `handle()` unchanged.
-- Add `/health/live` and `/health/ready` to `@kwiva/http`, mounted by the
+- Add `/health/live` and `/health/ready` to `@kwivajs/http`, mounted by the
   composition root in each app. Ready checks use short timeouts and report
   dependency status.
 - Add `kwiva start`: load the app config, call the app's exported start
@@ -682,7 +682,7 @@ on an unverified assumption; ADRs accepted or explicitly deferred.
   dependency is disabled.
 - The health route answers with `Host: healthcheck.railway.app`.
 
-**Changeset:** `minor` for `@kwiva/http` and `@kwiva/cli`.
+**Changeset:** `minor` for `@kwivajs/http` and `@kwivajs/cli`.
 
 **Review stop B1:** show the `ServerOptions` diff, health contract, and probe.
 
@@ -707,7 +707,7 @@ on an unverified assumption; ADRs accepted or explicitly deferred.
 - Hashed assets resolve through `assetUrl()` with no 404.
 - Dev/prod startup parity suite passes for config sections and routes.
 
-**Changeset:** `minor` for `@kwiva/cli`.
+**Changeset:** `minor` for `@kwivajs/cli`.
 
 **Review stop B2:** show the generated files, image digest, and build report.
 
@@ -731,7 +731,7 @@ on an unverified assumption; ADRs accepted or explicitly deferred.
 - FTS query parity between PGLite and host Postgres.
 - Preflight fails on `driver: "pglite"` in production.
 
-**Changeset:** `minor` for `@kwiva/cli`; `minor` for `@kwiva/data` only if the
+**Changeset:** `minor` for `@kwivajs/cli`; `minor` for `@kwivajs/data` only if the
 migration runner gains a provider hook.
 
 **Review stop B3:** show the URL wiring, migration report, and load test.
@@ -745,7 +745,7 @@ migration runner gains a provider hook.
 - Map cache/KV config to Redis, add per-environment namespaces, and fail
   preflight on `memory`, `file`, or `sqlite` when replicas > 1.
 - Add cross-replica cache visibility and tag-invalidation tests.
-- Wire the opt-in `@kwiva/jobs-pg-boss` engine and single-scheduler policy.
+- Wire the opt-in `@kwivajs/jobs-pg-boss` engine and single-scheduler policy.
 - Map storage to the volume `local` disk for one replica and the `s3` disk for
   many; add signed-URL and prefix tests.
 - Implement `kwiva deploy:railway:preview` with isolated DB, namespace,
@@ -758,7 +758,7 @@ migration runner gains a provider hook.
 - Preflight fails on unsafe drivers and missing secrets.
 - Preview resources are isolated from production.
 
-**Changeset:** `minor` for `@kwiva/cli`; additive `minor` for the owning
+**Changeset:** `minor` for `@kwivajs/cli`; additive `minor` for the owning
 package only if a contract changes.
 
 **Review stop B4:** show state config, isolation tests, and replica results.
@@ -786,8 +786,8 @@ package only if a contract changes.
   links.
 - Logs contain correlation IDs and no ad-hoc console output.
 
-**Changeset:** `minor` for `@kwiva/cli`; additive `minor` for `@kwiva/http` or
-`@kwiva/mcp` only if a mount contract changes.
+**Changeset:** `minor` for `@kwivajs/cli`; additive `minor` for `@kwivajs/http` or
+`@kwivajs/mcp` only if a mount contract changes.
 
 **Review stop B5:** show MCP smoke, realtime trace, and auth flow evidence.
 
@@ -800,7 +800,7 @@ package only if a contract changes.
 - Add the `bun-host` runtime to `ProviderComposition` and a "Bun host"
   topology preset in `docs/features/cloud.md` and
   `docs/features/cloud-platform-integrations.md`.
-- Move host config generation and plan ownership to `@kwiva/deploy` when that
+- Move host config generation and plan ownership to `@kwivajs/deploy` when that
   engine-free package lands; keep `kwiva deploy:*` commands thin.
 - Deploy help-desk as the primary walkthrough and `examples/todo-app-m4-m7` as
   the interim executable check.
@@ -815,7 +815,7 @@ package only if a contract changes.
 - Cloud and integration docs match the shipped surface.
 - All ADRs and open decisions have an owner.
 
-**Changeset:** release cycle covering `@kwiva/deploy`, `@kwiva/cli`, and any
+**Changeset:** release cycle covering `@kwivajs/deploy`, `@kwivajs/cli`, and any
 additively changed package.
 
 **Review stop B6 / final:** full gate run, docs review, and example walkthrough.
@@ -847,7 +847,7 @@ help-desk on a long-lived Bun host
 ### Add the deploy surface
 
 ```bash
-bun add --dev @kwiva/cli
+bun add --dev @kwivajs/cli
 ```
 
 ### Add provider config
@@ -969,24 +969,24 @@ bun x kwiva deploy:rollback railway
 
 | Engine                                   | Sole owner                                    |
 | ---------------------------------------- | --------------------------------------------- |
-| `elysia`                                 | `@kwiva/http`                                 |
-| `kysely`, `pglite`, `{ SQL } from "bun"` | `@kwiva/data/dialect/*`                       |
-| `keyv` and adapters                      | `@kwiva/core`                                 |
-| `files-sdk` and subpaths                 | `@kwiva/storage`                              |
-| `@modelcontextprotocol/server`           | `@kwiva/mcp`                                  |
+| `elysia`                                 | `@kwivajs/http`                               |
+| `kysely`, `pglite`, `{ SQL } from "bun"` | `@kwivajs/data/dialect/*`                     |
+| `keyv` and adapters                      | `@kwivajs/core`                               |
+| `files-sdk` and subpaths                 | `@kwivajs/storage`                            |
+| `@modelcontextprotocol/server`           | `@kwivajs/mcp`                                |
 | Host SDKs, if ever required              | one declared file in a new ADR-gated provider |
 
-App code imports only `@kwiva/*`. Generated config is data, not app code.
+App code imports only `@kwivajs/*`. Generated config is data, not app code.
 
 ### Dependency graph
 
-- `@kwiva/deploy` stays engine-free; provider packages depend on deploy, not
+- `@kwivajs/deploy` stays engine-free; provider packages depend on deploy, not
   the reverse.
-- `@kwiva/cli` depends on the engine packages; no package depends on
-  `@kwiva/cli`.
-- Core keeps zero `@kwiva/*` dependencies.
+- `@kwivajs/cli` depends on the engine packages; no package depends on
+  `@kwivajs/cli`.
+- Core keeps zero `@kwivajs/*` dependencies.
 - `KNOWN_UNUSED` may only shrink.
-- No cycle closes through `@kwiva/cloud` or any provider package.
+- No cycle closes through `@kwivajs/cloud` or any provider package.
 
 ### Bundle and artifact gates
 
@@ -1071,14 +1071,14 @@ suite.
 - PGLite in production.
 - A fetch shim, Worker bundle, or second router.
 - A new SQL, storage, cache, search, queue, or MCP engine.
-- A `@kwiva/railway` provider package before an ADR proves a host SDK is
+- A `@kwivajs/railway` provider package before an ADR proves a host SDK is
   needed.
 - Provider-native identity replacing Kwiva auth.
 - Cloudflare edge policy running on the bun host under a Cloud deployment.
 - Schema downgrades or automatic rollback of database changes.
 - Treating in-process jobs, Croner, or memory cache as durable on a
   multi-replica deployment.
-- Building `@kwiva/panel`, `@kwiva/ui-kit`, or the AI builder in these waves.
+- Building `@kwivajs/panel`, `@kwivajs/ui-kit`, or the AI builder in these waves.
 
 ## Decision log
 
@@ -1086,9 +1086,9 @@ suite.
   `kwiva deploy:railway`. Provider-neutral commands take `--host`.
 - The plan is runtime-agnostic with Railway as the reference host; no new
   provider package lands in the first waves.
-- Package ownership is staged: `@kwiva/http` owns the runtime seam,
-  `@kwiva/cli` owns `kwiva deploy:*` and generated config in B1–B5, and
-  `@kwiva/deploy` owns neutral artifacts in B6.
+- Package ownership is staged: `@kwivajs/http` owns the runtime seam,
+  `@kwivajs/cli` owns `kwiva deploy:*` and generated config in B1–B5, and
+  `@kwivajs/deploy` owns neutral artifacts in B6.
 - The reference application is help-desk; `examples/todo-app-m4-m7` is the
   interim executable check because help-desk has no code yet.
 - Kwiva Cloud is the control plane; `bun-host` is a compute engine beneath it
@@ -1119,7 +1119,7 @@ Confirm these boundaries before implementation; each has an owner and a wave:
 1. **Host SDK** — none in the first waves; a provider package and engine seal
    require an ADR (B0, B6).
 2. **Queue engine** — Croner plus the memory driver for one replica;
-   `@kwiva/jobs-pg-boss` or a Redis engine for many (B0, B4).
+   `@kwivajs/jobs-pg-boss` or a Redis engine for many (B0, B4).
 3. **Realtime** — native WS if the proxy allows upgrades; SSE otherwise (B0,
    B5).
 4. **Storage default** — volume-backed `local` for one replica, `s3` for many

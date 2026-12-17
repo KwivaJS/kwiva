@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/notifications",
+  "name": "@kwivajs/notifications",
   "version": "1.0.0",
   "description": "Kwiva — defineNotification, channels and delivery.",
   "type": "module",
@@ -29,12 +29,12 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/events": "workspace:*",
-    "@kwiva/http": "workspace:*",
-    "@kwiva/jobs": "workspace:*",
-    "@kwiva/mail": "workspace:*"
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/events": "workspace:*",
+    "@kwivajs/http": "workspace:*",
+    "@kwivajs/jobs": "workspace:*",
+    "@kwivajs/mail": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

@@ -1,5 +1,5 @@
-import { useList } from "@kwiva/client";
-import { definePage } from "@kwiva/ui";
+import { useList } from "@kwivajs/client";
+import { definePage } from "@kwivajs/ui";
 import { FileSearch, Search } from "lucide-react";
 
 import type { SearchHitView, WorkspaceView } from "#/app/contracts";

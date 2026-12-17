@@ -5,8 +5,8 @@
 // backend rejected it" without parsing messages. It is a `KwivaError`, so the
 // framework's HTTP error mapping and `instanceof` checks keep working.
 
-import { KwivaError } from "@kwiva/core";
-import type { KwivaErrorOptions } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
+import type { KwivaErrorOptions } from "@kwivajs/core";
 
 import type { NotificationChannelName } from "../notification/types";
 

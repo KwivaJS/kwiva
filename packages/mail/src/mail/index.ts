@@ -1,4 +1,4 @@
-// @kwiva/mail — mail domain: defineMail + dispatch.
+// @kwivajs/mail — mail domain: defineMail + dispatch.
 export {
   defineMail,
   getMailConfig,

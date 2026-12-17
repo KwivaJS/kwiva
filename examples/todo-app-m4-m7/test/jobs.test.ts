@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { createLogger } from "@kwiva/core";
+import { createLogger } from "@kwivajs/core";
 import {
   clearOverlapLocks,
   dispatch,
@@ -13,7 +13,7 @@ import {
   JobReleaseError,
   runTask,
   startScheduler,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 
 import { PruneDoneTodosTask } from "../src/app/tasks/prune-done-todos-task";
 import { TodoDigestTask } from "../src/app/tasks/todo-digest-task";

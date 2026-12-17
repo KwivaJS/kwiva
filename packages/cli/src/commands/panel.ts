@@ -1,13 +1,13 @@
 // Panel and UI-kit platform commands (ADR-0133, Panel plan §6).
 
-import { defineCommand, loadConfig, type CommandIO } from "@kwiva/core";
+import { defineCommand, loadConfig, type CommandIO } from "@kwivajs/core";
 
 import {
   DEFAULT_AUTH_PAGES,
   validateAuthConfig,
   type AuthConfig,
-} from "@kwiva/auth";
-import { emitAuthPages, publishAuthLogin } from "@kwiva/auth/pages";
+} from "@kwivajs/auth";
+import { emitAuthPages, publishAuthLogin } from "@kwivajs/auth/pages";
 import {
   addUiComponent,
   diffUiComponents,
@@ -18,8 +18,8 @@ import {
   panelRoutesOf,
   publishPanelLayout,
   renderUiGallery,
-} from "@kwiva/panel/build";
-import { validatePanelConfig } from "@kwiva/panel/server";
+} from "@kwivajs/panel/build";
+import { validatePanelConfig } from "@kwivajs/panel/server";
 
 const root = (): string => process.cwd();
 

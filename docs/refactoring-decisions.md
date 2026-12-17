@@ -6,25 +6,25 @@ are never renumbered; new decisions draw from the reserved blocks in
 
 ## D1 — One kernel, one boot seam (accepted)
 
-`createKernel()` in `@kwiva/core` is the additive composition entry point;
+`createKernel()` in `@kwivajs/core` is the additive composition entry point;
 `bootAppFromRoot` composes through it and CLI dev / `withApp` are thin
 consumers. Core stays dependency-free by injecting package-specific config
 section initializers rather than importing owner packages.
 
 _Alternatives:_ keep three hand-written roots (rejected — caused divergent
-config application and un-instantiated services); move boot into `@kwiva/http`
+config application and un-instantiated services); move boot into `@kwivajs/http`
 (rejected — ui cycle).
 
 ## D2 — One HTTP pipeline (accepted)
 
 Auto-REST specs are wrapped as synthetic Kwiva routes so they traverse the same
 pipeline as controllers. `permission` is enforced through an `AppContext`
-checker installed by `@kwiva/auth`, keeping http→auth acyclic.
+checker installed by `@kwivajs/auth`, keeping http→auth acyclic.
 
 ## D3 — Canonical error contract in core (accepted)
 
 `ERROR_STATUS`, `statusForCode`, `codeForStatus` and `normalizeError` live in
-`@kwiva/core`; http maps thrown→wire, client maps wire→`KwivaError`. The old
+`@kwivajs/core`; http maps thrown→wire, client maps wire→`KwivaError`. The old
 per-package status tables were deleted, not duplicated.
 
 ## D4 — Runtime objects with ownership (accepted)
@@ -36,13 +36,13 @@ isolate state.
 
 ## D5 — `defineCommand` moved to core (accepted)
 
-The app-facing factory belongs in the kernel; `@kwiva/cli` re-exports it so no
+The app-facing factory belongs in the kernel; `@kwivajs/cli` re-exports it so no
 consumer breaks. Generated command templates no longer import the binary
 package from app code.
 
 ## D6 — Internal dependencies use `workspace:*` (accepted)
 
-All `@kwiva/*` dependencies inside the monorepo use the workspace protocol;
+All `@kwivajs/*` dependencies inside the monorepo use the workspace protocol;
 changesets rewrite them on publish. This removes stale pinned versions and the
 lockfile example-version skew.
 
@@ -53,16 +53,16 @@ installed moon ≥1.0. `scripts/workspace.ts` + `scripts/ci-validate.ts` are the
 single toolchain; the `@moonrepo/cli` devDependency was removed. CI stage names
 that still say `(moon :…)` are cosmetic labels from `ci-validate.ts`.
 
-## D8 — Search implementation moved into `@kwiva/data` (accepted)
+## D8 — Search implementation moved into `@kwivajs/data` (accepted)
 
-`@kwiva/search` keeps its public names as a re-export shim. Federated search is
+`@kwivajs/search` keeps its public names as a re-export shim. Federated search is
 query orchestration over the same SQL compiler, not a separate engine; the
 dead `engine: "postgres"` discriminant remains only for config compatibility.
 
 ## D9 — Collection split deferred (deferred, major version)
 
-`@kwiva/core/collection` cannot be extracted into `@kwiva/collection` while
-core must have zero `@kwiva/*` dependencies and the public barrel is
+`@kwivajs/core/collection` cannot be extracted into `@kwivajs/collection` while
+core must have zero `@kwivajs/*` dependencies and the public barrel is
 additive-only. Extraction would require core to stop re-exporting `Collection`
 (a breaking change). Revisit at the next major.
 
@@ -76,7 +76,7 @@ in two packages. Defer until the next major to avoid a half-migrated surface.
 ## D11 — Durable queue contract (accepted)
 
 Additive `DurableQueueEngine` alongside `QueueEngine`, implemented by
-`@kwiva/jobs-pg-boss`. In-process retry stays the default; durable engines own
+`@kwivajs/jobs-pg-boss`. In-process retry stays the default; durable engines own
 lease, retry and failure outcomes so I/O errors surface instead of being
 swallowed by fire-and-forget persistence.
 

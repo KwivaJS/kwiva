@@ -2,13 +2,13 @@
 // `ShouldBroadcast`, Kwiva-idiomatic).
 //
 // Declarative broadcast config lives on the event (`defineEvent` options);
-// this module maps it onto `channel`/`broadcast`. `@kwiva/events` stays
+// this module maps it onto `channel`/`broadcast`. `@kwivajs/events` stays
 // transport-agnostic — this package owns the only events→delivery edge.
 // Private/presence markers declare the topic; subscription policies attach
 // via `channel(name).policy(...)` at the app layer. (`toOthers` needs a
 // sender-aware hub and stays future.)
 
-import type { BroadcastChannel, KwivaEvent } from "@kwiva/events";
+import type { BroadcastChannel, KwivaEvent } from "@kwivajs/events";
 
 import { broadcast, channel } from "./channel.js";
 

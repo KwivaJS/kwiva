@@ -4,19 +4,19 @@
 
 ## 1. The problem
 
-`@kwiva/testing` is the de facto boot orchestrator: the CLI's `serve`/`dev` import
-`@kwiva/testing/boot`. That makes a test package a production dependency and puts
+`@kwivajs/testing` is the de facto boot orchestrator: the CLI's `serve`/`dev` import
+`@kwivajs/testing/boot`. That makes a test package a production dependency and puts
 the composition logic in the wrong place. It is also a 13-package dependency hub.
 
 ## 2. Target layout
 
 ```
-@kwiva/app (kernel)      owns boot orchestration
-@kwiva/testing           owns test harness only, depends on app + fakes
+@kwivajs/app (kernel)      owns boot orchestration
+@kwivajs/testing           owns test harness only, depends on app + fakes
 ```
 
 - `bootAppFromRoot` moves into the kernel.
-- `@kwiva/testing` provides `createTestApp`, `withApp`, fakes, assertions and
+- `@kwivajs/testing` provides `createTestApp`, `withApp`, fakes, assertions and
   resource-leak checks.
 - The CLI depends on the kernel, not on testing.
 
@@ -26,7 +26,7 @@ the composition logic in the wrong place. It is also a 13-package dependency hub
 | ------------ | --------------------------------- | ---------------------------------------------------- |
 | Unit         | `bun test` per package            | pure functions, parsers, compilers                   |
 | Contract     | per package                       | public type shapes (type tests)                      |
-| Integration  | `@kwiva/testing` + PGlite         | HTTP + DB + auth + events in-process                 |
+| Integration  | `@kwivajs/testing` + PGlite       | HTTP + DB + auth + events in-process                 |
 | Architecture | `test/functionality`              | seals, graph, budgets, folder rules, barrel snapshot |
 | Type         | `tsc --noEmit` on `.type-test.ts` | inference and `@ts-expect-error` negatives           |
 | Performance  | benchmark harness                 | budgets per layer                                    |

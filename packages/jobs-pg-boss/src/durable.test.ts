@@ -1,5 +1,5 @@
-import { isDurableEngine } from "@kwiva/jobs";
-import { defineJob } from "@kwiva/jobs";
+import { isDurableEngine } from "@kwivajs/jobs";
+import { defineJob } from "@kwivajs/jobs";
 import { describe, expect, test } from "bun:test";
 
 import { createPgBossQueue } from "./engine";

@@ -4,8 +4,8 @@
 
 ## 1. Surface size
 
-- **30 entry points** across 18 packages (`exports` fields). `@kwiva/core` alone has 9
-  subpaths; `@kwiva/ui-kit` has 10.
+- **30 entry points** across 18 packages (`exports` fields). `@kwivajs/core` alone has 9
+  subpaths; `@kwivajs/ui-kit` has 10.
 - Main barrels re-export whole domains with `export *`
   (e.g. `core/src/index.ts:3-28`, `http/src/index.ts:1-11`, `events/src/index.ts:3-9`).
 - Estimated exported values: core ~90, http ~65, data ~37 (+51 types), cli ~40,
@@ -79,7 +79,7 @@ Inconsistent:
 
 1. **No public/internal split.** Barrels expose composition internals; `getElysia`
    lets app code reach the sealed engine directly.
-2. **One barrel per package, mostly flat.** No `@kwiva/http/contract` style
+2. **One barrel per package, mostly flat.** No `@kwivajs/http/contract` style
    subpaths for the major domains (only `shared`).
 3. **Discovery doubles as the registration API.** Additive arrays on `defineApp`
    are typed as `object[]` seams (`core/src/app/define-app.ts:18-44`), so the

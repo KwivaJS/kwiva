@@ -1,6 +1,6 @@
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `jobs` — owned by @kwiva/jobs (JobsConfig).
+// `jobs` — owned by @kwivajs/jobs (JobsConfig).
 //
 // pg-boss is preferred. The bootstrap installs it when a database is available
 // (PGLite shares its embedded Postgres; DATABASE_URL opts into real Postgres).

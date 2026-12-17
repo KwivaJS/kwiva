@@ -1,4 +1,4 @@
-// @kwiva/storage — config domain: disks section + validation (ADR-0018).
+// @kwivajs/storage — config domain: disks section + validation (ADR-0018).
 export { validateStorageConfig, STORAGE_DRIVERS } from "./storage";
 export type {
   DiskConfig,

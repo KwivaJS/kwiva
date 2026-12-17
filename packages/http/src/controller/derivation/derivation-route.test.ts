@@ -3,7 +3,7 @@
 
 import { describe, expect, expectTypeOf, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineContract, defineController, pick } from "../index";

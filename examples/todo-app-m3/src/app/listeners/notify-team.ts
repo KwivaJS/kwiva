@@ -1,4 +1,4 @@
-import { defineListener } from "@kwiva/events";
+import { defineListener } from "@kwivajs/events";
 
 import { NOTIFY_TO } from "../controllers/todo";
 import { TodoCreatedEvent } from "../events/todo-created";

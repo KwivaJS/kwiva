@@ -1,33 +1,33 @@
-# Kwiva AI SDK (`@kwiva/ai`) Implementation Plan
+# Kwiva AI SDK (`@kwivajs/ai`) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship `@kwiva/ai` as the app-facing AI SDK for Kwiva: one
+**Goal:** Ship `@kwivajs/ai` as the app-facing AI SDK for Kwiva: one
 config-selected provider layer, `defineAgent`, MCP-backed tools, persisted
 conversation memory, pgvector-backed retrieval, durable human-in-the-loop
 approvals, streaming chat, evaluation harnesses, and first-class test fakes,
 without leaking a single AI engine import past the package seal.
 
-**Architecture:** `@kwiva/ai` is a thin Kwiva-shaped facade over the Vercel AI
+**Architecture:** `@kwivajs/ai` is a thin Kwiva-shaped facade over the Vercel AI
 SDK. The AI SDK and every provider SDK are sealed inside
 `packages/ai/src/providers/`; the root barrel exports only Kwiva-owned
 contracts, `defineAgent`, and configuration types. Agents execute inside the
-framework's ambient auth and tenant scope, call tools from the `@kwiva/mcp`
-catalog, persist through `@kwiva/data`, queue through `@kwiva/jobs`, and suspend
-for approvals through `@kwiva/workflows`. The AI Cloud Builder is **not** part
-of this package: it lives in `@kwiva/cloud` and may consume
-`@kwiva/ai/providers` and `@kwiva/ai/eval`.
+framework's ambient auth and tenant scope, call tools from the `@kwivajs/mcp`
+catalog, persist through `@kwivajs/data`, queue through `@kwivajs/jobs`, and suspend
+for approvals through `@kwivajs/workflows`. The AI Cloud Builder is **not** part
+of this package: it lives in `@kwivajs/cloud` and may consume
+`@kwivajs/ai/providers` and `@kwivajs/ai/eval`.
 
 **Tech Stack:** Bun 1.4.0, strict TypeScript, Vercel AI SDK (`ai`,
-`@ai-sdk/*`, `@ai-sdk/react`) sealed in `@kwiva/ai/providers`, Standard
-Schema/Valibot contracts, `@kwiva/core` (config, context, logger, errors),
-`@kwiva/data` (models, migrations, repository, Postgres FTS, pgvector SQL),
-`@kwiva/mcp` (tool catalog), `@kwiva/jobs` (queued runs), `@kwiva/workflows`
-(durable approvals), `@kwiva/events` (AI lifecycle events), `@kwiva/http`
-(SSE and WebSocket transport), `@kwiva/panel` (approvals inbox and
+`@ai-sdk/*`, `@ai-sdk/react`) sealed in `@kwivajs/ai/providers`, Standard
+Schema/Valibot contracts, `@kwivajs/core` (config, context, logger, errors),
+`@kwivajs/data` (models, migrations, repository, Postgres FTS, pgvector SQL),
+`@kwivajs/mcp` (tool catalog), `@kwivajs/jobs` (queued runs), `@kwivajs/workflows`
+(durable approvals), `@kwivajs/events` (AI lifecycle events), `@kwivajs/http`
+(SSE and WebSocket transport), `@kwivajs/panel` (approvals inbox and
 playground), and functionality gates under `test/functionality/`.
 
 **Spec:**
@@ -54,10 +54,10 @@ playground), and functionality gates under `test/functionality/`.
 - `docs/r1-r2-r3.md`
 - `AGENTS.md`
 
-**Document map:** This file is the authoritative plan for the `@kwiva/ai`
+**Document map:** This file is the authoritative plan for the `@kwivajs/ai`
 package. `docs/features/ai-builder.md` remains the plan for the AI Cloud
-Builder, which is owned by `@kwiva/cloud`; its package-ownership statements
-about `@kwiva/ai` are superseded here. `docs/features/cloud.md` owns the hosted
+Builder, which is owned by `@kwivajs/cloud`; its package-ownership statements
+about `@kwivajs/ai` are superseded here. `docs/features/cloud.md` owns the hosted
 builder runtime. `docs/features/panel.md` owns the embedded UI that renders the
 approvals inbox and playground.
 
@@ -75,8 +75,8 @@ runs against `fakeAi()` with no network access.
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and
   `bun x`.
-- App code imports only `@kwiva/*`. The AI SDK, provider SDKs, and AI UI hooks
-  are imported only inside `@kwiva/ai` (sealed in `src/providers/` and
+- App code imports only `@kwivajs/*`. The AI SDK, provider SDKs, and AI UI hooks
+  are imported only inside `@kwivajs/ai` (sealed in `src/providers/` and
   `src/client/`). No app imports `ai`, `@ai-sdk/*`, or `@ai-sdk/react`.
 - No model call may occur implicitly in framework runtime: boot, discovery,
   routing, middleware, policies, lifecycle hooks, MCP tool generation or
@@ -92,8 +92,8 @@ runs against `fakeAi()` with no network access.
 - Provider adapters are configuration-selected, never public `defineX`
   constructs or `make:` targets. `src/config/ai.ts` names a driver and env
   references; credentials never appear in source.
-- The `@kwiva/*` dependency graph is strictly acyclic. `@kwiva/core` has zero
-  `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` dependency graph is strictly acyclic. `@kwivajs/core` has zero
+  `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`. A
   vector field type, if added, is additive.
 - Configuration uses one `defineConfig` file per section under `src/config/`,
@@ -102,7 +102,7 @@ runs against `fakeAi()` with no network access.
 - New source files are at most 400 lines. New non-test functions are at most 80
   lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime goes through `@kwiva/core`'s logger. No ad-hoc
+- Logging in framework runtime goes through `@kwivajs/core`'s logger. No ad-hoc
   `console.log`.
 - Prompt and completion content is never logged, stored in events, or exported
   in metrics by default. Content logging is opt-in and redacted.
@@ -114,7 +114,7 @@ runs against `fakeAi()` with no network access.
   RAG is unavailable with a typed error; agents and memory still work.
 - No builder contracts (`AiPatch`, `AiTurn`, `AiAnchor`, approval of generated
   source, preview deployments) live in this package. Those belong to
-  `@kwiva/cloud`.
+  `@kwivajs/cloud`.
 - No sandbox or code-execution engine is part of this plan. Agent code
   execution is deferred.
 - Every change gets a changeset.
@@ -123,11 +123,11 @@ runs against `fakeAi()` with no network access.
 
 ## 0. Product boundary
 
-`@kwiva/ai` is an application library. It is installed in a Kwiva app and
-called by app code, the same way `@kwiva/mail` or `@kwiva/jobs` is. It is not a
+`@kwivajs/ai` is an application library. It is installed in a Kwiva app and
+called by app code, the same way `@kwivajs/mail` or `@kwivajs/jobs` is. It is not a
 hosted product, not a model gateway, and not the AI Cloud Builder.
 
-### 0.1 What `@kwiva/ai` is
+### 0.1 What `@kwivajs/ai` is
 
 - A unified provider API for text, structured output, streaming, embeddings,
   images, audio, transcription, and reranking.
@@ -138,14 +138,14 @@ hosted product, not a model gateway, and not the AI Cloud Builder.
 - Persisted conversation memory and usage accounting in framework tables.
 - Retrieval-augmented generation over pgvector, with citations and optional
   hybrid Postgres FTS ranking.
-- Durable human-in-the-loop approvals through `@kwiva/workflows`.
+- Durable human-in-the-loop approvals through `@kwivajs/workflows`.
 - SSE token streaming plus WebSocket progress events.
 - An eval harness and test fakes.
 
-### 0.2 What `@kwiva/ai` is not
+### 0.2 What `@kwivajs/ai` is not
 
 - It is not the AI Cloud Builder. The builder is a Cloud product,
-  `@kwiva/cloud`, planned in `docs/features/ai-builder.md`.
+  `@kwivajs/cloud`, planned in `docs/features/ai-builder.md`.
 - It does not own deployment, previews, Neon branches, Cloudflare Access, or
   patch approval for generated source.
 - It does not replace `defineModel`, `defineController`, `definePage`,
@@ -158,14 +158,14 @@ hosted product, not a model gateway, and not the AI Cloud Builder.
 
 | Concern                                             | Owner                            | Document                                                |
 | --------------------------------------------------- | -------------------------------- | ------------------------------------------------------- |
-| App AI runtime, agents, memory, RAG, evals          | `@kwiva/ai`                      | This file                                               |
-| AI Cloud Builder (prompt-to-app, patches, previews) | `@kwiva/cloud`                   | `docs/features/ai-builder.md`, `docs/features/cloud.md` |
-| Agent tool definitions and `/mcp` server            | `@kwiva/mcp`                     | `docs/framework/11-server.md#mcp`                       |
-| Durable runs and approvals                          | `@kwiva/workflows`               | ADR-0140                                                |
-| Queued agent runs                                   | `@kwiva/jobs`                    | `docs/framework/06-package-map.md`                      |
-| Conversation/RAG storage                            | `@kwiva/data`                    | ADR-0010, ADR-0020                                      |
-| Approvals inbox, playground, usage dashboard        | `@kwiva/panel`                   | `docs/features/panel.md`                                |
-| Browser chat hooks                                  | `@kwiva/ai/client`               | This file                                               |
+| App AI runtime, agents, memory, RAG, evals          | `@kwivajs/ai`                    | This file                                               |
+| AI Cloud Builder (prompt-to-app, patches, previews) | `@kwivajs/cloud`                 | `docs/features/ai-builder.md`, `docs/features/cloud.md` |
+| Agent tool definitions and `/mcp` server            | `@kwivajs/mcp`                   | `docs/framework/11-server.md#mcp`                       |
+| Durable runs and approvals                          | `@kwivajs/workflows`             | ADR-0140                                                |
+| Queued agent runs                                   | `@kwivajs/jobs`                  | `docs/framework/06-package-map.md`                      |
+| Conversation/RAG storage                            | `@kwivajs/data`                  | ADR-0010, ADR-0020                                      |
+| Approvals inbox, playground, usage dashboard        | `@kwivajs/panel`                 | `docs/features/panel.md`                                |
+| Browser chat hooks                                  | `@kwivajs/ai/client`             | This file                                               |
 | Provider credentials                                | Environment / Cloud secret store | `docs/features/cloud.md`                                |
 
 ---
@@ -188,7 +188,7 @@ Read these before implementing a wave:
    `packages/cli/src/make/registry.ts` for generator conventions.
 8. `docs/framework/06-package-map.md` and the graph invariants.
 9. `docs/features/ai-builder.md` only to confirm the Cloud boundary; do not
-   import its builder contracts into `@kwiva/ai`.
+   import its builder contracts into `@kwivajs/ai`.
 10. The wave in section 15 being implemented.
 
 ---
@@ -205,7 +205,7 @@ Read these before implementing a wave:
 4. **Memory that persists.** Conversations, messages, tool calls, runs, usage,
    and approvals survive restarts and are tenant-scoped.
 5. **Retrieval that respects the database.** Embeddings and similarity search
-   run in Postgres through `@kwiva/data`; no second data engine is introduced.
+   run in Postgres through `@kwivajs/data`; no second data engine is introduced.
 6. **Approvals that survive.** A sensitive tool call suspends, is approved or
    denied from Panel, and resumes without losing the run.
 7. **Streaming that fits the framework.** SSE carries model tokens; the
@@ -221,7 +221,7 @@ Read these before implementing a wave:
 11. **Authority is never bypassed.** Tool calls, memory, and retrieval run in
     the ambient auth and tenant scope; denial is a tool error, never an
     escalation.
-12. **The builder stays in Cloud.** `@kwiva/ai` has no patch, preview, or
+12. **The builder stays in Cloud.** `@kwivajs/ai` has no patch, preview, or
     generated-source approval contracts.
 
 ---
@@ -233,55 +233,55 @@ Read these before implementing a wave:
 The active workspace has 18 package directories:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/ui-kit, @kwiva/panel, @kwiva/jobs, @kwiva/jobs-pg-boss,
-@kwiva/events, @kwiva/mail, @kwiva/mail-resend, @kwiva/storage,
-@kwiva/mcp, @kwiva/workflows, @kwiva/testing, @kwiva/cli
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/ui-kit, @kwivajs/panel, @kwivajs/jobs, @kwivajs/jobs-pg-boss,
+@kwivajs/events, @kwivajs/mail, @kwivajs/mail-resend, @kwivajs/storage,
+@kwivajs/mcp, @kwivajs/workflows, @kwivajs/testing, @kwivajs/cli
 ```
 
-`@kwiva/ai` does not exist. No AI SDK or provider SDK is installed, and no AI
+`@kwivajs/ai` does not exist. No AI SDK or provider SDK is installed, and no AI
 engine appears in `ENGINE_OWNERS`.
 
 ### 3.2 Existing surfaces this package builds on
 
-| Package            | Relevant surface              | Fact                                                                                                                                     |
-| ------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `@kwiva/core`      | `UnitKind`, `DEFAULT_FOLDERS` | 13 unit kinds today, each mapped to a default folder; `agents` must be added.                                                            |
-| `@kwiva/core`      | Standard Schema helpers       | `validateStandard`, `issuesToFields`, `StandardSchema`/`StandardIssue`/`StandardResult`.                                                 |
-| `@kwiva/core`      | Config loader                 | Discovers `src/config/*.ts`, merges env overrides, validates sections.                                                                   |
-| `@kwiva/core`      | Context and logger            | ALS request/tenant context; evlog-backed logger (ADR-0004).                                                                              |
-| `@kwiva/mcp`       | `defineMcpTool`               | Contract `{ description?, input?, ability, handler, name? }`; handler receives `{ input, session }`; ambient request context is via ALS. |
-| `@kwiva/mcp`       | Tool identity                 | `registerMcpTool(name, tool)`, `toolName(tool)`, `MCP_TOOL_SUFFIX = "Tool"`, freeze/register helpers.                                    |
-| `@kwiva/mcp`       | Generation                    | `generateModelTools`, `generateControllerTools` from `src/config/mcp.ts`.                                                                |
-| `@kwiva/data`      | Models and migrations         | `defineModel`, `defineMigration`, `migrate`, migration runner with `kwiva_migrations`.                                                   |
-| `@kwiva/data`      | Repository                    | `createRepository`/`Repository` is a public CRUD facade; `defineModel` delegates through it.                                             |
-| `@kwiva/data`      | Search                        | Postgres FTS via `db.searchable`, `.search()`, `reindexSearch` (ADR-0020, ADR-0022).                                                     |
-| `@kwiva/data`      | Capabilities                  | `probeCapabilities`, `requireCapability` for dialect/runtime features.                                                                   |
-| `@kwiva/jobs`      | Dispatch and workers          | `defineJob`, `dispatch`, `dispatchSync`, queues, scheduler, `fakeQueue`.                                                                 |
-| `@kwiva/workflows` | Durable execution             | `defineWorkflow`, runtime, `sendWorkflowSignal`, cancel/rerun, `withWorkflows`.                                                          |
-| `@kwiva/events`    | Event bus                     | `defineEvent`, `emit`, install/mount hooks, fakes (ADR-0132).                                                                            |
-| `@kwiva/http`      | Request pipeline              | Elysia server, controller responses, WebSocket channels and broadcast helpers.                                                           |
-| `@kwiva/client`    | Browser data layer            | Eden transport, TanStack Query hooks, WebSocket connection manager.                                                                      |
-| `@kwiva/panel`     | Back office                   | Panel factories, resources, pages, server runners.                                                                                       |
-| `@kwiva/testing`   | Boot seam                     | `bootAppFromRoot`, `withApp`, `applyConfigSections`, fresh PGLite per test.                                                              |
-| `@kwiva/cli`       | Generators and migrations     | `MAKE_TARGETS`, `planConstruct`/`writeConstruct`, `loadMigrations` from `src/database/migrations` plus module folders.                   |
+| Package              | Relevant surface              | Fact                                                                                                                                     |
+| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `@kwivajs/core`      | `UnitKind`, `DEFAULT_FOLDERS` | 13 unit kinds today, each mapped to a default folder; `agents` must be added.                                                            |
+| `@kwivajs/core`      | Standard Schema helpers       | `validateStandard`, `issuesToFields`, `StandardSchema`/`StandardIssue`/`StandardResult`.                                                 |
+| `@kwivajs/core`      | Config loader                 | Discovers `src/config/*.ts`, merges env overrides, validates sections.                                                                   |
+| `@kwivajs/core`      | Context and logger            | ALS request/tenant context; evlog-backed logger (ADR-0004).                                                                              |
+| `@kwivajs/mcp`       | `defineMcpTool`               | Contract `{ description?, input?, ability, handler, name? }`; handler receives `{ input, session }`; ambient request context is via ALS. |
+| `@kwivajs/mcp`       | Tool identity                 | `registerMcpTool(name, tool)`, `toolName(tool)`, `MCP_TOOL_SUFFIX = "Tool"`, freeze/register helpers.                                    |
+| `@kwivajs/mcp`       | Generation                    | `generateModelTools`, `generateControllerTools` from `src/config/mcp.ts`.                                                                |
+| `@kwivajs/data`      | Models and migrations         | `defineModel`, `defineMigration`, `migrate`, migration runner with `kwiva_migrations`.                                                   |
+| `@kwivajs/data`      | Repository                    | `createRepository`/`Repository` is a public CRUD facade; `defineModel` delegates through it.                                             |
+| `@kwivajs/data`      | Search                        | Postgres FTS via `db.searchable`, `.search()`, `reindexSearch` (ADR-0020, ADR-0022).                                                     |
+| `@kwivajs/data`      | Capabilities                  | `probeCapabilities`, `requireCapability` for dialect/runtime features.                                                                   |
+| `@kwivajs/jobs`      | Dispatch and workers          | `defineJob`, `dispatch`, `dispatchSync`, queues, scheduler, `fakeQueue`.                                                                 |
+| `@kwivajs/workflows` | Durable execution             | `defineWorkflow`, runtime, `sendWorkflowSignal`, cancel/rerun, `withWorkflows`.                                                          |
+| `@kwivajs/events`    | Event bus                     | `defineEvent`, `emit`, install/mount hooks, fakes (ADR-0132).                                                                            |
+| `@kwivajs/http`      | Request pipeline              | Elysia server, controller responses, WebSocket channels and broadcast helpers.                                                           |
+| `@kwivajs/client`    | Browser data layer            | Eden transport, TanStack Query hooks, WebSocket connection manager.                                                                      |
+| `@kwivajs/panel`     | Back office                   | Panel factories, resources, pages, server runners.                                                                                       |
+| `@kwivajs/testing`   | Boot seam                     | `bootAppFromRoot`, `withApp`, `applyConfigSections`, fresh PGLite per test.                                                              |
+| `@kwivajs/cli`       | Generators and migrations     | `MAKE_TARGETS`, `planConstruct`/`writeConstruct`, `loadMigrations` from `src/database/migrations` plus module folders.                   |
 
 ### 3.3 Gaps
 
-- No `@kwiva/ai` package, config section, contract, or generator.
+- No `@kwivajs/ai` package, config section, contract, or generator.
 - No `agents` unit kind or `src/app/ai/agents/` default folder.
 - No AI SDK installed, no provider registry, no engine-seal entry.
 - No framework tables for conversations, messages, runs, tool calls, approvals,
   usage, documents, or chunks.
 - No vector column type, pgvector capability, or similarity query in
-  `@kwiva/data`.
+  `@kwivajs/data`.
 - No MCP tool enumeration/resolution API for an internal agent client.
 - No streamed agent response helper on the HTTP side.
 - No browser AI hooks.
 - ADR-0021 currently forbids LLM/sampling in the framework without the
   explicit-call amendment.
-- `docs/features/ai-builder.md` assigns `@kwiva/ai` to the Cloud builder; this
-  plan reassigns the package and leaves the builder in `@kwiva/cloud`.
+- `docs/features/ai-builder.md` assigns `@kwivajs/ai` to the Cloud builder; this
+  plan reassigns the package and leaves the builder in `@kwivajs/cloud`.
 
 ---
 
@@ -291,24 +291,24 @@ ADR-0025 reserves blocks. This plan requests a new block,
 **ADR-0142–ADR-0151**, for the AI SDK (10 slots). The AI builder keeps
 ADR-0098–ADR-0107 under Cloud. A0 amends ADR-0025 before any AI ADR is written.
 
-| Local label | Proposed ADR | Decision                                                                                            |
-| ----------- | ------------ | --------------------------------------------------------------------------------------------------- |
-| AI ADR 1    | ADR-0142     | Vercel AI SDK is the sealed AI engine; model calls are explicit only. Amends ADR-0021.              |
-| AI ADR 2    | ADR-0143     | `@kwiva/ai` is app-facing; the AI Cloud Builder stays in `@kwiva/cloud`.                            |
-| AI ADR 3    | ADR-0144     | Kwiva-owned AI contracts; engine types never appear in a public barrel.                             |
-| AI ADR 4    | ADR-0145     | The MCP catalog is the single agent-tool source; tools may be internal-only.                        |
-| AI ADR 5    | ADR-0146     | Framework-provided AI tables are namespaced, tenant-scoped, prunable, and never auto-exposed.       |
-| AI ADR 6    | ADR-0147     | pgvector support lives in `@kwiva/data`; external vector stores implement a `VectorStore` contract. |
-| AI ADR 7    | ADR-0148     | SSE for model tokens, WebSocket for agent events; both share one Kwiva stream-part contract.        |
-| AI ADR 8    | ADR-0149     | Durable HITL uses `@kwiva/workflows` suspend/resume and persisted approvals.                        |
-| AI ADR 9    | ADR-0150     | Evals gate model, prompt, and provider changes; fakes keep unit tests offline.                      |
-| AI ADR 10   | ADR-0151     | Provider adapters are config-selected; Standard Schema is the only public validation contract.      |
+| Local label | Proposed ADR | Decision                                                                                              |
+| ----------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| AI ADR 1    | ADR-0142     | Vercel AI SDK is the sealed AI engine; model calls are explicit only. Amends ADR-0021.                |
+| AI ADR 2    | ADR-0143     | `@kwivajs/ai` is app-facing; the AI Cloud Builder stays in `@kwivajs/cloud`.                          |
+| AI ADR 3    | ADR-0144     | Kwiva-owned AI contracts; engine types never appear in a public barrel.                               |
+| AI ADR 4    | ADR-0145     | The MCP catalog is the single agent-tool source; tools may be internal-only.                          |
+| AI ADR 5    | ADR-0146     | Framework-provided AI tables are namespaced, tenant-scoped, prunable, and never auto-exposed.         |
+| AI ADR 6    | ADR-0147     | pgvector support lives in `@kwivajs/data`; external vector stores implement a `VectorStore` contract. |
+| AI ADR 7    | ADR-0148     | SSE for model tokens, WebSocket for agent events; both share one Kwiva stream-part contract.          |
+| AI ADR 8    | ADR-0149     | Durable HITL uses `@kwivajs/workflows` suspend/resume and persisted approvals.                        |
+| AI ADR 9    | ADR-0150     | Evals gate model, prompt, and provider changes; fakes keep unit tests offline.                        |
+| AI ADR 10   | ADR-0151     | Provider adapters are config-selected; Standard Schema is the only public validation contract.        |
 
 ### 4.1 AI ADR 1 (ADR-0142) — engine and explicit model calls
 
 **Decision.** The Vercel AI SDK is the only AI engine. `ai`, `@ai-sdk/*`, and
 `@ai-sdk/react` are imported only under `packages/ai/src/providers/` and
-`packages/ai/src/client/`. `@kwiva/ai` exposes Kwiva-owned contracts, not AI
+`packages/ai/src/client/`. `@kwivajs/ai` exposes Kwiva-owned contracts, not AI
 SDK types.
 
 **ADR-0021 amendment.** Replace the sentence "No LLM or sampling inside the
@@ -317,7 +317,7 @@ the model" with:
 
 > No model call may occur implicitly in framework runtime: boot, discovery,
 > routing, middleware, policies, lifecycle hooks, MCP tool generation or
-> execution, or Panel rendering. `@kwiva/ai` is an explicitly invoked
+> execution, or Panel rendering. `@kwivajs/ai` is an explicitly invoked
 > application library. Model calls happen only inside `agent()` /
 > `generate*()` calls made by app code or by a queued job the app dispatched.
 > MCP tools remain deterministic backend operations; an agent may call them as
@@ -338,17 +338,17 @@ the root barrel stays browser-safe.
 
 ### 4.2 AI ADR 2 (ADR-0143) — package identity
 
-`@kwiva/ai` is the app-facing SDK. The AI Cloud Builder remains planned in
-`docs/features/ai-builder.md` and is implemented inside `@kwiva/cloud`. There
-is no `@kwiva/ai-builder` package unless the Cloud plan later decides to split
-it. `@kwiva/ai` exports provider and eval seams the builder may consume; it
+`@kwivajs/ai` is the app-facing SDK. The AI Cloud Builder remains planned in
+`docs/features/ai-builder.md` and is implemented inside `@kwivajs/cloud`. There
+is no `@kwivajs/ai-builder` package unless the Cloud plan later decides to split
+it. `@kwivajs/ai` exports provider and eval seams the builder may consume; it
 exports no builder contracts.
 
 ### 4.3 AI ADR 3 (ADR-0144) — Kwiva-owned contracts
 
 Every public type is declared in `packages/ai/src/contract/` or the owning
 domain. No `import type { ... } from "ai"` appears in a public barrel. Engine
-types are converted at the provider boundary. This mirrors `@kwiva/mcp`'s
+types are converted at the provider boundary. This mirrors `@kwivajs/mcp`'s
 "engine-agnostic contract types" rule.
 
 ### 4.4 AI ADR 4 (ADR-0145) — MCP as the tool source
@@ -368,13 +368,13 @@ export interface DefineMcpToolOptions {
 - `internal`: callable by in-process agents, absent from `tools/list`.
 - `both`: both surfaces.
 
-`@kwiva/mcp` adds `listMcpTools()` and `resolveMcpTool(name)` (additive) so the
+`@kwivajs/mcp` adds `listMcpTools()` and `resolveMcpTool(name)` (additive) so the
 AI bridge can build tools without reaching into internals. Tool execution stays
 in the MCP package's authorized invocation path.
 
 ### 4.5 AI ADR 5 (ADR-0146) — framework AI tables
 
-`@kwiva/ai` owns the default AI schema and ships it as migration definitions.
+`@kwivajs/ai` owns the default AI schema and ships it as migration definitions.
 The tables are `kwiva_ai_*`, tenant-indexed, prunable, and never registered as
 app models, so they never gain automatic REST endpoints. The app may override
 the store with its own implementation of the public memory contract.
@@ -382,18 +382,18 @@ the store with its own implementation of the public memory contract.
 **Why not `defineModel` units:** model discovery scans the app root
 (`src/app/models`), not package internals; model names are globally unique; and
 an auto-exposed model would create an unauthenticated-by-default REST surface
-for conversation content. The AI store uses `@kwiva/data`'s public repository
-and query facade instead, so all SQL still lives in `@kwiva/data`.
+for conversation content. The AI store uses `@kwivajs/data`'s public repository
+and query facade instead, so all SQL still lives in `@kwivajs/data`.
 
-**Migration delivery:** `@kwiva/ai` exports `aiMemoryMigrations` and
-`aiVectorMigrations`. `@kwiva/cli`'s `loadMigrations` merges them, in stable
+**Migration delivery:** `@kwivajs/ai` exports `aiMemoryMigrations` and
+`aiVectorMigrations`. `@kwivajs/cli`'s `loadMigrations` merges them, in stable
 name order, when the corresponding config section is enabled. The app's own
 migrations still run through the same ledger. This is the only CLI change to
 migration discovery.
 
 ### 4.6 AI ADR 6 (ADR-0147) — pgvector in data
 
-`@kwiva/data` gains:
+`@kwivajs/data` gains:
 
 - a migration op `db.extension("vector")` and
   `db.vector(table, column, { dimensions, index?, metric? })`;
@@ -402,7 +402,7 @@ migration discovery.
   `selectVectorDistance`;
 - a `vector` capability probe.
 
-`@kwiva/ai` defines a `VectorStore` contract. The default store is
+`@kwivajs/ai` defines a `VectorStore` contract. The default store is
 `PgVectorStore` over data. External provider stores (OpenAI, Qdrant, etc.) can
 implement the same contract later without changing agents.
 
@@ -414,7 +414,7 @@ warning. `halfvec` is a later optimization.
 
 - **SSE** (`text/event-stream`) carries model output using a Kwiva-owned part
   union that is compatible with the AI SDK UI message protocol at the adapter.
-- **WebSocket** (existing `@kwiva/http` channels) carries agent lifecycle
+- **WebSocket** (existing `@kwivajs/http` channels) carries agent lifecycle
   events: tool calls, approval requests, progress, usage, finish, error.
 - The client hook accepts one endpoint and subscribes to the WS channel when a
   channel name is provided.
@@ -581,17 +581,17 @@ Every folder above gets an `index.ts` barrel.
 
 ### 5.2 Public subpaths
 
-| Subpath               | Runtime            | Exports                                                                                                        | Rule                                                                            |
-| --------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `@kwiva/ai`           | Browser and server | `defineAgent`, `Ai` facade, `AiConfig`, message/result/tool/approval/usage contracts, error codes, event names | No provider SDK, no `node:*`/`bun:*`, no data/mcp/jobs/workflows runtime import |
-| `@kwiva/ai/server`    | Server             | `installAi`, `streamAgent`, memory install, runtime accessors, controllers helpers                             | No browser components                                                           |
-| `@kwiva/ai/providers` | Server             | Provider driver registry and internal AI SDK seam                                                              | Sole owner of `ai` and `@ai-sdk/*` imports; never imported by app bundles       |
-| `@kwiva/ai/mcp`       | Server             | `mcpTools`, `mcpTool` bridge                                                                                   | Depends on `@kwiva/mcp`                                                         |
-| `@kwiva/ai/jobs`      | Server             | Agent queue driver over `@kwiva/jobs`                                                                          | Depends on `@kwiva/jobs`                                                        |
-| `@kwiva/ai/workflows` | Server             | Durable agent step and approval resume                                                                         | Depends on `@kwiva/workflows`                                                   |
-| `@kwiva/ai/client`    | Browser            | `useChat`, `useCompletion`, `useObject`                                                                        | React is a peer dependency                                                      |
-| `@kwiva/ai/eval`      | Build time         | Dataset, runner, graders, report                                                                               | No production runtime import                                                    |
-| `@kwiva/ai/testing`   | Test               | `fakeAi`, `preventStrayAi`, assertions, `resetAi`                                                              | Re-exported by `@kwiva/testing`                                                 |
+| Subpath                 | Runtime            | Exports                                                                                                        | Rule                                                                            |
+| ----------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `@kwivajs/ai`           | Browser and server | `defineAgent`, `Ai` facade, `AiConfig`, message/result/tool/approval/usage contracts, error codes, event names | No provider SDK, no `node:*`/`bun:*`, no data/mcp/jobs/workflows runtime import |
+| `@kwivajs/ai/server`    | Server             | `installAi`, `streamAgent`, memory install, runtime accessors, controllers helpers                             | No browser components                                                           |
+| `@kwivajs/ai/providers` | Server             | Provider driver registry and internal AI SDK seam                                                              | Sole owner of `ai` and `@ai-sdk/*` imports; never imported by app bundles       |
+| `@kwivajs/ai/mcp`       | Server             | `mcpTools`, `mcpTool` bridge                                                                                   | Depends on `@kwivajs/mcp`                                                       |
+| `@kwivajs/ai/jobs`      | Server             | Agent queue driver over `@kwivajs/jobs`                                                                        | Depends on `@kwivajs/jobs`                                                      |
+| `@kwivajs/ai/workflows` | Server             | Durable agent step and approval resume                                                                         | Depends on `@kwivajs/workflows`                                                 |
+| `@kwivajs/ai/client`    | Browser            | `useChat`, `useCompletion`, `useObject`                                                                        | React is a peer dependency                                                      |
+| `@kwivajs/ai/eval`      | Build time         | Dataset, runner, graders, report                                                                               | No production runtime import                                                    |
+| `@kwivajs/ai/testing`   | Test               | `fakeAi`, `preventStrayAi`, assertions, `resetAi`                                                              | Re-exported by `@kwivajs/testing`                                               |
 
 `package.json` `exports` maps each subpath with `bun`, `types`, and `import`
 conditions, following the existing packages.
@@ -601,24 +601,24 @@ conditions, following the existing packages.
 Arrows mean "depends on".
 
 ```text
-@kwiva/ai              → @kwiva/core, @kwiva/data
-@kwiva/ai/mcp          → @kwiva/mcp
-@kwiva/ai/jobs         → @kwiva/jobs
-@kwiva/ai/workflows    → @kwiva/workflows
-@kwiva/ai/client       → react (peer only)
-@kwiva/ai-openai       → @kwiva/ai
-@kwiva/ai-anthropic    → @kwiva/ai
-@kwiva/ai-google       → @kwiva/ai
-@kwiva/ai-gateway      → @kwiva/ai
-@kwiva/cloud           → @kwiva/ai (providers/eval seams only)
-@kwiva/panel/server    → @kwiva/ai (approvals/playground adapters)
-@kwiva/testing         → @kwiva/ai
-@kwiva/cli             → @kwiva/ai
+@kwivajs/ai              → @kwivajs/core, @kwivajs/data
+@kwivajs/ai/mcp          → @kwivajs/mcp
+@kwivajs/ai/jobs         → @kwivajs/jobs
+@kwivajs/ai/workflows    → @kwivajs/workflows
+@kwivajs/ai/client       → react (peer only)
+@kwivajs/ai-openai       → @kwivajs/ai
+@kwivajs/ai-anthropic    → @kwivajs/ai
+@kwivajs/ai-google       → @kwivajs/ai
+@kwivajs/ai-gateway      → @kwivajs/ai
+@kwivajs/cloud           → @kwivajs/ai (providers/eval seams only)
+@kwivajs/panel/server    → @kwivajs/ai (approvals/playground adapters)
+@kwivajs/testing         → @kwivajs/ai
+@kwivajs/cli             → @kwivajs/ai
 ```
 
-No package that `@kwiva/ai` depends on may depend on `@kwiva/ai`. In
-particular, `@kwiva/mcp`, `@kwiva/jobs`, and `@kwiva/workflows` stay unaware of
-the AI package; the adapters live in `@kwiva/ai/*` subpaths.
+No package that `@kwivajs/ai` depends on may depend on `@kwivajs/ai`. In
+particular, `@kwivajs/mcp`, `@kwivajs/jobs`, and `@kwivajs/workflows` stay unaware of
+the AI package; the adapters live in `@kwivajs/ai/*` subpaths.
 
 ### 5.4 Engine seals
 
@@ -640,11 +640,11 @@ peer-only. No `zod` seal is added: app contracts are Standard Schema.
 
 The root barrel is browser-parseable. It may import only:
 
-- `@kwiva/core` type-only or pure helpers that have no Bun/Node dependency;
+- `@kwivajs/core` type-only or pure helpers that have no Bun/Node dependency;
 - its own `contract/`, `config/` types, and pure `agent/define-agent.ts`.
 
-The root must not import `@kwiva/data`, `@kwiva/mcp`, `@kwiva/jobs`,
-`@kwiva/workflows`, `@kwiva/http`, `@kwiva/events`, `ai`, `@ai-sdk/*`,
+The root must not import `@kwivajs/data`, `@kwivajs/mcp`, `@kwivajs/jobs`,
+`@kwivajs/workflows`, `@kwivajs/http`, `@kwivajs/events`, `ai`, `@ai-sdk/*`,
 `node:*`, or `bun:*`. Server code lives under `/server` and the integration
 subpaths.
 
@@ -653,7 +653,7 @@ subpaths.
 `src/config/ai.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   defaultProvider: "openai",
@@ -741,7 +741,7 @@ When the section is absent or `enabled: false`, `Ai` operations throw
 ### 6.1 The `Ai` facade
 
 ```ts
-import { Ai } from "@kwiva/ai";
+import { Ai } from "@kwivajs/ai";
 
 const result = await Ai.text({
   model: "fast",
@@ -792,7 +792,7 @@ Results carry `text`/`output`, `usage`, `finishReason`, `toolCalls`,
 
 ```ts
 // src/app/ai/agents/support-agent.ts
-import { defineAgent, mcpTools } from "@kwiva/ai";
+import { defineAgent, mcpTools } from "@kwivajs/ai";
 import * as v from "valibot";
 
 export const SupportAgent = defineAgent({
@@ -922,7 +922,7 @@ export interface KnowledgeBase {
 - Chunkers: fixed-size with overlap, recursive, and markdown-aware. Default is
   recursive with `chunkSize: 800`, `overlap: 120`.
 - Loaders in v1: text, markdown, JSON, and files read through
-  `@kwiva/storage`. PDF and binary extraction need an engine and are deferred.
+  `@kwivajs/storage`. PDF and binary extraction need an engine and are deferred.
 - `hybrid: true` combines vector distance with Postgres FTS ranking using
   reciprocal rank fusion over the same tenant-scoped table.
 - Citations expose `{ documentId, chunkId, source, score, title }`. No raw
@@ -953,7 +953,7 @@ export interface ApprovalRequest {
   needs a human.
 - `resume({ approvalId, approved, reason })` continues the run from persisted
   messages.
-- `"policy"` delegates to `@kwiva/auth` gates/abilities.
+- `"policy"` delegates to `@kwivajs/auth` gates/abilities.
 - A decision is bound to the approval id and the tool input hash; a changed
   input requires a new approval.
 
@@ -970,12 +970,12 @@ return streamAgent(SupportAgent, {
 ```
 
 - Returns a `Response` with `text/event-stream` and Kwiva stream parts.
-- Publishes lifecycle events to the named WS channel through `@kwiva/http`.
+- Publishes lifecycle events to the named WS channel through `@kwivajs/http`.
 
 Client:
 
 ```tsx
-import { useChat } from "@kwiva/ai/client";
+import { useChat } from "@kwivajs/ai/client";
 
 const chat = useChat({ endpoint: "/api/support", channel: "ticket:42" });
 ```
@@ -983,9 +983,9 @@ const chat = useChat({ endpoint: "/api/support", channel: "ticket:42" });
 - React is a peer dependency.
 - The hooks adapt AI SDK UI hooks; the public types are Kwiva-owned.
 - `useChat` handles text, tool parts, approval requests, and errors.
-- The WS subscription uses the existing `@kwiva/client` connection manager;
-  `@kwiva/ai/client` accepts a structural connection object rather than
-  depending on `@kwiva/client`.
+- The WS subscription uses the existing `@kwivajs/client` connection manager;
+  `@kwivajs/ai/client` accepts a structural connection object rather than
+  depending on `@kwivajs/client`.
 
 ### 6.7.1 Stream parts
 
@@ -1015,7 +1015,7 @@ import {
   assertPrompted,
   assertToolCalled,
   preventStrayAi,
-} from "@kwiva/ai/testing";
+} from "@kwivajs/ai/testing";
 
 fakeAi({ text: "Your refund is on the way." });
 preventStrayAi();
@@ -1031,13 +1031,13 @@ assertToolCalled("refund_create", { orderId: "o1" });
 - Responses can be queued: `fakeAi([{ text: "one" }, { object: {...} }])`.
 - `fakeAgent(SupportAgent, [...])` scopes responses to one agent.
 - Assertions read recorded calls, never provider internals.
-- `@kwiva/testing` re-exports the fakes.
+- `@kwivajs/testing` re-exports the fakes.
 
 ### 6.9 Eval
 
 ```ts
 // src/app/ai/evals/support.eval.ts
-import { defineEvalCases, grader } from "@kwiva/ai/eval";
+import { defineEvalCases, grader } from "@kwivajs/ai/eval";
 
 export default defineEvalCases({
   agent: "SupportAgent",
@@ -1171,7 +1171,7 @@ retrieved text is data.
 | `AI_STORE_ERROR`       | Memory/vector store failure      | 500              |
 
 `KwivaError` carries `code`, `status`, `details` (no prompt content), and
-`cause`. `@kwiva/http` maps them in the existing error pipeline.
+`cause`. `@kwivajs/http` maps them in the existing error pipeline.
 
 ### 7.7 Retries, failover, timeout
 
@@ -1191,12 +1191,12 @@ retrieved text is data.
 - Budgets: per run (`maxCostPerRun`, `maxTokensPerRun`) and per tenant/user
   window. Checked before each step; exceeding aborts with
   `AI_BUDGET_EXCEEDED`.
-- Rate limits: fixed-window counters in `@kwiva/core` KV, keyed by tenant and
+- Rate limits: fixed-window counters in `@kwivajs/core` KV, keyed by tenant and
   user, when configured. Provider 429s are also surfaced.
 
 ### 7.9 Events and observability
 
-Events (names exported from `@kwiva/ai`, payloads typed):
+Events (names exported from `@kwivajs/ai`, payloads typed):
 
 | Event                | Payload                                                 |
 | -------------------- | ------------------------------------------------------- |
@@ -1210,7 +1210,7 @@ Events (names exported from `@kwiva/ai`, payloads typed):
 | `ai.agent.failed`    | runId, code, message                                    |
 | `ai.usage.recorded`  | tenantId, userId, provider, model, usage, cost          |
 
-Logs go through `@kwiva/core`'s logger with `scope: "ai"`. Content is omitted by
+Logs go through `@kwivajs/core`'s logger with `scope: "ai"`. Content is omitted by
 default. Metrics are derived from events: runs, errors, latency, tokens, cost,
 tool calls, approval wait time.
 
@@ -1337,7 +1337,7 @@ export const aiVectorMigrations: Migration[] = [
 ];
 ```
 
-`@kwiva/cli`'s `loadMigrations` merges `aiMemoryMigrations` when
+`@kwivajs/cli`'s `loadMigrations` merges `aiMemoryMigrations` when
 `ai.memory.driver === "database"` and `aiVectorMigrations` when
 `ai.rag.driver === "pgvector"`, after app/module migrations? They must run
 before AI queries, not necessarily before app migrations. Use stable names
@@ -1361,7 +1361,7 @@ row referenced by a pending approval.
 
 ### 8.4 pgvector data additions
 
-`@kwiva/data`:
+`@kwivajs/data`:
 
 ```ts
 // migration DSL
@@ -1459,29 +1459,29 @@ retention policy as messages.
 
 ## 10. Integration seams
 
-| Package            | Seam                         | Detail                                                                           |
-| ------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
-| `@kwiva/core`      | `UnitKind`/`DEFAULT_FOLDERS` | Add `agents: "src/app/ai/agents"`.                                               |
-| `@kwiva/core`      | Config                       | `AiConfig` validated by `validateAiConfig` from `/server`.                       |
-| `@kwiva/core`      | Standard Schema              | Agent input/output and tool input.                                               |
-| `@kwiva/core`      | Context/logger               | Ambient auth/tenant; `scope: "ai"` logs.                                         |
-| `@kwiva/data`      | Repository/query             | Memory and vector stores use the public repository/query facade.                 |
-| `@kwiva/data`      | Migrations                   | AI migration sets merged by the CLI.                                             |
-| `@kwiva/data`      | pgvector                     | New extension/vector column/query helpers.                                       |
-| `@kwiva/data`      | FTS                          | Hybrid retrieval uses the existing search expression.                            |
-| `@kwiva/mcp`       | Tool catalog                 | `mcpTools`, `visibility`, `listMcpTools`, `resolveMcpTool`.                      |
-| `@kwiva/mcp`       | Execution                    | Authorized invocation path, ability check, ALS context.                          |
-| `@kwiva/jobs`      | Queue                        | `AgentQueueDriver` adapter; `agent.queue()` dispatches a job.                    |
-| `@kwiva/workflows` | Durability                   | `agentStep` and `approvalStep`; `sendWorkflowSignal` resumes.                    |
-| `@kwiva/events`    | Lifecycle                    | AI event names and payloads on the existing bus.                                 |
-| `@kwiva/http`      | Transport                    | `streamAgent` returns SSE; WS broadcast for agent events.                        |
-| `@kwiva/auth`      | Authority                    | Abilities, gates, ambient scope.                                                 |
-| `@kwiva/storage`   | RAG sources                  | Read documents from disks; citations reference keys, not credentials.            |
-| `@kwiva/client`    | Browser connection           | Structural WS connection contract for `useChat`.                                 |
-| `@kwiva/panel`     | UI                           | Approvals inbox, agent playground, usage/cost dashboard.                         |
-| `@kwiva/testing`   | Test harness                 | `applyConfigSections`, `fakeAi` re-export, DB lifecycle.                         |
-| `@kwiva/cli`       | Tooling                      | `make:agent`, `ai:eval`, `ai:prune`, `doctor`, config scaffold, migration merge. |
-| `@kwiva/cloud`     | Builder                      | Consumes `/providers` and `/eval`; no builder contracts here.                    |
+| Package              | Seam                         | Detail                                                                           |
+| -------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| `@kwivajs/core`      | `UnitKind`/`DEFAULT_FOLDERS` | Add `agents: "src/app/ai/agents"`.                                               |
+| `@kwivajs/core`      | Config                       | `AiConfig` validated by `validateAiConfig` from `/server`.                       |
+| `@kwivajs/core`      | Standard Schema              | Agent input/output and tool input.                                               |
+| `@kwivajs/core`      | Context/logger               | Ambient auth/tenant; `scope: "ai"` logs.                                         |
+| `@kwivajs/data`      | Repository/query             | Memory and vector stores use the public repository/query facade.                 |
+| `@kwivajs/data`      | Migrations                   | AI migration sets merged by the CLI.                                             |
+| `@kwivajs/data`      | pgvector                     | New extension/vector column/query helpers.                                       |
+| `@kwivajs/data`      | FTS                          | Hybrid retrieval uses the existing search expression.                            |
+| `@kwivajs/mcp`       | Tool catalog                 | `mcpTools`, `visibility`, `listMcpTools`, `resolveMcpTool`.                      |
+| `@kwivajs/mcp`       | Execution                    | Authorized invocation path, ability check, ALS context.                          |
+| `@kwivajs/jobs`      | Queue                        | `AgentQueueDriver` adapter; `agent.queue()` dispatches a job.                    |
+| `@kwivajs/workflows` | Durability                   | `agentStep` and `approvalStep`; `sendWorkflowSignal` resumes.                    |
+| `@kwivajs/events`    | Lifecycle                    | AI event names and payloads on the existing bus.                                 |
+| `@kwivajs/http`      | Transport                    | `streamAgent` returns SSE; WS broadcast for agent events.                        |
+| `@kwivajs/auth`      | Authority                    | Abilities, gates, ambient scope.                                                 |
+| `@kwivajs/storage`   | RAG sources                  | Read documents from disks; citations reference keys, not credentials.            |
+| `@kwivajs/client`    | Browser connection           | Structural WS connection contract for `useChat`.                                 |
+| `@kwivajs/panel`     | UI                           | Approvals inbox, agent playground, usage/cost dashboard.                         |
+| `@kwivajs/testing`   | Test harness                 | `applyConfigSections`, `fakeAi` re-export, DB lifecycle.                         |
+| `@kwivajs/cli`       | Tooling                      | `make:agent`, `ai:eval`, `ai:prune`, `doctor`, config scaffold, migration merge. |
+| `@kwivajs/cloud`     | Builder                      | Consumes `/providers` and `/eval`; no builder contracts here.                    |
 
 ---
 
@@ -1558,23 +1558,23 @@ eval file. Model, prompt, or provider changes require a fresh report.
 
 ## 14. Documentation updates
 
-| File                                                    | Change                                                                      |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `docs/features/ai.md`                                   | This plan (authoritative).                                                  |
-| `docs/features/ai-builder.md`                           | Boundary note: builder stays in `@kwiva/cloud`; `@kwiva/ai` is the app SDK. |
-| `docs/framework/06-package-map.md`                      | Add `@kwiva/ai` with subpaths and graph edges; update line 408.             |
-| `docs/framework/07-feature-catalog.md`                  | Add `defineAgent` + `make:agent`; note tools stay `defineMcpTool`.          |
-| `docs/framework/project-structure.md`                   | Add `src/app/ai/agents/`, `src/config/ai.ts`, `src/app/ai/evals/`.          |
-| `docs/framework/cli-reference.md`                       | Add `make:agent`, `ai:eval`, `ai:prune`, `ai:chat`, doctor checks.          |
-| `docs/framework/11-server.md`                           | Add the AI streaming route pattern and WS events.                           |
-| `docs/framework/api-reference.md`                       | Regenerated via `bun run api:reference`.                                    |
-| `docs/framework/adr/ADR-0021-mcp-v2-engine.md`          | Amendment (AI ADR 1).                                                       |
-| `docs/framework/adr/ADR-0025-adr-numbering-registry.md` | Reserve ADR-0142–ADR-0151.                                                  |
-| `docs/framework/adr/ADR-0142..0151-*.md`                | New AI ADRs.                                                                |
-| `docs/framework/README.md`                              | ADR block summary.                                                          |
-| `README.md`                                             | Package list.                                                               |
-| `packages/ai/README.md`                                 | Usage and subpaths.                                                         |
-| `.changeset/*.md`                                       | Changeset for each package touched.                                         |
+| File                                                    | Change                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `docs/features/ai.md`                                   | This plan (authoritative).                                                      |
+| `docs/features/ai-builder.md`                           | Boundary note: builder stays in `@kwivajs/cloud`; `@kwivajs/ai` is the app SDK. |
+| `docs/framework/06-package-map.md`                      | Add `@kwivajs/ai` with subpaths and graph edges; update line 408.               |
+| `docs/framework/07-feature-catalog.md`                  | Add `defineAgent` + `make:agent`; note tools stay `defineMcpTool`.              |
+| `docs/framework/project-structure.md`                   | Add `src/app/ai/agents/`, `src/config/ai.ts`, `src/app/ai/evals/`.              |
+| `docs/framework/cli-reference.md`                       | Add `make:agent`, `ai:eval`, `ai:prune`, `ai:chat`, doctor checks.              |
+| `docs/framework/11-server.md`                           | Add the AI streaming route pattern and WS events.                               |
+| `docs/framework/api-reference.md`                       | Regenerated via `bun run api:reference`.                                        |
+| `docs/framework/adr/ADR-0021-mcp-v2-engine.md`          | Amendment (AI ADR 1).                                                           |
+| `docs/framework/adr/ADR-0025-adr-numbering-registry.md` | Reserve ADR-0142–ADR-0151.                                                      |
+| `docs/framework/adr/ADR-0142..0151-*.md`                | New AI ADRs.                                                                    |
+| `docs/framework/README.md`                              | ADR block summary.                                                              |
+| `README.md`                                             | Package list.                                                                   |
+| `packages/ai/README.md`                                 | Usage and subpaths.                                                             |
+| `.changeset/*.md`                                       | Changeset for each package touched.                                             |
 
 ---
 
@@ -1588,13 +1588,13 @@ bun run typecheck && bun test && bun test test/functionality/ --path-ignore-patt
 
 ### Wave A0 — Foundations, ADRs, and package scaffold
 
-**Depends on:** nothing. **Produces:** an empty but valid `@kwiva/ai` package,
+**Depends on:** nothing. **Produces:** an empty but valid `@kwivajs/ai` package,
 the ADR block, config/contract skeletons, and gate entries.
 
 - [ ] Amend `docs/framework/adr/ADR-0021-mcp-v2-engine.md` with the explicit-call amendment.
 - [ ] Amend `docs/framework/adr/ADR-0025-adr-numbering-registry.md` to reserve ADR-0142–ADR-0151 for `docs/features/ai.md`.
 - [ ] Write the AI ADRs (0142–0151) with Decision/Consequences sections.
-- [ ] Create `packages/ai/package.json` with subpath exports, `@kwiva/core` and `@kwiva/data` deps, and peer metadata for React.
+- [ ] Create `packages/ai/package.json` with subpath exports, `@kwivajs/core` and `@kwivajs/data` deps, and peer metadata for React.
 - [ ] Create `packages/ai/tsconfig.json`, `README.md`, and `src/index.ts`.
 - [ ] Create every domain folder with an `index.ts` barrel (section 5.1).
 - [ ] Add `contract/` types: messages, results, usage, errors, models.
@@ -1636,7 +1636,7 @@ end-to-end chat path.
 - [ ] Implement `defineAgent`, `bindName`, registry, and agent discovery wiring in `defineApp`.
 - [ ] Add `make:agent` template and tests.
 - [ ] Implement `mcpTools`/`mcpTool` in `/mcp` using the MCP registry.
-- [ ] Add `visibility` to `DefineMcpToolOptions` and `listMcpTools`/`resolveMcpTool` to `@kwiva/mcp`.
+- [ ] Add `visibility` to `DefineMcpToolOptions` and `listMcpTools`/`resolveMcpTool` to `@kwivajs/mcp`.
 - [ ] Implement the tool loop with ability checks, approval policy (auto/user), parallel calls, and abort.
 - [ ] Implement `stream/parts.ts`, `stream/sse.ts`, `stream/events.ts`.
 - [ ] Implement `streamAgent` in `/server` returning SSE and broadcasting WS events.
@@ -1657,7 +1657,7 @@ end-to-end chat path.
 - [ ] Implement tenant/user scoping with fail-closed checks.
 - [ ] Implement `kwiva ai:prune`.
 - [ ] Implement the `/jobs` queue driver and `agent.queue()`.
-- [ ] Emit AI lifecycle events through `@kwiva/events`.
+- [ ] Emit AI lifecycle events through `@kwivajs/events`.
 - [ ] Add per-run budgets and per-tenant rate limits.
 - [ ] Tests: memory roundtrip, compaction, tenant isolation, pruning, queued run.
 - [ ] Gate.
@@ -1667,7 +1667,7 @@ end-to-end chat path.
 **Depends on:** A3. **Produces:** approval suspend/resume, Panel inbox, workflow runs.
 
 - [ ] Add `kwiva_ai_approvals` migration and store.
-- [ ] Implement approval policy `"policy"` via `@kwiva/auth`.
+- [ ] Implement approval policy `"policy"` via `@kwivajs/auth`.
 - [ ] Persist approval requests with input hash and expiry.
 - [ ] Implement `agent.resume()`.
 - [ ] Implement `/workflows` `agentStep` and `approvalStep` using `sendWorkflowSignal`.
@@ -1681,7 +1681,7 @@ end-to-end chat path.
 **Depends on:** A3 (memory) and the data capability work. **Produces:** vector
 storage and a working knowledge base.
 
-- [ ] Add `db.extension` and `db.vector` migration ops to `@kwiva/data`.
+- [ ] Add `db.extension` and `db.vector` migration ops to `@kwivajs/data`.
 - [ ] Add the additive `vector` model field type and serialization.
 - [ ] Add `whereVectorSimilarTo`, `orderByVectorDistance`, `selectVectorDistance`.
 - [ ] Add the `vector` capability probe and error.
@@ -1713,7 +1713,7 @@ storage and a working knowledge base.
 
 **Depends on:** A1–A6. **Produces:** provider breadth and production hardening.
 
-- [ ] Add `@kwiva/ai-anthropic`, `@kwiva/ai-google`, `@kwiva/ai-openai`, and `@kwiva/ai-gateway` as config-selected adapter packages.
+- [ ] Add `@kwivajs/ai-anthropic`, `@kwivajs/ai-google`, `@kwivajs/ai-openai`, and `@kwivajs/ai-gateway` as config-selected adapter packages.
 - [ ] Add capability matrices and unsupported-feature errors.
 - [ ] Add image, audio, transcription, and rerank support where the driver allows.
 - [ ] Harden failover, retries, timeout, and error redaction.
@@ -1730,7 +1730,7 @@ storage and a working knowledge base.
 | Sandbox / code execution                             | Security boundary is a separate project; no local exec in production.        | After channels |
 | External vector stores (OpenAI, Qdrant, Pinecone)    | The `VectorStore` contract is ready; adapters are demand-driven.             | After A5       |
 | PDF and binary document extraction                   | Needs a parser engine and seal.                                              | After A5       |
-| AI Cloud Builder                                     | Lives in `@kwiva/cloud`; not this package.                                   | Cloud plan     |
+| AI Cloud Builder                                     | Lives in `@kwivajs/cloud`; not this package.                                 | Cloud plan     |
 | Voice/realtime agents                                | Needs streaming audio and a different transport contract.                    | Later          |
 | Fine-tuning management                               | Provider-specific and out of scope.                                          | Later          |
 
@@ -1781,8 +1781,8 @@ A0.
 8. **Content logging.** Off by default. A redacted debug mode is opt-in via
    `logging.content: true`.
 9. **Channels and sandbox.** Deferred by decision.
-10. **Builder dependency.** `@kwiva/cloud` may import `@kwiva/ai/providers` and
-    `@kwiva/ai/eval`; it must not import `/server` memory or agent runtime
+10. **Builder dependency.** `@kwivajs/cloud` may import `@kwivajs/ai/providers` and
+    `@kwivajs/ai/eval`; it must not import `/server` memory or agent runtime
     unless the builder actually runs agents.
 
 ---
@@ -1790,14 +1790,14 @@ A0.
 ## 18. Definition of done
 
 - [ ] ADR-0021 is amended and the new AI ADR block is accepted.
-- [ ] `@kwiva/ai` exists with the subpaths in section 5.2 and every domain folder has an `index.ts`.
+- [ ] `@kwivajs/ai` exists with the subpaths in section 5.2 and every domain folder has an `index.ts`.
 - [ ] `defineAgent` ships with `make:agent` and is discovered from `src/app/ai/agents/`.
 - [ ] `src/config/ai.ts` is validated at boot; unknown drivers are rejected.
 - [ ] At least one provider driver works end to end, with failover.
 - [ ] MCP tools are callable by agents with the same authority checks as `/mcp`.
 - [ ] Conversations, messages, runs, tool calls, approvals, and usage persist in `kwiva_ai_*` tables.
 - [ ] AI migrations are applied through the existing ledger.
-- [ ] pgvector support exists in `@kwiva/data` and RAG works when the extension is available.
+- [ ] pgvector support exists in `@kwivajs/data` and RAG works when the extension is available.
 - [ ] Approvals suspend and resume a run, including through a workflow.
 - [ ] SSE tokens and WS agent events stream to the client hooks.
 - [ ] `fakeAi` keeps unit and integration tests offline.
@@ -1806,4 +1806,4 @@ A0.
 - [ ] No `ai`, `@ai-sdk/*`, or provider SDK import exists outside the sealed provider folder.
 - [ ] `bun run ci` passes.
 - [ ] Documentation and changesets are updated.
-- [ ] No AI Cloud Builder contract lives in `@kwiva/ai`.
+- [ ] No AI Cloud Builder contract lives in `@kwivajs/ai`.

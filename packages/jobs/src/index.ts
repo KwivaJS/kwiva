@@ -1,4 +1,4 @@
-// @kwiva/jobs — queued work: defineJob, defineTask, worker, scheduler
+// @kwivajs/jobs — queued work: defineJob, defineTask, worker, scheduler
 // (M6, Laravel-modeled; memory engine only, no wrapped engines).
 
 export {
@@ -158,11 +158,7 @@ export {
   getFailedRegistry,
   resetFailedRegistry,
 } from "./failed";
-export type {
-  FailedJob,
-  FailedRegistry,
-  MemoryFailedRegistry,
-} from "./failed";
+export type { FailedJob, FailedRegistry, MemoryFailedRegistry } from "./failed";
 
 export {
   emitJobEvent,

@@ -1,4 +1,4 @@
-// @kwiva/core — modules domain: defineModule, scopes, mirror folders.
+// @kwivajs/core — modules domain: defineModule, scopes, mirror folders.
 
 export { defineModule, isModuleDefinition } from "./define-module";
 export {

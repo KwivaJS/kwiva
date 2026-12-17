@@ -1,4 +1,4 @@
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 import { describe, expect, test } from "bun:test";
 
 import type { PgBossLike } from "./engine";

@@ -11,7 +11,7 @@ import {
   CardContent,
   Icon,
   initials,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 export function DetailHeader({
   title,

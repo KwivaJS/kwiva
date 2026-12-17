@@ -105,7 +105,7 @@ no request id header exists (`context.ts:118-141`).
 
 ## 7. The HTTP integration (Verified)
 
-`@kwiva/http` instantiates Elysia as the server (`server/server.ts:35-37`), mounts
+`@kwivajs/http` instantiates Elysia as the server (`server/server.ts:35-37`), mounts
 each route with `beforeHandle` = the full Kwiva pipeline and a wrapped handler
 (`server/mount.ts:81-105`), and delegates routing, body parsing and serialization to
 Elysia. Errors are mapped in a global `onError` (`mount.ts:27-49`).

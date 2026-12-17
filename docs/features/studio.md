@@ -1,6 +1,6 @@
 # Kwiva Studio Implementation Plan
 
-> **SUPERSEDED — 2026-11-28.** `@kwiva/studio` is merged into `@kwiva/panel`.
+> **SUPERSEDED — 2026-11-28.** `@kwivajs/studio` is merged into `@kwivajs/panel`.
 > This document is kept only as historical rationale for the generated-screen
 > guarantees. The canonical plans are `docs/features/panel.md` (composition,
 > routes, security, ops) and `docs/features/ui-kit.md` (shadcn components,
@@ -11,9 +11,9 @@
 
 **Goal:** Build Kwiva Studio as the in-built, opt-in generated operations UI for Kwiva apps, derived from the frozen model IR, policy- and tenant-aware by default, and portable to local Bun, Neon Functions, and Cloudflare Workers bundles.
 
-**Architecture:** Add `@kwiva/ui-kit` as the sole owner of Base UI and Tailwind, and `@kwiva/studio` as a thin generated-screen package with browser, manifest, and server subpaths. CLI codegen emits deterministic manifests and concrete `definePage` routes into `src/.kwiva/`; the shared boot seam mounts them; deployment builds inject the same generated source through `Bun.build({ files })`. Studio is a client of the app's generated REST surface and never becomes a separate hosted control plane. Studio ships with the framework but is opt-in through `src/config/studio.ts`; separately installed `@kwiva/admin` and `@kwiva/cms` consume its screen engine instead of forking CRUD.
+**Architecture:** Add `@kwivajs/ui-kit` as the sole owner of Base UI and Tailwind, and `@kwivajs/studio` as a thin generated-screen package with browser, manifest, and server subpaths. CLI codegen emits deterministic manifests and concrete `definePage` routes into `src/.kwiva/`; the shared boot seam mounts them; deployment builds inject the same generated source through `Bun.build({ files })`. Studio is a client of the app's generated REST surface and never becomes a separate hosted control plane. Studio ships with the framework but is opt-in through `src/config/studio.ts`; separately installed `@kwivajs/admin` and `@kwivajs/cms` consume its screen engine instead of forking CRUD.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, React with `@kwiva/ui`, candidate Base UI package pinned in S0, Tailwind v4 candidate pinned in S0, `Bun.build`, `@kwiva/core` model IR, `@kwiva/client` hooks, `@kwiva/testing/boot`, Elysia routes through `@kwiva/http`, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, React with `@kwivajs/ui`, candidate Base UI package pinned in S0, Tailwind v4 candidate pinned in S0, `Bun.build`, `@kwivajs/core` model IR, `@kwivajs/client` hooks, `@kwivajs/testing/boot`, Elysia routes through `@kwivajs/http`, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -32,18 +32,18 @@
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
-- App code imports only `@kwiva/*`. Base UI, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, and MCP SDK imports stay in their owning packages.
+- App code imports only `@kwivajs/*`. Base UI, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, and MCP SDK imports stay in their owning packages.
 - Every public app-facing construct ships a `defineX` factory and a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
-- The `@kwiva/*` dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` dependency graph is strictly acyclic. `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`.
 - Configuration uses one `defineConfig` file per section under `src/config/`, with file name equal to the section key.
 - Public barrel exports are additive-only. Existing symbols are never removed or renamed in additive work.
 - New source files are at most 400 lines. New non-test functions are at most 80 lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime code goes through `@kwiva/core`'s logger. Do not add ad-hoc `console.log`.
+- Logging in framework runtime code goes through `@kwivajs/core`'s logger. Do not add ad-hoc `console.log`.
 - Generated source contains no timestamps, absolute local paths, credentials, connection strings, or provider management calls.
 - Studio never imports a provider SDK or management client. Provider build packages only inject generated app artifacts.
-- `@kwiva/studio` is in-built, opt-in, and embedded in an app when `src/config/studio.ts` enables it. Separately installed `@kwiva/admin` and `@kwiva/cms` consume its generated screens; Studio never manages Neon or Cloudflare projects, accounts, branches, domains, deployments, secrets, or billing.
+- `@kwivajs/studio` is in-built, opt-in, and embedded in an app when `src/config/studio.ts` enables it. Separately installed `@kwivajs/admin` and `@kwivajs/cms` consume its generated screens; Studio never manages Neon or Cloudflare projects, accounts, branches, domains, deployments, secrets, or billing.
 
 ---
 
@@ -63,14 +63,14 @@ Studio is not any of the following:
 
 Studio is in-built and opt-in. Admin and CMS are separately installed packages built on top of it:
 
-| Concern                                                                   | Owner                           | Document                      |
-| ------------------------------------------------------------------------- | ------------------------------- | ----------------------------- |
-| In-built, opt-in embedded app operations UI                               | `@kwiva/studio`                 | This plan                     |
-| Curated back-office panel builder                                         | `@kwiva/admin`                  | `docs/features/admin.md`      |
-| Content authoring and delivery                                            | `@kwiva/cms`                    | `docs/features/cms.md`        |
-| CMS extension panels (commerce, forms, SEO, security, backups)            | `@kwiva/cms-*`                  | `docs/features/cms.md`        |
-| Hosted projects, deployments, domains, security, databases, observability | `@kwiva/cloud`, `@kwiva/deploy` | `docs/features/cloud.md`      |
-| Prompt-to-app generation                                                  | `@kwiva/ai`                     | `docs/features/ai-builder.md` |
+| Concern                                                                   | Owner                               | Document                      |
+| ------------------------------------------------------------------------- | ----------------------------------- | ----------------------------- |
+| In-built, opt-in embedded app operations UI                               | `@kwivajs/studio`                   | This plan                     |
+| Curated back-office panel builder                                         | `@kwivajs/admin`                    | `docs/features/admin.md`      |
+| Content authoring and delivery                                            | `@kwivajs/cms`                      | `docs/features/cms.md`        |
+| CMS extension panels (commerce, forms, SEO, security, backups)            | `@kwivajs/cms-*`                    | `docs/features/cms.md`        |
+| Hosted projects, deployments, domains, security, databases, observability | `@kwivajs/cloud`, `@kwivajs/deploy` | `docs/features/cloud.md`      |
+| Prompt-to-app generation                                                  | `@kwivajs/ai`                       | `docs/features/ai-builder.md` |
 
 When Admin and Studio are both enabled, an Admin resource may claim a model. The default conflict policy is `admin-wins-redirect-studio`: the `/studio/{model}` route redirects to the Admin resource so the app ships one CRUD implementation. See `docs/features/admin.md` section 0.1.
 
@@ -112,17 +112,17 @@ Include as much as possible by designing the full inventory now, tagging every i
 The active repo has 19 packages:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/search, @kwiva/mcp,
-@kwiva/auth, @kwiva/jobs-pg-boss, @kwiva/mail-resend,
-@kwiva/mail-smtp, @kwiva/store-redis
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/jobs, @kwivajs/events, @kwivajs/mail, @kwivajs/cli,
+@kwivajs/testing, @kwivajs/storage, @kwivajs/search, @kwivajs/mcp,
+@kwivajs/auth, @kwivajs/jobs-pg-boss, @kwivajs/mail-resend,
+@kwivajs/mail-smtp, @kwivajs/store-redis
 ```
 
 The provider packages are config-selected adapters with internal builders and
 installers; none is an app-facing `defineX` factory.
 
-Neither `@kwiva/studio` nor `@kwiva/ui-kit` exists. M12 is deferred in `docs/phases/00-master-plan.md`.
+Neither `@kwivajs/studio` nor `@kwivajs/ui-kit` exists. M12 is deferred in `docs/phases/00-master-plan.md`.
 
 ### 3.2 Model IR and REST
 
@@ -153,7 +153,7 @@ Studio must produce its generated modules once and let those builds inject the s
 
 | Archived assumption                        | Active decision in this plan                                                                                            |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `@kwiva/react` builds Studio               | Use the active `@kwiva/ui` package.                                                                                     |
+| `@kwivajs/react` builds Studio             | Use the active `@kwivajs/ui` package.                                                                                   |
 | Config nested in `src/config/app.ts`       | Use `src/config/studio.ts` per ADR-0013.                                                                                |
 | `defineStudioScreen('posts', ...)`         | Use model references such as `defineStudioScreen(Post, ...)`; the const name is the identity.                           |
 | Guard string such as `admin-role`          | Use an ability checked with `can('studio.access')`; deny by default.                                                    |
@@ -237,46 +237,46 @@ Interpretation of include as much as possible: design the full inventory now, sh
 Add two packages and keep the graph acyclic. Arrows mean depends on.
 
 ```text
-@kwiva/studio → @kwiva/ui-kit → @kwiva/ui → @kwiva/core
+@kwivajs/studio → @kwivajs/ui-kit → @kwivajs/ui → @kwivajs/core
        │              │             │
-       │              │             └→ @kwiva/client → @kwiva/core
-       │              └→ @kwiva/core
-       ├→ @kwiva/auth → @kwiva/core
-       ├→ @kwiva/data → @kwiva/core
-       ├→ @kwiva/http → @kwiva/core
-       ├→ @kwiva/events → @kwiva/core
-       ├→ @kwiva/jobs → @kwiva/core
-       ├→ @kwiva/search → @kwiva/core
-       ├→ @kwiva/storage → @kwiva/core
-       └→ @kwiva/mcp → @kwiva/core
+       │              │             └→ @kwivajs/client → @kwivajs/core
+       │              └→ @kwivajs/core
+       ├→ @kwivajs/auth → @kwivajs/core
+       ├→ @kwivajs/data → @kwivajs/core
+       ├→ @kwivajs/http → @kwivajs/core
+       ├→ @kwivajs/events → @kwivajs/core
+       ├→ @kwivajs/jobs → @kwivajs/core
+       ├→ @kwivajs/search → @kwivajs/core
+       ├→ @kwivajs/storage → @kwivajs/core
+       └→ @kwivajs/mcp → @kwivajs/core
 
-@kwiva/cli → @kwiva/studio, @kwiva/ui-kit, @kwiva/testing
-@kwiva/testing → @kwiva/studio
-@kwiva/neon/build → generated artifacts only
-@kwiva/cloudflare/build → generated artifacts only
+@kwivajs/cli → @kwivajs/studio, @kwivajs/ui-kit, @kwivajs/testing
+@kwivajs/testing → @kwivajs/studio
+@kwivajs/neon/build → generated artifacts only
+@kwivajs/cloudflare/build → generated artifacts only
 ```
 
-| Package                 | Runtime dependencies                                                                                   | Notes                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `@kwiva/ui-kit`         | `core`, `ui`, `client`, `auth`; peer `react` and `react-dom`; owns Base UI and Tailwind                | Must not depend on `data` or `studio`. Generic table and form props are declared locally and adapted by Studio.               |
-| `@kwiva/studio`         | `core`, `ui`, `ui-kit`, `client`, `auth`, `data`, `http`, `events`, `jobs`, `search`, `storage`, `mcp` | Must not depend on `cli`, `testing`, or provider packages.                                                                    |
-| `@kwiva/testing`        | add `studio`                                                                                           | Uses `@kwiva/studio/server` in the shared boot seam when a `studio` config section exists.                                    |
-| `@kwiva/cli`            | add `studio`, `ui-kit`                                                                                 | Owns `kwiva make:studio-*`, manifest and page generation, Studio asset build, and doctor checks.                              |
-| provider build packages | no Studio engine dependency                                                                            | `@kwiva/neon/build` and `@kwiva/cloudflare/build` call generated-manifest helpers and asset manifests emitted by CLI codegen. |
+| Package                 | Runtime dependencies                                                                                   | Notes                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `@kwivajs/ui-kit`       | `core`, `ui`, `client`, `auth`; peer `react` and `react-dom`; owns Base UI and Tailwind                | Must not depend on `data` or `studio`. Generic table and form props are declared locally and adapted by Studio.                   |
+| `@kwivajs/studio`       | `core`, `ui`, `ui-kit`, `client`, `auth`, `data`, `http`, `events`, `jobs`, `search`, `storage`, `mcp` | Must not depend on `cli`, `testing`, or provider packages.                                                                        |
+| `@kwivajs/testing`      | add `studio`                                                                                           | Uses `@kwivajs/studio/server` in the shared boot seam when a `studio` config section exists.                                      |
+| `@kwivajs/cli`          | add `studio`, `ui-kit`                                                                                 | Owns `kwiva make:studio-*`, manifest and page generation, Studio asset build, and doctor checks.                                  |
+| provider build packages | no Studio engine dependency                                                                            | `@kwivajs/neon/build` and `@kwivajs/cloudflare/build` call generated-manifest helpers and asset manifests emitted by CLI codegen. |
 
-Adding Studio unit kinds to `@kwiva/core` is additive and engine-free. They are opaque seams like `PageDefinition`, not imports of `@kwiva/studio`.
+Adding Studio unit kinds to `@kwivajs/core` is additive and engine-free. They are opaque seams like `PageDefinition`, not imports of `@kwivajs/studio`.
 
 ### 5.2 Public subpaths
 
-| Subpath                  | Runtime            | Exports                                                                                                              | Rule                                                                                                                |
-| ------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `@kwiva/studio`          | Browser and SSR    | `defineStudioScreen`, `defineStudioAction`, `defineStudioWidget`, `StudioShell`, `CrudPage`, resource helpers, types | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                                                             |
-| `@kwiva/studio/manifest` | Browser and server | `StudioManifest`, descriptor builders, merge and dedupe helpers, validation for generated source                     | Pure and deterministic. No React-only types in server-critical paths.                                               |
-| `@kwiva/studio/server`   | Server only        | `createStudioController`, `registerStudioPages`, config validation, adapter interfaces, audit sink                   | May use `@kwiva/http`, `@kwiva/data`, auth, jobs, search, storage, mcp. No Bun-specific import and no provider SDK. |
-| `@kwiva/ui-kit`          | Browser and SSR    | Tokens, primitives, components, patterns                                                                             | Owns the approved Base UI and Tailwind engines.                                                                     |
-| `@kwiva/ui-kit/build`    | Build time         | CSS compile helper and asset descriptor used by CLI and provider builds                                              | Owns the Tailwind scanner and compiler. No Studio imports.                                                          |
+| Subpath                    | Runtime            | Exports                                                                                                              | Rule                                                                                                                    |
+| -------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `@kwivajs/studio`          | Browser and SSR    | `defineStudioScreen`, `defineStudioAction`, `defineStudioWidget`, `StudioShell`, `CrudPage`, resource helpers, types | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                                                                 |
+| `@kwivajs/studio/manifest` | Browser and server | `StudioManifest`, descriptor builders, merge and dedupe helpers, validation for generated source                     | Pure and deterministic. No React-only types in server-critical paths.                                                   |
+| `@kwivajs/studio/server`   | Server only        | `createStudioController`, `registerStudioPages`, config validation, adapter interfaces, audit sink                   | May use `@kwivajs/http`, `@kwivajs/data`, auth, jobs, search, storage, mcp. No Bun-specific import and no provider SDK. |
+| `@kwivajs/ui-kit`          | Browser and SSR    | Tokens, primitives, components, patterns                                                                             | Owns the approved Base UI and Tailwind engines.                                                                         |
+| `@kwivajs/ui-kit/build`    | Build time         | CSS compile helper and asset descriptor used by CLI and provider builds                                              | Owns the Tailwind scanner and compiler. No Studio imports.                                                              |
 
-Do not put server-only code in `@kwiva/studio` or browser components in `@kwiva/studio/server`. The barrel-surface gate snapshots all entry points.
+Do not put server-only code in `@kwivajs/studio` or browser components in `@kwivajs/studio/server`. The barrel-surface gate snapshots all entry points.
 
 ### 5.3 File and artifact map
 
@@ -335,7 +335,7 @@ Rules:
 
 - Generated source contains no timestamp and no absolute local path in shipped output. Sorting and stable IDs make it diffable.
 - `studio.manifest.gen.ts` is code, not JSON, because overrides may be imported references. Serializable descriptors stay data-only; functions stay static imports.
-- Dev CLI writes real files. `@kwiva/neon/build` and `@kwiva/cloudflare/build` inject the exact same sources through `Bun.build({ files })`. A parity test compares emitted text.
+- Dev CLI writes real files. `@kwivajs/neon/build` and `@kwivajs/cloudflare/build` inject the exact same sources through `Bun.build({ files })`. A parity test compares emitted text.
 - Manifest schema version starts at `1` and is additive-only, like the model IR.
 - Unknown model fields are ignored by older Studio builds. Unknown manifest versions fail with an actionable error.
 
@@ -375,7 +375,7 @@ It never carries a model instance, DB handle, closure, credential, or provider c
 `src/config/studio.ts` is a plain `defineConfig` section, not a factory, matching ADR-0013 and ADR-0009.
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   enabled: true,
@@ -429,7 +429,7 @@ export default defineConfig({
 });
 ```
 
-Validation lives in `@kwiva/studio/server` as `validateStudioConfig` and is called by the shared boot seam. `enabled: false` means no Studio pages, routes, assets, or client chunk are emitted. Config values must never contain secrets or provider credentials.
+Validation lives in `@kwivajs/studio/server` as `validateStudioConfig` and is called by the shared boot seam. `enabled: false` means no Studio pages, routes, assets, or client chunk are emitted. Config values must never contain secrets or provider credentials.
 
 ### 5.5 App-facing factories
 
@@ -437,7 +437,7 @@ All factories use convention-based naming. The const name is the identity and mu
 
 ```tsx
 // src/app/studio/screens/posts-studio-screen.tsx
-import { defineStudioScreen } from "@kwiva/studio";
+import { defineStudioScreen } from "@kwivajs/studio";
 import { Post } from "../../models/post";
 
 export const PostsStudioScreen = defineStudioScreen(Post, {
@@ -459,7 +459,7 @@ export const PostsStudioScreen = defineStudioScreen(Post, {
 
 ```ts
 // src/app/studio/actions/publish-posts-studio-action.ts
-import { defineStudioAction } from "@kwiva/studio";
+import { defineStudioAction } from "@kwivajs/studio";
 
 export const PublishPostsStudioAction = defineStudioAction({
   label: "Publish",
@@ -475,7 +475,7 @@ export const PublishPostsStudioAction = defineStudioAction({
 
 ```tsx
 // src/app/studio/widgets/failed-jobs-studio-widget.tsx
-import { defineStudioWidget } from "@kwiva/studio";
+import { defineStudioWidget } from "@kwivajs/studio";
 
 export const FailedJobsStudioWidget = defineStudioWidget({
   slot: "dashboard",
@@ -496,15 +496,15 @@ Every factory has a `make:` target:
 ### 5.6 Discovery and routing
 
 - Add three opaque `UnitKind`s to `packages/core/src/app/discover.ts`: `studioScreens`, `studioActions`, `studioWidgets`. Default folders are the three folders in section 5.5. Discovery stays flat like other non-page units.
-- Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwiva/studio` import in core.
-- `packages/testing/src/boot/boot-app-root.ts` does the real wiring: validate `config.studio`, build `studioManifest` with an explicit option taking precedence over discovery, create the Studio controller through `@kwiva/studio/server`, and add generated additive pages to the page controller.
+- Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwivajs/studio` import in core.
+- `packages/testing/src/boot/boot-app-root.ts` does the real wiring: validate `config.studio`, build `studioManifest` with an explicit option taking precedence over discovery, create the Studio controller through `@kwivajs/studio/server`, and add generated additive pages to the page controller.
 - CLI build and dev emit concrete additive pages through `definePage(path, ...)`. Route matching does not depend on a new splat feature. Generate `/studio/{model}`, `/studio/{model}/new`, `/studio/{model}/:id`, and `/studio/{model}/:id/edit` per included model.
 - Generate ops pages once from enabled features.
 - Load a separate `entry.studio.tsx` for `/studio/**`. The asset manifest records both the base script and the Studio script and stylesheet.
 
 ### 5.7 Security model
 
-1. **Shell guard:** every Studio page and API request calls `can(guard)` from `@kwiva/auth`. `requireAuth` runs first. An absent ability denies access.
+1. **Shell guard:** every Studio page and API request calls `can(guard)` from `@kwivajs/auth`. `requireAuth` runs first. An absent ability denies access.
 2. **Per-model abilities:** derived from `ModelOptions.permission` or the pluralized model name: `{segment}.view`, `.create`, `.update`, `.delete`, `.restore`, `.forceDelete`, `.export`, `.audit`, `.attach`, `.detach`.
 3. **Action abilities:** `defineStudioAction.ability` is checked server-side. UI hiding is cosmetic only.
 4. **Tenant scoping:** the server injects `filter.<tenantField>=currentTenant()` for models with `tenantField`. Client-supplied overrides for that field are ignored. Platform staff need `studio.tenant.bypass`, and every bypass is audited.
@@ -513,7 +513,7 @@ Every factory has a `make:` target:
 7. **Audit:** create, update, delete, restore, purge, impersonate, tenant bypass, and sensitive action operations write an additive audit row. `hidden`, `guarded`, and configured `redact` fields are never stored in diffs.
 8. **Impersonation:** opt-in, audited, short-lived, visibly bannered, and exits back to the original session. Never enabled by default in deployed apps.
 9. **CSRF:** reuse existing session and cookie middleware. Studio adds no token in the bundle and no separate auth path.
-10. **No raw data access:** Studio uses generated REST routes and the typed client. Server-only ops use adapter interfaces, never ad-hoc SQL outside `@kwiva/data`.
+10. **No raw data access:** Studio uses generated REST routes and the typed client. Server-only ops use adapter interfaces, never ad-hoc SQL outside `@kwivajs/data`.
 11. **No provider access:** Studio never calls a Neon or Cloudflare management API and never reads provider credentials from env or config.
 
 ### 5.8 Data flow
@@ -522,9 +522,9 @@ Every factory has a `make:` target:
 ModelDefinition (frozen IR)
   → CLI codegen in dev / deployment build codegen for the same app
   → studio.manifest.gen.ts + studio-pages.gen.ts
-  → shared boot seam (@kwiva/testing/boot)
+  → shared boot seam (@kwivajs/testing/boot)
   → Studio controller + additive pages
-  → typed REST routes + @kwiva/client hooks
+  → typed REST routes + @kwivajs/client hooks
   → ui-kit DataTable, Form, and patterns
   → policy, tenant, and audit middleware on every request
 ```
@@ -536,7 +536,7 @@ Studio is a client of the same REST surface as the app. S4 extends that REST sur
 Parity means the embedded UI travels with the app. It does not mean Studio manages deployment targets.
 
 - Dev writes generated modules to `src/.kwiva/`.
-- `@kwiva/neon/build` and `@kwiva/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
+- `@kwivajs/neon/build` and `@kwivajs/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
 - Asset URLs come from the manifest, never from disk paths.
 - Bundles contain no `bun` specifier, no `node:fs` in browser code, no source-tree path, and no connection string or secret literal.
 - Non-durable adapters show a visible capability badge instead of pretending to be durable.
@@ -555,7 +555,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Branding: title, logo, favicon, and accent token override [V1/S2]
 - [ ] Theme: system, light, and dark with token swap and no FOUC [V1/S2]
 - [ ] Command palette with models, app-local ops screens, actions, and recent items [V1.x/S5]
-- [ ] Global search across search-enabled app models through `@kwiva/search` [V1.x/S5]
+- [ ] Global search across search-enabled app models through `@kwivajs/search` [V1.x/S5]
 - [ ] Responsive layout: drawer sidebar and stacked cards on narrow screens [V1/S8]
 - [ ] Skip links, focus management, ARIA live regions, and keyboard-only flows [V1/S8]
 - [ ] i18n catalog with labels from model fields and Studio strings [V1.x/S8]
@@ -591,7 +591,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] `enum`: select or radio from `enumValues` [V1/S3]
 - [ ] `json`: validated JSON editor [V1.x/S3]
 - [ ] All nine relation kinds through relation panels and form controls [V1.x/S3]
-- [ ] File and image fields through `@kwiva/storage` and `useUpload` [V1.x/S5]
+- [ ] File and image fields through `@kwivajs/storage` and `useUpload` [V1.x/S5]
 - [ ] Validation errors mapped through `useForm` fields shape [V1/S2]
 - [ ] `fillable`, `guarded`, `hidden`, and `visible` respected in forms and serialization [V1/S3]
 
@@ -674,13 +674,13 @@ Each wave ends with a green local gate, a small changeset, and no provider-manag
 **Produces:** written decisions that unblock S1.
 
 - [ ] **Step 1: Confirm the in-built, opt-in embedded-only boundary.** Record that Studio is an opt-in app route, that Admin and CMS are separately installed consumers, and that provider management belongs in Kwiva Cloud.
-- [ ] **Step 2: Confirm package names and subpaths.** Use `@kwiva/ui-kit@0.0.1` with `.` and `/build`; use `@kwiva/studio@0.0.1` with `.`, `/manifest`, and `/server`.
+- [ ] **Step 2: Confirm package names and subpaths.** Use `@kwivajs/ui-kit@0.0.1` with `.` and `/build`; use `@kwivajs/studio@0.0.1` with `.`, `/manifest`, and `/server`.
 - [ ] **Step 3: Pin the Base UI package and version.** Candidate is `@base-ui/react`. Add the exact package and version to `ENGINE_OWNERS` in S1.
 - [ ] **Step 4: Pin the Tailwind integration.** Use Tailwind v4 with the approved compiler and record how Bun consumes `studio.css`.
 - [ ] **Step 5: Use the resolved ADR numbering.** ADR-0025 is the numbering
       registry; Studio owns ADR-0066 through ADR-0073. Use a number from that
       block and never hard-code it in implementation code.
-- [ ] **Step 6: Confirm the guard contract.** Use `can('studio.access')` through `@kwiva/auth`. Do not accept a raw role string.
+- [ ] **Step 6: Confirm the guard contract.** Use `can('studio.access')` through `@kwivajs/auth`. Do not accept a raw role string.
 - [ ] **Step 7: Record verification order.** Implement Studio locally first, then verify the same bundle on Neon Functions and Cloudflare Workers. This is a verification order, not a product topology decision.
 - [ ] **Step 8: Record Preact as Later.** Keep components free of avoidable React-only APIs, but do not block V1.
 - [ ] **Step 9: Commit the decision record.**
@@ -692,7 +692,7 @@ git commit -m "docs(studio): confirm embedded scope and implementation decisions
 
 **Gate:** decisions are recorded and no open question blocks S1.
 
-### S1 — Build the `@kwiva/ui-kit` foundation
+### S1 — Build the `@kwivajs/ui-kit` foundation
 
 **Files:**
 
@@ -704,7 +704,7 @@ git commit -m "docs(studio): confirm embedded scope and implementation decisions
 **Interfaces:**
 
 - Consumes: approved Base UI and Tailwind package names from S0.
-- Produces: `tokens`, `primitives`, `components`, `patterns`, and `@kwiva/ui-kit/build` asset descriptor used by S2 and S7.
+- Produces: `tokens`, `primitives`, `components`, `patterns`, and `@kwivajs/ui-kit/build` asset descriptor used by S2 and S7.
 
 - [ ] **Step 1: Scaffold the package** with all domain folders and an `index.ts` in each folder.
 - [ ] **Step 2: Add CSS variables** for color, radius, spacing, typography, shadow, and z-index, with light, dark, and system theme contracts.
@@ -713,7 +713,7 @@ git commit -m "docs(studio): confirm embedded scope and implementation decisions
 - [ ] **Step 5: Add form components** `Form`, `Form.Text`, `Form.Select`, `Form.Date`, `Form.Boolean`, `Form.Json`, and `Form.Relation` with field errors and submit state.
 - [ ] **Step 6: Add shell components** `Sidebar`, `Topbar`, `Breadcrumbs`, `CommandPalette`, `EmptyState`, `Avatar`, `Badge`, `ErrorState`, and `ToastRegion`.
 - [ ] **Step 7: Add patterns** `CrudPage`, `SettingsPage`, `DashboardGrid`, and `ShellLayout`.
-- [ ] **Step 8: Add `@kwiva/ui-kit/build`** with a CSS compile helper and asset descriptor. Do not import Studio.
+- [ ] **Step 8: Add `@kwivajs/ui-kit/build`** with a CSS compile helper and asset descriptor. Do not import Studio.
 - [ ] **Step 9: Seal engines** by adding the approved Base UI package and `tailwindcss` to `ENGINE_OWNERS` for `packages/ui-kit`, and add ui-kit to `react` and `react-dom` owners.
 - [ ] **Step 10: Write component tests** for token contract, wrapper keyboard behavior, DataTable sorting and selection, Form error mapping, and CSS build snapshot.
 - [ ] **Step 11: Run gates.**
@@ -749,12 +749,12 @@ git commit -m "feat(ui-kit): add token and component foundation"
 
 **Interfaces:**
 
-- Consumes: `@kwiva/ui-kit` patterns, `@kwiva/client` hooks, frozen model IR, shared boot seam.
+- Consumes: `@kwivajs/ui-kit` patterns, `@kwivajs/client` hooks, frozen model IR, shared boot seam.
 - Produces: `StudioManifest` schema version 1, `studioManifest` boot option, generated page paths, and the first embedded CRUD round-trip.
 
 - [ ] **Step 1: Scaffold `packages/studio`** with browser, manifest, and server entry points and all domain folders from section 5.3.
 - [ ] **Step 2: Implement manifest types and builders:** `deriveModelDescriptor`, `mergeManifest`, `validateManifest`, and stable descriptor sort.
-- [ ] **Step 3: Implement `validateStudioConfig`** in `src/config/studio-config.ts` and export it from `@kwiva/studio/server`.
+- [ ] **Step 3: Implement `validateStudioConfig`** in `src/config/studio-config.ts` and export it from `@kwivajs/studio/server`.
 - [ ] **Step 4: Add opaque core seams** for three Studio unit kinds and default folders. Do not import Studio in core.
 - [ ] **Step 5: Add the three factories** with suffix validation and frozen return values.
 - [ ] **Step 6: Add CLI codegen** that derives descriptors, merges overrides, emits deterministic modules, emits additive pages, emits `entry.studio.tsx`, and records asset entries.
@@ -859,7 +859,7 @@ git commit -m "feat(data): add additive REST query contract for Studio"
 
 **Interfaces:**
 
-- Consumes: `@kwiva/jobs`, `@kwiva/search`, `@kwiva/storage`, `@kwiva/mcp`, `@kwiva/auth`.
+- Consumes: `@kwivajs/jobs`, `@kwivajs/search`, `@kwivajs/storage`, `@kwivajs/mcp`, `@kwivajs/auth`.
 - Produces: adapter interfaces and concrete app-local screens.
 
 - [ ] **Step 1: Define adapter interfaces:** `StudioUsersAdapter`, `StudioSessionsAdapter`, `StudioTenantsAdapter`, `StudioQueueAdapter`, `StudioScheduleAdapter`, `StudioStorageAdapter`, `StudioSearchAdapter`, `StudioMcpAdapter`, `StudioSettingsAdapter`, `StudioEventsAdapter`, `StudioHealthAdapter`, and `StudioPreferenceStore`.
@@ -999,7 +999,7 @@ Gate updates expected in S1 through S7:
 | Gate                        | Required change                                                                                                                                                                 |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `engine-imports.test.ts`    | Add the approved Base UI package and `tailwindcss` as `packages/ui-kit` owners. Add ui-kit and studio to React owners. Never add a provider SDK or raw engine import to Studio. |
-| `graph.test.ts`             | No cycles, core stays zero-`@kwiva/*`, no unused runtime deps, and `KNOWN_UNUSED` only shrinks.                                                                                 |
+| `graph.test.ts`             | No cycles, core stays zero-`@kwivajs/*`, no unused runtime deps, and `KNOWN_UNUSED` only shrinks.                                                                               |
 | `barrel-surface.test.ts`    | New subpaths add symbols. Existing symbols are never removed or renamed.                                                                                                        |
 | `size-budget.test.ts`       | New files at most 400 lines and new functions at most 80 lines. Baseline only shrinks.                                                                                          |
 | `folder-convention.test.ts` | Every new domain folder under `packages/{ui-kit,studio}/src/` has an `index.ts`. No baseline entries.                                                                           |
@@ -1008,7 +1008,7 @@ Gate updates expected in S1 through S7:
 
 Required doc edits across the waves:
 
-- `docs/framework/06-package-map.md`: add `@kwiva/ui-kit` and `@kwiva/studio`, public surfaces, subpaths, and dependency edges.
+- `docs/framework/06-package-map.md`: add `@kwivajs/ui-kit` and `@kwivajs/studio`, public surfaces, subpaths, and dependency edges.
 - `docs/framework/07-feature-catalog.md`: add the three Studio factories, generators, folders, and suffixes.
 - `docs/framework/project-structure.md`: add Studio folders and generated artifacts.
 - `docs/framework/studio.md`: usage guide for enablement, config, CRUD, overrides, ops screens, security, and deployment-target behavior.
@@ -1027,8 +1027,8 @@ numbers below are placeholders for planning only.
 
 | ADR                 | Decision                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Studio ADR 1        | `@kwiva/ui-kit` owns the approved Base UI and Tailwind engines; token-only cross-package contract.                            |
-| Studio ADR 2        | `@kwiva/studio` package with `.`, `/manifest`, and `/server`; generated UI with code-level overrides and no visual builder.   |
+| Studio ADR 1        | `@kwivajs/ui-kit` owns the approved Base UI and Tailwind engines; token-only cross-package contract.                          |
+| Studio ADR 2        | `@kwivajs/studio` package with `.`, `/manifest`, and `/server`; generated UI with code-level overrides and no visual builder. |
 | Studio ADR 3        | Studio is embedded app UI only. It has no provider account, project, deployment, domain, secret, or billing surface.          |
 | Studio ADR 4        | Generated Studio manifest, pages, and assets; dev writes files, deployment builds inject them through `Bun.build({ files })`. |
 | Studio ADR 5        | Studio security: ability guard, per-model abilities, tenant injection, soft delete, additive audit, and opt-in impersonation. |
@@ -1041,7 +1041,7 @@ numbers below are placeholders for planning only.
 | Risk                                                                   | Mitigation                                                                                                             |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Package cycle such as `studio → testing → studio` or `ui-kit → studio` | Keep ui-kit Studio-agnostic; studio never depends on cli, testing, or providers; run the graph gate every wave.        |
-| Engine seal broken by Base UI or Tailwind                              | Single owner `packages/ui-kit`; CLI and provider builds call `@kwiva/ui-kit/build`; update the engine gate in S1.      |
+| Engine seal broken by Base UI or Tailwind                              | Single owner `packages/ui-kit`; CLI and provider builds call `@kwivajs/ui-kit/build`; update the engine gate in S1.    |
 | Manifest drift between dev and deployment builds                       | One builder, deterministic output, parity text-equality test, and identical injected source.                           |
 | Cold start or Worker size exceeded                                     | Keep the Studio chunk separate, manifest data-only, no runtime discovery, and enforce size and startup gates in S7.    |
 | Policy bypass through Studio                                           | Server-side authorization on every route; UI hiding is cosmetic; deny-by-default tests.                                |
@@ -1080,7 +1080,7 @@ Studio is complete when all of the following hold:
 3. Every model screen derives from the frozen IR. Overrides are code-level and generated artifacts are deterministic.
 4. Every action is policy-, tenant-, and soft-delete-aware on the server. Sensitive actions are audited.
 5. No Studio feature manages provider accounts, projects, branches, domains, deployments, secrets, or billing, and no provider management SDK is imported.
-6. `@kwiva/ui-kit` owns the approved Base UI and Tailwind engines and exposes tokens, primitives, components, patterns, accessibility behavior, i18n labels, and the build seam.
+6. `@kwivajs/ui-kit` owns the approved Base UI and Tailwind engines and exposes tokens, primitives, components, patterns, accessibility behavior, i18n labels, and the build seam.
 7. Every app-facing Studio construct has a `defineX` factory and a `make:` generator.
 8. Package map, feature catalog, project structure, ADR index, provider docs, phase plan, examples, and changesets are updated.
 9. `bun run ci` and `bun test test/functionality/ --path-ignore-patterns="archive"` pass.

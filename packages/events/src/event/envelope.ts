@@ -8,7 +8,7 @@
 import {
   captureExecutionMetadata,
   type ExecutionMetadata,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 /** What sort of fact the event represents. */
 export type EventKind = "domain" | "integration" | "application";

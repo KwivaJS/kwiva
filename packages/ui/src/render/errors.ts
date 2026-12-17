@@ -4,7 +4,7 @@
 // client-side `ErrorBoundary` (`pages/error-boundary`) handles render errors
 // after hydration.
 
-import { escapeHtml } from "@kwiva/core/html";
+import { escapeHtml } from "@kwivajs/core/html";
 
 import { renderDocument } from "./document";
 

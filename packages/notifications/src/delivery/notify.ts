@@ -10,8 +10,8 @@ import {
   afterResponse,
   currentTransactionId,
   onTransactionCommit,
-} from "@kwiva/core";
-import { defineJob } from "@kwiva/jobs";
+} from "@kwivajs/core";
+import { defineJob } from "@kwivajs/jobs";
 
 import { deliverBroadcast } from "../channels/broadcast";
 import { deliverDatabase } from "../channels/database";

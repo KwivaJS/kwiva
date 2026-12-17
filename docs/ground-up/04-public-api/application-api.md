@@ -5,7 +5,7 @@
 ## 1. Definition
 
 ```ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 import { ContentModule } from "./modules/content/module.ts";
 
 export default defineApp({
@@ -29,7 +29,7 @@ compile error.
 ## 2. Instance
 
 ```ts
-import { createApp } from "@kwiva/core";
+import { createApp } from "@kwivajs/core";
 
 const app = await createApp(defineApp({ name: "blog" }), {
   env: process.env,
@@ -68,7 +68,7 @@ Properties:
 
 ```ts
 // src/config/database.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 import * as v from "valibot";
 
 export default defineConfig({
@@ -97,13 +97,13 @@ not the primary API: the kernel passes config explicitly where possible.
 
 ```ts
 // bootstrap/app.ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 export default defineApp({ name: "api" });
 ```
 
 ```ts
 // src/app/http/controllers/health.ts
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 export const HealthController = defineController({
   routes: (api) => {
     api.get("/health", {

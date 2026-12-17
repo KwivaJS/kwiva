@@ -1,4 +1,4 @@
-/* Plain CSS entry for build-pipeline tests (no Tailwind installed in @kwiva/cli). */
+/* Plain CSS entry for build-pipeline tests (no Tailwind installed in @kwivajs/cli). */
 :root {
   color-scheme: light;
 }

@@ -11,7 +11,7 @@ It runs on Bun from first import to production. It is typed end to end: when a
 route changes its input or output, the mismatch appears at compile time on the
 server and in the client. It is opinionated about structure (a Laravel-shaped
 application layout) and about mechanics (every public construct is a `defineX`
-factory), while every underlying engine stays sealed inside a `@kwiva/*`
+factory), while every underlying engine stays sealed inside a `@kwivajs/*`
 wrapper so the framework can evolve beneath stable APIs.
 
 ## The core loop
@@ -27,7 +27,7 @@ wrapper so the framework can evolve beneath stable APIs.
    in `src/app/services`. Controllers stay thin and delegate to it.
 4. **Expose it.** `defineController` in `src/app/http/controllers`. Routes declare
    `{ input, output, middleware }` and are typed end to end.
-5. **Consume it.** The `client` singleton from `@kwiva/client` gives
+5. **Consume it.** The `client` singleton from `@kwivajs/client` gives
    `client.posts.get(id)` and the
    data hooks (`useList`, `useResource`, `useMutation`, `useInfiniteList`,
    `invalidate`) — all derived from the same route contracts.
@@ -42,32 +42,32 @@ wrapper so the framework can evolve beneath stable APIs.
 - **Realtime**: WebSocket routes with typed events, presence tracking, and
   pub/sub channels; client hooks (`useWsSubscription`, `useConnectionState`)
   for subscriptions with auto-reconnect.
-- **Data**: Kysely behind `@kwiva/data` with a framework model DSL,
+- **Data**: Kysely behind `@kwivajs/data` with a framework model DSL,
   migrations, seeders, and typed fluent queries — PGLite (embedded Postgres)
   for dev/test, Bun.SQL against Postgres for production (ADR-0010). Models
   declare full-text search with `search: { fields, language? }`; the migration
   DSL emits a stored `search_vector` column plus a GIN index, and
   `Post.search("term")` chains onto the typed builder (ADR-0020, ADR-0022).
-- **Storage**: files-sdk v3 behind `@kwiva/storage`'s disks API —
+- **Storage**: files-sdk v3 behind `@kwivajs/storage`'s disks API —
   `storage.disk(name)` with `put`/`get`/`download`/`head`/`exists`/`delete`/
   `list`/`listAll`/`search`/`copy`/`move`/`url`/`signedUrl`/`signedUploadUrl`/
   `file`, local|memory|s3|gcs|azure|vercel-blob drivers, tenant prefixes, and
   `storage.fake()` for tests (ADR-0018).
-- **Cache and KV**: Keyv v6 behind `@kwiva/core`'s `getCache()`/`getKv()`
+- **Cache and KV**: Keyv v6 behind `@kwivajs/core`'s `getCache()`/`getKv()`
   facades — TTL values, tags, `invalidateTags()`, single-flight `wrap`/
   `remember`, namespaces, and tenant prefixes; memory|file(sqlite)|redis|
   postgres drivers (ADR-0019).
-- **MCP**: `@kwiva/mcp` exposes opted-in models and controllers as agent tools
+- **MCP**: `@kwivajs/mcp` exposes opted-in models and controllers as agent tools
   over MCP v2, with `defineMcpTool` for custom tools, per-request auth/tenant
   scope, and ability checks (ADR-0021).
-- **Logging**: evlog behind `@kwiva/core`'s logger, structured and
+- **Logging**: evlog behind `@kwivajs/core`'s logger, structured and
   context-aware (ADR-0004).
 - **Toolchain**: Bun-native dev server, build, and test runner behind
-  `@kwiva/cli`.
+  `@kwivajs/cli`.
 - **Client**: the config-built `client` singleton with typed calls, data hooks,
   and WebSocket
   subscriptions (ADR-0013); Eden Treaty transport and TanStack Query cache
-  sealed behind `@kwiva/client` (ADR-0012).
+  sealed behind `@kwivajs/client` (ADR-0012).
 - **UI**: `definePage` with server rendering and HMR; layouts are plain
   components in `src/ui/layouts/` (ADR-0013).
 - **Auth**: sessions, `requireAuth`, policies, and `useSession`.
@@ -80,7 +80,7 @@ wrapper so the framework can evolve beneath stable APIs.
 
 ## Guiding principles
 
-1. **App code imports only `@kwiva/*`.** Engines are sealed internals
+1. **App code imports only `@kwivajs/*`.** Engines are sealed internals
    (ADR-0009).
 2. **Every construct is a `defineX` factory** with a matching `make:` generator
    (ADR-0009).

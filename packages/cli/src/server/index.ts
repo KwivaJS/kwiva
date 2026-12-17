@@ -1,4 +1,4 @@
-// @kwiva/cli — server domain: bundle build + supervised dev server.
+// @kwivajs/cli — server domain: bundle build + supervised dev server.
 
 export {
   buildClientBundle,

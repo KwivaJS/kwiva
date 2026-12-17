@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /**
  * Tenant audit feed. `audit: true` declares the createdBy/updatedBy columns;

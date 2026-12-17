@@ -8,8 +8,8 @@ import {
   type AppContext,
   type RequestContext,
   type User,
-} from "@kwiva/core";
-import type { HttpContext } from "@kwiva/http";
+} from "@kwivajs/core";
+import type { HttpContext } from "@kwivajs/http";
 
 import { requireAuth } from "./middleware/require-auth";
 import { definePolicy } from "./policy/define-policy";

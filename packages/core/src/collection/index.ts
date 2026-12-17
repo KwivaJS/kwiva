@@ -1,4 +1,4 @@
-// @kwiva/core — curated Collection (ADR-0023).
+// @kwivajs/core — curated Collection (ADR-0023).
 export { Collection, collect } from "./collection";
 export { collapse, dot, flip, pad, undot } from "./shape";
 export { avg, countBy, max, median, min, mode, sum } from "./aggregate";

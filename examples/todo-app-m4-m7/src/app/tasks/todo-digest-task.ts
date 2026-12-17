@@ -1,4 +1,4 @@
-import { defineTask, dispatch } from "@kwiva/jobs";
+import { defineTask, dispatch } from "@kwivajs/jobs";
 
 import { NOTIFY_TEAM } from "../listeners/notify-team-listener";
 import { SendTodoDigestJob } from "../jobs/send-todo-digest-job";

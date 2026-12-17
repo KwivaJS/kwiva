@@ -1,6 +1,6 @@
 # ORM analysis (current state)
 
-> `@kwiva/data`: the model DSL, query engine, relations, migrations, runtime,
+> `@kwivajs/data`: the model DSL, query engine, relations, migrations, runtime,
 > search, REST, factories. Evidence from the working tree.
 
 ## 1. Shape of the package (Verified)
@@ -19,7 +19,7 @@ directly only by `dialect/*` (plus type-only imports), PGlite only by
   indexes, scopes and options into the frozen core IR (`model/define-model.ts:40-102`).
 - Field builders carry phantom brands for inference; relation builders carry a
   kind (`model/fields.ts:40-138`).
-- IR is `@kwiva/core`'s additive contract (`core/src/model/definition.ts:19-27`).
+- IR is `@kwivajs/core`'s additive contract (`core/src/model/definition.ts:19-27`).
 - Type inference: `RowOf` adds belongsTo/morphTo FK aliases; `InputOf` makes
   optional/defaulted fields optional; `Model` is an intersection of row/input
   statics/scopes/constructor (`model/types.ts:38-225`).

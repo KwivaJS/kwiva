@@ -1,4 +1,4 @@
-// Auth page configuration. Presentation is owned by `@kwiva/ui-kit/auth`;
+// Auth page configuration. Presentation is owned by `@kwivajs/ui-kit/auth`;
 // this section decides WHICH pages exist, where they live and where they go.
 // `authPagePlan` is the deterministic hand-off to codegen or app code.
 

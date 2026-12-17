@@ -1,5 +1,5 @@
 // Auto-exposed REST endpoints — framework-agnostic route specs emitted per
-// model (`GET /api/posts`, …). `@kwiva/http` mounts them at M3; the specs
+// model (`GET /api/posts`, …). `@kwivajs/http` mounts them at M3; the specs
 // are callable directly (tests exercise them without an HTTP server).
 //
 // Access is never implicit: every handler needs an authenticated actor, a
@@ -15,7 +15,7 @@ import {
   statusForCode,
   toSnakeCase,
   UnauthorizedError,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type {
   BoundModel,
@@ -34,7 +34,8 @@ import {
   tenantFieldOf,
 } from "./access";
 import type { RestAccess } from "./access";
-import { applyRestQuery, parseRestQuery } from "./parse-rest-query";
+import { parseRestQuery } from "./parse-rest-query";
+import { applyRestQuery } from "./apply-rest-query";
 import { restSchemas } from "./rest-schema";
 
 export type { RestAccess } from "./access";

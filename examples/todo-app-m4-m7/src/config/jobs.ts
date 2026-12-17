@@ -1,4 +1,4 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 // Jobs section (`src/config/jobs.ts`, M6) — the memory driver is the only
 // engine at this scope (no external broker). `connections` seed per-queue

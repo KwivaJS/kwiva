@@ -1,7 +1,7 @@
 # ADR-AS-14 — Job idempotency
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

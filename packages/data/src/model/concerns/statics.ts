@@ -1,6 +1,6 @@
 // Root-builder + scope statics attached to a Model class.
 
-import type { ModelHook } from "@kwiva/core";
+import type { ModelHook } from "@kwivajs/core";
 
 import { QueryBuilder } from "../../query/builder";
 import { mergeHooks, type HooksMap } from "../hooks";

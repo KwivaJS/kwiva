@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/audit",
+  "name": "@kwivajs/audit",
   "version": "1.0.0",
   "description": "Kwiva — audit trail: events, redaction, retention and query.",
   "type": "module",
@@ -29,9 +29,9 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/jobs": "workspace:*"
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/jobs": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

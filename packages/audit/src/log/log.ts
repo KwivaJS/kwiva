@@ -8,7 +8,7 @@ import {
   currentExecutionMetadata,
   currentRequest,
   currentTenant,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import {
   DEFAULT_AUDIT_CONFIG,

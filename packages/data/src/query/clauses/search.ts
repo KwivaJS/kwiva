@@ -4,7 +4,7 @@
 // headline) is injected by `grammars/pg.ts`. Declaration is validated here so
 // a model without `options.search` fails fast with a developer-facing error.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { QueryBuilder } from "../builder";
 import { modelOf, stateOf } from "../state";
@@ -25,7 +25,7 @@ export interface SearchMethods {
   search(term: string, opts?: SearchOptions): this;
 }
 
-// `ErrorCode` is owned by @kwiva/core (ADR-0022 added SEARCH_NOT_CONFIGURED).
+// `ErrorCode` is owned by @kwivajs/core (ADR-0022 added SEARCH_NOT_CONFIGURED).
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const searchMethods: SearchMethods = {

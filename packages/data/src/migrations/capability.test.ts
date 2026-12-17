@@ -4,7 +4,7 @@
 // of assuming the bundled PGlite version.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import { probeCapabilities, requireCapability } from "./capability";
 import { setupTestDb, teardownTestDb } from "../tests/helpers";
 import { getDb } from "../runtime";

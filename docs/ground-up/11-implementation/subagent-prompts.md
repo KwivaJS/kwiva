@@ -67,7 +67,7 @@ record the composite-vs-separate ALS micro-benchmark.
 ## Agent D (data security)
 
 ```
-Fix the REST and tenant-safety defects in @kwiva/data
+Fix the REST and tenant-safety defects in @kwivajs/data
 (docs/ground-up/11-implementation/wave-1-data.md).
 
 Ownership: packages/data/src/** only.

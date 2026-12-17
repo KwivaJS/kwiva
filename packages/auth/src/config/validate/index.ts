@@ -1,4 +1,4 @@
-// @kwiva/auth — config validation domain.
+// @kwivajs/auth — config validation domain.
 export { validateAuthConfig } from "./section";
 export {
   assertKnownKeys,

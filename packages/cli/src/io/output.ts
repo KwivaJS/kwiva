@@ -1,7 +1,7 @@
 // Output surface for every CLI command (ADR-0134). Commands never touch the
 // streams directly; this layer owns color, quiet, JSON and buffering.
 
-import type { CommandIO, CommandProgress } from "@kwiva/core";
+import type { CommandIO, CommandProgress } from "@kwivajs/core";
 import Table from "cli-table3";
 
 import { createStyle, type Style } from "./style";

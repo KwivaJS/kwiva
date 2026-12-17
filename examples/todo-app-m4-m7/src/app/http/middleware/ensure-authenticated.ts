@@ -1,4 +1,4 @@
-import { defineMiddleware } from "@kwiva/http";
+import { defineMiddleware } from "@kwivajs/http";
 
 import { RequireAuth } from "../../auth/middleware";
 

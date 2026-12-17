@@ -2,7 +2,7 @@
 // guard scope (middleware/hooks/schemas) inward. Pure (no engine); the
 // `defineController` factory wraps this in `define-controller.ts`.
 
-import { joinRoutePath, toArray } from "@kwiva/core";
+import { joinRoutePath, toArray } from "@kwivajs/core";
 
 import type { Contract, ContractRouteOptions } from "./define-contract";
 import type {

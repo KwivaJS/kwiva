@@ -12,7 +12,7 @@ StoreDriver contract   get/set/delete/has/clear/keys + batch + increment
 Keyv adapter           memory | file/sqlite | redis | postgres
 ```
 
-`keyv` stays sealed in `@kwiva/core/store`. The facade is owned by the app instance.
+`keyv` stays sealed in `@kwivajs/core/store`. The facade is owned by the app instance.
 
 ## 2. Instance scoping (fixes the current architecture)
 

@@ -1,4 +1,4 @@
-// @kwiva/events — explicit helper functions (import from @kwiva/events).
+// @kwivajs/events — explicit helper functions (import from @kwivajs/events).
 export {
   defer,
   emit,

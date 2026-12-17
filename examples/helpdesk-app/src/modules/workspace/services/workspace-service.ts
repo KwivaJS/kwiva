@@ -1,5 +1,5 @@
-import { defineService, KwivaError } from "@kwiva/core";
-import { transaction } from "@kwiva/data";
+import { defineService, KwivaError } from "@kwivajs/core";
+import { transaction } from "@kwivajs/data";
 
 import type {
   RegisterWorkspaceInput,

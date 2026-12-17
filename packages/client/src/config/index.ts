@@ -1,4 +1,4 @@
-// @kwiva/client — config domain: the `client` section type + validator.
+// @kwivajs/client — config domain: the `client` section type + validator.
 
 export { validateClientConfig } from "./client-config";
 export type {

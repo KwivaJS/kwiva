@@ -94,10 +94,10 @@ Two generated artifacts:
 
 1. `route-tree.gen.ts` (`cli/codegen/route-tree.ts`): `RouteTree` interface
    (RPC routes with input/output types), `PageTree` (page pattern → params),
-   `routePaths`, `pagePatterns`, `layoutFiles`, and a `@kwiva/client`
+   `routePaths`, `pagePatterns`, `layoutFiles`, and a `@kwivajs/client`
    `ClientRegister` augmentation.
 2. `routes.gen.ts` (`cli/codegen/routes.ts`): route descriptors, `routeTree`,
-   lazy `pageModules`/`layoutModules`, and the `@kwiva/ui` `RegisteredPages`
+   lazy `pageModules`/`layoutModules`, and the `@kwivajs/ui` `RegisteredPages`
    augmentation (`{ params }` per pattern).
 
 Evaluation:

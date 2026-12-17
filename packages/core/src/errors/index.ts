@@ -1,4 +1,4 @@
-// @kwiva/core — errors domain: typed error taxonomy.
+// @kwivajs/core — errors domain: typed error taxonomy.
 export {
   KwivaError,
   NotFoundError,

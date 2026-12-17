@@ -1,6 +1,6 @@
-import { KwivaError } from "@kwiva/core";
-import { v } from "@kwiva/http";
-import { defineMcpTool, type McpInput } from "@kwiva/mcp";
+import { KwivaError } from "@kwivajs/core";
+import { v } from "@kwivajs/http";
+import { defineMcpTool, type McpInput } from "@kwivajs/mcp";
 
 import type { TicketPriority, TicketStatus } from "#/app/contracts";
 import { toolResult, toolTenantId, toolTicketService } from "./result";

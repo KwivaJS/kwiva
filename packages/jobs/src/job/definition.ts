@@ -7,7 +7,7 @@
 // AND before every execution attempt. Dispatch identity needs no
 // serialization keys at this scope: the memory engine holds refs.
 
-import type { ExecutionMetadata, Logger } from "@kwiva/core";
+import type { ExecutionMetadata, Logger } from "@kwivajs/core";
 
 import {
   assertFiniteNumber,

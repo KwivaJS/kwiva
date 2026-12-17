@@ -3,7 +3,7 @@
 // ADR-0145).
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import { createAppContext, createLogger, resetCache } from "@kwiva/core";
+import { createAppContext, createLogger, resetCache } from "@kwivajs/core";
 
 import { defineController } from "../controller/define-controller";
 import type { HttpContext } from "../pipeline/context";

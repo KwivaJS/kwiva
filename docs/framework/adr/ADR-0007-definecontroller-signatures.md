@@ -2,7 +2,7 @@
 title: ADR-0007 — defineController, a unified signature
 status: Accepted
 date: 2026-09-19
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 # ADR-0007 — defineController, a unified signature
@@ -12,7 +12,7 @@ scope: @kwiva/http
 Controllers range from a single health route to a twenty-route resource. Files
 vary so much in size that the framework must read identically for a one-route
 controller and a many-route controller, and stay teachable in one line. The
-answer is one signature that scales by the *content* of its options rather than
+answer is one signature that scales by the _content_ of its options rather than
 by its spelling.
 
 ## Decision
@@ -20,7 +20,7 @@ by its spelling.
 `defineController` has exactly **one signature**:
 
 ```ts
-const PostsController = defineController(options)
+const PostsController = defineController(options);
 ```
 
 - The `const` name **is** the controller identity — no string name argument.
@@ -37,26 +37,26 @@ Compact controller:
 
 ```ts
 const HealthController = defineController({
-  routes: (api) => api.get('/', () => ({ status: 'ok' })),
-})
+  routes: (api) => api.get("/", () => ({ status: "ok" })),
+});
 ```
 
 Granular controller with the same signature:
 
 ```ts
 const PostsController = defineController({
-  prefix: '/posts',
+  prefix: "/posts",
   middleware: [requireAuthMiddleware],
   routes: (api) => {
-    api.get('/:id', getPost)
-    api.post('/', {
+    api.get("/:id", getPost);
+    api.post("/", {
       input: createPostInput,
       output: postView,
       middleware: [validateCsrfMiddleware],
       handler: createPost,
-    })
+    });
   },
-})
+});
 ```
 
 The API does not overload; the builder remains the single idiom for declaring
@@ -80,4 +80,4 @@ routes. One signature scales by content, not by spelling.
 - `kwiva make:controller` emits this signature, with options filled according
   to what the controller needs.
 - Route ids derive deterministically from controller const name plus verb and
-  path,   keeping typing and tooling predictable (ADR-0011, ADR-0006).
+  path, keeping typing and tooling predictable (ADR-0011, ADR-0006).

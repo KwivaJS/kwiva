@@ -1,6 +1,6 @@
 # 16 — Greenfield Target Architecture
 
-This report sets the existing implementation aside and designs `@kwiva/ui`
+This report sets the existing implementation aside and designs `@kwivajs/ui`
 from first principles for Kwiva's actual goals. It is deliberately independent
 of the current code; report 17 reconciles it with what exists.
 
@@ -101,7 +101,7 @@ flowchart LR
   layouts --> controller
   router --> hydration
   islands --> hydration
-  cli[@kwiva/cli codegen] --> routing
+  cli[@kwivajs/cli codegen] --> routing
 ```
 
 ### 4.2 Build-time architecture
@@ -122,7 +122,7 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-  participant HTTP as @kwiva/http
+  participant HTTP as @kwivajs/http
   participant C as Pages controller
   participant M as matchRoute
   participant X as Route executor
@@ -319,7 +319,7 @@ file path ──core discovery──► RegisteredUnit.route
                                             search: {page?: number};
                                             load: {post: Post} }
                           }
-          ──augmentation──► @kwiva/ui register
+          ──augmentation──► @kwivajs/ui register
 Link<to> / useNavigate / useParams / useSearch / usePage all read the same register.
 ```
 

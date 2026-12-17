@@ -2,7 +2,7 @@
 // routes and WebSocket routes all travel the same compiled pipeline in
 // `../engine/`; external handlers mount through `AppServer.mountFetch`.
 
-import type { AppContext } from "@kwiva/core";
+import type { AppContext } from "@kwivajs/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
 import { engineOf, type AppServer } from "./server";

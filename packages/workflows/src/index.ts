@@ -1,5 +1,5 @@
-// @kwiva/workflows — durable, resumable workflows built on OpenWorkflow.
-// App code imports only @kwiva/*; the engine is sealed in src/engine/.
+// @kwivajs/workflows — durable, resumable workflows built on OpenWorkflow.
+// App code imports only @kwivajs/*; the engine is sealed in src/engine/.
 
 export {
   CompensationError,

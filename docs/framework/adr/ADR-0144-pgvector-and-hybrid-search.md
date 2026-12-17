@@ -1,11 +1,11 @@
 ---
-title: ADR-0144 — pgvector fields and hybrid search in @kwiva/data
+title: ADR-0144 — pgvector fields and hybrid search in @kwivajs/data
 status: Accepted
 date: 2026-12-15
-scope: @kwiva/core, @kwiva/data, @kwiva/cli
+scope: @kwivajs/core, @kwivajs/data, @kwivajs/cli
 ---
 
-# ADR-0144 — pgvector fields and hybrid search in @kwiva/data
+# ADR-0144 — pgvector fields and hybrid search in @kwivajs/data
 
 ## Context
 
@@ -154,7 +154,7 @@ vector fields the check reports `no vector fields declared`.
   `dimensions` defensively (additive contract).
 - PGLite users cannot store vectors until a pgvector-bundling PGLite exists;
   the error and doctor check say so explicitly.
-- The `@kwiva/*` graph is unchanged: `@kwiva/data` owns all SQL.
+- The `@kwivajs/*` graph is unchanged: `@kwivajs/data` owns all SQL.
 
 **Related**: ADR-0009 (IR freeze), ADR-0010 (Postgres-only drivers), ADR-0020 /
 ADR-0022 (FTS + search IR), ADR-0025 (numbering).

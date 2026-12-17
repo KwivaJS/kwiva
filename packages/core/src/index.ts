@@ -1,4 +1,4 @@
-// @kwiva/core — kernel: defineApp, defineConfig, loadConfig, context,
+// @kwivajs/core — kernel: defineApp, defineConfig, loadConfig, context,
 // logger, errors, model IR (ADR-0009, ADR-0013, ADR-0014).
 export * from "./app";
 export * from "./async";

@@ -2,7 +2,7 @@
 title: ADR-0139 — Public API standard and request-context contract
 status: Accepted
 date: 2026-12-06
-scope: @kwiva/core, @kwiva/http, @kwiva/cli, docs
+scope: @kwivajs/core, @kwivajs/http, @kwivajs/cli, docs
 ---
 
 # ADR-0139 — Public API standard and request-context contract
@@ -16,7 +16,7 @@ lives. `AppDefinition`'s unit seams are empty interfaces (`{}`), which accept
 primitives and give no autocomplete. Query values are typed as strings at the
 request level and as `unknown` in validated input, while the builder casts the
 Elysia record to `Record<string, string>`. There is no HTML response helper even
-though pages and mail already escape HTML through `@kwiva/core/html`.
+though pages and mail already escape HTML through `@kwivajs/core/html`.
 
 ## Decision
 
@@ -42,7 +42,7 @@ owning package still defines the rich contract. Empty interfaces are no longer
 an acceptable seam.
 
 D4 — **Query contract.** `QueryValue = string | string[]`,
-`QueryValues = Record<string, QueryValue>` live in `@kwiva/core`. The raw
+`QueryValues = Record<string, QueryValue>` live in `@kwivajs/core`. The raw
 request context (`ctx.query`) and the Elysia adapter seam use that shape;
 `ctx.input.query` remains `Record<string, unknown>` because a route's Standard
 Schema may parse a value into any type. No `as Record<string, string>` cast
@@ -55,7 +55,7 @@ type change. A server-level test pins the current behavior.
 D5 — **`ctx.html`.** `HttpContext` gains `html(body, init?)` alongside `json`
 and `text`, returning an HTML response with `text/html; charset=utf-8`. It is
 for simple handlers and generated scaffolds; structured UI stays in
-`@kwiva/ui`.
+`@kwivajs/ui`.
 
 D6 — **`ctx.services` is not a request member.** Services live on the app
 context (`ctx.context.services`, or `loadService()`); listeners receive the

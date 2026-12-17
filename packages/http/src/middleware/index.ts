@@ -1,4 +1,4 @@
-// @kwiva/http — middleware domain: defineMiddleware (pre-pass steps) plus the
+// @kwivajs/http — middleware domain: defineMiddleware (pre-pass steps) plus the
 // built-in CORS / CSRF / rate-limit middleware and middleware-group refs.
 export { defineMiddleware, resolveMiddleware } from "./define-middleware";
 export type {

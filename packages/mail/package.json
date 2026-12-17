@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/mail",
+  "name": "@kwivajs/mail",
   "version": "1.0.0",
   "description": "Kwiva — defineMail, transports, template rendering.",
   "type": "module",
@@ -29,7 +29,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
+    "@kwivajs/core": "workspace:*",
     "marked": "^18.4.1",
     "nodemailer": "^10.6.5"
   },

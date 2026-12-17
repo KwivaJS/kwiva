@@ -2,7 +2,7 @@
 // `ctx.ip`). In-memory: correct for single-process deployments; swap the
 // counter for a shared store when running multi-instance.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import { defineMiddleware, type Middleware } from "./define-middleware";
 import type { HttpContext } from "../pipeline/context";
 import { getServerConfig } from "../server/options";

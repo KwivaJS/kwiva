@@ -1,6 +1,6 @@
 # M6 — Jobs
 
-**Goal:** `@kwiva/jobs` package: `defineJob`, `defineTask`, queue, scheduler — plus the upgrade batches: built-in job middleware + release semantics + unique jobs (6.4), batch handles with cancellation/progress + `afterCommit` (6.5), worker limits + failed retry + lifecycle events + metrics (6.6), and timezone-aware scheduling + connection priorities (6.7).
+**Goal:** `@kwivajs/jobs` package: `defineJob`, `defineTask`, queue, scheduler — plus the upgrade batches: built-in job middleware + release semantics + unique jobs (6.4), batch handles with cancellation/progress + `afterCommit` (6.5), worker limits + failed retry + lifecycle events + metrics (6.6), and timezone-aware scheduling + connection priorities (6.7).
 
 **Depends on:** M2 (data), M3 (http).
 **Enables:** M8 (CLI commands, example app).
@@ -51,7 +51,7 @@ identity — no string name argument. Const names must end with `Job` suffix.
 ### Documentation
 
 - `docs/framework/07-feature-catalog.md#definejob` — defineJob signature
-- `docs/framework/06-package-map.md` — @kwiva/jobs surface
+- `docs/framework/06-package-map.md` — @kwivajs/jobs surface
 
 ### Commit
 
@@ -66,8 +66,8 @@ feat(jobs): implement defineJob with queue engine
 **Skills:** `workflow-orchestration-patterns` (reference)
 
 **Description:** Implement `defineTask` for scheduled and console tasks.
-This was previously a separate `@kwiva/tasks` package, now absorbed into
-`@kwiva/jobs`. Convention-based naming: const name IS the identity — no string
+This was previously a separate `@kwivajs/tasks` package, now absorbed into
+`@kwivajs/jobs`. Convention-based naming: const name IS the identity — no string
 name argument. Const names must end with `Task` suffix.
 
 ### Checklist
@@ -89,7 +89,7 @@ name argument. Const names must end with `Task` suffix.
 ### Documentation
 
 - `docs/framework/07-feature-catalog.md#deftask` — defineTask signature
-- `docs/framework/06-package-map.md` — @kwiva/jobs surface
+- `docs/framework/06-package-map.md` — @kwivajs/jobs surface
 
 ### Commit
 
@@ -116,7 +116,7 @@ feat(jobs): implement defineTask with scheduler
 
 ### Documentation
 
-- `docs/framework/06-package-map.md` — @kwiva/jobs surface
+- `docs/framework/06-package-map.md` — @kwivajs/jobs surface
 
 ### Commit
 
@@ -140,7 +140,7 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changesets: `@kwiva/jobs` — minor bump — "Job middleware, unique jobs, batches with cancellation, afterCommit, worker limits, failed retry, lifecycle events, metrics, timezone-aware scheduling."; `@kwiva/core` — patch — "Ambient batch + transaction scopes."; `@kwiva/data` — patch — "afterCommit flush in transaction()."
+Create changesets: `@kwivajs/jobs` — minor bump — "Job middleware, unique jobs, batches with cancellation, afterCommit, worker limits, failed retry, lifecycle events, metrics, timezone-aware scheduling."; `@kwivajs/core` — patch — "Ambient batch + transaction scopes."; `@kwivajs/data` — patch — "afterCommit flush in transaction()."
 
 ### What DONE looks like
 
@@ -157,7 +157,7 @@ Create changesets: `@kwiva/jobs` — minor bump — "Job middleware, unique jobs
 - `retryFailed` / `retryAllFailed` re-enqueue failed records
 - Worker supports `maxJobs`, idle backoff, `stopWhenEmpty`
 - Cron + scheduler are timezone-aware; `JobsConfig.connections` validated
-- Config schema integrated with `@kwiva/core`
+- Config schema integrated with `@kwivajs/core`
 - All type-check and pass tests
 - Engine-seal and graph gates pass
 - Changesets created
@@ -211,7 +211,7 @@ members skip; `skipIfBatchCancelled` aborts retries), `progress()` snapshots
 counts, `skipped` joins the outcome (skips never fail). Members run through
 a pool (`concurrency` option, default all-at-once) inside `runWithBatch`.
 `afterCommit`: core `transaction-als.ts` (`runInTransaction`,
-`onTransactionCommit/Rollback`, flushers); `@kwiva/data`'s `transaction()`
+`onTransactionCommit/Rollback`, flushers); `@kwivajs/data`'s `transaction()`
 establishes the outermost scope and flushes on commit/rollback; `dispatch`
 with `afterCommit` (job default, per-call wins) pre-generates the id,
 pre-claims the unique key, enqueues on commit, and releases the claim on
@@ -287,7 +287,7 @@ orders priority-desc, runAt, enqueuedAt.
 - `docs/framework/07-feature-catalog.md#definejob` — middleware built-ins,
   unique, afterCommit, release, events, metrics
 - `docs/framework/07-feature-catalog.md#deftask` — timezone
-- `docs/framework/06-package-map.md` — @kwiva/jobs surface
+- `docs/framework/06-package-map.md` — @kwivajs/jobs surface
 
 ### Commit
 

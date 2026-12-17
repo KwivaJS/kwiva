@@ -1,3 +1,3 @@
-// @kwiva/auth — authorization domain: the BA admin/org permission bridge.
+// @kwivajs/auth — authorization domain: the BA admin/org permission bridge.
 
 export * from "./bridge";

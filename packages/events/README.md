@@ -1,15 +1,15 @@
-# @kwiva/events
+# @kwivajs/events
 
 Domain events for Kwiva: typed events, listeners, subscribers, wildcard
 patterns, priority ordering, deferred/after-commit delivery and test fakes.
 
 The events package is transport-agnostic. Broadcasting is declared on the event
-and mapped onto `@kwiva/http` channels by `broadcastEvent`.
+and mapped onto `@kwivajs/http` channels by `broadcastEvent`.
 
 ## Install
 
 ```bash
-bun add @kwiva/events
+bun add @kwivajs/events
 ```
 
 ## What it owns
@@ -35,7 +35,7 @@ bun add @kwiva/events
 **Const names end with `Event`:**
 
 ```ts
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 type MessagePosted = { roomId: string; messageId: string };
 
@@ -65,7 +65,7 @@ registration order; `emitMany` emits an array in order.
 **Const names end with `Listener`:**
 
 ```ts
-import { defineListener } from "@kwiva/events";
+import { defineListener } from "@kwivajs/events";
 import { MessagePostedEvent } from "../events/message-posted";
 
 export const SendWebhookListener = defineListener({
@@ -90,7 +90,7 @@ the const name, `AppContext`, logger, bus and attempt.
 ### Subscriber
 
 ```ts
-import { defineSubscriber, onEvent } from "@kwiva/events";
+import { defineSubscriber, onEvent } from "@kwivajs/events";
 
 export const BillingSubscriber = defineSubscriber({
   name: "billing",
@@ -104,7 +104,7 @@ export const BillingSubscriber = defineSubscriber({
 ### Broadcast
 
 ```ts
-import { emitAndBroadcast } from "@kwiva/http";
+import { emitAndBroadcast } from "@kwivajs/http";
 
 await emitAndBroadcast(MessagePostedEvent, {
   roomId: "room-1",
@@ -112,12 +112,12 @@ await emitAndBroadcast(MessagePostedEvent, {
 });
 ```
 
-`@kwiva/events` stays transport-agnostic; `@kwiva/http` owns the channels.
+`@kwivajs/events` stays transport-agnostic; `@kwivajs/http` owns the channels.
 
 ### Testing
 
 ```ts
-import { fakeEvents, assertEmitted } from "@kwiva/events";
+import { fakeEvents, assertEmitted } from "@kwivajs/events";
 
 const bus = fakeEvents();
 await doWork();
@@ -125,7 +125,7 @@ assertEmitted(MessagePostedEvent, { roomId: "room-1" });
 bus.restore();
 ```
 
-`@kwiva/testing` re-exports the same fakes for the in-process harness.
+`@kwivajs/testing` re-exports the same fakes for the in-process harness.
 
 ## Main exports
 

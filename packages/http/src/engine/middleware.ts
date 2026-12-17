@@ -3,7 +3,7 @@
 // handle-phase compiler and any engine consumer that runs middleware against
 // an already-built context.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { Middleware } from "../middleware/define-middleware";
 import type { HttpContext } from "../pipeline/context";

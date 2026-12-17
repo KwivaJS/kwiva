@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/ui-kit",
+  "name": "@kwivajs/ui-kit",
   "version": "0.0.1",
   "description": "Kwiva — Base UI component source, tokens, Phosphor icons, view engines and charts.",
   "type": "module",

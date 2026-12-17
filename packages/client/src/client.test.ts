@@ -3,8 +3,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
-import { bootApp, createServer, defineController } from "@kwiva/http";
+import { createAppContext, createLogger } from "@kwivajs/core";
+import { bootApp, createServer, defineController } from "@kwivajs/http";
 
 import {
   callRoute,

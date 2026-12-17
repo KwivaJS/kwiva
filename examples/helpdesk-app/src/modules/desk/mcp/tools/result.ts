@@ -3,8 +3,8 @@ import {
   KwivaError,
   loadService,
   type ServiceApi,
-} from "@kwiva/core";
-import type { McpToolResult } from "@kwiva/mcp";
+} from "@kwivajs/core";
+import type { McpToolResult } from "@kwivajs/mcp";
 
 import { appContext } from "#/app/context";
 import { TicketService } from "#/modules/desk/services/ticket-service";

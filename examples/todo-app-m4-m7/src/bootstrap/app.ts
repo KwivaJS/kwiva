@@ -1,4 +1,4 @@
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 
 // The app definition (`defineApp`, ADR-0013/0014). Units in the default
 // folders are discovered from disk; this record carries only additive,

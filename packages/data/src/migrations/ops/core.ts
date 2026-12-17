@@ -5,7 +5,7 @@
 import { type TableSpec } from "../ddl";
 import { makeTableBuilder } from "../ddl";
 import type { MigrationSchema } from "../define-migration";
-import type { ModelSearchField } from "@kwiva/core";
+import type { ModelSearchField } from "@kwivajs/core";
 import type { SearchableOptions, TableBuilder } from "../define-migration";
 import { applyAddColumn, applyTableSpec, escapeLiteral } from "./table";
 import { applySearchable, dropSearchable } from "../searchable";

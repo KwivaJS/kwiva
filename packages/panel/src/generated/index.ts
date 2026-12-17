@@ -1,5 +1,5 @@
 // Codegen runtime for generated Panel pages. This subpath
-// (`@kwiva/panel/generated`) is written by `kwiva panel:build`; app code does
+// (`@kwivajs/panel/generated`) is written by `kwiva panel:build`; app code does
 // not import it directly.
 
 export { createGeneratedPage } from "./generated";

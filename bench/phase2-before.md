@@ -2,7 +2,7 @@
 
 Generated: 2026-12-05T21:33:33.617Z
 Bun: 1.4.0 · bombardier: · Platform: win32/x64
-5s per case, 64 connections unless noted. 5 run(s). Bundle: 562.1 KB (entry only; @kwiva/* external).
+5s per case, 64 connections unless noted. 5 run(s). Bundle: 562.1 KB (entry only; @kwivajs/* external).
 
 | Case         |      RPS |   Median |      Min |      Max |  Mean ms |    P50 |    P95 |    P99 |    2xx |    4xx | 5xx |
 | ------------ | -------: | -------: | -------: | -------: | -------: | -----: | -----: | -----: | -----: | -----: | --: |

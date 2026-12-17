@@ -1,4 +1,4 @@
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 // TicketAssignedEvent — assignment changes carry the previous and next
 // assignee so listeners can record a precise audit entry.

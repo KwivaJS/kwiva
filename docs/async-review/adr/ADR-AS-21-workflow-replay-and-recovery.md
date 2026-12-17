@@ -1,7 +1,7 @@
 # ADR-AS-21 — Workflow replay and recovery
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`
+- **Scope**: `@kwivajs/workflows`
 
 ## Context
 

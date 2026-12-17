@@ -13,7 +13,7 @@ A service is a `defineService()` factory whose const name becomes its identity
 
 ```ts
 // src/app/services/mailer-service.ts
-import { defineService } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
 
 export const MailerService = defineService(({ context }) => ({
   async send(to: string, body: string) {
@@ -29,8 +29,8 @@ through `loadService()` — it resolves the typed API from the ambient app
 context or an explicit source:
 
 ```ts
-import { loadService } from "@kwiva/core";
-import { defineController } from "@kwiva/http";
+import { loadService } from "@kwivajs/core";
+import { defineController } from "@kwivajs/http";
 import { MailerService } from "../../services/mailer-service";
 
 export const ContactController = defineController({

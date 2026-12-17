@@ -1,4 +1,4 @@
-// @kwiva/http — pipeline domain: ctx, input validation, handle phases,
+// @kwivajs/http — pipeline domain: ctx, input validation, handle phases,
 // error contract. (Engine mounting lives in `server/`.)
 export {
   buildCtx,

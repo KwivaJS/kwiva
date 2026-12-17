@@ -1,5 +1,5 @@
-import { createLogger } from "@kwiva/core";
-import { defineListener } from "@kwiva/events";
+import { createLogger } from "@kwivajs/core";
+import { defineListener } from "@kwivajs/events";
 
 import { TodoCreatedEvent } from "../events/todo-created";
 import { TodoCreatedMail } from "../mail/todo-created-mail";

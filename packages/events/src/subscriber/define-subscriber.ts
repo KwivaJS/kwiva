@@ -2,7 +2,7 @@
 // subscriber classes, Kwiva-idiomatic). Like listeners, subscribers are inert
 // until discovery mounts them, so they share the same attach contract.
 
-import type { AppContext } from "@kwiva/core";
+import type { AppContext } from "@kwivajs/core";
 
 import type { EventBus, MountableListener } from "../bus";
 import type { KwivaEvent } from "../event/define-event";

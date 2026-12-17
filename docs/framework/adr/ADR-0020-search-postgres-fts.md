@@ -2,7 +2,7 @@
 title: ADR-0020 — Postgres FTS search: engine, model search option, searchable migration
 status: Accepted
 date: 2026-11-06
-scope: @kwiva/search, @kwiva/data, @kwiva/core
+scope: @kwivajs/search, @kwivajs/data, @kwivajs/core
 ---
 
 # ADR-0020 — Postgres FTS search: engine, model search option, searchable migration
@@ -16,8 +16,8 @@ stemming, ranking, phrase handling, or partial-lingual tokenization.
 
 Replacing Kysely's public surface with a separate engine would violate the
 "one SQL compiler" rule. The right shape: Postgres _is_ the search engine,
-used inside `@kwiva/data` (the only package importing Kysely), with a thin
-`@kwiva/search` package for config, validation, reindex CLI and federated
+used inside `@kwivajs/data` (the only package importing Kysely), with a thin
+`@kwivajs/search` package for config, validation, reindex CLI and federated
 dispatch.
 
 ## Decision
@@ -67,16 +67,16 @@ includeRank?: boolean, includeSnippet?: boolean }`.
 
 ### D4 — Where the code lives
 
-| Concern                                               | Package         | Notes                               |
-| ----------------------------------------------------- | --------------- | ----------------------------------- |
-| `SearchConfig`, validation, federated helper, reindex | `@kwiva/search` | no Kysely                           |
-| `ModelDefinition.options.search`, types               | `@kwiva/core`   | additive IR only                    |
-| `search()` builder + `websearch_to_tsquery` SQL       | `@kwiva/data`   | `sql` template; Kysely stays sealed |
-| CLI `search:reindex`                                  | `@kwiva/cli`    | calls `@kwiva/search`               |
+| Concern                                               | Package           | Notes                               |
+| ----------------------------------------------------- | ----------------- | ----------------------------------- |
+| `SearchConfig`, validation, federated helper, reindex | `@kwivajs/search` | no Kysely                           |
+| `ModelDefinition.options.search`, types               | `@kwivajs/core`   | additive IR only                    |
+| `search()` builder + `websearch_to_tsquery` SQL       | `@kwivajs/data`   | `sql` template; Kysely stays sealed |
+| CLI `search:reindex`                                  | `@kwivajs/cli`    | calls `@kwivajs/search`             |
 
-`@kwiva/search` may **not** import Kysely — it uses `@kwiva/data`'s exported
+`@kwivajs/search` may **not** import Kysely — it uses `@kwivajs/data`'s exported
 `withDb((db) => …)` helper (or implements via `reindex('model')` API exported
-by `@kwiva/data`). The engine seal is unchanged.
+by `@kwivajs/data`). The engine seal is unchanged.
 
 ### D5 — Snippet + rank hydration
 
@@ -100,7 +100,7 @@ math. Any of these require a separate `SearchEngine` ADR.
 ## Consequences
 
 - `docs/engineering-coding-standard.md` ownership table unchanged:
-  `@kwiva/core` owns IR types, `@kwiva/data` owns the SQL.
+  `@kwivajs/core` owns IR types, `@kwivajs/data` owns the SQL.
 - Two new commands surface in `kwiva doctor`: model has search config vs
   missing `search_vector` (drift report, non-fatal).
 - Search indexes are additive; no existing tables change.

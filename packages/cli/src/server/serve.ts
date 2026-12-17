@@ -1,12 +1,12 @@
 // `startApp` — the app-owned production entry point (R-10).
 //
-// The orchestration lives in the shared boot seam (`@kwiva/testing/boot`,
+// The orchestration lives in the shared boot seam (`@kwivajs/testing/boot`,
 // ADR-0024); the CLI only adds the built client assets and the listen step.
-// App code imports `@kwiva/cli` here, never an engine.
+// App code imports `@kwivajs/cli` here, never an engine.
 
-import { bunJoinPath } from "@kwiva/core/bun-native";
-import { defineController } from "@kwiva/http";
-import { bootAppFromRoot } from "@kwiva/testing/boot";
+import { bunJoinPath } from "@kwivajs/core/bun-native";
+import { defineController } from "@kwivajs/http";
+import { bootAppFromRoot } from "@kwivajs/testing/boot";
 
 import { loadClientAssetManifest, registerAssetRoutes } from "./assets";
 import { startAppRuntime } from "./app-runtime";
@@ -20,7 +20,7 @@ export interface StartAppOptions {
   /** App name carried into assembly (default `"app"`). */
   readonly name?: string;
   /** Bun.serve limits overriding `src/config/server.ts`. */
-  readonly serverLimits?: import("@kwiva/http").ServerLimits;
+  readonly serverLimits?: import("@kwivajs/http").ServerLimits;
   /**
    * Built client directory served under `/__kwiva/assets/`
    * (default `<root>/dist/client`, the `kwiva build` output).

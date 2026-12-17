@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 import { definePolicy } from "./define-policy";
 import {

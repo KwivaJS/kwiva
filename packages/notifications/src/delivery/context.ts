@@ -5,12 +5,12 @@
 // (`setNotificationDeliveryContext({ mail: transport, database: handle,
 // webhookSecret, jobs: dispatch })`) and tests supply fakes (or
 // `fakeNotifications()`). Channels fall back to the ambient package state
-// (@kwiva/mail's transport, @kwiva/data's installed handle) when a field is
+// (@kwivajs/mail's transport, @kwivajs/data's installed handle) when a field is
 // absent. Set replaces, reset clears.
 
-import type { DatabaseHandle } from "@kwiva/data";
-import type { DispatchFn } from "@kwiva/jobs";
-import type { Transport } from "@kwiva/mail";
+import type { DatabaseHandle } from "@kwivajs/data";
+import type { DispatchFn } from "@kwivajs/jobs";
+import type { Transport } from "@kwivajs/mail";
 
 import type {
   NotificationChannelName,
@@ -25,7 +25,7 @@ export interface BroadcastMessage {
   readonly payload?: unknown;
 }
 
-/** Delivers a broadcast message (default: @kwiva/http hub + named event). */
+/** Delivers a broadcast message (default: @kwivajs/http hub + named event). */
 export type NotificationBroadcaster = (
   message: BroadcastMessage
 ) => void | Promise<void>;
@@ -81,14 +81,14 @@ export type NotificationDeliveryHandler = (
 
 /** Everything a notification delivery may need. Every field is optional. */
 export interface NotificationDeliveryContext {
-  /** Mail transport (default: @kwiva/mail's configured transport). */
+  /** Mail transport (default: @kwivajs/mail's configured transport). */
   readonly mail?: Transport;
   /**
-   * Database handle, or a custom row writer (default: @kwiva/data's
+   * Database handle, or a custom row writer (default: @kwivajs/data's
    * installed handle inserting into the `notifications` table).
    */
   readonly database?: DatabaseHandle | NotificationDatabaseWriter;
-  /** Broadcast sink (default: @kwiva/http hub + a registered named event). */
+  /** Broadcast sink (default: @kwivajs/http hub + a registered named event). */
   readonly broadcast?: NotificationBroadcaster;
   /** Webhook sender (default: global `fetch`). */
   readonly webhook?: WebhookSender;

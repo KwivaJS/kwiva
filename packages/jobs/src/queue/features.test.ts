@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { runWithAfterResponse } from "@kwiva/core";
+import { runWithAfterResponse } from "@kwivajs/core";
 
 import { defineJob } from "../job/definition";
 import { dispatch, dispatchAfterResponse } from "../job/dispatch";

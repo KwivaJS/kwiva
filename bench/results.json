@@ -7,7 +7,7 @@
   "duration": "3s",
   "connections": "64",
   "startupMs": 353.1,
-  "bundle": "562.0 KB (entry only; @kwiva/* external)",
+  "bundle": "562.0 KB (entry only; @kwivajs/* external)",
   "results": [
     {
       "name": "ping",

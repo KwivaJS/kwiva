@@ -1,7 +1,7 @@
 // Small POSIX-style path helpers.
 //
 // Runtime code stays on the Bun-native path (no `node:path`), matching
-// `@kwiva/core`'s bun-native helpers. Catalog files are imported through a
+// `@kwivajs/core`'s bun-native helpers. Catalog files are imported through a
 // `file://` URL so the loader works on every platform.
 
 /** Normalize separators, `.` and `..` without changing case. */

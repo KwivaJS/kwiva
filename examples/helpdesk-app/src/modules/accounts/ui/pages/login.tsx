@@ -1,5 +1,5 @@
-import { useForm } from "@kwiva/client";
-import { definePage, Link, redirect } from "@kwiva/ui";
+import { useForm } from "@kwivajs/client";
+import { definePage, Link, redirect } from "@kwivajs/ui";
 import { LogIn } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 

@@ -2,14 +2,14 @@
 title: ADR-0016 — Client transport: Eden runtime, Kwiva types, native WebSocket
 status: Accepted
 date: 2026-10-15
-scope: @kwiva/client
+scope: @kwivajs/client
 ---
 
 # ADR-0016 — Client transport: Eden runtime, Kwiva types, native WebSocket
 
 ## Context
 
-ADR-0012 names Eden Treaty the typed transport under `@kwiva/client`.
+ADR-0012 names Eden Treaty the typed transport under `@kwivajs/client`.
 Probing against the ADR-0011 stack (Elysia 2.0 beta) showed two facts:
 
 1. **Eden's static types target Elysia 1.x.** `@elysia/eden@1.4.x` infers
@@ -29,7 +29,7 @@ Schemas, introspected at codegen time into `route-tree.gen.ts`.
 
 ### D1 — Eden as runtime transport, Kwiva types on top
 
-`@kwiva/client` drives an untyped `treaty()` proxy (Eden runtime, sealed
+`@kwivajs/client` drives an untyped `treaty()` proxy (Eden runtime, sealed
 here) through Kwiva's own route-id proxy (`client.PostsController.get({ params
 })`). Static types come from the generated route tree
 (`ClientRegister` augmentation), not from Eden's Elysia-1.x inference.
@@ -63,7 +63,7 @@ config; `credentials` maps to fetch init.
 
 ## Consequences
 
-- `@elysia/eden` + `elysia@1.4` (Eden's peer) live in `@kwiva/client`
+- `@elysia/eden` + `elysia@1.4` (Eden's peer) live in `@kwivajs/client`
   deps; app code and other packages never import them (engine-seal gate
   unchanged).
 - `09-client.md` documents the proxy surface; the Eden-type caveat lives

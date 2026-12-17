@@ -1,10 +1,10 @@
-# @kwiva/mail-resend
+# @kwivajs/mail-resend
 
 ## 0.1.0
 
 ### Minor Changes
 
-- e4210f4: Add the `MailTransportDefinition` contract, the sealed `@kwiva/mail-resend`
+- e4210f4: Add the `MailTransportDefinition` contract, the sealed `@kwivajs/mail-resend`
   provider package and the in-package SMTP transport. Select a transport with
   `mail.transport` in `src/config/mail.ts`; each transport reads its credentials
   from environment variables or Cloud secrets through internal installers. No
@@ -27,7 +27,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies [0070b41]
@@ -37,4 +37,4 @@
 - Updated dependencies
 - Updated dependencies [db3c281]
 - Updated dependencies [170b6d2]
-  - @kwiva/mail@1.0.0
+  - @kwivajs/mail@1.0.0

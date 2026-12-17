@@ -5,7 +5,7 @@
 //
 // Invocation deliberately does not live here: tools must run through the
 // server's execution envelope (rate limit, validation, ability, tenant,
-// audit), so only `@kwiva/mcp/server` may invoke them.
+// audit), so only `@kwivajs/mcp/server` may invoke them.
 
 import type { McpTool } from "../contract/types";
 import { registerMcpTools, toolName } from "./define-mcp-tool";

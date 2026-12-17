@@ -2,7 +2,7 @@
 // updater. Keeping the allowlist and scheme check here prevents the two sides
 // of a soft visit from drifting apart.
 
-import { isRecord } from "@kwiva/core/guards";
+import { isRecord } from "@kwivajs/core/guards";
 
 import type { PageHead } from "../pages/define-page";
 

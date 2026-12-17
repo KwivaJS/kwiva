@@ -6,7 +6,7 @@
 // Standard Schema otherwise. Opaque Standard Schemas are rejected, never
 // guessed at.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 import * as v from "valibot";
 
 import {

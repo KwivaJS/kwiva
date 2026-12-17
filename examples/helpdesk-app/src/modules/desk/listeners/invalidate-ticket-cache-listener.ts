@@ -1,5 +1,5 @@
-import { getCache } from "@kwiva/core";
-import { defineListener } from "@kwiva/events";
+import { getCache } from "@kwivajs/core";
+import { defineListener } from "@kwivajs/events";
 
 import { TicketCreatedEvent } from "#/modules/desk/events/ticket-created";
 import { TicketPriorityChangedEvent } from "#/modules/desk/events/ticket-priority-changed";

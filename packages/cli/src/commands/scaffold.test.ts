@@ -22,11 +22,11 @@ describe("kwiva new scaffold", () => {
         devDependencies: Record<string, string>;
         scripts: Record<string, string>;
       };
-      expect(manifest.dependencies["@kwiva/core"]).toBeDefined();
-      expect(manifest.dependencies["@kwiva/http"]).toBeDefined();
+      expect(manifest.dependencies["@kwivajs/core"]).toBeDefined();
+      expect(manifest.dependencies["@kwivajs/http"]).toBeDefined();
       expect(manifest.dependencies["react"]).toBeDefined();
-      expect(manifest.devDependencies["@kwiva/cli"]).toBeDefined();
-      expect(manifest.devDependencies["@kwiva/testing"]).toBeDefined();
+      expect(manifest.devDependencies["@kwivajs/cli"]).toBeDefined();
+      expect(manifest.devDependencies["@kwivajs/testing"]).toBeDefined();
       expect(manifest.scripts["typecheck"]).toBe("tsc --noEmit");
 
       for (const file of [
@@ -57,7 +57,7 @@ describe("kwiva new scaffold", () => {
         join(app, "src/ui/layouts/root.tsx"),
         "utf8"
       );
-      expect(rootLayout).toContain('from "@kwiva/client"');
+      expect(rootLayout).toContain('from "@kwivajs/client"');
       expect(rootLayout).toContain("<ClientProvider");
       expect(rootLayout).toContain("dehydratedState={queryState");
     } finally {
@@ -73,7 +73,7 @@ describe("kwiva new scaffold", () => {
             import.meta.dir,
             "../../../..",
             "packages",
-            name.replace("@kwiva/", ""),
+            name.replace("@kwivajs/", ""),
             "package.json"
           ),
           "utf8"

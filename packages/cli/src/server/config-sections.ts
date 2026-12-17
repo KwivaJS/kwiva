@@ -1,11 +1,11 @@
 // Config sections — validation/application is owned by the shared boot seam
-// (`@kwiva/testing/boot`); the CLI keeps only its load convenience wrapper so
+// (`@kwivajs/testing/boot`); the CLI keeps only its load convenience wrapper so
 // existing callers and exports stay unchanged.
 
-import { loadConfig, type ConfigDefinition } from "@kwiva/core";
-import { applyConfigSections } from "@kwiva/testing/boot";
+import { loadConfig, type ConfigDefinition } from "@kwivajs/core";
+import { applyConfigSections } from "@kwivajs/testing/boot";
 
-export { applyConfigSections } from "@kwiva/testing/boot";
+export { applyConfigSections } from "@kwivajs/testing/boot";
 
 function env(): Record<string, string | undefined> {
   return process.env as Record<string, string | undefined>;

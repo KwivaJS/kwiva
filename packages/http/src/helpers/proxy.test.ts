@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 import { getProxyRequestHeaders, proxy, proxyRequest } from "./proxy";

@@ -1,7 +1,7 @@
 # ADR-AS-23 — Package boundaries
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`, `@kwiva/jobs`, `@kwiva/workflows`, `@kwiva/core`
+- **Scope**: `@kwivajs/events`, `@kwivajs/jobs`, `@kwivajs/workflows`, `@kwivajs/core`
 
 ## Context
 
@@ -26,10 +26,10 @@ Should events, jobs and workflows share one execution foundation?
 
 ## Decision
 
-Option 3. `@kwiva/core` owns `ExecutionMetadata`, transaction scope, error
-taxonomy, backoff and idempotency-key derivation. `@kwiva/events` owns event
-contracts and outbox/inbox contracts. `@kwiva/jobs` owns queue, worker and
-scheduler. `@kwiva/workflows` owns the engine adapter. Bridges are injected,
+Option 3. `@kwivajs/core` owns `ExecutionMetadata`, transaction scope, error
+taxonomy, backoff and idempotency-key derivation. `@kwivajs/events` owns event
+contracts and outbox/inbox contracts. `@kwivajs/jobs` owns queue, worker and
+scheduler. `@kwivajs/workflows` owns the engine adapter. Bridges are injected,
 never imported across packages.
 
 ## Rationale

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ConflictError, KwivaError } from "@kwiva/core";
+import { ConflictError, KwivaError } from "@kwivajs/core";
 
 import { defineWorkflow } from "../definition";
 import { createMemoryBackend } from "../engine";
@@ -43,8 +43,14 @@ test("registration is idempotent by name and version", async () => {
 });
 
 test("the version registry tracks every name@version", async () => {
-  const V1 = defineWorkflow({ name: "versioned", version: "1" }, async () => "v1");
-  const V2 = defineWorkflow({ name: "versioned", version: "2" }, async () => "v2");
+  const V1 = defineWorkflow(
+    { name: "versioned", version: "1" },
+    async () => "v1"
+  );
+  const V2 = defineWorkflow(
+    { name: "versioned", version: "2" },
+    async () => "v2"
+  );
   await withWorkflows(
     [V1, V2],
     async ({ runtime }) => {

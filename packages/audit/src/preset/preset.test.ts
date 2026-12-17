@@ -8,8 +8,12 @@ import {
   test,
 } from "bun:test";
 
-import { defineModel } from "@kwiva/data";
-import { setupTestDb, teardownTestDb, truncateAll } from "@kwiva/data/testing";
+import { defineModel } from "@kwivajs/data";
+import {
+  setupTestDb,
+  teardownTestDb,
+  truncateAll,
+} from "@kwivajs/data/testing";
 
 import { getAuditLog, initAudit, resetAudit } from "../runtime";
 import { auditModel, createModelAuditStore } from "../store";

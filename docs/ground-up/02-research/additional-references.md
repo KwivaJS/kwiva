@@ -79,5 +79,5 @@ _layer/disposal_ concepts, not the full Effect runtime.
 ## Zod / Valibot
 
 Standard Schema is the interoperability contract that lets Kwiva accept either without
-owning a schema engine. Valibot is already the sealed engine inside `@kwiva/http`.
+owning a schema engine. Valibot is already the sealed engine inside `@kwivajs/http`.
 Lesson: depend on the interface (`~standard`), not the library.

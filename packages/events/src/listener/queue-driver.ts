@@ -1,12 +1,12 @@
 // Listener queue contract — the queue backend is injected by the host so
-// `@kwiva/events` never depends on `@kwiva/jobs`. The driver receives the full
+// `@kwivajs/events` never depends on `@kwivajs/jobs`. The driver receives the full
 // job envelope plus the shared retry policy; durable execution (retries,
 // leases, scheduling) belongs to the jobs runtime.
 //
 // Without a driver a queued listener still runs in-process after the response,
 // but only once: retries and durability require the driver.
 
-import { type RetryPolicy } from "@kwiva/core";
+import { type RetryPolicy } from "@kwivajs/core";
 
 import type { EventEnvelope } from "../event/envelope";
 

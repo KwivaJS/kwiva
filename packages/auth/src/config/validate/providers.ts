@@ -4,7 +4,7 @@
 // env refs. `oauth()` may omit env names (defaults are derived), but a
 // provided name must be a valid env reference, never a literal secret.
 
-import { checkEnvRefs, isRecord } from "@kwiva/core";
+import { checkEnvRefs, isRecord } from "@kwivajs/core";
 
 import {
   AUTH_PROVIDER_KINDS,

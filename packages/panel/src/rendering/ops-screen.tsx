@@ -13,7 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 import type { OpsRow, OpsSnapshot, OpsStat } from "../ops/source";
 

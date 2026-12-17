@@ -5,7 +5,7 @@
 // settlement path, so a shutdown neither loses nor fails work. Extracted from
 // `worker.ts` for the file-size budget.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { unregisterWorkerStats } from "../queue/metrics";
 

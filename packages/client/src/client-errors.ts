@@ -3,8 +3,8 @@
 // Kept out of `client.ts` so the transport scope and the error contract stay
 // separate files; `client.ts` re-exports this name for the existing surface.
 
-import { codeForStatus, normalizeError } from "@kwiva/core/errors";
-import { isRecord } from "@kwiva/core/guards";
+import { codeForStatus, normalizeError } from "@kwivajs/core/errors";
+import { isRecord } from "@kwivajs/core/guards";
 
 import type { ClientErrorShape } from "./config";
 

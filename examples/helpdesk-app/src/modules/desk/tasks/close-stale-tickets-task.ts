@@ -1,6 +1,6 @@
-import { runWithTenant } from "@kwiva/core";
-import { getDb } from "@kwiva/data";
-import { defineTask } from "@kwiva/jobs";
+import { runWithTenant } from "@kwivajs/core";
+import { getDb } from "@kwivajs/data";
+import { defineTask } from "@kwivajs/jobs";
 
 import { invalidateTickets } from "#/modules/desk/services/scope";
 

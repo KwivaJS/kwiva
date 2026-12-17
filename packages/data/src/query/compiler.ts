@@ -10,7 +10,7 @@
 
 import type { Kysely } from "kysely";
 
-import type { FieldKind, ModelDefinition } from "@kwiva/core";
+import type { FieldKind, ModelDefinition } from "@kwivajs/core";
 
 import type { BoundModel } from "../model/define-model";
 import { primaryKeyField, tenantFieldOf } from "../model/concerns/partition";
@@ -230,7 +230,7 @@ export interface ResolvedBinding {
   /** column → field key (hydration inverse). */
   fields: Map<string, string>;
   /** column → field kind (JS normalization). */
-  kinds: Map<string, import("@kwiva/core").FieldKind>;
+  kinds: Map<string, import("@kwivajs/core").FieldKind>;
   softDeleteColumn: string | undefined;
   tenantColumn: string | undefined;
   /** Primary-key field name (the single resolver). */

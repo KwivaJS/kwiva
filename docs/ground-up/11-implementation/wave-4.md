@@ -15,7 +15,7 @@ Goal: one durable, instance-owned background runtime.
    redelivered. Record attempts in the job record.
 3. Runtime is instance-owned (`createJobRuntime`); process-global default engine and
    registries are deprecated or removed inside the package.
-4. One retry policy from `@kwiva/core` (`retryDelay`), not a local backoff.
+4. One retry policy from `@kwivajs/core` (`retryDelay`), not a local backoff.
 5. Failed registry and outbox are driver interfaces (database-backed in pg-boss),
    not in-memory arrays.
 6. pg-boss adapter implements the async contract directly: no local mirror, no deep

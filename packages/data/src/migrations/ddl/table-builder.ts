@@ -4,7 +4,7 @@
 // Column DSL defaults to NOT NULL (`.nullable()` opts out), matching the
 // documented migration files (10-database.md#migrations-and-seeding).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 import type { ColumnTypeBuilder, TableBuilder } from "../define-migration";
 import { fkForModel } from "./model-ops";
 import type {

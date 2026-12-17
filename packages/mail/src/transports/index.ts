@@ -1,4 +1,4 @@
-// @kwiva/mail — transports domain: the Transport seam + bundled transports.
+// @kwivajs/mail — transports domain: the Transport seam + bundled transports.
 export {
   Attachment,
   ConsoleTransport,

@@ -12,14 +12,11 @@
 // `afterResponse` API (the same seam `defineEvent({ queued: true })` uses).
 // `queued` in the config is accepted as a legacy alias for `afterResponse`.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { getEventsConfig } from "../config";
 import type { EventHandler, KwivaEvent } from "../event";
-import {
-  createEventEnvelope,
-  type EventEnvelope,
-} from "../event/envelope";
+import { createEventEnvelope, type EventEnvelope } from "../event/envelope";
 
 import { shouldDefer, type DeferState } from "./defer";
 import {

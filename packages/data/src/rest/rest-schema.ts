@@ -1,6 +1,6 @@
 // Engine-free Standard Schema shapes for auto-REST routes. The objects are
 // structurally valibot-compatible so the CLI can introspect them without any
-// validator dependency leaking into `@kwiva/data`.
+// validator dependency leaking into `@kwivajs/data`.
 
 export interface StructuralSchema {
   readonly "~standard": {

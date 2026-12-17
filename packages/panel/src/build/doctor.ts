@@ -1,6 +1,6 @@
 // `kwiva panel:doctor` — report conflicts, missing capabilities and drift.
 
-import { bunExists, bunJoinPath } from "@kwiva/core/bun-native";
+import { bunExists, bunJoinPath } from "@kwivajs/core/bun-native";
 
 import type { PanelConfig } from "../config";
 import type { PanelManifest } from "../manifest";

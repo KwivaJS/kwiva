@@ -1,4 +1,4 @@
-// @kwiva/core/kernel subpath entry re-exports the Wave 2 app runtime.
+// @kwivajs/core/kernel subpath entry re-exports the Wave 2 app runtime.
 
 import { describe, expect, test } from "bun:test";
 
@@ -11,7 +11,7 @@ import {
   runWithScope,
 } from "./kernel";
 
-describe("@kwiva/core/kernel entry", () => {
+describe("@kwivajs/core/kernel entry", () => {
   test("re-exports the app runtime", () => {
     expect(createApp).toBe(directCreateApp);
     expect(typeof createProviderRuntime).toBe("function");

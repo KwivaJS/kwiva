@@ -1,4 +1,4 @@
-import { channel, defineController, type WsContext } from "@kwiva/http";
+import { channel, defineController, type WsContext } from "@kwivajs/http";
 
 import {
   EnsureAuthenticatedMiddleware,

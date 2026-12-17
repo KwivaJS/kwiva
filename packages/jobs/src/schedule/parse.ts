@@ -1,5 +1,5 @@
 // 5-field cron parser + macros. The public shape stays framework-owned;
-// scheduling evaluation is delegated to Croner, sealed in @kwiva/jobs.
+// scheduling evaluation is delegated to Croner, sealed in @kwivajs/jobs.
 //
 // Fields: minute(0-59) hour(0-23) day-of-month(1-31) month(1-12)
 // day-of-week(0-6, 7 = Sunday). Each field accepts `*`, `*/step`,

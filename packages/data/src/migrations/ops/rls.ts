@@ -3,7 +3,7 @@
 // RLS is silent for the table owner unless `FORCE ROW LEVEL SECURITY` is set;
 // `forceRowLevelSecurity` is the explicit opt-in.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { OpBuildContext } from "./context";
 import { exec, identList, quoteIdent } from "./sql";

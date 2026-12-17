@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createAuditLog, createMemoryAuditStore } from "@kwiva/audit";
+import { createAuditLog, createMemoryAuditStore } from "@kwivajs/audit";
 
 import {
   auditOps,

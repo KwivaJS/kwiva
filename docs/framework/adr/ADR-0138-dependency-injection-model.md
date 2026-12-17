@@ -2,7 +2,7 @@
 title: ADR-0138 — Dependency injection model: boot singletons and per-request resolvers
 status: Accepted
 date: 2026-12-06
-scope: @kwiva/core, @kwiva/http, @kwiva/testing
+scope: @kwivajs/core, @kwivajs/http, @kwivajs/testing
 ---
 
 # ADR-0138 — Dependency injection model

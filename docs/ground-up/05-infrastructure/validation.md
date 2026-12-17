@@ -5,7 +5,7 @@
 
 ## 1. Seam
 
-`~standard` is the only interface. `@kwiva/core` provides:
+`~standard` is the only interface. `@kwivajs/core` provides:
 
 ```ts
 function validateStandard(schema, value): StandardResult; // sync or async
@@ -13,7 +13,7 @@ function parseWithSchema(schema, value): unknown; // throws SchemaError
 function issuesToFields(issues): Record<string, string[]>;
 ```
 
-`@kwiva/http` seals Valibot and re-exports it as `v`; no app code imports
+`@kwivajs/http` seals Valibot and re-exports it as `v`; no app code imports
 `valibot` directly.
 
 ## 2. Compilation and caching

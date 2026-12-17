@@ -31,17 +31,15 @@ export {
 } from "./fields-extra";
 export {
   AddressField,
-  BuilderField,
   CheckboxListField,
   ComboboxField,
   FieldGroup,
   Fieldset,
   MultiSelectField,
   RadioCardsField,
-  RepeaterField,
-  WizardField,
 } from "./composite-fields";
 export type { AddressValue, Option } from "./composite-fields";
+export { BuilderField, RepeaterField, WizardField } from "./structural-fields";
 export {
   CodeField,
   DropzoneField,

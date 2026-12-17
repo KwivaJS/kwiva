@@ -10,7 +10,7 @@ import {
   expect,
   test,
 } from "bun:test";
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { defineModel } from "../model/define-model";
 import { setupTestDb, teardownTestDb, truncateAll } from "../tests/helpers";

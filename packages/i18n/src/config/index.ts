@@ -1,4 +1,4 @@
-// @kwiva/i18n — locale config section.
+// @kwivajs/i18n — locale config section.
 export {
   canonicalLocaleTag,
   DEFAULT_COOKIE_NAME,

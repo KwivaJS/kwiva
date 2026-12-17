@@ -14,7 +14,7 @@
 - Edge WAF, rate limiting, bot control, and preview access without a mandatory third party.
 - Dense multi-tenant hosting with a clear isolation story per plan.
 - A single-region default and a multi-region profile that does not change application code.
-- AI model access sealed in `@kwiva/ai/providers`.
+- AI model access sealed in `@kwivajs/ai/providers`.
 
 **Non-goals**
 
@@ -205,14 +205,14 @@ See `ai-platform.md` for the full design. The short version:
 
 ```text
 cloud-console / ai-builder
-  → @kwiva/ai (recipes, AiPatch contracts, validation)
-  → @kwiva/ai/providers (Vertex AI Gemini, Model Garden, BYO keys)
+  → @kwivajs/ai (recipes, AiPatch contracts, validation)
+  → @kwivajs/ai/providers (Vertex AI Gemini, Model Garden, BYO keys)
   → Vertex AI
   → Model Armor + Sensitive Data Protection
   → BigQuery token metering
 ```
 
-No model call exists in `@kwiva/core`, `@kwiva/mcp`, or app runtime code.
+No model call exists in `@kwivajs/core`, `@kwivajs/mcp`, or app runtime code.
 
 ## 11. Multi-region profile
 

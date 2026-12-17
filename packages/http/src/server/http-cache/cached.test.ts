@@ -1,7 +1,7 @@
 // `cached()` — function-level memoization through the core cache.
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import { getCache, resetCache } from "@kwiva/core";
+import { getCache, resetCache } from "@kwivajs/core";
 
 import { cached } from "./cached";
 

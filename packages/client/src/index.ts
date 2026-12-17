@@ -1,4 +1,4 @@
-// @kwiva/client — typed client singleton, data hooks, WebSocket hooks
+// @kwivajs/client — typed client singleton, data hooks, WebSocket hooks
 // (M4). The route transport is native fetch (no HTTP client engine is
 // sealed); `@tanstack/react-query` (hook cache) is imported only inside this
 // package.

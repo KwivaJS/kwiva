@@ -6,7 +6,7 @@ import {
   type AuditConfig,
   type AuditEvent,
   type AuditLog,
-} from "@kwiva/audit";
+} from "@kwivajs/audit";
 
 import type { PanelConfig } from "../config";
 import { createActionRunner, type ActionResult } from "../actions";

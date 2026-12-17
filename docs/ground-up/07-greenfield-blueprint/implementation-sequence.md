@@ -32,7 +32,7 @@ in-repo, docs skeleton. Depends: none. Acceptance: the full gate result is docum
 Goal: stable primitives.
 Deliverables: errors + normalization, context types, config loader/validation,
 Standard Schema helpers, model IR, logger contract, collection. Depends: WP-00.
-Acceptance: `@kwiva/core` compiles with zero `@kwiva/*` deps and its tests pass.
+Acceptance: `@kwivajs/core` compiles with zero `@kwivajs/*` deps and its tests pass.
 
 ### WP-02 Runtime scope + resources
 

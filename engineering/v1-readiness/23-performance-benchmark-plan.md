@@ -15,7 +15,7 @@ bench/
 ```
 
 No file under `packages/` was changed. `app.ts` imports package sources by
-relative path because the root workspace does not link `@kwiva/*` packages to
+relative path because the root workspace does not link `@kwivajs/*` packages to
 itself.
 
 ## Aligned with the reference
@@ -51,7 +51,7 @@ itself.
 - **Status counts** — `req2xx/req4xx/req5xx`; the error case's 4xx is expected.
 - **Startup** — spawn → first successful `GET /`, includes Bun process and
   module graph load; cold/warm variance is high.
-- **Bundle** — `Bun.build({ minify: true, target: "bun", external: ["@kwiva/*"] })`
+- **Bundle** — `Bun.build({ minify: true, target: "bun", external: ["@kwivajs/*"] })`
   entry size; not a whole-app single bundle.
 
 ## Latest measured run

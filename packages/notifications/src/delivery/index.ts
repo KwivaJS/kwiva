@@ -1,4 +1,4 @@
-// @kwiva/notifications — delivery domain: context seam, notify, typed errors.
+// @kwivajs/notifications — delivery domain: context seam, notify, typed errors.
 export {
   getNotificationDeliveryContext,
   resetNotificationDeliveryContext,

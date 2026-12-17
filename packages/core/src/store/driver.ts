@@ -14,7 +14,7 @@ export interface StoreSectionConfig {
   file?: { dir?: string };
 }
 
-/** Factory for an opt-in driver supplied by a `@kwiva/*` provider package. */
+/** Factory for an opt-in driver supplied by a `@kwivajs/*` provider package. */
 export type StoreDriverFactory = (
   config: StoreSectionConfig,
   purpose: StorePurpose

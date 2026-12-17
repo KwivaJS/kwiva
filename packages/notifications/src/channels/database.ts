@@ -1,12 +1,12 @@
 // Database channel — persist a notification row.
 //
 // Target resolution: an injected `database` (handle or custom writer) wins;
-// otherwise @kwiva/data's installed handle is used. With a handle the row is
+// otherwise @kwivajs/data's installed handle is used. With a handle the row is
 // inserted into the conventional `notifications` table; a custom writer owns
 // its own table/shape. No database anywhere is a typed, actionable error.
 
-import { getDatabaseHandle } from "@kwiva/data";
-import type { DatabaseHandle } from "@kwiva/data";
+import { getDatabaseHandle } from "@kwivajs/data";
+import type { DatabaseHandle } from "@kwivajs/data";
 
 import type {
   NotificationDatabaseWriter,
@@ -29,7 +29,7 @@ function missingDatabase(): NotificationDeliveryError {
   return new NotificationDeliveryError(
     "database",
     "missing-context",
-    "No database available for the database notification channel — wire one with setNotificationDeliveryContext({ database }) or install @kwiva/data's database handle"
+    "No database available for the database notification channel — wire one with setNotificationDeliveryContext({ database }) or install @kwivajs/data's database handle"
   );
 }
 

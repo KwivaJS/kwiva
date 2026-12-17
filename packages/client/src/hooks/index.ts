@@ -1,4 +1,4 @@
-// @kwiva/client — hooks domain: query client + data/WS/form hooks.
+// @kwivajs/client — hooks domain: query client + data/WS/form hooks.
 
 export {
   ClientProvider,

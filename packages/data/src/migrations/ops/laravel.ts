@@ -1,6 +1,6 @@
 // Model-derived + Laravel-parity migration ops (factory over the schema queue).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { getDatabaseConfig } from "../../dialect/kysely";
 import { applyColumn, columnType, enumCheck, enumTypeName } from "../ddl/apply";

@@ -2,16 +2,16 @@
 // restored, so a later app (or test) starts from a clean process.
 
 import { describe, expect, test } from "bun:test";
-import { getCache, getKv, initCache, initKv } from "@kwiva/core";
-import { getEventBus } from "@kwiva/events";
-import { getDefaultEngine, getOutboxStore } from "@kwiva/jobs";
+import { getCache, getKv, initCache, initKv } from "@kwivajs/core";
+import { getEventBus } from "@kwivajs/events";
+import { getDefaultEngine, getOutboxStore } from "@kwivajs/jobs";
 import {
   getMailConfig,
   getTransport,
   MemoryTransport,
   setMailConfig,
   setTransport,
-} from "@kwiva/mail";
+} from "@kwivajs/mail";
 
 import { resetBootGlobals } from "./global-resets";
 

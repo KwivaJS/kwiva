@@ -1,8 +1,8 @@
-// @kwiva/ui — render domain: SSR pipeline + document shell (browser-safe).
+// @kwivajs/ui — render domain: SSR pipeline + document shell (browser-safe).
 //
 // Bun-native server-only page serving lives in `./server` and is reached only
-// through the `@kwiva/ui/server` subpath (`src/server.ts`), never through this
-// barrel — pulling it here would drag `@kwiva/http` into browser bundles.
+// through the `@kwivajs/ui/server` subpath (`src/server.ts`), never through this
+// barrel — pulling it here would drag `@kwivajs/http` into browser bundles.
 
 export { renderHead, renderNotFound } from "./renderer";
 export {

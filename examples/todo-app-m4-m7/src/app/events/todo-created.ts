@@ -1,4 +1,4 @@
-import { defineEvent } from "@kwiva/events";
+import { defineEvent } from "@kwivajs/events";
 
 // Payloads are type aliases (not interfaces): `defineEvent` constrains the
 // payload to `Record<string, unknown>`, and aliases carry the implicit index

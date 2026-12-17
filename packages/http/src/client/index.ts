@@ -1,4 +1,4 @@
-// @kwiva/http client domain: outbound HTTP requests, fakes, and the typed
+// @kwivajs/http client domain: outbound HTTP requests, fakes, and the typed
 // error surface. The ofetch seam stays internal to `ofetch-adapter.ts`.
 
 export { http } from "./http";

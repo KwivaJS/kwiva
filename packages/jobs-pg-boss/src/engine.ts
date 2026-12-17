@@ -12,7 +12,7 @@ import type {
   FailOptions,
   NewJobRecord,
   QueuedJobRecord,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 
 import {
   byDrainOrder,
@@ -21,7 +21,12 @@ import {
   envelopeOf,
   recordOf,
 } from "./envelope";
-import type { Envelope, FetchedJob, JobInsertLike, ListedJob } from "./envelope";
+import type {
+  Envelope,
+  FetchedJob,
+  JobInsertLike,
+  ListedJob,
+} from "./envelope";
 import type { DatabaseLike } from "./sql";
 
 import { PgBoss, fromPglite } from "pg-boss";
@@ -199,7 +204,9 @@ async function enqueueJob(
         ? undefined
         : await findByKey(state, stored.queue, stored.uniqueKey);
     if (existing !== undefined) return existing;
-    throw new Error(`pg-boss insert returned no id for queue "${stored.queue}"`);
+    throw new Error(
+      `pg-boss insert returned no id for queue "${stored.queue}"`
+    );
   }
   state.active.set(stored.id, stored.queue);
   return stored;

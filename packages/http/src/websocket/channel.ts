@@ -6,7 +6,7 @@
 // jobs, other controllers). The per-connection handle (`ctx.channel`)
 // subscribes this connection: `yield* channel.subscribe('posts')`.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { broadcast as hubBroadcast, subscribe as hubSubscribe } from "./hub.js";
 import { AsyncQueue } from "./queue.js";

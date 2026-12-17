@@ -1,7 +1,7 @@
 // Sealed OpenWorkflow engine boundary (ADR-0009). No other package imports
 // `openworkflow` or its subpaths; Kwiva-facing modules import this adapter.
 
-import { ValidationError, type Logger as KwivaLogger } from "@kwiva/core";
+import { ValidationError, type Logger as KwivaLogger } from "@kwivajs/core";
 import {
   OpenWorkflow,
   Worker,

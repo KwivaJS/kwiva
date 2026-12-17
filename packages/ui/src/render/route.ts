@@ -6,9 +6,9 @@ import { createElement, type ComponentType, type ReactElement } from "react";
 import {
   parseWithSchema,
   type StandardSchema,
-} from "@kwiva/core/standard-schema";
-import type { HttpContext, Middleware } from "@kwiva/http";
-import { cspNonceFor, resolveMiddlewareRefs } from "@kwiva/http/shared";
+} from "@kwivajs/core/standard-schema";
+import type { HttpContext, Middleware } from "@kwivajs/http";
+import { cspNonceFor, resolveMiddlewareRefs } from "@kwivajs/http/shared";
 
 import { composeTree } from "../pages/compose";
 import { badRequest, resolveHead, type PageHead } from "../pages/define-page";

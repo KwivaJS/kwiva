@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /** Create the `todos` table (columns mirror the Todo model IR). */
 export const createTodos = defineMigration(

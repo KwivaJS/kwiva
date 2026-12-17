@@ -7,8 +7,8 @@ Items marked _(uncertain)_ need a decision during implementation.
 ## 1. Page definitions
 
 ```ts
-import { definePage, redirect, notFound, badRequest } from "@kwiva/ui";
-import type { PageLoadContext } from "@kwiva/ui";
+import { definePage, redirect, notFound, badRequest } from "@kwivajs/ui";
+import type { PageLoadContext } from "@kwivajs/ui";
 import * as v from "valibot";
 
 export const postPage = definePage({
@@ -50,8 +50,8 @@ export const healthPage = definePage("/health", { render: () => <p>ok</p> });
 
 ```tsx
 // src/ui/layouts/root.tsx
-import type { LayoutProps } from "@kwiva/ui";
-import { ClientProvider } from "@kwiva/client";
+import type { LayoutProps } from "@kwivajs/ui";
+import { ClientProvider } from "@kwivajs/client";
 
 export default function RootLayout({
   children,
@@ -97,7 +97,7 @@ definePage({ middleware: [requireAuth, can("posts.update")], ... });
 definePage({ middleware: ["auth", "admin"], ... });
 ```
 
-Middleware is the `@kwiva/http` `Middleware` contract; it may short-circuit
+Middleware is the `@kwivajs/http` `Middleware` contract; it may short-circuit
 with a `Response` and may throw `redirect()`/`notFound()` (mapped).
 
 ## 4. Navigation hooks
@@ -192,7 +192,7 @@ assetTags(manifest, "client"); // { head, script, preload }
 ## 11. Typed navigation register (generated)
 
 ```ts
-declare module "@kwiva/ui" {
+declare module "@kwivajs/ui" {
   interface RegisteredPages {
     "/": { params: {} };
     "/posts/:id": {

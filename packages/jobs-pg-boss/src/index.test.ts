@@ -1,4 +1,4 @@
-import { defineJob, getDefaultEngine } from "@kwiva/jobs";
+import { defineJob, getDefaultEngine } from "@kwivajs/jobs";
 import { describe, expect, test } from "bun:test";
 
 import { createPgBossQueue } from "./engine";

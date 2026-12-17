@@ -2,7 +2,7 @@
 // and opt-in recording (Wave 3, Agent S3).
 
 import { describe, expect, test } from "bun:test";
-import { runWithTenant } from "@kwiva/core";
+import { runWithTenant } from "@kwivajs/core";
 
 import type { StorageAdapter } from "./contracts";
 import { Disk } from "./disk";

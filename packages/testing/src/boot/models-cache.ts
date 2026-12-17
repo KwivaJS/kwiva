@@ -2,7 +2,7 @@
 // once per process (module cache), so later boots of the same root reuse the
 // snapshot; the cap keeps the process-global map from growing without limit.
 
-import { boundOf, registeredModels } from "@kwiva/data";
+import { boundOf, registeredModels } from "@kwivajs/data";
 
 const MODELS_CACHE_LIMIT = 32;
 const modelsByRoot = new Map<string, Array<{ name: string; model: object }>>();

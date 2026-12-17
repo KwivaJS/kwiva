@@ -1,5 +1,5 @@
-import type { Session } from "@kwiva/core";
-import { Link } from "@kwiva/ui";
+import type { Session } from "@kwivajs/core";
+import { Link } from "@kwivajs/ui";
 
 // Nav — the shared shell links. `session` decides the auth affordances; the
 // component is plain (no hooks), so it renders identically on the server and

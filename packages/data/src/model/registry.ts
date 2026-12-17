@@ -2,7 +2,7 @@
 //
 // Empty by default. Apps (or generated `.kwiva` types) augment it:
 //
-//   declare module "@kwiva/data" {
+//   declare module "@kwivajs/data" {
 //     interface ModelRegistry {
 //       user: typeof User;
 //       ticket: typeof Ticket;

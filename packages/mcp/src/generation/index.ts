@@ -1,4 +1,4 @@
-// @kwiva/mcp — generation domain: model + controller tools.
+// @kwivajs/mcp — generation domain: model + controller tools.
 export { generateModelTools } from "./model-tools";
 export type {
   GenerateModelToolsOptions,

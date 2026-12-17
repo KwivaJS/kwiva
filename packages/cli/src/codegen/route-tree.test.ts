@@ -86,7 +86,7 @@ describe("emitRouteTree", () => {
     expect(emitted).toContain("export interface PageTree");
     expect(emitted).toContain("export const routePaths");
     expect(emitted).toContain("export const layoutFiles");
-    expect(emitted).toContain('declare module "@kwiva/client"');
+    expect(emitted).toContain('declare module "@kwivajs/client"');
     expect(emitted).toContain('"PostsController.get"');
     expect(emitted).toContain('"/posts/:id"');
   });

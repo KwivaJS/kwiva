@@ -1,4 +1,4 @@
-import { definePanelResource } from "@kwiva/panel";
+import { definePanelResource } from "@kwivajs/panel";
 
 import { Ticket } from "#/app/models/ticket";
 

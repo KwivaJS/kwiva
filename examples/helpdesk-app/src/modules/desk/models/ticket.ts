@@ -1,5 +1,5 @@
-import { currentTenant } from "@kwiva/core";
-import { defineModel } from "@kwiva/data";
+import { currentTenant } from "@kwivajs/core";
+import { defineModel } from "@kwivajs/data";
 
 /**
  * Core desk record: tenant-scoped, soft-deletable and Postgres-FTS indexed.

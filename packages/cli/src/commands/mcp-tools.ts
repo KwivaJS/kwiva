@@ -1,13 +1,13 @@
 // Custom MCP tools declared under the global and module `mcp/tools/` folders.
 // Shared by `kwiva mcp` and `kwiva doctor`.
 
-import { discoverModules } from "@kwiva/core";
+import { discoverModules } from "@kwivajs/core";
 import {
   bunFileUrl,
   bunJoinPath,
   bunResolvePath,
-} from "@kwiva/core/bun-native";
-import { registerMcpTool, type McpTool } from "@kwiva/mcp";
+} from "@kwivajs/core/bun-native";
+import { registerMcpTool, type McpTool } from "@kwivajs/mcp";
 
 /** Custom-tool folders: the global tree plus each feature module. */
 async function mcpToolFolders(root: string): Promise<string[]> {

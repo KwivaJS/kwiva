@@ -125,7 +125,7 @@ Rules:
 ## 6. Input and validation
 
 - Standard Schema (`~standard`) is the only validation contract. Valibot is the
-  default engine, sealed in `@kwiva/http`; Zod/ArkType work without an adapter.
+  default engine, sealed in `@kwivajs/http`; Zod/ArkType work without an adapter.
 - The route declares sections: `body`, `query`, `params`, `headers`, `cookie`.
 - At registration, sections are split and stored on the compiled route.
 - At request time, each declared section validates in a fixed order; the first

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 import { validateStorageConfig } from "./storage";
 
 describe("validateStorageConfig", () => {

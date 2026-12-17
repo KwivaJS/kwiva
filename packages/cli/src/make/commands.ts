@@ -1,6 +1,6 @@
 // Artisan-style make:* generators as first-class commands (ADR-0133).
 
-import { defineCommand, KwivaError, type CommandContext } from "@kwiva/core";
+import { defineCommand, KwivaError, type CommandContext } from "@kwivajs/core";
 
 import { MAKE_KINDS, type MakeKind } from "./registry";
 import { applyMake, type MakeOptions } from "./run";

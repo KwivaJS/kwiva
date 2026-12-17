@@ -1,4 +1,4 @@
-// @kwiva/events — config domain: process-wide `EventsConfig`.
+// @kwivajs/events — config domain: process-wide `EventsConfig`.
 
 export {
   getEventsConfig,

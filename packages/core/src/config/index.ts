@@ -1,4 +1,4 @@
-// @kwiva/core — config domain: defineConfig, loadConfig, env overrides.
+// @kwivajs/core — config domain: defineConfig, loadConfig, env overrides.
 export { defineConfig } from "./define-config";
 export type {
   ConfigDefinition,

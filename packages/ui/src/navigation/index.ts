@@ -1,4 +1,4 @@
-// @kwiva/ui — navigation domain: context, hydration, soft visits, Link.
+// @kwivajs/ui — navigation domain: context, hydration, soft visits, Link.
 
 export {
   fetchEnvelope,

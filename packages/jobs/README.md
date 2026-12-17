@@ -1,15 +1,15 @@
-# @kwiva/jobs
+# @kwivajs/jobs
 
 Background work for Kwiva: queued jobs, chains and batches, retries with
 backoff, throttling and overlap locks, a worker pool, and a cron scheduler.
 
 The in-process memory driver ships in this package; the durable `pg-boss`
-driver is the opt-in `@kwiva/jobs-pg-boss` adapter.
+driver is the opt-in `@kwivajs/jobs-pg-boss` adapter.
 
 ## Install
 
 ```bash
-bun add @kwiva/jobs
+bun add @kwivajs/jobs
 ```
 
 ## What it owns
@@ -37,7 +37,7 @@ bun add @kwiva/jobs
 **Const names end with `Job`:**
 
 ```ts
-import { defineJob, throttle } from "@kwiva/jobs";
+import { defineJob, throttle } from "@kwivajs/jobs";
 
 export const SendEmailJob = defineJob({
   queue: "mail",
@@ -55,7 +55,7 @@ export const SendEmailJob = defineJob({
 Dispatch with the job itself (the const reference is the identity):
 
 ```ts
-import { dispatch } from "@kwiva/jobs";
+import { dispatch } from "@kwivajs/jobs";
 
 await dispatch(SendEmailJob, { to: "ada@example.com", subject: "Hi" });
 ```
@@ -69,7 +69,7 @@ An optional `input` Standard Schema validates payloads at dispatch time.
 ### Chains and batches
 
 ```ts
-import { dispatchBatch, dispatchChain } from "@kwiva/jobs";
+import { dispatchBatch, dispatchChain } from "@kwivajs/jobs";
 
 const chain = await dispatchChain([
   { job: FetchFeedJob, input: { url } },
@@ -89,7 +89,7 @@ batch.handle.cancel();
 ### Worker
 
 ```ts
-import { startWorker } from "@kwiva/jobs";
+import { startWorker } from "@kwivajs/jobs";
 
 const worker = startWorker({ queues: ["default", "mail"], concurrency: 4 });
 worker.stop();
@@ -100,7 +100,7 @@ worker.stop();
 **Const names end with `Task`:**
 
 ```ts
-import { defineTask, runTask, startScheduler } from "@kwiva/jobs";
+import { defineTask, runTask, startScheduler } from "@kwivajs/jobs";
 
 export const CleanupTask = defineTask({
   schedule: "0 2 * * *", // 5-field cron or @daily/@hourly/…
@@ -125,7 +125,7 @@ CLI.
 ### Testing
 
 ```ts
-import { fakeQueue } from "@kwiva/jobs";
+import { fakeQueue } from "@kwivajs/jobs";
 
 const queue = fakeQueue();
 await doWork();
@@ -137,7 +137,7 @@ queue.restore();
 
 ```ts
 // src/config/jobs.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   driver: env("JOBS_DRIVER", "memory"), // or "pg-boss"
@@ -148,7 +148,7 @@ export default defineConfig({
 });
 ```
 
-Durable queues come from `@kwiva/jobs-pg-boss`; credentials stay in env.
+Durable queues come from `@kwivajs/jobs-pg-boss`; credentials stay in env.
 
 ## Main exports
 

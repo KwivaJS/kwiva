@@ -32,11 +32,11 @@ export type WorkflowDefinition = object;
 /** Opaque seam for app feature modules (ADR-0108); `defineModule` lives in
  *  this package's `app/modules` domain and produces the typed definition. */
 export type ModuleUnit = object;
-/** Opaque seam for Panel descriptors owned by `@kwiva/panel`. */
+/** Opaque seam for Panel descriptors owned by `@kwivajs/panel`. */
 export type PanelUnit = object;
-/** Opaque seam for health checks owned by `@kwiva/http`. */
+/** Opaque seam for health checks owned by `@kwivajs/http`. */
 export type HealthCheckUnit = object;
-/** Opaque seam for notification definitions owned by `@kwiva/notifications`. */
+/** Opaque seam for notification definitions owned by `@kwivajs/notifications`. */
 export type NotificationUnit = object;
 export type { CommandDefinition } from "../command/define-command";
 import type { CommandDefinition } from "../command/define-command";
@@ -46,7 +46,7 @@ export interface PageDefinition {
   path?: string;
 }
 
-/** A macro is a function in `@kwiva/http`; core keeps the seam structural. */
+/** A macro is a function in `@kwivajs/http`; core keeps the seam structural. */
 export type MacroDefinition = object;
 
 /** Per-request resolver: pairs with a name to populate `ctx.<name>` each request. */
@@ -54,7 +54,7 @@ export type Resolver = (context: RequestContext) => unknown;
 
 // ---------------------------------------------------------------------------
 // Boot declarations. Config sections hold values; these hold code references
-// and are applied by the shared boot seam (`@kwiva/testing/boot`), so `kwiva
+// and are applied by the shared boot seam (`@kwivajs/testing/boot`), so `kwiva
 // dev`, `kwiva serve` and tests compose the app the same way.
 // ---------------------------------------------------------------------------
 
@@ -72,7 +72,7 @@ export interface AuthAppOptions {
 /** The active database handle offered to a queue engine installer. */
 export interface JobsDatabaseHandle {
   readonly connectionString?: string;
-  /** Embedded PGLite instance (opaque here; `@kwiva/jobs-pg-boss` types it). */
+  /** Embedded PGLite instance (opaque here; `@kwivajs/jobs-pg-boss` types it). */
   readonly pglite?: object;
 }
 
@@ -80,7 +80,7 @@ export interface JobsDatabaseHandle {
 export type JobsQueueInstaller = () => Promise<void> | void;
 
 /**
- * Minimal composed job runtime the boot seam can start. `@kwiva/jobs`'
+ * Minimal composed job runtime the boot seam can start. `@kwivajs/jobs`'
  * `JobRuntime` satisfies it structurally; `engine` and `schedulerStore` are
  * opaque here because core must not depend on the jobs package.
  */

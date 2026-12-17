@@ -7,7 +7,7 @@
 // by the admin layout). Control-flow throws (redirect/notFound) propagate
 // to the page renderer's existing handler.
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 import {
   layoutLoader,

@@ -1,6 +1,6 @@
 // manyToMany loader — pivot table read + one target `whereIn`.
 
-import type { RelationDefinition } from "@kwiva/core";
+import type { RelationDefinition } from "@kwivajs/core";
 
 import { getDb } from "../runtime";
 import type { BoundModel } from "../model/define-model";

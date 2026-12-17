@@ -1,5 +1,5 @@
-// @kwiva/mail-resend — Resend transport sealed in this package.
-// App code imports only @kwiva/*; the `resend` engine never escapes.
+// @kwivajs/mail-resend — Resend transport sealed in this package.
+// App code imports only @kwivajs/*; the `resend` engine never escapes.
 
 import {
   registerMailTransport,
@@ -7,7 +7,7 @@ import {
   unregisterMailTransport,
   type OutgoingMessage,
   type Transport,
-} from "@kwiva/mail";
+} from "@kwivajs/mail";
 import { Resend } from "resend";
 
 export interface ResendTransportOptions {

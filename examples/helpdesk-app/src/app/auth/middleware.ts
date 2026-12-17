@@ -1,4 +1,4 @@
-import { loadService } from "@kwiva/core";
+import { loadService } from "@kwivajs/core";
 import { ProfileService } from "#/modules/workspace/services/profile-service";
 import { TicketService } from "#/modules/desk/services/ticket-service";
 import { WorkspaceService } from "#/modules/workspace/services/workspace-service";
@@ -11,9 +11,9 @@ import {
   requireAuth,
   resolveAuthInstance,
   resolveSession,
-} from "@kwiva/auth";
-import { KwivaError, runWithTenant } from "@kwiva/core";
-import { defineMiddleware, type HttpContext } from "@kwiva/http";
+} from "@kwivajs/auth";
+import { KwivaError, runWithTenant } from "@kwivajs/core";
+import { defineMiddleware, type HttpContext } from "@kwivajs/http";
 
 import type { Role, TicketView } from "#/app/contracts";
 

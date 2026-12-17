@@ -142,7 +142,7 @@ Client twin (`navigation/head.ts`):
 - No `Vary: Accept` despite content negotiation (critical).
 - Cookies: staged `set-cookie` accumulates (good), but the HTTP pipeline's
   cookie handling also exists elsewhere; no duplication check was done here.
-- Compression/security headers: owned by `@kwiva/http`, not UI. Good.
+- Compression/security headers: owned by `@kwivajs/http`, not UI. Good.
 - Request cancellation: not integrated.
 
 ## 7. Findings summary

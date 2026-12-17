@@ -1,8 +1,8 @@
 // Email-safe mail components (Laravel's `mail::button|panel|table`, without
 // JSX: `react` is sealed to ui/client). Components emit table-based HTML;
-// interpolated values escape through the shared `@kwiva/core` helper.
+// interpolated values escape through the shared `@kwivajs/core` helper.
 
-import { escapeHtml } from "@kwiva/core";
+import { escapeHtml } from "@kwivajs/core";
 
 /** Email-safe call-to-action button. */
 export function mailButton(options: { text: string; url: string }): string {

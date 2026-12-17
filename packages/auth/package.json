@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/auth",
+  "name": "@kwivajs/auth",
   "version": "1.0.0",
   "description": "Kwiva — sessions, requireAuth, definePolicy.",
   "type": "module",
@@ -34,9 +34,9 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/http": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/http": "workspace:*",
     "@better-auth/kysely-adapter": "1.7.30",
     "better-auth": "1.7.30"
   },

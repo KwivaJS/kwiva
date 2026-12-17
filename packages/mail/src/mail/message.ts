@@ -2,7 +2,7 @@
 // the `OutgoingMessage` a transport sends. Validation of recipients happens
 // here so both direct and queued delivery share one envelope shape.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type { OutgoingMessage } from "../transports/transports";
 import {

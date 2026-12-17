@@ -12,7 +12,7 @@ import {
   defineService,
   loadService,
   request as ambientRequest,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineController, error, type Middleware } from "../index";

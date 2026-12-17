@@ -4,9 +4,9 @@
 
 **Goal:** Build Kwiva CMS as a separately installed, EmDash-like content platform for Kwiva apps, with a WordPress-scale, source-defined extension ecosystem. It combines structured content, visual authoring, drafts, revisions, scheduling, signing and preview, media, taxonomies, menus, search, SEO, feeds, themes, importers, and extension families spanning authoring, forms, SEO, performance, commerce, payments, memberships, community, events, booking, LMS, support, marketing, analytics, security, privacy, backup, operations, localization, and developer tooling while staying inside Kwiva’s `defineX`, frozen model IR, engine-seal, generated-manifest, and deployment-parity guarantees.
 
-**Architecture:** Add `@kwiva/cms` as a separate package with root, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths. CMS collections are declared with `defineX` factories and compiled by the CLI into a deterministic `CmsManifest`, Panel descriptors, structured editor schemas, public route descriptors, and asset manifests. WordPress-equivalent features are grouped into separately installed `@kwiva/cms-*` family packages built on `@kwiva/cms-extension-kit`; each extension declares a capability manifest and is compiled into additive routes, Panel pages, jobs, assets, and event handlers. External SDKs stay in sealed provider adapter packages. CMS uses `@kwiva/panel` for the authoring panel and its generated/curated screen engine, `@kwiva/ui-kit` for visual components, `@kwiva/data` for persistence and Postgres FTS, `@kwiva/storage` for media, and `@kwiva/jobs` for scheduling and import work. It never owns SQL, file bytes, provider SDKs, or a hosted control plane.
+**Architecture:** Add `@kwivajs/cms` as a separate package with root, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths. CMS collections are declared with `defineX` factories and compiled by the CLI into a deterministic `CmsManifest`, Panel descriptors, structured editor schemas, public route descriptors, and asset manifests. WordPress-equivalent features are grouped into separately installed `@kwivajs/cms-*` family packages built on `@kwivajs/cms-extension-kit`; each extension declares a capability manifest and is compiled into additive routes, Panel pages, jobs, assets, and event handlers. External SDKs stay in sealed provider adapter packages. CMS uses `@kwivajs/panel` for the authoring panel and its generated/curated screen engine, `@kwivajs/ui-kit` for visual components, `@kwivajs/data` for persistence and Postgres FTS, `@kwivajs/storage` for media, and `@kwivajs/jobs` for scheduling and import work. It never owns SQL, file bytes, provider SDKs, or a hosted control plane.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwiva/panel` as the separately installed back-office package, `@kwiva/ui-kit` as the sole visual layer, `@kwiva/cms-extension-kit` as the extension contract package, first-party `@kwiva/cms-*` family packages, sealed `@kwiva/payments-*`, `@kwiva/shipping-*`, `@kwiva/tax-*`, `@kwiva/sms-*`, `@kwiva/push-*`, and `@kwiva/analytics-*` adapters, `@kwiva/core` model IR, `@kwiva/data` JSON persistence and Postgres FTS, `@kwiva/storage` signed media URLs, `@kwiva/jobs` scheduling and importers, `@kwiva/events` lifecycle hooks, `@kwiva/ui-kit` visual components, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, `@kwivajs/panel` as the separately installed back-office package, `@kwivajs/ui-kit` as the sole visual layer, `@kwivajs/cms-extension-kit` as the extension contract package, first-party `@kwivajs/cms-*` family packages, sealed `@kwivajs/payments-*`, `@kwivajs/shipping-*`, `@kwivajs/tax-*`, `@kwivajs/sms-*`, `@kwivajs/push-*`, and `@kwivajs/analytics-*` adapters, `@kwivajs/core` model IR, `@kwivajs/data` JSON persistence and Postgres FTS, `@kwivajs/storage` signed media URLs, `@kwivajs/jobs` scheduling and importers, `@kwivajs/events` lifecycle hooks, `@kwivajs/ui-kit` visual components, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -26,29 +26,29 @@
 
 **Document map:** This file covers the separately installed CMS package and its WordPress-scale extension families. See `docs/features/panel.md` for the single Panel package that hosts CMS authoring and extension panels, `docs/features/ui-kit.md` for its visual layer, `docs/features/cloud.md` for the hosted control plane that applies descriptor-only edge and security policy, and `docs/features/ai-builder.md` for the Lovable-like app builder that may generate reviewed extension patches.
 
-**Audience and outcome:** This plan is for framework and package maintainers. After implementation, an app installs `@kwiva/cms`, enables `src/config/cms.ts`, declares collections, blocks, taxonomies, menus, themes, and extensions with `defineX` factories, and gets a content authoring panel at `/panel/cms` plus generated public routes. Editors can draft, preview, schedule, publish, and revise structured content without HTML storage. Apps can opt into WordPress-equivalent extension families such as commerce, forms, memberships, SEO, analytics, security, and backups. Developers get deterministic artifacts that work in Bun, Neon Functions, and Cloudflare Workers, with provider SDKs sealed outside CMS and extension bundles.
+**Audience and outcome:** This plan is for framework and package maintainers. After implementation, an app installs `@kwivajs/cms`, enables `src/config/cms.ts`, declares collections, blocks, taxonomies, menus, themes, and extensions with `defineX` factories, and gets a content authoring panel at `/panel/cms` plus generated public routes. Editors can draft, preview, schedule, publish, and revise structured content without HTML storage. Apps can opt into WordPress-equivalent extension families such as commerce, forms, memberships, SEO, analytics, security, and backups. Developers get deterministic artifacts that work in Bun, Neon Functions, and Cloudflare Workers, with provider SDKs sealed outside CMS and extension bundles.
 
 ## Global Constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, and `bun x`.
-- Panel is a separately installed, opt-in package. CMS consumes its generated and curated screen engine through `@kwiva/panel`. CMS is a separate installed package and is never merged into framework core.
-- `@kwiva/cms` depends on `@kwiva/panel` and `@kwiva/ui-kit` for authoring panels and does not reimplement panel, table, or form infrastructure.
-- App code imports only `@kwiva/*`. `@base-ui/react`, Phosphor, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, rich-text editor, sanitizer, XML/ZIP parser, and MCP SDK imports stay in their owning packages.
+- Panel is a separately installed, opt-in package. CMS consumes its generated and curated screen engine through `@kwivajs/panel`. CMS is a separate installed package and is never merged into framework core.
+- `@kwivajs/cms` depends on `@kwivajs/panel` and `@kwivajs/ui-kit` for authoring panels and does not reimplement panel, table, or form infrastructure.
+- App code imports only `@kwivajs/*`. `@base-ui/react`, Phosphor, Tailwind, React, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk, rich-text editor, sanitizer, XML/ZIP parser, and MCP SDK imports stay in their owning packages.
 - Every public app-facing construct ships as a `defineX` factory plus a `kwiva make:<construct>` generator. The const name is the identity and uses the required suffix.
-- The `@kwiva/*` package dependency graph is strictly acyclic. `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`.
+- The `@kwivajs/*` package dependency graph is strictly acyclic. `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`.
 - The model IR is frozen and additive-only. `MODEL_IR_VERSION` remains `1`. CMS consumes model references and additive search configuration; it does not change the core IR shape in V1.
 - Configuration uses one `defineConfig` file per section under `src/config/`, with file name equal to the section key.
 - Public barrel exports are additive-only. Existing symbols are never removed or renamed in additive work.
 - New source files are at most 400 lines. New non-test functions are at most 80 lines. Baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`.
-- Logging in framework runtime code goes through `@kwiva/core`’s logger. Do not add ad-hoc `console.log`.
+- Logging in framework runtime code goes through `@kwivajs/core`’s logger. Do not add ad-hoc `console.log`.
 - Generated source contains no timestamps, absolute local paths, credentials, connection strings, provider tokens, private keys, raw production rows, or provider management calls.
-- CMS does not own SQL. Transactional content and revision rows live through `@kwiva/data` models.
-- CMS does not own file bytes. Media lives through `@kwiva/storage` disks.
+- CMS does not own SQL. Transactional content and revision rows live through `@kwivajs/data` models.
+- CMS does not own file bytes. Media lives through `@kwivajs/storage` disks.
 - CMS does not own deployment. Kwiva Cloud deploys apps that contain CMS.
 - WordPress parity is an extension catalog, not a plugin upload mechanism. CMS never executes database-uploaded plugin code.
 - Every CMS extension is an installed package or subpath with a capability manifest. Undeclared capabilities are denied at codegen and at runtime.
-- Extension packages compose existing `@kwiva/*` packages. They never import raw SQL, provider SDKs, provider management APIs, `bun`, arbitrary filesystem APIs, or client secrets.
+- Extension packages compose existing `@kwivajs/*` packages. They never import raw SQL, provider SDKs, provider management APIs, `bun`, arbitrary filesystem APIs, or client secrets.
 - Disabled extensions contribute no routes, Panel pages, widgets, jobs, event handlers, assets, migrations, or server handlers.
 - CMS does not add an LLM or sampling call to framework runtime code. AI Builder may generate CMS source patches through the Cloud-side builder service.
 - V1 stores structured content as versioned JSON, never serialized HTML.
@@ -66,32 +66,32 @@ CMS is not any of the following:
 
 - A separately deployed CMS service.
 - A hosted control plane. That is Kwiva Cloud.
-- The Panel surface itself. `@kwiva/panel` provides the generated and curated back-office screens; CMS only adds authoring routes and descriptors.
+- The Panel surface itself. `@kwivajs/panel` provides the generated and curated back-office screens; CMS only adds authoring routes and descriptors.
 - A runtime page builder that stores arbitrary component trees from the database.
 - A raw HTML page builder.
 - A provider database console. Database Studio belongs to Kwiva Cloud.
 - An AI builder. AI Builder may produce reviewed CMS source patches but CMS does not host prompt-to-app generation.
-- A new search engine. Search stays in `@kwiva/data` Postgres FTS unless a future ADR approves another engine.
-- A new storage engine. Media uses `@kwiva/storage`.
+- A new search engine. Search stays in `@kwivajs/data` Postgres FTS unless a future ADR approves another engine.
+- A new storage engine. Media uses `@kwivajs/storage`.
 - A WordPress plugin host. Extensions are installed source packages with generated manifests, never uploaded PHP-like plugin archives or arbitrary runtime code.
 - A provider control plane. Stripe, PayPal, carriers, tax vendors, SMS vendors, analytics vendors, Neon, Cloudflare, and WAF providers stay behind sealed adapters and Cloud descriptors.
 
-| Concern                                                    | Owner                                                        | Packaging            | Document                      |
-| ---------------------------------------------------------- | ------------------------------------------------------------ | -------------------- | ----------------------------- |
-| Generated and curated back-office screens                  | `@kwiva/panel`                                               | Separate package     | `docs/features/panel.md`      |
-| Visual components and icons                                | `@kwiva/ui-kit`                                              | Framework package    | `docs/features/ui-kit.md`     |
-| Content authoring and delivery                             | `@kwiva/cms`                                                 | Separate package     | This plan                     |
-| WordPress-scale extension families                         | `@kwiva/cms-*`                                               | Separate packages    | This plan                     |
-| Sealed third-party provider SDKs                           | `@kwiva/payments-*`, `@kwiva/shipping-*`, and other adapters | Separate packages    | This plan and framework ADRs  |
-| Hosted projects, deployments, databases, domains, security | `@kwiva/cloud`, `@kwiva/deploy`                              | Hosted product       | `docs/features/cloud.md`      |
-| Prompt-to-app generation                                   | `@kwiva/ai`                                                  | Cloud-hosted builder | `docs/features/ai-builder.md` |
+| Concern                                                    | Owner                                                            | Packaging            | Document                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- | -------------------- | ----------------------------- |
+| Generated and curated back-office screens                  | `@kwivajs/panel`                                                 | Separate package     | `docs/features/panel.md`      |
+| Visual components and icons                                | `@kwivajs/ui-kit`                                                | Framework package    | `docs/features/ui-kit.md`     |
+| Content authoring and delivery                             | `@kwivajs/cms`                                                   | Separate package     | This plan                     |
+| WordPress-scale extension families                         | `@kwivajs/cms-*`                                                 | Separate packages    | This plan                     |
+| Sealed third-party provider SDKs                           | `@kwivajs/payments-*`, `@kwivajs/shipping-*`, and other adapters | Separate packages    | This plan and framework ADRs  |
+| Hosted projects, deployments, databases, domains, security | `@kwivajs/cloud`, `@kwivajs/deploy`                              | Hosted product       | `docs/features/cloud.md`      |
+| Prompt-to-app generation                                   | `@kwivajs/ai`                                                    | Cloud-hosted builder | `docs/features/ai-builder.md` |
 
 ### 0.1 Reference feature mapping
 
 | EmDash strength                                     | Kwiva CMS response                                                          |
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
-| Structured Portable Text instead of serialized HTML | Additive `CmsPortableDocument` IR stored as JSON through `@kwiva/data`      |
-| Panel, media library, menus, taxonomies, widgets    | CMS panel built on `@kwiva/panel` primitives                                |
+| Structured Portable Text instead of serialized HTML | Additive `CmsPortableDocument` IR stored as JSON through `@kwivajs/data`    |
+| Panel, media library, menus, taxonomies, widgets    | CMS panel built on `@kwivajs/panel` primitives                              |
 | Visual schema builder                               | V1 schema is code-first; later schema drafts become reviewed source patches |
 | Blog, marketing, and portfolio templates            | Starter collections and theme templates                                     |
 | Revisions, drafts, scheduled publishing, FTS, RSS   | V1 or V1.x CMS capabilities                                                 |
@@ -99,7 +99,7 @@ CMS is not any of the following:
 | Sandboxed plugins with capability manifests         | App-local extensions first; sandboxed runner only after ADR                 |
 | Agent skills, CLI, MCP context                      | `kwiva cms:*` commands and deterministic manifest context for AI Builder    |
 | WordPress migration                                 | Dry-run importer with media queue, mapping, and rollback                    |
-| Portable storage and database layers                | Reuse `@kwiva/data` (including search) and `@kwiva/storage` seams           |
+| Portable storage and database layers                | Reuse `@kwivajs/data` (including search) and `@kwivajs/storage` seams       |
 
 ### 0.2 Deliberate divergence from EmDash
 
@@ -119,12 +119,12 @@ WordPress plugin breadth is a product target. WordPress plugin architecture is n
 
 Every WordPress-like capability must be placed in one of four buckets:
 
-| Bucket                           | Meaning                                                                                                                | Examples                                                                                                                       | Owner                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| CMS core                         | Content primitives that every CMS app needs and that must share one manifest, editor, revision, and rendering pipeline | Collections, fields, blocks, drafts, revisions, preview, media, taxonomies, menus, FTS, SEO basics, RSS, sitemap, WXR importer | `@kwiva/cms`              |
-| First-party CMS extension family | WordPress plugin categories implemented as source-defined collections, Panel pages, jobs, events, and adapters         | Commerce, forms, memberships, community, events, booking, LMS, support, marketing, security, backup, multilingual              | `@kwiva/cms-*`            |
-| Provider adapter descriptor      | Capability that requires an external SDK or hosted service; the real engine is sealed in one adapter package           | Stripe, PayPal, carriers, tax vendors, SMS, push, analytics, WAF policies, object-cache backends                               | Owning `@kwiva/*` adapter |
-| Deferred with written reason     | Capability that conflicts with the frozen IR, engine seals, or trust model                                             | Marketplace code execution, sandboxed arbitrary plugins, runtime schema mutation, autonomous LLM content mutation              | ADR required before work  |
+| Bucket                           | Meaning                                                                                                                | Examples                                                                                                                       | Owner                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| CMS core                         | Content primitives that every CMS app needs and that must share one manifest, editor, revision, and rendering pipeline | Collections, fields, blocks, drafts, revisions, preview, media, taxonomies, menus, FTS, SEO basics, RSS, sitemap, WXR importer | `@kwivajs/cms`              |
+| First-party CMS extension family | WordPress plugin categories implemented as source-defined collections, Panel pages, jobs, events, and adapters         | Commerce, forms, memberships, community, events, booking, LMS, support, marketing, security, backup, multilingual              | `@kwivajs/cms-*`            |
+| Provider adapter descriptor      | Capability that requires an external SDK or hosted service; the real engine is sealed in one adapter package           | Stripe, PayPal, carriers, tax vendors, SMS, push, analytics, WAF policies, object-cache backends                               | Owning `@kwivajs/*` adapter |
+| Deferred with written reason     | Capability that conflicts with the frozen IR, engine seals, or trust model                                             | Marketplace code execution, sandboxed arbitrary plugins, runtime schema mutation, autonomous LLM content mutation              | ADR required before work    |
 
 This taxonomy prevents a second plugin runtime from forming inside CMS. A “plugin” in Kwiva is a reviewed package dependency plus a generated manifest entry, not an uploaded archive or database row.
 
@@ -168,10 +168,10 @@ Include as much as possible by designing the full inventory now, tagging every i
 The active repo has 16 packages:
 
 ```text
-@kwiva/core, @kwiva/data, @kwiva/http, @kwiva/auth, @kwiva/client,
-@kwiva/ui, @kwiva/jobs, @kwiva/events, @kwiva/mail, @kwiva/cli,
-@kwiva/testing, @kwiva/storage, @kwiva/mcp, @kwiva/workflows,
-@kwiva/jobs-pg-boss, @kwiva/mail-resend
+@kwivajs/core, @kwivajs/data, @kwivajs/http, @kwivajs/auth, @kwivajs/client,
+@kwivajs/ui, @kwivajs/jobs, @kwivajs/events, @kwivajs/mail, @kwivajs/cli,
+@kwivajs/testing, @kwivajs/storage, @kwivajs/mcp, @kwivajs/workflows,
+@kwivajs/jobs-pg-boss, @kwivajs/mail-resend
 ```
 
 The provider packages are config-selected adapters with internal builders and
@@ -180,47 +180,47 @@ installers; none is an app-facing `defineX` factory.
 The following packages are proposed or planned and do not exist yet:
 
 ```text
-@kwiva/ui-kit
-@kwiva/panel
-@kwiva/panel
-@kwiva/cms
-@kwiva/deploy
-@kwiva/cloud
-@kwiva/ai
-@kwiva/neon
-@kwiva/cloudflare
+@kwivajs/ui-kit
+@kwivajs/panel
+@kwivajs/panel
+@kwivajs/cms
+@kwivajs/deploy
+@kwivajs/cloud
+@kwivajs/ai
+@kwivajs/neon
+@kwivajs/cloudflare
 
-@kwiva/cms-extension-kit
-@kwiva/cms-authoring
-@kwiva/cms-forms
-@kwiva/cms-seo
-@kwiva/cms-commerce
-@kwiva/cms-memberships
-@kwiva/cms-community
-@kwiva/cms-events
-@kwiva/cms-bookings
-@kwiva/cms-directory
-@kwiva/cms-lms
-@kwiva/cms-support
-@kwiva/cms-media
-@kwiva/cms-marketing
-@kwiva/cms-analytics
-@kwiva/cms-security
-@kwiva/cms-backup
-@kwiva/cms-operations
-@kwiva/cms-multilingual
-@kwiva/cms-developer
+@kwivajs/cms-extension-kit
+@kwivajs/cms-authoring
+@kwivajs/cms-forms
+@kwivajs/cms-seo
+@kwivajs/cms-commerce
+@kwivajs/cms-memberships
+@kwivajs/cms-community
+@kwivajs/cms-events
+@kwivajs/cms-bookings
+@kwivajs/cms-directory
+@kwivajs/cms-lms
+@kwivajs/cms-support
+@kwivajs/cms-media
+@kwivajs/cms-marketing
+@kwivajs/cms-analytics
+@kwivajs/cms-security
+@kwivajs/cms-backup
+@kwivajs/cms-operations
+@kwivajs/cms-multilingual
+@kwivajs/cms-developer
 
-@kwiva/payments-stripe
-@kwiva/payments-paypal
-@kwiva/shipping-<provider>
-@kwiva/tax-<provider>
-@kwiva/sms-<provider>
-@kwiva/push-<provider>
-@kwiva/analytics-<provider>
+@kwivajs/payments-stripe
+@kwivajs/payments-paypal
+@kwivajs/shipping-<provider>
+@kwivajs/tax-<provider>
+@kwivajs/sms-<provider>
+@kwivajs/push-<provider>
+@kwivajs/analytics-<provider>
 ```
 
-Panel is opt-in and embedded in product terms. CMS, the CMS extension families, and provider adapters are separately installed packages. `@kwiva/cms` must not be added as a dependency of core, Panel, Cloud, any CMS extension family, or any provider package. Extension families depend inward on `@kwiva/cms` and `@kwiva/cms-extension-kit`; provider adapters depend on their own sealed SDK only and never on CMS.
+Panel is opt-in and embedded in product terms. CMS, the CMS extension families, and provider adapters are separately installed packages. `@kwivajs/cms` must not be added as a dependency of core, Panel, Cloud, any CMS extension family, or any provider package. Extension families depend inward on `@kwivajs/cms` and `@kwivajs/cms-extension-kit`; provider adapters depend on their own sealed SDK only and never on CMS.
 
 ### 3.2 IR and persistence seams
 
@@ -252,7 +252,7 @@ The actual model names and migration templates are generated from CMS manifest d
 
 ### 3.3 Storage and search seams
 
-`@kwiva/storage` already provides:
+`@kwivajs/storage` already provides:
 
 - Disk registry.
 - `put`, `get`, `head`, `exists`, `delete`, `list`, `url`, `signedUrl`, and `signedUploadUrl`.
@@ -261,7 +261,7 @@ The actual model names and migration templates are generated from CMS manifest d
 
 CMS media must use these APIs. No direct S3, R2, filesystem, or provider SDK call.
 
-`@kwiva/data` owns Postgres FTS through:
+`@kwivajs/data` owns Postgres FTS through:
 
 - Additive model `search` block.
 - `.search(term, options)`.
@@ -388,65 +388,65 @@ Interpretation of include as much as possible: design the full inventory now, sh
 CMS is a separate package. Arrows mean depends on.
 
 ```text
-@kwiva/cms → @kwiva/panel
-           → @kwiva/panel
-           → @kwiva/ui-kit
-           → @kwiva/core
-           → @kwiva/data
-           → @kwiva/http
-           → @kwiva/ui
-           → @kwiva/client
-           → @kwiva/storage
-           → @kwiva/jobs
-           → @kwiva/events
-           → @kwiva/mail
+@kwivajs/cms → @kwivajs/panel
+           → @kwivajs/panel
+           → @kwivajs/ui-kit
+           → @kwivajs/core
+           → @kwivajs/data
+           → @kwivajs/http
+           → @kwivajs/ui
+           → @kwivajs/client
+           → @kwivajs/storage
+           → @kwivajs/jobs
+           → @kwivajs/events
+           → @kwivajs/mail
 
-@kwiva/cms-extension-kit → @kwiva/cms
-                         → @kwiva/core
-                         → @kwiva/panel
-                         → @kwiva/data
-                         → @kwiva/jobs
-                         → @kwiva/events
+@kwivajs/cms-extension-kit → @kwivajs/cms
+                         → @kwivajs/core
+                         → @kwivajs/panel
+                         → @kwivajs/data
+                         → @kwivajs/jobs
+                         → @kwivajs/events
 
-@kwiva/cms-* extension family → @kwiva/cms-extension-kit
-                              → @kwiva/panel
-                              → @kwiva/data
-                              → @kwiva/storage
-                              → @kwiva/jobs
-                              → @kwiva/events
-                              → @kwiva/mail (where declared)
+@kwivajs/cms-* extension family → @kwivajs/cms-extension-kit
+                              → @kwivajs/panel
+                              → @kwivajs/data
+                              → @kwivajs/storage
+                              → @kwivajs/jobs
+                              → @kwivajs/events
+                              → @kwivajs/mail (where declared)
                               → sealed provider adapter subpaths (where declared)
 
-@kwiva/cli     → @kwiva/cms/manifest, @kwiva/cms/build
-               → @kwiva/cms-extension-kit/manifest
-               → @kwiva/cms-*/manifest (pure descriptor subpaths only)
-@kwiva/testing → @kwiva/cms/server
-               → @kwiva/cms-extension-kit/testing
+@kwivajs/cli     → @kwivajs/cms/manifest, @kwivajs/cms/build
+               → @kwivajs/cms-extension-kit/manifest
+               → @kwivajs/cms-*/manifest (pure descriptor subpaths only)
+@kwivajs/testing → @kwivajs/cms/server
+               → @kwivajs/cms-extension-kit/testing
 provider builds → generated artifacts only
 ```
 
 Rules:
 
-- `@kwiva/cms` is not a dependency of core, Panel, Cloud, AI, any extension family, or any provider package.
-- `@kwiva/cms` never imports `@kwiva/cli`, `@kwiva/cloud`, `@kwiva/neon`, or `@kwiva/cloudflare`.
-- `@kwiva/cms-extension-kit` owns extension contracts only. Domain features live in family packages and never in the kit root.
+- `@kwivajs/cms` is not a dependency of core, Panel, Cloud, AI, any extension family, or any provider package.
+- `@kwivajs/cms` never imports `@kwivajs/cli`, `@kwivajs/cloud`, `@kwivajs/neon`, or `@kwivajs/cloudflare`.
+- `@kwivajs/cms-extension-kit` owns extension contracts only. Domain features live in family packages and never in the kit root.
 - Extension families depend inward on the kit and CMS; CMS and the kit never depend on extension families.
 - Provider adapters depend on their own sealed SDK. They never depend on CMS, and CMS never imports their SDK.
-- `@kwiva/cli` imports only pure `/manifest` and `/build` subpaths for deterministic generation.
-- `@kwiva/testing` may import `@kwiva/cms/server` and the extension kit testing seam for boot validation.
+- `@kwivajs/cli` imports only pure `/manifest` and `/build` subpaths for deterministic generation.
+- `@kwivajs/testing` may import `@kwivajs/cms/server` and the extension kit testing seam for boot validation.
 - Provider build packages inject generated CMS and extension source with `Bun.build({ files })`.
 - Adding opaque CMS unit kinds to core is additive and engine-free.
 
 ### 5.2 Public subpaths
 
-| Subpath              | Runtime            | Exports                                                                                                          | Rule                                                                             |
-| -------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `@kwiva/cms`         | Browser and SSR    | Factories, collection helpers, panel registration helpers, authoring components, types                           | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                          |
-| `@kwiva/cms/content` | Browser and server | Portable document IR, validation, transforms, block registry helpers, URL allowlist helpers                      | Pure and deterministic. No editor engine imports.                                |
-| `@kwiva/cms/editor`  | Browser only       | Editor engine wrapper and editor components                                                                      | Sole owner of the approved rich-text editor engine import.                       |
-| `@kwiva/cms/server`  | Server only        | Publishing service, revision service, preview tokens, importers, media references, audit sink, config validation | May use data, storage, jobs, events, mail, auth. No provider SDK.                |
-| `@kwiva/cms/render`  | Browser and SSR    | Block renderers, metadata helpers, safe link handling, strict renderer                                           | Browser-safe. No editor engine.                                                  |
-| `@kwiva/cms/build`   | Build time         | Deterministic codegen descriptors and asset descriptors                                                          | No runtime engine. Consumed by CLI and provider builds through generated output. |
+| Subpath                | Runtime            | Exports                                                                                                          | Rule                                                                             |
+| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `@kwivajs/cms`         | Browser and SSR    | Factories, collection helpers, panel registration helpers, authoring components, types                           | Browser-safe. No `node:*`, no `bun`, no DB, no secrets.                          |
+| `@kwivajs/cms/content` | Browser and server | Portable document IR, validation, transforms, block registry helpers, URL allowlist helpers                      | Pure and deterministic. No editor engine imports.                                |
+| `@kwivajs/cms/editor`  | Browser only       | Editor engine wrapper and editor components                                                                      | Sole owner of the approved rich-text editor engine import.                       |
+| `@kwivajs/cms/server`  | Server only        | Publishing service, revision service, preview tokens, importers, media references, audit sink, config validation | May use data, storage, jobs, events, mail, auth. No provider SDK.                |
+| `@kwivajs/cms/render`  | Browser and SSR    | Block renderers, metadata helpers, safe link handling, strict renderer                                           | Browser-safe. No editor engine.                                                  |
+| `@kwivajs/cms/build`   | Build time         | Deterministic codegen descriptors and asset descriptors                                                          | No runtime engine. Consumed by CLI and provider builds through generated output. |
 
 ### 5.3 File and artifact map
 
@@ -609,7 +609,7 @@ Other extension families follow the same shape with only the domain folders they
 Default file: `src/config/cms.ts`.
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig<CmsConfig>({
   enabled: true,
@@ -670,7 +670,7 @@ export default defineConfig<CmsConfig>({
 Each enabled extension may have its own config section, for example `src/config/cms-commerce.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig<CmsCommerceConfig>({
   currency: "USD",
@@ -700,7 +700,7 @@ All factories use convention-based naming. The const name is the identity and mu
 
 ```ts
 // src/app/cms/collections/posts-cms-collection.ts
-import { defineCmsCollection } from "@kwiva/cms";
+import { defineCmsCollection } from "@kwivajs/cms";
 import { Post } from "../../models/post";
 import { CategoriesCmsTaxonomy } from "../taxonomies/categories-cms-taxonomy";
 
@@ -729,7 +729,7 @@ export const PostsCmsCollection = defineCmsCollection(Post, {
 
 ```ts
 // src/app/cms/blocks/callout-cms-block.ts
-import { defineCmsBlock } from "@kwiva/cms";
+import { defineCmsBlock } from "@kwivajs/cms";
 
 export const CalloutCmsBlock = defineCmsBlock({
   label: "Callout",
@@ -746,14 +746,19 @@ The extension contract is declared with the same `defineX` discipline:
 
 ```ts
 // src/app/cms/extensions/commerce-cms-extension.ts
-import { defineCmsExtension } from "@kwiva/cms-extension-kit";
+import { defineCmsExtension } from "@kwivajs/cms-extension-kit";
 
 export const CommerceCmsExtension = defineCmsExtension({
   id: "cms.commerce",
   version: "0.0.1",
   requires: {
     cms: ">=0.1.0",
-    packages: ["@kwiva/data", "@kwiva/storage", "@kwiva/jobs", "@kwiva/mail"],
+    packages: [
+      "@kwivajs/data",
+      "@kwivajs/storage",
+      "@kwivajs/jobs",
+      "@kwivajs/mail",
+    ],
   },
   config: "src/config/cms-commerce.ts",
   abilities: {
@@ -915,7 +920,7 @@ export interface CmsPreviewToken {
 }
 ```
 
-The extension record types above are owned by `@kwiva/cms` so the core manifest stays self-contained. `@kwiva/cms-extension-kit` imports and re-exports them; it does not fork the contract.
+The extension record types above are owned by `@kwivajs/cms` so the core manifest stays self-contained. `@kwivajs/cms-extension-kit` imports and re-exports them; it does not fork the contract.
 
 CMS documents are immutable by revision. Updates create new revisions. Corrections never mutate published history.
 
@@ -944,7 +949,7 @@ Rules:
 
 - No raw HTML block in V1.
 - URL protocols are allowlisted from config.
-- Media references point through `@kwiva/storage`; no arbitrary paths.
+- Media references point through `@kwivajs/storage`; no arbitrary paths.
 - Unknown block types fail closed with a safe placeholder in development and an omission in production when `strictBlocks: true`.
 - Editor output is validated before save and again before render.
 - Renderers register by block type and schema version.
@@ -974,15 +979,15 @@ cmsNotificationChannels
 
 Extension-specific unit kinds are additive and opaque to core. The CLI lowers enabled extension capabilities into routes, Panel descriptors, job registrations, event subscriptions, and assets using the same manifest pipeline as core CMS units.
 
-Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwiva/cms` import in core.
+Add matching additive arrays and opaque interfaces to `packages/core/src/app/define-app.ts`. No `@kwivajs/cms` import in core.
 
 `packages/testing/src/boot/boot-app-root.ts` does the real wiring:
 
 1. Validate `config.cms`.
 2. Load discovered CMS units.
 3. Build `cmsManifest` with an explicit option taking precedence over discovery.
-4. Register the CMS Panel through `@kwiva/panel/server`.
-5. Create the CMS controller through `@kwiva/cms/server`.
+4. Register the CMS Panel through `@kwivajs/panel/server`.
+5. Create the CMS controller through `@kwivajs/cms/server`.
 6. Register generated authoring and public additive pages.
 7. Keep `enabled: false` a true no-op.
 
@@ -1016,7 +1021,7 @@ CLI codegen emits concrete additive pages through `definePage(path, ...)`. Route
 7. **Publishing:** scheduled publish jobs are idempotent by document ID plus revision.
 8. **Revisions:** author and timestamp are stored; diffs redact guarded fields.
 9. **Sanitization:** paste sanitization in the editor and server validation both run. URL protocols are allowlisted.
-10. **Media:** uploads use signed URLs through `@kwiva/storage`. Deletion checks references and soft-deletes by default.
+10. **Media:** uploads use signed URLs through `@kwivajs/storage`. Deletion checks references and soft-deletes by default.
 11. **Taxonomy and menus:** mutations are ability-gated and audited. Menu builders reject cycles.
 12. **Importers:** dry-run first; writes are idempotent and rollbackable; external HTML is quarantined and sanitized.
 13. **Extensions:** capability manifests deny network, filesystem, arbitrary database access, runtime schema mutation, secret reads, provider management, LLM calls, and arbitrary runtime code by default.
@@ -1024,7 +1029,7 @@ CLI codegen emits concrete additive pages through `definePage(path, ...)`. Route
 15. **Capability enforcement:** undeclared models, routes, Panel pages, jobs, events, storage prefixes, mail templates, search collections, outbound domains, or edge policies fail codegen; a runtime guard repeats the check at boot.
 16. **Ability namespace:** extension grants are always under `cms.ext.<id>.*`. An extension cannot grant `cms.*`, Panel, Cloud, or provider abilities.
 17. **Tenant scoping:** tenant and app IDs are server-injected. Extension routes cannot override them through params, query strings, headers, or document fields.
-18. **No raw SQL:** extensions reference models through generated descriptors and call `@kwiva/data` services only.
+18. **No raw SQL:** extensions reference models through generated descriptors and call `@kwivajs/data` services only.
 19. **Outbound allowlist:** network egress is limited to declared domains and is performed by sealed adapters. Extension code never receives arbitrary fetch or socket access.
 20. **Webhook safety:** inbound webhooks verify provider signatures, enforce replay windows, use idempotency keys, and redact payloads from logs.
 21. **Payment isolation:** card data never enters CMS models, portable documents, media, logs, audit diffs, analytics events, or generated artifacts.
@@ -1040,7 +1045,7 @@ CLI codegen emits concrete additive pages through `definePage(path, ...)`. Route
 
 ```text
 defineCms* units under default folders
-defineCmsExtension + enabled @kwiva/cms-* family descriptors
+defineCmsExtension + enabled @kwivajs/cms-* family descriptors
   → cms.manifest.gen.ts
   → cms-extensions.gen.ts
   → CLI codegen
@@ -1074,14 +1079,14 @@ CMS uses Panel for authoring composition, extension panels and generated screen 
 ### 5.11 Deployment-target parity
 
 - Dev writes generated modules to `src/.kwiva/`.
-- `@kwiva/neon/build` and `@kwiva/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
+- `@kwivajs/neon/build` and `@kwivajs/cloudflare/build` inject the same generated source with `Bun.build({ files })`.
 - Public route descriptors are generated, not discovered at runtime.
 - Asset URLs come from the CMS asset manifest, never from disk paths.
 - Preview tokens work in every target because they are app-level signed records, not provider-native secrets.
 - Editor chunks are emitted separately from public chunks.
 - Extension chunks are emitted per enabled family and never include disabled families or provider SDKs.
 - Edge cache, redirect, security-header, and access descriptors generated by extensions are data only; Cloud decides whether and how to apply them.
-- FTS uses `@kwiva/data` and remains Postgres-first on Neon and over Hyperdrive on Cloudflare.
+- FTS uses `@kwivajs/data` and remains Postgres-first on Neon and over Hyperdrive on Cloudflare.
 - A parity test compares dev-emitted CMS and extension manifest text with injected cloud source.
 - Cold-start and size budgets include the CMS manifest, enabled extension manifests, and public renderer chunk.
 
@@ -1102,37 +1107,37 @@ CMS uses Panel for authoring composition, extension panels and generated screen 
 
 #### 5.12.2 First-party family packages
 
-| Package                    | Owns                                                                                          | Core dependencies                                   | Wave      |
-| -------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------- |
-| `@kwiva/cms-extension-kit` | Extension contracts, capability manifest, compatibility checks, local runner, testing helpers | `cms`, `core`, `panel`, `data`, `jobs`, `events`    | CM6       |
-| `@kwiva/cms-authoring`     | Custom fields, content types, relationships, editorial calendar, scheduled changes, revisions | `extension-kit`, `panel`, `data`, `jobs`            | CM9       |
-| `@kwiva/cms-forms`         | Forms, surveys, polls, quizzes, conditional fields, uploads, spam protection, entry export    | `extension-kit`, `panel`, `data`, `storage`, `mail` | CM9       |
-| `@kwiva/cms-multilingual`  | Locales, translations, locale routing, region content                                         | `extension-kit`, `data`, `http`                     | CM9       |
-| `@kwiva/cms-seo`           | Metadata, schema, breadcrumbs, redirects, 404 monitor, sitemap index, link checker            | `extension-kit`, `data`, `http`                     | CM10      |
-| `@kwiva/cms-analytics`     | Privacy-first analytics, funnels, content performance, dashboards, event explorer             | `extension-kit`, `data`, `jobs`                     | CM10      |
-| `@kwiva/cms-media`         | Media folders, galleries, image editor, oEmbed, derivatives, watermark, CDN descriptors       | `extension-kit`, `storage`, `jobs`                  | CM10      |
-| `@kwiva/cms-commerce`      | Catalog, cart, checkout, orders, inventory, pricing, tax, shipping, coupons, subscriptions    | `extension-kit`, `data`, `storage`, `jobs`, `mail`  | CM11–CM12 |
-| `@kwiva/cms-memberships`   | Roles, private content, paywalls, user profiles, registration, invites, access rules          | `extension-kit`, `data`, `auth`, `mail`             | CM12      |
-| `@kwiva/cms-community`     | Comments, forums, directories, profiles,following, reputation, badges                         | `extension-kit`, `data`, `events`, `mail`           | CM13      |
-| `@kwiva/cms-events`        | Events, calendars, recurring events, ticketing, waitlists                                     | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
-| `@kwiva/cms-bookings`      | Appointments, reservations, seating, venue and restaurant bookings                            | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
-| `@kwiva/cms-directory`     | Directories, classifieds, job boards, listings, maps, paid listings                           | `extension-kit`, `data`, `search`                   | CM13      |
-| `@kwiva/cms-lms`           | Courses, lessons, quizzes, grades, progress, certificates, enrollment, drip content           | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
-| `@kwiva/cms-support`       | Helpdesk, tickets, live chat adapters, knowledge base, FAQ, status page                       | `extension-kit`, `data`, `events`, `mail`           | CM13      |
-| `@kwiva/cms-marketing`     | Newsletters, popups, opt-ins, landing pages, A/B tests, social feeds, pixels                  | `extension-kit`, `data`, `mail`, `jobs`             | CM14      |
-| `@kwiva/cms-security`      | Audit log, 2FA, captcha, login protection, role manager, security headers, scan adapters      | `extension-kit`, `auth`, `data`, `events`           | CM14      |
-| `@kwiva/cms-backup`        | Backups, restore, migration, clone descriptors, maintenance mode, health checks               | `extension-kit`, `data`, `storage`, `jobs`          | CM14      |
-| `@kwiva/cms-operations`    | Image optimization, lazy load, cleanup, asset hints, cache policies, Core Web Vitals          | `extension-kit`, `storage`, `jobs`, `data`          | CM10–CM14 |
-| `@kwiva/cms-developer`     | REST/MCP context, CLI commands, debug toolbar, query monitor, feature flags, block SDK        | `extension-kit`, `core`, `mcp`, `data`              | CM14      |
+| Package                      | Owns                                                                                          | Core dependencies                                   | Wave      |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------- |
+| `@kwivajs/cms-extension-kit` | Extension contracts, capability manifest, compatibility checks, local runner, testing helpers | `cms`, `core`, `panel`, `data`, `jobs`, `events`    | CM6       |
+| `@kwivajs/cms-authoring`     | Custom fields, content types, relationships, editorial calendar, scheduled changes, revisions | `extension-kit`, `panel`, `data`, `jobs`            | CM9       |
+| `@kwivajs/cms-forms`         | Forms, surveys, polls, quizzes, conditional fields, uploads, spam protection, entry export    | `extension-kit`, `panel`, `data`, `storage`, `mail` | CM9       |
+| `@kwivajs/cms-multilingual`  | Locales, translations, locale routing, region content                                         | `extension-kit`, `data`, `http`                     | CM9       |
+| `@kwivajs/cms-seo`           | Metadata, schema, breadcrumbs, redirects, 404 monitor, sitemap index, link checker            | `extension-kit`, `data`, `http`                     | CM10      |
+| `@kwivajs/cms-analytics`     | Privacy-first analytics, funnels, content performance, dashboards, event explorer             | `extension-kit`, `data`, `jobs`                     | CM10      |
+| `@kwivajs/cms-media`         | Media folders, galleries, image editor, oEmbed, derivatives, watermark, CDN descriptors       | `extension-kit`, `storage`, `jobs`                  | CM10      |
+| `@kwivajs/cms-commerce`      | Catalog, cart, checkout, orders, inventory, pricing, tax, shipping, coupons, subscriptions    | `extension-kit`, `data`, `storage`, `jobs`, `mail`  | CM11–CM12 |
+| `@kwivajs/cms-memberships`   | Roles, private content, paywalls, user profiles, registration, invites, access rules          | `extension-kit`, `data`, `auth`, `mail`             | CM12      |
+| `@kwivajs/cms-community`     | Comments, forums, directories, profiles,following, reputation, badges                         | `extension-kit`, `data`, `events`, `mail`           | CM13      |
+| `@kwivajs/cms-events`        | Events, calendars, recurring events, ticketing, waitlists                                     | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
+| `@kwivajs/cms-bookings`      | Appointments, reservations, seating, venue and restaurant bookings                            | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
+| `@kwivajs/cms-directory`     | Directories, classifieds, job boards, listings, maps, paid listings                           | `extension-kit`, `data`, `search`                   | CM13      |
+| `@kwivajs/cms-lms`           | Courses, lessons, quizzes, grades, progress, certificates, enrollment, drip content           | `extension-kit`, `data`, `jobs`, `mail`             | CM13      |
+| `@kwivajs/cms-support`       | Helpdesk, tickets, live chat adapters, knowledge base, FAQ, status page                       | `extension-kit`, `data`, `events`, `mail`           | CM13      |
+| `@kwivajs/cms-marketing`     | Newsletters, popups, opt-ins, landing pages, A/B tests, social feeds, pixels                  | `extension-kit`, `data`, `mail`, `jobs`             | CM14      |
+| `@kwivajs/cms-security`      | Audit log, 2FA, captcha, login protection, role manager, security headers, scan adapters      | `extension-kit`, `auth`, `data`, `events`           | CM14      |
+| `@kwivajs/cms-backup`        | Backups, restore, migration, clone descriptors, maintenance mode, health checks               | `extension-kit`, `data`, `storage`, `jobs`          | CM14      |
+| `@kwivajs/cms-operations`    | Image optimization, lazy load, cleanup, asset hints, cache policies, Core Web Vitals          | `extension-kit`, `storage`, `jobs`, `data`          | CM10–CM14 |
+| `@kwivajs/cms-developer`     | REST/MCP context, CLI commands, debug toolbar, query monitor, feature flags, block SDK        | `extension-kit`, `core`, `mcp`, `data`              | CM14      |
 
 Provider adapters stay separate from CMS families:
 
 ```text
-@kwiva/payments-stripe       @kwiva/payments-paypal
-@kwiva/shipping-<provider>   @kwiva/tax-<provider>
-@kwiva/sms-<provider>        @kwiva/push-<provider>
-@kwiva/analytics-<provider>  @kwiva/email-<provider> (where not covered by @kwiva/mail)
-@kwiva/waf-<provider>        @kwiva/data-search-<provider> (only after ADR)
+@kwivajs/payments-stripe       @kwivajs/payments-paypal
+@kwivajs/shipping-<provider>   @kwivajs/tax-<provider>
+@kwivajs/sms-<provider>        @kwivajs/push-<provider>
+@kwivajs/analytics-<provider>  @kwivajs/email-<provider> (where not covered by @kwivajs/mail)
+@kwivajs/waf-<provider>        @kwivajs/data-search-<provider> (only after ADR)
 ```
 
 An adapter may be used by multiple extension families. An extension family may not import the adapter’s underlying SDK.
@@ -1184,7 +1189,7 @@ Deferred categories:
 3. **Allow:** `src/config/cms.ts` lists the extension id in `extensions.allow`.
 4. **Enable:** the extension entry sets `enabled: true` and points to its config section.
 5. **Compile:** CLI resolves `requires`, validates the capability manifest, and emits extension manifest, route, Panel, job, and asset files.
-6. **Boot verify:** `@kwiva/cms-extension-kit/runtime` rechecks the generated manifest, ability namespace, tenant scope, outbound domains, and provider adapter availability.
+6. **Boot verify:** `@kwivajs/cms-extension-kit/runtime` rechecks the generated manifest, ability namespace, tenant scope, outbound domains, and provider adapter availability.
 7. **Activate:** approved routes, Panel pages, jobs, event handlers, and descriptors become part of the app manifest.
 8. **Deactivate:** `enabled: false` removes all contributions from the next generated bundle and boot cycle.
 9. **Upgrade:** extension version and `requires.cms` are checked against a compatibility matrix. Breaking upgrades fail validation with migration instructions.
@@ -1196,28 +1201,28 @@ Generated extension artifacts are additive-only and contain no timestamps, absol
 
 - CMS manifest schema version remains `1`. Extension capability manifest schema version starts at `1` and may only grow additively.
 - Every extension declares `version`, `requires.cms`, and `requires.packages` using semver ranges.
-- `@kwiva/cli` writes a deterministic resolved compatibility table into `src/.kwiva/cms-extensions.gen.ts`.
+- `@kwivajs/cli` writes a deterministic resolved compatibility table into `src/.kwiva/cms-extensions.gen.ts`.
 - An extension that declares an unknown model, route kind, ability namespace, provider adapter, or edge policy fails codegen.
 - A provider adapter upgrade that changes webhook payload shape requires a descriptor version bump and migration test.
 - Extension removal shrinks generated files; no tombstone records remain in generated output.
 - Breaking changes to a family package require a changeset and an update note in `docs/features/cms.md`.
-- A compatibility matrix test runs against the current `@kwiva/cms` version, the previous minor, and the next planned minor stub.
+- A compatibility matrix test runs against the current `@kwivajs/cms` version, the previous minor, and the next planned minor stub.
 
 #### 5.12.6 Extension engine seals
 
-| Engine or SDK               | Sole owner                           | CMS/extension rule                                     |
-| --------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| Stripe SDK                  | `@kwiva/payments-stripe`             | Commerce emits descriptors only                        |
-| PayPal SDK                  | `@kwiva/payments-paypal`             | Commerce emits descriptors only                        |
-| Carrier/shipping SDK        | `@kwiva/shipping-<provider>`         | Shipping descriptors only                              |
-| Tax provider SDK            | `@kwiva/tax-<provider>`              | Tax descriptors only                                   |
-| SMS SDK                     | `@kwiva/sms-<provider>`              | Notification channel descriptors only                  |
-| Push SDK                    | `@kwiva/push-<provider>`             | Notification channel descriptors only                  |
-| Analytics SDK               | `@kwiva/analytics-<provider>`        | Browser-side snippets are allowlisted descriptors only |
-| SMTP or mail client SDK     | Existing `@kwiva/mail` adapters      | Mail templates only                                    |
-| GraphQL engine, if approved | Dedicated sealed package             | Never in `@kwiva/cms` root                             |
-| XML/ZIP importer parsers    | `@kwiva/cms/server` importer subpath | Never in browser or public bundles                     |
-| Sandbox runner, if approved | Dedicated adapter after ADR          | Never in V1, V1.x, or CM15 without approval            |
+| Engine or SDK               | Sole owner                             | CMS/extension rule                                     |
+| --------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| Stripe SDK                  | `@kwivajs/payments-stripe`             | Commerce emits descriptors only                        |
+| PayPal SDK                  | `@kwivajs/payments-paypal`             | Commerce emits descriptors only                        |
+| Carrier/shipping SDK        | `@kwivajs/shipping-<provider>`         | Shipping descriptors only                              |
+| Tax provider SDK            | `@kwivajs/tax-<provider>`              | Tax descriptors only                                   |
+| SMS SDK                     | `@kwivajs/sms-<provider>`              | Notification channel descriptors only                  |
+| Push SDK                    | `@kwivajs/push-<provider>`             | Notification channel descriptors only                  |
+| Analytics SDK               | `@kwivajs/analytics-<provider>`        | Browser-side snippets are allowlisted descriptors only |
+| SMTP or mail client SDK     | Existing `@kwivajs/mail` adapters      | Mail templates only                                    |
+| GraphQL engine, if approved | Dedicated sealed package               | Never in `@kwivajs/cms` root                           |
+| XML/ZIP importer parsers    | `@kwivajs/cms/server` importer subpath | Never in browser or public bundles                     |
+| Sandbox runner, if approved | Dedicated adapter after ADR            | Never in V1, V1.x, or CM15 without approval            |
 
 #### 5.12.7 Extension acceptance gates
 
@@ -1277,7 +1282,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 ### 6.3 Structured editor and blocks
 
 - [ ] Portable document IR stored as JSON [V1/CM3]
-- [ ] Editor engine wrapper behind `@kwiva/cms/editor` [V1/CM3]
+- [ ] Editor engine wrapper behind `@kwivajs/cms/editor` [V1/CM3]
 - [ ] Base text, list, link, code, quote, and divider blocks [V1/CM3]
 - [ ] Image gallery, callout, table, and allowlisted embed blocks [V1/CM3]
 - [ ] `defineCmsBlock` and custom block registry [V1/CM3]
@@ -1297,7 +1302,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 
 ### 6.5 Media, taxonomy, menus, and search
 
-- [ ] Media library through `@kwiva/storage` disks [V1/CM4]
+- [ ] Media library through `@kwivajs/storage` disks [V1/CM4]
 - [ ] Signed upload URLs [V1/CM4]
 - [ ] Required alt text for images [V1/CM4]
 - [ ] Media usage registry and soft delete [V1/CM4]
@@ -1305,7 +1310,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Category and tag routes [V1/CM5]
 - [ ] `defineCmsMenu` and menu builder [V1/CM4]
 - [ ] Menu cycle detection [V1/CM4]
-- [ ] Postgres FTS through `@kwiva/data` [V1/CM4]
+- [ ] Postgres FTS through `@kwivajs/data` [V1/CM4]
 - [ ] Collection and taxonomy search filters [V1/CM4]
 - [ ] Media derivatives through jobs [V1.x/CM6]
 - [ ] Vector search [Later]
@@ -1326,7 +1331,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 ### 6.7 Extension foundation and importers
 
 - [ ] `defineCmsExtension` with capability manifest [V1/CM6]
-- [ ] `@kwiva/cms-extension-kit` contracts and runtime [V1/CM6]
+- [ ] `@kwivajs/cms-extension-kit` contracts and runtime [V1/CM6]
 - [ ] Trusted app-local extension runner [V1/CM6]
 - [ ] Capability denial tests [V1/CM6]
 - [ ] Extension enablement and allowlist validation [V1/CM6]
@@ -1345,7 +1350,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 
 ### 6.8 Authoring, forms, and localization extensions
 
-- [ ] `@kwiva/cms-authoring` package [V1.x/CM9]
+- [ ] `@kwivajs/cms-authoring` package [V1.x/CM9]
 - [ ] Custom fields and content-type helpers [V1.x/CM9]
 - [ ] Taxonomy tools and term ordering [V1.x/CM9]
 - [ ] Relationships and reusable blocks [V1.x/CM9]
@@ -1354,37 +1359,37 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] Scheduled changes and editorial calendar [V1.x/CM9]
 - [ ] Front-end posting with moderation [V1.x/CM9]
 - [ ] Revision diff and compare [V1.x/CM9]
-- [ ] `@kwiva/cms-forms` package [V1.x/CM9]
+- [ ] `@kwivajs/cms-forms` package [V1.x/CM9]
 - [ ] Forms, surveys, polls, and quizzes [V1.x/CM9]
 - [ ] `defineCmsFormAction` and actions registry [V1.x/CM9]
 - [ ] Conditional fields and file uploads [V1.x/CM9]
 - [ ] Spam protection and entry export [V1.x/CM9]
-- [ ] `@kwiva/cms-multilingual` package [V1.x/CM9]
+- [ ] `@kwivajs/cms-multilingual` package [V1.x/CM9]
 - [ ] Translation management and locale routing [V1.x/CM9]
 - [ ] Region content and white-label foundation [V2/CM14]
 
 ### 6.9 SEO, performance, media, and analytics extensions
 
-- [ ] `@kwiva/cms-seo` package [V1.x/CM10]
+- [ ] `@kwivajs/cms-seo` package [V1.x/CM10]
 - [ ] Metadata, schema, breadcrumbs, and canonical rules [V1.x/CM10]
 - [ ] Redirects and 404 monitor [V1.x/CM10]
 - [ ] Robots, sitemap index, link checker, search facets, synonyms [V1.x/CM10]
-- [ ] `@kwiva/cms-operations` performance modules [V1.x/CM10]
+- [ ] `@kwivajs/cms-operations` performance modules [V1.x/CM10]
 - [ ] Image optimization and lazy loading [V1.x/CM10]
 - [ ] Cache policies and object-cache descriptors [V1.x/CM10]
 - [ ] Database cleanup and asset hints [V1.x/CM10]
 - [ ] Core Web Vitals and accessibility checks [V1.x/CM10]
-- [ ] `@kwiva/cms-media` package [V1.x/CM10]
+- [ ] `@kwivajs/cms-media` package [V1.x/CM10]
 - [ ] Media folders, galleries, and image editor [V1.x/CM10]
 - [ ] Video, audio, podcast, documents, and oEmbed [V1.x/CM10]
 - [ ] Watermark, derivatives, and CDN descriptors [V1.x/CM10]
-- [ ] `@kwiva/cms-analytics` package [V1.x/CM10]
+- [ ] `@kwivajs/cms-analytics` package [V1.x/CM10]
 - [ ] Privacy analytics, content performance, and dashboards [V1.x/CM10]
 - [ ] Ecommerce analytics, funnels, cohorts, and event explorer [V2/CM12]
 
 ### 6.10 Commerce core and payments
 
-- [ ] `@kwiva/cms-commerce` package [V1.x/CM11]
+- [ ] `@kwivajs/cms-commerce` package [V1.x/CM11]
 - [ ] Catalog, products, variants, and bundles [V1.x/CM11]
 - [ ] Cart, checkout, orders, and order panel [V1.x/CM11]
 - [ ] Inventory, pricing, tax, and shipping [V1.x/CM11]
@@ -1392,8 +1397,8 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 - [ ] `defineCmsPaymentProvider` and `make:cms-payment-provider` [V1.x/CM11]
 - [ ] `defineCmsShippingProvider` and `make:cms-shipping-provider` [V1.x/CM11]
 - [ ] `defineCmsTaxProvider` and `make:cms-tax-provider` [V1.x/CM11]
-- [ ] `@kwiva/payments-stripe` adapter [V1.x/CM11]
-- [ ] `@kwiva/payments-paypal` adapter [V1.x/CM11]
+- [ ] `@kwivajs/payments-stripe` adapter [V1.x/CM11]
+- [ ] `@kwivajs/payments-paypal` adapter [V1.x/CM11]
 - [ ] Payment intents, methods, webhooks, and receipts [V1.x/CM11]
 - [ ] Refunds, disputes, and recurring billing [V2/CM12]
 - [ ] Signed webhook verification and replay protection [V1.x/CM11]
@@ -1401,7 +1406,7 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 ### 6.11 Commerce expansion, monetization, and access
 
 - [ ] Subscriptions and recurring orders [V2/CM12]
-- [ ] `@kwiva/cms-memberships` package [V2/CM12]
+- [ ] `@kwivajs/cms-memberships` package [V2/CM12]
 - [ ] Roles, capabilities, private content, and paywalls [V2/CM12]
 - [ ] Digital downloads, donations, and invoicing [V2/CM12]
 - [ ] Affiliates, multi-vendor, and POS [V2/CM12]
@@ -1412,39 +1417,39 @@ Every item below is in scope for at least one wave. Bracketed labels show the ta
 
 ### 6.12 Community, events, bookings, LMS, and support
 
-- [ ] `@kwiva/cms-community` package [V2/CM13]
+- [ ] `@kwivajs/cms-community` package [V2/CM13]
 - [ ] Comments, forums, profiles, following, reputation, badges [V2/CM13]
 - [ ] User directories, private messages, and leaderboards [V2/CM13]
-- [ ] `@kwiva/cms-events` package [V2/CM13]
+- [ ] `@kwivajs/cms-events` package [V2/CM13]
 - [ ] Events, calendars, recurring events, ticketing, waitlists [V2/CM13]
-- [ ] `@kwiva/cms-bookings` package [V2/CM13]
+- [ ] `@kwivajs/cms-bookings` package [V2/CM13]
 - [ ] Appointments, reservations, seating, restaurant bookings [V2/CM13]
-- [ ] `@kwiva/cms-directory` package [V2/CM13]
+- [ ] `@kwivajs/cms-directory` package [V2/CM13]
 - [ ] Directories, classifieds, job boards, maps, paid listings [V2/CM13]
-- [ ] `@kwiva/cms-lms` package [V2/CM13]
+- [ ] `@kwivajs/cms-lms` package [V2/CM13]
 - [ ] Courses, lessons, quizzes, grades, progress, certificates [V2/CM13]
 - [ ] Enrollment, drip content, and course reviews [V2/CM13]
-- [ ] `@kwiva/cms-support` package [V2/CM13]
+- [ ] `@kwivajs/cms-support` package [V2/CM13]
 - [ ] Helpdesk, tickets, knowledge base, FAQ, status page [V2/CM13]
 - [ ] Live chat and chatbot adapters [V2/CM13]
 
 ### 6.13 Marketing, security, backup, operations, and developer tools
 
-- [ ] `@kwiva/cms-marketing` package [V2/CM14]
+- [ ] `@kwivajs/cms-marketing` package [V2/CM14]
 - [ ] Newsletters, email campaigns, popups, opt-ins, landing pages [V2/CM14]
 - [ ] A/B testing, social sharing, social feeds, retargeting pixels [V2/CM14]
 - [ ] `defineCmsWebhookTarget` and inbound/outbound webhooks [V2/CM14]
 - [ ] Zapier, Make, CRM, calendar, and payment sync bridges [V2/CM14]
 - [ ] API keys, SCIM, and integration health checks [V2/CM14]
 - [ ] `defineCmsNotificationChannel` and push/SMS/slack/discord channels [V2/CM14]
-- [ ] `@kwiva/cms-security` package [V2/CM14]
+- [ ] `@kwivajs/cms-security` package [V2/CM14]
 - [ ] Audit log, activity log, role manager, 2FA, captcha, login protection [V2/CM14]
 - [ ] Firewall policy and security-header descriptors [V2/CM14]
 - [ ] GDPR, cookie consent, data export, erasure, consent log, retention [V2/CM14]
-- [ ] `@kwiva/cms-backup` package [V2/CM14]
+- [ ] `@kwivajs/cms-backup` package [V2/CM14]
 - [ ] Backups, restore, migration, clone descriptors, maintenance mode [V2/CM14]
 - [ ] Health checks, log viewer, environment badge [V2/CM14]
-- [ ] `@kwiva/cms-developer` package [V2/CM14]
+- [ ] `@kwivajs/cms-developer` package [V2/CM14]
 - [ ] REST/MCP context, CLI commands, debug toolbar, query monitor [V2/CM14]
 - [ ] Feature flags, extension template, codegen recipes [V2/CM14]
 
@@ -1488,7 +1493,7 @@ Each wave ends with a green local gate, a small changeset, and no provider-manag
 - [ ] **Step 10: Confirm extension taxonomy.** Adopt the four buckets in section 0.3: CMS core, first-party family, sealed adapter, deferred with ADR.
 - [ ] **Step 11: Confirm package granularity.** Use family packages with subpaths, not one package per WordPress plugin category.
 - [ ] **Step 12: Confirm provider adapter priority.** Choose the first payment, shipping, tax, SMS, push, and analytics adapters needed by CM11–CM14.
-- [ ] **Step 13: Confirm package names and subpaths.** Use `@kwiva/cms@0.0.1` with `.`, `/content`, `/editor`, `/server`, `/render`, and `/build`, plus `@kwiva/cms-extension-kit`.
+- [ ] **Step 13: Confirm package names and subpaths.** Use `@kwivajs/cms@0.0.1` with `.`, `/content`, `/editor`, `/server`, `/render`, and `/build`, plus `@kwivajs/cms-extension-kit`.
 - [ ] **Step 14: Use the resolved ADR numbering.** CMS draws from ADR-0080
       through ADR-0097 in the ADR-0025 registry.
 - [ ] **Step 15: Commit the decision record.**
@@ -1519,7 +1524,7 @@ git commit -m "docs(cms): confirm content platform scope and decisions"
 
 - [ ] **Step 1: Scaffold the package** with all subpaths and domain folders.
 - [ ] **Step 2: Implement manifest types and builders** with deterministic sorting and dedupe.
-- [ ] **Step 3: Implement `validateCmsManifest`** and export it from `@kwiva/cms/manifest`.
+- [ ] **Step 3: Implement `validateCmsManifest`** and export it from `@kwivajs/cms/manifest`.
 - [ ] **Step 4: Add opaque core unit kinds** for the nine core CMS construct types. Do not import CMS in core; add extension-specific kinds in their owning waves.
 - [ ] **Step 5: Add the nine core factories** with suffix validation and frozen return values.
 - [ ] **Step 6: Add the nine core CLI generator targets** using existing generator helpers.
@@ -1554,8 +1559,8 @@ git commit -m "feat(cms): add content contracts manifest and generators"
 - Modify `packages/testing/src/boot/boot-app-root.ts`.
 - Modify fixture app under `examples/`.
 
-- [ ] **Step 1: Implement `validateCmsConfig`** in `@kwiva/cms/server`.
-- [ ] **Step 2: Register the CMS Panel** through `@kwiva/panel/server`.
+- [ ] **Step 1: Implement `validateCmsConfig`** in `@kwivajs/cms/server`.
+- [ ] **Step 2: Register the CMS Panel** through `@kwivajs/panel/server`.
 - [ ] **Step 3: Implement `createCmsController`** with ability checks.
 - [ ] **Step 4: Generate `cms.manifest.gen.ts`, `cms-content.gen.ts`, and panel descriptors.**
 - [ ] **Step 5: Extend the boot seam** with `cmsManifest`, validate config, mount controller, and register generated pages.
@@ -1564,7 +1569,7 @@ git commit -m "feat(cms): add content contracts manifest and generators"
 - [ ] **Step 8: Implement explicit save with optimistic revision checks.**
 - [ ] **Step 9: Implement revision creation, list, diff, and restore.**
 - [ ] **Step 10: Implement publish and unpublish.**
-- [ ] **Step 11: Implement scheduling through `@kwiva/jobs`** with idempotency keys.
+- [ ] **Step 11: Implement scheduling through `@kwivajs/jobs`** with idempotency keys.
 - [ ] **Step 12: Add audit rows** and guarded-field redaction.
 - [ ] **Step 13: Write tests** for unauthorized publish, revision races, restore, scheduler idempotence, and audit redaction.
 - [ ] **Step 14: Run gates and commit.**
@@ -1580,8 +1585,8 @@ git commit -m "feat(cms): add authoring revisions and publishing"
 
 ### CM3 — Structured editor and blocks
 
-- [ ] **Step 1: Implement `@kwiva/cms/content` portable IR types and validators.**
-- [ ] **Step 2: Implement `@kwiva/cms/editor` wrapper** around the pinned editor engine.
+- [ ] **Step 1: Implement `@kwivajs/cms/content` portable IR types and validators.**
+- [ ] **Step 2: Implement `@kwivajs/cms/editor` wrapper** around the pinned editor engine.
 - [ ] **Step 3: Add base text, list, link, code, quote, and divider blocks.**
 - [ ] **Step 4: Add image gallery, callout, table, and allowlisted embed blocks.**
 - [ ] **Step 5: Implement `defineCmsBlock` and block registry.**
@@ -1607,13 +1612,13 @@ git commit -m "feat(cms): add structured editor and block registry"
 - [ ] **Step 1: Implement preview token creation, hashing, TTL, and revocation.**
 - [ ] **Step 2: Add preview route with revision-scoped loading.**
 - [ ] **Step 3: Enforce `cms.preview` in addition to token validity.**
-- [ ] **Step 4: Add media library screens** using `@kwiva/storage`.
+- [ ] **Step 4: Add media library screens** using `@kwivajs/storage`.
 - [ ] **Step 5: Add signed upload URLs and allowed MIME checks.**
 - [ ] **Step 6: Enforce required alt text for images.**
 - [ ] **Step 7: Add media usage registry and soft delete.**
 - [ ] **Step 8: Implement `defineCmsTaxonomy` and term management.**
 - [ ] **Step 9: Implement `defineCmsMenu` and menu builder with cycle detection.**
-- [ ] **Step 10: Wire FTS through `@kwiva/data` additive search configuration.**
+- [ ] **Step 10: Wire FTS through `@kwivajs/data` additive search configuration.**
 - [ ] **Step 11: Add collection and taxonomy search filters.**
 - [ ] **Step 12: Write preview leak, expiry, media reference, taxonomy reassignment, menu cycle, and FTS tests.**
 - [ ] **Step 13: Run gates and commit.**
@@ -1663,7 +1668,7 @@ git commit -m "feat(cms): add public rendering themes and feeds"
 - Consumes: `CmsManifest`, CMS config, Panel registration, generator conventions.
 - Produces: `CmsExtensionDescriptor`, `CmsExtensionCapabilityManifest`, trusted local runner, generated extension artifacts.
 
-- [ ] **Step 1: Scaffold `@kwiva/cms-extension-kit` with all domain folders and `index.ts` files.**
+- [ ] **Step 1: Scaffold `@kwivajs/cms-extension-kit` with all domain folders and `index.ts` files.**
 - [ ] **Step 2: Implement `defineCmsExtension` with suffix, id, version, and `requires` validation.**
 - [ ] **Step 3: Implement `CmsExtensionCapabilityManifest` normalize and merge helpers.**
 - [ ] **Step 4: Implement capability denial for raw SQL, arbitrary FS, arbitrary network, schema mutation, LLM, secret reads, provider management, gate edits, and runtime code.**
@@ -1745,12 +1750,12 @@ git commit -m "feat(cms): complete hardening docs and core release"
 - Produces: authoring modules, form descriptors, `defineCmsFormAction`, locale descriptors.
 
 - [ ] **Step 1: Scaffold the three family packages with pure `/manifest` and runtime subpaths.**
-- [ ] **Step 2: Implement custom fields, content types, taxonomy tools, relationships, reusable blocks, and advanced blocks in `@kwiva/cms-authoring`.**
+- [ ] **Step 2: Implement custom fields, content types, taxonomy tools, relationships, reusable blocks, and advanced blocks in `@kwivajs/cms-authoring`.**
 - [ ] **Step 3: Implement duplicate content, content expirator, scheduled changes, editorial calendar, front-end posting, and revision diff.**
 - [ ] **Step 4: Add moderation for front-end posting and reject scripts and unsafe URLs in submitted content.**
-- [ ] **Step 5: Implement `@kwiva/cms-forms` with forms, surveys, polls, quizzes, conditional fields, uploads, spam protection, and entry export.**
+- [ ] **Step 5: Implement `@kwivajs/cms-forms` with forms, surveys, polls, quizzes, conditional fields, uploads, spam protection, and entry export.**
 - [ ] **Step 6: Add `defineCmsFormAction` plus `make:cms-form-action` and at least mail, webhook, and collection actions.**
-- [ ] **Step 7: Implement `@kwiva/cms-multilingual` with translation descriptors, locale routing, and region content.**
+- [ ] **Step 7: Implement `@kwivajs/cms-multilingual` with translation descriptors, locale routing, and region content.**
 - [ ] **Step 8: Add capability tests for declared routes, storage prefixes, mail templates, and outbound domains.**
 - [ ] **Step 9: Run gates and commit.**
 
@@ -1772,13 +1777,13 @@ git commit -m "feat(cms): add authoring forms and multilingual extensions"
 - Consumes: extension kit, generated public routes, storage, jobs, data, Cloud descriptor seam.
 - Produces: SEO descriptors, cache/asset descriptors, media modules, privacy analytics events.
 
-- [ ] **Step 1: Implement `@kwiva/cms-seo` metadata, schema, breadcrumbs, canonical, robots, redirects, and 404 monitor.**
+- [ ] **Step 1: Implement `@kwivajs/cms-seo` metadata, schema, breadcrumbs, canonical, robots, redirects, and 404 monitor.**
 - [ ] **Step 2: Add sitemap index, link checker, search facets, and synonyms through generated data descriptors.**
 - [ ] **Step 3: Reject scripts and unsafe URLs in all metadata and redirect targets.**
-- [ ] **Step 4: Implement `@kwiva/cms-operations` image optimization, lazy load, cleanup, asset hints, cache policies, Core Web Vitals, and accessibility checks.**
+- [ ] **Step 4: Implement `@kwivajs/cms-operations` image optimization, lazy load, cleanup, asset hints, cache policies, Core Web Vitals, and accessibility checks.**
 - [ ] **Step 5: Keep object-cache and database-cleanup capabilities descriptor-only where an engine is not owned by the family.**
-- [ ] **Step 6: Implement `@kwiva/cms-media` folders, galleries, image editor, video, audio, podcast, documents, oEmbed, watermark, derivatives, and CDN descriptors.**
-- [ ] **Step 7: Implement `@kwiva/cms-analytics` privacy events, content performance, dashboards, funnels, and event explorer without importing vendor SDKs.**
+- [ ] **Step 6: Implement `@kwivajs/cms-media` folders, galleries, image editor, video, audio, podcast, documents, oEmbed, watermark, derivatives, and CDN descriptors.**
+- [ ] **Step 7: Implement `@kwivajs/cms-analytics` privacy events, content performance, dashboards, funnels, and event explorer without importing vendor SDKs.**
 - [ ] **Step 8: Add analytics adapters as sealed packages where a vendor SDK or browser snippet is required.**
 - [ ] **Step 9: Verify cache, redirect, and security descriptors are identical in dev, Neon, and Cloudflare injected bundles.**
 - [ ] **Step 10: Run gates and commit.**
@@ -1801,10 +1806,10 @@ git commit -m "feat(cms): add seo performance media and analytics extensions"
 - Consumes: extension kit, catalog models, storage, jobs, mail, sealed payment adapters.
 - Produces: catalog, cart, checkout, order, inventory, tax, shipping, coupon, payment, and webhook descriptors.
 
-- [ ] **Step 1: Scaffold `@kwiva/cms-commerce` with catalog, cart, checkout, orders, inventory, pricing, tax, shipping, and coupons.**
+- [ ] **Step 1: Scaffold `@kwivajs/cms-commerce` with catalog, cart, checkout, orders, inventory, pricing, tax, shipping, and coupons.**
 - [ ] **Step 2: Add product variants, bundles, gift cards, and wishlist foundation.**
 - [ ] **Step 3: Add `defineCmsPaymentProvider`, `defineCmsShippingProvider`, and `defineCmsTaxProvider` with `make:` generators.**
-- [ ] **Step 4: Create `@kwiva/payments-stripe` and `@kwiva/payments-paypal` adapter packages owning their SDKs.**
+- [ ] **Step 4: Create `@kwivajs/payments-stripe` and `@kwivajs/payments-paypal` adapter packages owning their SDKs.**
 - [ ] **Step 5: Implement payment intents, payment methods, refunds, disputes, recurring billing foundation, and receipts as adapter descriptors.**
 - [ ] **Step 6: Implement signed webhook verification, replay windows, idempotency keys, and payload redaction.**
 - [ ] **Step 7: Verify card data never enters CMS models, documents, logs, audit rows, analytics, or generated artifacts.**
@@ -1832,7 +1837,7 @@ git commit -m "feat(cms): add commerce foundation and payment adapters"
 - Produces: subscriptions, memberships, paywalls, affiliates, multi-vendor, POS, access rules.
 
 - [ ] **Step 1: Add subscriptions, recurring orders, and dunning descriptors through approved adapters.**
-- [ ] **Step 2: Add `@kwiva/cms-memberships` roles, capabilities, private content, paid content, profiles, login, registration, invite codes, and email verification.**
+- [ ] **Step 2: Add `@kwivajs/cms-memberships` roles, capabilities, private content, paid content, profiles, login, registration, invite codes, and email verification.**
 - [ ] **Step 3: Add digital downloads, donations, invoicing, affiliates, multi-vendor, POS, wishlist, reviews, abandoned cart, and product feeds.**
 - [ ] **Step 4: Add paywall and content-restriction evaluation server-side on every protected route.**
 - [ ] **Step 5: Ensure paid content is absent from public search, RSS, sitemap, previews, and fulfillment responses until allowed.**
@@ -1858,13 +1863,13 @@ git commit -m "feat(cms): add commerce monetization and membership extensions"
 - Consumes: extension kit, models, auth, jobs, mail, events, storage.
 - Produces: community and education domain modules with sanitized user-generated content.
 
-- [ ] **Step 1: Implement `@kwiva/cms-community` comments, forums, directories, profiles, following, private messages, reputation, badges, and leaderboards.**
+- [ ] **Step 1: Implement `@kwivajs/cms-community` comments, forums, directories, profiles, following, private messages, reputation, badges, and leaderboards.**
 - [ ] **Step 2: Sanitize and validate all community-submitted content and reject unsafe URLs.**
-- [ ] **Step 3: Implement `@kwiva/cms-events` events, calendars, recurring events, ticketing, and waitlists.**
-- [ ] **Step 4: Implement `@kwiva/cms-bookings` appointments, reservations, seating, venue, and restaurant booking modules.**
-- [ ] **Step 5: Implement `@kwiva/cms-directory` directories, classifieds, job boards, maps, search filters, and paid listings.**
-- [ ] **Step 6: Implement `@kwiva/cms-lms` courses, lessons, quizzes, grades, progress, certificates, enrollment, drip content, and reviews.**
-- [ ] **Step 7: Implement `@kwiva/cms-support` helpdesk, tickets, knowledge base, FAQ, status page, and chat adapters.**
+- [ ] **Step 3: Implement `@kwivajs/cms-events` events, calendars, recurring events, ticketing, and waitlists.**
+- [ ] **Step 4: Implement `@kwivajs/cms-bookings` appointments, reservations, seating, venue, and restaurant booking modules.**
+- [ ] **Step 5: Implement `@kwivajs/cms-directory` directories, classifieds, job boards, maps, search filters, and paid listings.**
+- [ ] **Step 6: Implement `@kwivajs/cms-lms` courses, lessons, quizzes, grades, progress, certificates, enrollment, drip content, and reviews.**
+- [ ] **Step 7: Implement `@kwivajs/cms-support` helpdesk, tickets, knowledge base, FAQ, status page, and chat adapters.**
 - [ ] **Step 8: Add tenant, ability, spam, and moderation tests for all user-generated modules.**
 - [ ] **Step 9: Run gates and commit.**
 
@@ -1886,15 +1891,15 @@ git commit -m "feat(cms): add community events bookings directory lms and suppor
 - Consumes: extension kit, mail, jobs, storage, auth, events, data, MCP.
 - Produces: marketing, protection, recovery, localization, and developer extension modules.
 
-- [ ] **Step 1: Implement `@kwiva/cms-marketing` newsletters, campaigns, popups, opt-ins, landing pages, A/B tests, social, and pixels as allowlisted descriptors.**
+- [ ] **Step 1: Implement `@kwivajs/cms-marketing` newsletters, campaigns, popups, opt-ins, landing pages, A/B tests, social, and pixels as allowlisted descriptors.**
 - [ ] **Step 2: Add `defineCmsWebhookTarget`, `defineCmsNotificationChannel`, inbound/outbound webhooks, bridges, API keys, and SCIM descriptors.**
-- [ ] **Step 3: Implement `@kwiva/cms-security` audit log, activity log, role manager, 2FA, captcha, login protection, headers, and scan adapters.**
+- [ ] **Step 3: Implement `@kwivajs/cms-security` audit log, activity log, role manager, 2FA, captcha, login protection, headers, and scan adapters.**
 - [ ] **Step 4: Implement GDPR, cookie consent, data export, erasure, consent log, retention policy, privacy dashboard, and age gate.**
-- [ ] **Step 5: Implement `@kwiva/cms-backup` backups, restore, migration, clone descriptors, maintenance mode, health checks, and log viewer.**
+- [ ] **Step 5: Implement `@kwivajs/cms-backup` backups, restore, migration, clone descriptors, maintenance mode, health checks, and log viewer.**
 - [ ] **Step 6: Require dry-run, checksum verification, confirmation, and audit for every restore and migration apply.**
-- [ ] **Step 7: Finish `@kwiva/cms-operations` cleanup, hints, cache policies, Core Web Vitals, accessibility checks, and environment badge.**
-- [ ] **Step 8: Implement `@kwiva/cms-developer` REST/MCP context, CLI commands, debug toolbar, query monitor, feature flags, block SDK, extension template, and codegen recipes.**
-- [ ] **Step 9: Finish `@kwiva/cms-multilingual` multi-site, network dashboard, and white-label modules.**
+- [ ] **Step 7: Finish `@kwivajs/cms-operations` cleanup, hints, cache policies, Core Web Vitals, accessibility checks, and environment badge.**
+- [ ] **Step 8: Implement `@kwivajs/cms-developer` REST/MCP context, CLI commands, debug toolbar, query monitor, feature flags, block SDK, extension template, and codegen recipes.**
+- [ ] **Step 9: Finish `@kwivajs/cms-multilingual` multi-site, network dashboard, and white-label modules.**
 - [ ] **Step 10: Run gates and commit.**
 
 ```bash
@@ -1977,7 +1982,7 @@ Extension checks:
 
 ## 9. Documentation and release updates
 
-- [ ] `docs/framework/06-package-map.md`: add `@kwiva/cms`, `@kwiva/cms-extension-kit`, all extension family packages, provider adapters, subpaths, ownership, engine seals, and dependency edges.
+- [ ] `docs/framework/06-package-map.md`: add `@kwivajs/cms`, `@kwivajs/cms-extension-kit`, all extension family packages, provider adapters, subpaths, ownership, engine seals, and dependency edges.
 - [ ] `docs/framework/07-feature-catalog.md`: add all CMS and extension factories with suffixes, folders, and generators.
 - [ ] `docs/framework/project-structure.md`: add `src/app/cms/*`, extension-specific app folders, and `src/config/cms*.ts` sections.
 - [ ] `docs/features/panel.md`: keep Panel as the opt-in engine underneath CMS and extension panels.
@@ -2063,7 +2068,7 @@ Core CMS decisions:
 Extension ecosystem decisions:
 
 - [ ] Final family package list, package names, and subpath boundaries.
-- [ ] Whether any catalog row should be promoted into `@kwiva/cms` core before CM9.
+- [ ] Whether any catalog row should be promoted into `@kwivajs/cms` core before CM9.
 - [ ] Initial provider adapters for payments, shipping, tax, SMS, push, and analytics.
 - [ ] Whether GraphQL is approved and which package owns the engine.
 - [ ] Exact extension config section naming convention.
@@ -2078,7 +2083,7 @@ Extension ecosystem decisions:
 
 CMS is complete when all of the following are true:
 
-1. `@kwiva/cms` is a separately installed package with `.`, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths.
+1. `@kwivajs/cms` is a separately installed package with `.`, `/content`, `/editor`, `/server`, `/render`, and `/build` subpaths.
 2. Panel is opt-in and embedded; CMS, extension families, and provider adapters are separate packages.
 3. Every public CMS and extension construct has a `defineX` factory and a `kwiva make:*` generator.
 4. The CMS and extension manifests are deterministic, validated, and additive-only.

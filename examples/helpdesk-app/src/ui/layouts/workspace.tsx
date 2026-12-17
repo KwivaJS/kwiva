@@ -1,4 +1,4 @@
-import type { LayoutProps } from "@kwiva/ui";
+import type { LayoutProps } from "@kwivajs/ui";
 
 import { AppHeader } from "#/ui/components/app-header";
 import { AppSidebar } from "#/ui/components/app-sidebar";

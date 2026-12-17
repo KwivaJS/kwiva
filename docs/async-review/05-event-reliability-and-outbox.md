@@ -12,28 +12,28 @@ Verified behavior:
    delivers **immediately** (`define-event-bus.ts:276-282`).
 3. A repo-wide search finds `setTransactionHook` only in its definition, the
    barrel and one test. **No framework or example wiring installs it.**
-4. `@kwiva/jobs` does not use that hook. `dispatch` reads core's ambient
+4. `@kwivajs/jobs` does not use that hook. `dispatch` reads core's ambient
    transaction directly (`currentTransactionId`, `onTransactionCommit`,
    `onTransactionRollback`) and defers `engine.enqueue` until commit
    (`jobs/src/job/dispatch.ts:100-126`).
-5. `@kwiva/data` establishes the ambient scope and, after the driver commits,
+5. `@kwivajs/data` establishes the ambient scope and, after the driver commits,
    runs registered callbacks (`data/src/runtime/transaction.ts:69-86`). Callback
    failures are logged, not retried (`logFlushError`, lines 32-36).
 
 Answers to the critical questions:
 
-| Question | Verified answer |
-| --- | --- |
-| Can an event be published even though its transaction rolled back? | **Yes.** Events are not transaction-buffered; any listener side effect (mail, HTTP, job dispatch) happens immediately, even inside a transaction that later rolls back. |
+| Question                                                                    | Verified answer                                                                                                                                                                               |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Can an event be published even though its transaction rolled back?          | **Yes.** Events are not transaction-buffered; any listener side effect (mail, HTTP, job dispatch) happens immediately, even inside a transaction that later rolls back.                       |
 | Can a committed transaction succeed while event publication silently fails? | **Yes, in two ways.** (a) The process can crash between commit and delivery. (b) A listener can throw after commit; the error is logged/returned but the business write is already committed. |
-| Is `afterCommit` reliable today? | **No.** It silently degrades to immediate delivery because no hook is installed. Even with the hook, the callback is in-memory and not durable. |
-| Does the jobs `afterCommit` path help events? | **No.** It is a separate mechanism and only defers job enqueue. |
+| Is `afterCommit` reliable today?                                            | **No.** It silently degrades to immediate delivery because no hook is installed. Even with the hook, the callback is in-memory and not durable.                                               |
+| Does the jobs `afterCommit` path help events?                               | **No.** It is a separate mechanism and only defers job enqueue.                                                                                                                               |
 
 ## 2. Transactional outbox
 
 ### Current state
 
-`@kwiva/jobs` ships the only outbox (`jobs/src/queue/outbox.ts`):
+`@kwivajs/jobs` ships the only outbox (`jobs/src/queue/outbox.ts`):
 
 - `OutboxRecord` contains `job: AnyJob` (live functions), `input`, queue,
   `runAt`, priority, timestamps.
@@ -41,23 +41,23 @@ Answers to the critical questions:
   in the repo.
 - `drainOutbox` publishes rows to the engine and removes them, then returns
   counts. Nothing schedules it.
-- There is no `@kwiva/events` outbox and no event-outbox record type.
+- There is no `@kwivajs/events` outbox and no event-outbox record type.
 
 ### Evaluation
 
-| Requirement | Current |
-| --- | --- |
-| Outbox schema | Job-shaped, non-serializable (`job` object) |
+| Requirement                  | Current                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| Outbox schema                | Job-shaped, non-serializable (`job` object)                |
 | Same-transaction persistence | Possible only if a caller supplies a DB store; none exists |
-| Outbox polling | No relay loop |
-| Event publication | No event outbox at all |
-| Delivery acknowledgement | Removal after enqueue |
-| Retry | None |
-| Duplicate publication | Possible (enqueue then crash before remove) |
-| Cleanup/retention | Immediate removal |
-| Dead-letter | None |
-| Multi-tenant isolation | No tenant column |
-| High-volume processing | `pending()` loads all rows by default |
+| Outbox polling               | No relay loop                                              |
+| Event publication            | No event outbox at all                                     |
+| Delivery acknowledgement     | Removal after enqueue                                      |
+| Retry                        | None                                                       |
+| Duplicate publication        | Possible (enqueue then crash before remove)                |
+| Cleanup/retention            | Immediate removal                                          |
+| Dead-letter                  | None                                                       |
+| Multi-tenant isolation       | No tenant column                                           |
+| High-volume processing       | `pending()` loads all rows by default                      |
 
 An in-memory after-commit callback is **not** equivalent to an outbox: it
 cannot survive a crash between COMMIT and delivery, and it has no retry.
@@ -66,14 +66,14 @@ cannot survive a crash between COMMIT and delivery, and it has no retry.
 
 Recommended split, respecting the package graph:
 
-1. **`@kwiva/events`** owns the event envelope, the `EventOutboxStore`
+1. **`@kwivajs/events`** owns the event envelope, the `EventOutboxStore`
    contract, and the relay contract (append in the same transaction; read
    pending; mark delivered/failed). It must not import SQL or jobs.
-2. **`@kwiva/data`** (the only SQL-writing package) provides a Postgres/PGLite
+2. **`@kwivajs/data`** (the only SQL-writing package) provides a Postgres/PGLite
    `EventOutboxStore` implementation and the migration, or an app supplies it.
 3. **The relay** is an execution concern. It can be a job/worker in
-   `@kwiva/jobs` driven by an injected event-relay driver (the same pattern as
-   the listener queue driver), or an app-owned worker. `@kwiva/events` stays
+   `@kwivajs/jobs` driven by an injected event-relay driver (the same pattern as
+   the listener queue driver), or an app-owned worker. `@kwivajs/events` stays
    independent.
 4. **Ordering key**: partition by aggregate/tenant so per-aggregate order is
    preserved; otherwise document unordered delivery.
@@ -106,16 +106,16 @@ Recommended minimum for integration events:
 
 ## 4. Findings
 
-| ID | Severity | Finding | Evidence |
-| --- | --- | --- | --- |
-| EV-01 | CRITICAL | No event persistence; crash after commit loses the event | `define-event.ts:171-174`; no event store in `packages/events` |
-| EV-02 | CRITICAL | `afterCommit` silently delivers immediately; hook never installed | `bus/transaction.ts:22-26`; grep |
-| EV-20 | CRITICAL | Events emitted inside a transaction are delivered before commit/rollback | no transaction buffering in `emit` |
-| EV-21 | HIGH | Only outbox is job-shaped, memory-backed, non-serializable and unscheduled | `jobs/src/queue/outbox.ts` |
-| EV-22 | HIGH | No event inbox, dedupe, or consumer processing state | absent |
-| EV-23 | MEDIUM | No dead-letter or failure retention for undeliverable events | absent |
-| EV-24 | MEDIUM | No tenant column in the outbox/consumer model | `OutboxRecord` |
-| EV-25 | POSITIVE | `defer()` gives discard-on-failure buffering inside one process | `bus/defer.ts`, `bus/ops.ts:98-106` |
+| ID    | Severity | Finding                                                                    | Evidence                                                       |
+| ----- | -------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| EV-01 | CRITICAL | No event persistence; crash after commit loses the event                   | `define-event.ts:171-174`; no event store in `packages/events` |
+| EV-02 | CRITICAL | `afterCommit` silently delivers immediately; hook never installed          | `bus/transaction.ts:22-26`; grep                               |
+| EV-20 | CRITICAL | Events emitted inside a transaction are delivered before commit/rollback   | no transaction buffering in `emit`                             |
+| EV-21 | HIGH     | Only outbox is job-shaped, memory-backed, non-serializable and unscheduled | `jobs/src/queue/outbox.ts`                                     |
+| EV-22 | HIGH     | No event inbox, dedupe, or consumer processing state                       | absent                                                         |
+| EV-23 | MEDIUM   | No dead-letter or failure retention for undeliverable events               | absent                                                         |
+| EV-24 | MEDIUM   | No tenant column in the outbox/consumer model                              | `OutboxRecord`                                                 |
+| EV-25 | POSITIVE | `defer()` gives discard-on-failure buffering inside one process            | `bus/defer.ts`, `bus/ops.ts:98-106`                            |
 
 ## 5. Required architectural decision (for doc 23)
 

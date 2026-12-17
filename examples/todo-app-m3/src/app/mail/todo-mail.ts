@@ -1,4 +1,4 @@
-import { Attachment, defineMail } from "@kwiva/mail";
+import { Attachment, defineMail } from "@kwivajs/mail";
 
 export type TodoNotice = {
   id: string;

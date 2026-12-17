@@ -8,7 +8,7 @@ import {
   runWithRequest,
   runWithTenant,
   type ExecutionMetadata,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { defineJob } from "./job";
 import { dispatch } from "./job";

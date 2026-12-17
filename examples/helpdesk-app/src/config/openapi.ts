@@ -1,4 +1,4 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 // `openapi` — read by the shared boot seam when mounting API docs.
 export default defineConfig({

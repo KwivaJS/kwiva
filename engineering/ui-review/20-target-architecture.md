@@ -1,6 +1,6 @@
 # 20 — Target Architecture (approved internal architecture)
 
-This is the final architecture for `@kwiva/ui`, reconciled with the existing
+This is the final architecture for `@kwivajs/ui`, reconciled with the existing
 implementation (report 17) and detailed enough to implement without repeating
 the audit.
 
@@ -232,7 +232,7 @@ tab; manifest per deploy.
 One register, augmented by `routes.gen.ts`:
 
 ```ts
-declare module "@kwiva/ui" {
+declare module "@kwivajs/ui" {
   interface RegisteredPages {
     "/posts/:id": {
       params: { readonly id: string };

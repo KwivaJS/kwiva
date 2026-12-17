@@ -3,7 +3,7 @@
 > The major subsystems of the greenfield framework: responsibility, interface,
 > implementation, lifecycle, errors, tests and performance notes.
 
-## 1. HTTP kernel (`@kwiva/http`)
+## 1. HTTP kernel (`@kwivajs/http`)
 
 **Responsibility.** Own the Bun request handler and the single dispatch path.
 **Interface.** `createHttpServer(options): HttpServer` with
@@ -46,7 +46,7 @@ headers/cookies/body; a staged-header map created only on first write.
 **Tests.** No `Response` allocated unless read; no closure per field; extension typing.
 **Performance.** One allocation per request (plus params on dynamic routes).
 
-## 5. Kernel (`@kwiva/core`)
+## 5. Kernel (`@kwivajs/core`)
 
 **Responsibility.** Compose an application instance.
 **Interface.** `defineApp`, `createApp`, `AppInstance`.
@@ -79,7 +79,7 @@ deterministic ordering.
 **Tests.** Overrides, scopes, disposal, cycle messages.
 **Performance.** Boot resolution; request instantiation is array-indexed.
 
-## 8. Data/query engine (`@kwiva/data`)
+## 8. Data/query engine (`@kwivajs/data`)
 
 **Responsibility.** Model IR → typed query → SQL → rows → instances.
 **Interface.** `defineModel`, `Post.query()`, `db.transaction`.

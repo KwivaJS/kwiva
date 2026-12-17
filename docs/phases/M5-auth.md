@@ -1,6 +1,6 @@
 # M5 — Auth
 
-**Goal:** `@kwiva/auth` package: `AuthConfig` section type, sessions, `requireAuth`, `definePolicy`, `useSession` — plus the upgrade batches: the authorization API (`defineGate`, ambient `authorize`/`can`, `whereCan`, `useSession`-paired `useCan`) and the core identity flows (login/logout/register, session rotation, remember-me, rate limiting, `guestOnly`).
+**Goal:** `@kwivajs/auth` package: `AuthConfig` section type, sessions, `requireAuth`, `definePolicy`, `useSession` — plus the upgrade batches: the authorization API (`defineGate`, ambient `authorize`/`can`, `whereCan`, `useSession`-paired `useCan`) and the core identity flows (login/logout/register, session rotation, remember-me, rate limiting, `guestOnly`).
 
 **Depends on:** M2 (data), M3 (http).
 **Enables:** M4 (UI uses session).
@@ -47,7 +47,7 @@ the session management system (cookie-based, signed, httpOnly).
 
 - `docs/framework/11-server.md#sessions` — session mechanics
 - `docs/framework/11-server.md#auth-providers` — provider config
-- `docs/framework/06-package-map.md` — @kwiva/auth surface
+- `docs/framework/06-package-map.md` — @kwivajs/auth surface
 - `docs/framework/adr/ADR-0013-convention-based-assembly.md` — config-only
   auth section
 
@@ -148,7 +148,7 @@ feat(auth): implement definePolicy for authorization
 
 ### Documentation
 
-- `docs/framework/06-package-map.md` — @kwiva/auth surface
+- `docs/framework/06-package-map.md` — @kwivajs/auth surface
 
 ### Commit
 
@@ -172,7 +172,7 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changesets: `@kwiva/auth` — minor bump — "Gates, ambient authorization, login flows, session rotation, rate limiting."; `@kwiva/core` — patch — "Ambient auth scope + session remember flag."; `@kwiva/http` — patch — "Re-enter stashed auth scope around downstream pipeline phases; optional ctx.can."
+Create changesets: `@kwivajs/auth` — minor bump — "Gates, ambient authorization, login flows, session rotation, rate limiting."; `@kwivajs/core` — patch — "Ambient auth scope + session remember flag."; `@kwivajs/http` — patch — "Re-enter stashed auth scope around downstream pipeline phases; optional ctx.can."
 
 ### What DONE looks like
 
@@ -194,7 +194,7 @@ Create changesets: `@kwiva/auth` — minor bump — "Gates, ambient authorizatio
 - `packages/auth/src/guest-only.ts` exports `guestOnly`
 - `packages/auth/src/auth-controller.ts` exports `createAuthController`
   (`POST /auth/login`, `POST /auth/logout`, `POST /auth/register`)
-- Auth config schema integrated with `@kwiva/core`
+- Auth config schema integrated with `@kwivajs/core`
 - All type-check and pass tests
 - Engine-seal and graph gates pass
 - Changesets created
@@ -210,7 +210,7 @@ Create changesets: `@kwiva/auth` — minor bump — "Gates, ambient authorizatio
 short-circuits, `null` falls through), guest-aware rules (absent users reach
 the rule — Laravel `?User`), the policy registry (`PostPolicy` → `post` /
 `posts`, plural-tolerant, `policiesFromModules` for `defineApp` discovery),
-and the ambient scope (`runWithAuth` / `currentAuth` in `@kwiva/core` via
+and the ambient scope (`runWithAuth` / `currentAuth` in `@kwivajs/core` via
 `AsyncLocalStorage`; `requireAuth` establishes it, stashes it on the ctx,
 and attaches a bound `ctx.can`; the pipeline re-enters it around route
 hooks, resolvers, and the handler).
@@ -236,7 +236,7 @@ false).
 - `docs/framework/11-server.md#gates` — `defineGate` final surface
 - `docs/framework/11-server.md#checking-abilities` — ambient semantics
 - `docs/framework/07-feature-catalog.md#definegate` — entry
-- `docs/framework/06-package-map.md` — @kwiva/auth surface
+- `docs/framework/06-package-map.md` — @kwivajs/auth surface
 
 ### Commit
 

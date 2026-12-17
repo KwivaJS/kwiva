@@ -6,7 +6,7 @@
 // ambient tenant token, so the same URL under two tenants never collides. The
 // in-flight map has no facade around it, so it includes the tenant token.
 
-import { currentTenant } from "@kwiva/core";
+import { currentTenant } from "@kwivajs/core";
 
 import type { ResolvedCacheRule } from "./options";
 

@@ -1,7 +1,7 @@
 # ADR-AS-04 — Event dispatch semantics
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`
+- **Scope**: `@kwivajs/events`
 
 ## Context
 

@@ -4,7 +4,7 @@
 // Kwiva-typed `StorageAdapter`; no engine type is named here. Adapters are
 // created lazily on first use and released by `close()`.
 
-import { currentTenant, tenantKeyToken } from "@kwiva/core";
+import { currentTenant, tenantKeyToken } from "@kwivajs/core";
 
 import type {
   ResolvedDiskConfig,

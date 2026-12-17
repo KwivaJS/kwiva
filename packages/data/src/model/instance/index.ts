@@ -1,4 +1,4 @@
-// @kwiva/data — hydrated instance domain.
+// @kwivajs/data — hydrated instance domain.
 export { InstanceBase } from "./base";
 export type {
   AnyInstance,

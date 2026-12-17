@@ -1,7 +1,7 @@
 # Research — Elysia
 
 **Source**: https://elysiajs.com (docs: patterns, plugins, integrations, deploy) + https://github.com/elysiajs/elysia (repo tree, live research 2026-09-08)
-**Relevance**: **Reference only** (ADR-0003, ADR-0016) — models the structure and API philosophy of `@kwiva/http` (owned, zero dependency). Kwiva never imports `elysia`.
+**Relevance**: **Reference only** (ADR-0003, ADR-0016) — models the structure and API philosophy of `@kwivajs/http` (owned, zero dependency). Kwiva never imports `elysia`.
 
 ## Positioning
 
@@ -27,18 +27,18 @@ elysia/
 ```
 
 - Single package with deep subpath exports (`elysia/context`, `elysia/error`, `elysia/adapter/bun`, `elysia/universal`, `elysia/ws`, …); plugins are separate `@elysiajs/*` packages.
-- Kwiva mirrors the **tree** inside `packages/http/src` (context/compose/cookies/error/manifest/parse-query/formats/trace + controller/ middleware/ routes/ tasks/ ws/ type-system/ universal/ adapter/) and the **repo shape** (`example/`, `test/{functionality,types,node,cloudflare}`, `build.ts`, `knip.json`) — with many equal `@kwiva/*` packages instead of one (ADR-0017).
+- Kwiva mirrors the **tree** inside `packages/http/src` (context/compose/cookies/error/manifest/parse-query/formats/trace + controller/ middleware/ routes/ tasks/ ws/ type-system/ universal/ adapter/) and the **repo shape** (`example/`, `test/{functionality,types,node,cloudflare}`, `build.ts`, `knip.json`) — with many equal `@kwivajs/*` packages instead of one (ADR-0017).
 - kwiva test-suite split adopts the same four-way structure (`application/02`).
 
 ## Core Concepts (what `defineController` mirrors)
 
 - **Instance/state/macro**: `.state()`, `.decorate()`, `.resolve()` per-request context; `.use()` for plugins. → Kwiva: `defineApp` state/decorate/resolve; `definePlugin`.
-- **Lifecycle**: `onRequest`, `onParse`, `onTransform`, `onBeforeHandle`, `onAfterHandle`, `onResponse`, `onError`, `onStop` — the exact lifecycle `@kwiva/http` reimplements (app/controller/route scoped).
+- **Lifecycle**: `onRequest`, `onParse`, `onTransform`, `onBeforeHandle`, `onAfterHandle`, `onResponse`, `onError`, `onStop` — the exact lifecycle `@kwivajs/http` reimplements (app/controller/route scoped).
 - **Validation**: body/query/params/headers/cookie schemas via Standard Schema; typed `this` in handlers. → Kwiva: same stages, Valibot default (switchable).
 - **Macro**: reusable accessor bundles. → Kwiva: `defineApp > macros` + route-level keys.
 - **Mounting**: express-style and adapter mount patterns; `app.compile()` yields a web-standard handler. → Kwiva: `compose(app)` produces the `(Request) => Response` the engine consumes.
 - **OpenAPI**: `@elysiajs/openapi` auto-generates from route schemas + meta. → Kwiva: route manifest → OpenAPI 3.1.
-- **Eden**: treaty typed client, zero codegen, works server- & client-side. → Kwiva: `@kwiva/client` — same zero-codegen, type-level inference from the route manifest.
+- **Eden**: treaty typed client, zero codegen, works server- & client-side. → Kwiva: `@kwivajs/client` — same zero-codegen, type-level inference from the route manifest.
 
 ## Plugins (official — inform our plugin surface)
 
@@ -52,7 +52,7 @@ bearer, cors, cron, graphql-apollo/graphql-yoga, html, jwt, openapi, opentelemet
 - **Docker**: distroless base + binary; bake `--external pg` for instrumented libs; keep prod `node_modules`.
 - **Railway**: listen on `process.env.PORT ?? 3000`; hostname auto-0.0.0.0.
 
-## Better Auth Integration (pattern our `@kwiva/auth` mirrors)
+## Better Auth Integration (pattern our `@kwivajs/auth` mirrors)
 
 `app.mount(auth.handler)` + macro exposing session/context — Kwiva wires the Better Auth engine behind `defineAuth` + `requireAuth` middleware + typed `ctx.session`.
 
@@ -60,10 +60,10 @@ bearer, cors, cron, graphql-apollo/graphql-yoga, html, jwt, openapi, opentelemet
 
 ```ts
 // .kwiva/server.ts (generated) — the owned composition replaces Elysia's compile()
-import { app } from '../src/bootstrap/app'
-import { compose } from '@kwiva/http'
+import { app } from "../src/bootstrap/app";
+import { compose } from "@kwivajs/http";
 
-export default compose(app)   // (Request) => Response — consumed by the Nitro server entry
+export default compose(app); // (Request) => Response — consumed by the Nitro server entry
 ```
 
 ## Version Signals

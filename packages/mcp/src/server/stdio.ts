@@ -1,7 +1,7 @@
 // stdio transport (ADR-0021 D2/D6) — local child processes only. Unlike the
 // HTTP mount, `auth: "none"` is the only accepted mode here.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { runMcpStdio, type McpStdioOptions } from "../mcp/mcp-adapter";
 import type { McpStdioHandle } from "../contract/types";

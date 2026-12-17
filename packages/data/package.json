@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/data",
+  "name": "@kwivajs/data",
   "version": "1.0.0",
   "description": "Kwiva — defineModel, fluent typed query builder, migrations, seeders.",
   "type": "module",
@@ -35,8 +35,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@kwiva/core": "workspace:*",
-    "@kwiva/events": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/events": "workspace:*",
     "kysely": "^0.29.9",
     "pluralize": "^8.0.0"
   },

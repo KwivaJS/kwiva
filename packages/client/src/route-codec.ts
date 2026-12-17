@@ -9,8 +9,8 @@ import {
   KwivaError,
   type ErrorCode,
   type KwivaErrorOptions,
-} from "@kwiva/core/errors";
-import { isRecord } from "@kwiva/core/guards";
+} from "@kwivajs/core/errors";
+import { isRecord } from "@kwivajs/core/guards";
 
 /** Route call args (`{ params?; query?; body? }`). */
 type CodecArgs = Record<string, unknown>;

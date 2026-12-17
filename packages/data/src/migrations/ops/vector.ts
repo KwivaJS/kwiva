@@ -2,7 +2,7 @@
 // alias and `vectorIndex(...)` sugar over `createIndex` that picks the
 // operator class matching a distance metric.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { CreateExtensionOptions } from "./extensions";
 import { createExtension } from "./extensions";

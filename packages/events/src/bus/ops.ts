@@ -2,7 +2,7 @@
 // fakes. These operate on a narrow state view so the bus builder stays under
 // the file-size budget.
 
-import { afterResponse, createLogger } from "@kwiva/core";
+import { afterResponse, createLogger } from "@kwivajs/core";
 
 import type { EventEnvelope } from "../event/envelope";
 

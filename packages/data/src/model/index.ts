@@ -1,4 +1,4 @@
-// @kwiva/data — model domain: defineModel, field builder, registry, hooks.
+// @kwivajs/data — model domain: defineModel, field builder, registry, hooks.
 export { defineModel, boundOf } from "./define-model";
 export type {
   Model,

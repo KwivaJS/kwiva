@@ -69,7 +69,7 @@ required before v1.
 
 ## Acceptance criteria for v1 DX
 
-1. `bunx @kwiva/cli new my-app && cd my-app && bun install && bun run dev`
+1. `bunx @kwivajs/cli new my-app && cd my-app && bun install && bun run dev`
    serves a page without manual edits.
 2. A documented "standard bootstrap" contains exactly one recommended call path.
 3. `kwiva -h`, `kwiva help`, `kwiva list` behave as documented.

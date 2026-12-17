@@ -12,7 +12,12 @@
 // it. Jobs already dedupe through `defineJob({ unique })`; no jobs API is
 // added here.
 
-import { getCache, KwivaError, type Cache, type LockHandle } from "@kwiva/core";
+import {
+  getCache,
+  KwivaError,
+  type Cache,
+  type LockHandle,
+} from "@kwivajs/core";
 
 import type { HttpContext } from "../pipeline/context";
 import { defineMiddleware, type Middleware } from "./define-middleware";

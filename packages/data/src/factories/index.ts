@@ -1,4 +1,4 @@
-// @kwiva/data — factories domain: deterministic test data.
+// @kwivajs/data — factories domain: deterministic test data.
 export {
   defineFactory,
   makeFactoryApi,

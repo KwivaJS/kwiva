@@ -1,6 +1,6 @@
-import { useForm } from "@kwiva/client";
-import type { UseFormResult } from "@kwiva/client";
-import { definePage } from "@kwiva/ui";
+import { useForm } from "@kwivajs/client";
+import type { UseFormResult } from "@kwivajs/client";
+import { definePage } from "@kwivajs/ui";
 import { Lightbulb, Plus } from "lucide-react";
 import type { FormEvent } from "react";
 

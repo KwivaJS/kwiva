@@ -21,7 +21,7 @@ import {
   WorkspaceSwitcher,
   type Density,
   type ThemeMode,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 export interface PanelNavItem {
   readonly label: string;

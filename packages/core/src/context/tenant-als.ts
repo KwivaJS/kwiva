@@ -2,7 +2,7 @@
 //
 // `runWithTenant` establishes the resolved tenant for the dynamic extent of
 // `fn` (including async continuations created inside it). `tenancy`
-// middleware in @kwiva/http (M11a wiring) or the tenancy provider resolves
+// middleware in @kwivajs/http (M11a wiring) or the tenancy provider resolves
 // the id once per request and re-enters this scope; `cache`/`kv` read it to
 // prefix keys automatically (10-database.md#state-isolation).
 //

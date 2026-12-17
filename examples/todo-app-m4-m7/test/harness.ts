@@ -5,12 +5,12 @@
 // `requireAuth` middleware, but the engine is replaced by a cookie-seeded
 // lookup so no BA database schema is needed in the example.
 
-import { resetDefaultRegistry, type AuthInstance } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
-import { closeDatabase, resetRegistry } from "@kwiva/data";
-import { resetHub } from "@kwiva/http";
-import { resetTransport } from "@kwiva/mail";
-import { createHttpHelpers } from "@kwiva/testing";
+import { resetDefaultRegistry, type AuthInstance } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
+import { closeDatabase, resetRegistry } from "@kwivajs/data";
+import { resetHub } from "@kwivajs/http";
+import { resetTransport } from "@kwivajs/mail";
+import { createHttpHelpers } from "@kwivajs/testing";
 
 import { createTodoServer, type TodoServer } from "../src/bootstrap/server";
 

@@ -5,7 +5,7 @@
 // HTTP permission checker. Middleware reads the instance from app state, so
 // nothing is process-global.
 
-import type { AppContext } from "@kwiva/core";
+import type { AppContext } from "@kwivajs/core";
 
 import type { AuthConfig } from "./config/auth-config";
 import {

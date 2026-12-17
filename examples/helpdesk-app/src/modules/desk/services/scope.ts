@@ -1,4 +1,4 @@
-import { currentTenant, getCache, runWithTenant } from "@kwiva/core";
+import { currentTenant, getCache, runWithTenant } from "@kwivajs/core";
 
 /** Re-enter the ambient tenant scope for every tenant-owned data operation. */
 export function inTenant<T>(workspaceId: string, fn: () => T): T {

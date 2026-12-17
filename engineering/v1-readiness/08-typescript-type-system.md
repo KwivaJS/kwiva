@@ -37,7 +37,7 @@ no emit at root (`tsconfig.json:2-19`). This is a strong baseline.
 | `query` type inconsistency             | `HttpContext.query: Record<string,string>` (`pipeline/context.ts:32-60`) vs `HttpInput.query: Record<string,unknown>` (`:24-30`) and cast at `:283` | Users get a narrower type than runtime guarantees; multi-value query params silently mistyped     |
 | Ambient service lookup                 | `loadService` relies on ALS or explicit context; `lookup` returns `undefined` on missing name (`define-service.ts:88-98`)                           | Type says `ServiceApi<F>` but runtime can throw; explicitness is good, but the API shape hides it |
 | Module-level ambient DB                | `dialect/kysely.ts:83-114`                                                                                                                          | Not a type issue, but defeats per-app typed DB injection                                          |
-| Browser/server seam by convention only | ADR decision 12.12: root `@kwiva/core` barrel is server-only; browser code must import `@kwiva/core/guards` / `/html`                               | A mis-import compiles and breaks at runtime/bundle time; no gate enforces it                      |
+| Browser/server seam by convention only | ADR decision 12.12: root `@kwivajs/core` barrel is server-only; browser code must import `@kwivajs/core/guards` / `/html`                           | A mis-import compiles and breaks at runtime/bundle time; no gate enforces it                      |
 | Introspection degrades to `unknown`    | `cli/codegen/introspect/` duck-typed Standard Schema; unknown shapes → `unknown`                                                                    | Acceptable degradation, but silent — users may not notice generated types are weak                |
 | Generated route ids                    | verb+counter unless `name` supplied (`define-controller.ts:318-326`)                                                                                | Duplicate-id runtime error is easy to hit when writing many GET routes                            |
 
@@ -53,7 +53,7 @@ no emit at root (`tsconfig.json:2-19`). This is a strong baseline.
    document single-value normalization and keep `Record<string,string>` end to
    end. Remove the `as Record<string,string>` cast. R-09.
 3. **P1 — Add a browser-import gate.** Extend the functionality suite to reject
-   imports of `@kwiva/core` root from browser-reachable packages. R-05.
+   imports of `@kwivajs/core` root from browser-reachable packages. R-05.
 4. **P2 — Emit an API reference from the barrel snapshot.** 30 entry points,
    23 factories — generated docs would remove the "where is this defined?"
    problem without duplicating prose.

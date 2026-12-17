@@ -2,7 +2,7 @@
 title: ADR-0108 — App feature modules
 status: Accepted
 date: 2026-12-09
-scope: @kwiva/core, @kwiva/http, @kwiva/testing, @kwiva/cli
+scope: @kwivajs/core, @kwivajs/http, @kwivajs/testing, @kwivajs/cli
 ---
 
 # ADR-0108 — App feature modules
@@ -19,7 +19,7 @@ ad-hoc wiring:
 3. How do two features avoid identity and route collisions?
 
 `docs/plans/modules.md` proposed app feature modules and explicitly rejected a
-new package: composition and discovery already live in `@kwiva/core`
+new package: composition and discovery already live in `@kwivajs/core`
 (ADR-0009, ADR-0013, ADR-0014), and every package above the kernel already
 depends on core.
 
@@ -27,9 +27,9 @@ depends on core.
 
 ### D1 — Modules are a core concept, not a package
 
-`defineModule` lives in `@kwiva/core` (app/modules domain). No `@kwiva/modules`
-or `@kwiva/modular` package is created. No engine, runtime, or dependency edge
-is added; `@kwiva/core` keeps zero `@kwiva/*` dependencies.
+`defineModule` lives in `@kwivajs/core` (app/modules domain). No `@kwivajs/modules`
+or `@kwivajs/modular` package is created. No engine, runtime, or dependency edge
+is added; `@kwivajs/core` keeps zero `@kwivajs/*` dependencies.
 
 A module is an app-local composition unit inside one Kwiva application. It is
 not a package, not a `defineApp` replacement, and not a runtime plugin system.
@@ -69,7 +69,7 @@ Scope is applied only where the consumer supports namespacing:
   CLI loaders with scoped diagnostics/ledger names.
 
 Duplicate final HTTP routes (`method + fullPath`) are rejected by
-`@kwiva/http`’s manifest after prefixes and auto-REST routes are assembled.
+`@kwivajs/http`’s manifest after prefixes and auto-REST routes are assembled.
 
 ### D5 — Additive, not a replacement
 
@@ -96,11 +96,11 @@ provider implementation work are deferred. Each needs its own ADR if pursued.
 ## Consequences
 
 - One composition path; no second package to version or depend on.
-- `@kwiva/core` grows additively (`defineModule`, `assembleModules`,
+- `@kwivajs/core` grows additively (`defineModule`, `assembleModules`,
   `discoverModules`, `discoverModuleUnits`, `discoverAppKind`, `moduleFolderFor`,
   `moduleRelativeFolder`, `loadAppDefinition`, `joinRoutePath`, module types).
-- `@kwiva/http` gains `assertUniqueRoutePaths` and consumes core’s
+- `@kwivajs/http` gains `assertUniqueRoutePaths` and consumes core’s
   `joinRoutePath`.
-- `@kwiva/testing` boot and `@kwiva/cli` generators/loaders become
+- `@kwivajs/testing` boot and `@kwivajs/cli` generators/loaders become
   module-aware.
 - Model const names remain globally unique; table prefixing stays out of scope.

@@ -1,6 +1,6 @@
-import { notFound, redirect } from "@kwiva/ui";
-import type { PageLoadContext } from "@kwiva/ui";
-import type { ServiceApi } from "@kwiva/core";
+import { notFound, redirect } from "@kwivajs/ui";
+import type { PageLoadContext } from "@kwivajs/ui";
+import type { ServiceApi } from "@kwivajs/core";
 
 import type { Role, WorkspaceView } from "#/app/contracts";
 import type { ActivityService } from "#/modules/desk/services/activity-service";

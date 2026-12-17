@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { PageHeader } from "@kwiva/ui-kit";
+import { PageHeader } from "@kwivajs/ui-kit";
 
 export function PanelPageHeader({
   title,

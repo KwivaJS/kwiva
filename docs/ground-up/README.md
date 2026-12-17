@@ -25,8 +25,8 @@ Every significant claim is tagged with one of:
 
 - 18 packages under `packages/`, 1,365 TS/TSX files, ~91,457 lines.
 - Bun 1.4.0, TypeScript 6.0.3 at the root, strict + `noUncheckedIndexedAccess`.
-- `@kwiva/http` depends on Elysia 2.0.0-rc.7; `@kwiva/data` on Kysely 0.29 and
-  PGlite 0.6; `@kwiva/auth` on Better Auth 1.7.30; `@kwiva/client` on Eden 2 rc.
+- `@kwivajs/http` depends on Elysia 2.0.0-rc.7; `@kwivajs/data` on Kysely 0.29 and
+  PGlite 0.6; `@kwivajs/auth` on Better Auth 1.7.30; `@kwivajs/client` on Eden 2 rc.
 - Working tree is dirty (172 modified, 124 deleted, 102 untracked files), so all
   analysis is against the working tree, not `HEAD`.
 

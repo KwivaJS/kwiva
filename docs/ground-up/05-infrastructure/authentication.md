@@ -1,6 +1,6 @@
 # Authentication
 
-> Session and identity architecture. Engine: Better Auth, sealed in `@kwiva/auth`.
+> Session and identity architecture. Engine: Better Auth, sealed in `@kwivajs/auth`.
 > Current state: complete server/policy/client surfaces, with engine types leaking.
 
 ## 1. Identity model
@@ -18,7 +18,7 @@ interface User {
 }
 ```
 
-Both are frozen additive contracts in `@kwiva/core`. Apps narrow `User` by
+Both are frozen additive contracts in `@kwivajs/core`. Apps narrow `User` by
 declaration merging, not by casting engine records.
 
 ## 2. Flow
@@ -88,7 +88,7 @@ export const requireAuth = defineMiddleware(async (ctx, next) => {
 });
 ```
 
-`guestOnly` is the inverse. Both are exported by `@kwiva/auth`, not by `http`.
+`guestOnly` is the inverse. Both are exported by `@kwivajs/auth`, not by `http`.
 
 ## 8. Plugin coverage
 

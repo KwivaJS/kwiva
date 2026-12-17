@@ -12,7 +12,7 @@ What must the manifest guarantee for correct, cacheable, secure deployments?
 
 ## Constraints
 
-Bun.build output only; values relative to the output directory; the host chooses the public prefix; no bundler inside `@kwiva/ui`.
+Bun.build output only; values relative to the output directory; the host chooses the public prefix; no bundler inside `@kwivajs/ui`.
 
 ## Considered options
 

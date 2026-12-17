@@ -11,7 +11,7 @@ Postgres semantics.
 - `getDb()` returns the ambient transaction or the ambient Kysely.
 - `transaction(fn)`:
   1. If an ambient transaction exists → `inSavepoint(existing, fn)`.
-  2. Else if a `@kwiva/core` transaction scope exists → run `fn` directly in
+  2. Else if a `@kwivajs/core` transaction scope exists → run `fn` directly in
      that scope (join the outer transaction).
   3. Else → `inRoot(fn)`.
 - `inRoot`: `runInTransaction(uuid, ...)`, `startTransaction().execute()`, run
@@ -21,8 +21,8 @@ Postgres semantics.
   release savepoint, adopt callbacks into the parent; on error rollback to
   savepoint, release, flush rollback callbacks, rethrow.
 
-`@kwiva/core` owns the callback scope (`packages/core/src/context/transaction-als.ts`):
-`onTransactionCommit` / `onTransactionRollback`, flushed by `@kwiva/data`.
+`@kwivajs/core` owns the callback scope (`packages/core/src/context/transaction-als.ts`):
+`onTransactionCommit` / `onTransactionRollback`, flushed by `@kwivajs/data`.
 Nested scopes are adopted by the parent on savepoint success.
 
 ## PGlite vs Bun SQL

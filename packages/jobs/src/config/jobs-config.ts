@@ -3,13 +3,13 @@
 // Hand-written validator (throws `TypeError`). Valibot is NOT imported:
 // the engine seal restricts it to core/http/client.
 //
-// Loader seam contract (owned by `@kwiva/core`, parallel track — do not
+// Loader seam contract (owned by `@kwivajs/core`, parallel track — do not
 // touch the loader here); end-to-end seam coverage happens at the joint gate:
 //   await loadConfig(dir, root, env, { jobs: validateJobsConfig })
 // Validators run per present section after env overrides. This module is
 // tested standalone against good/bad shapes.
 
-import { checkEnvRefs, type EnvRefs, isRecord } from "@kwiva/core";
+import { checkEnvRefs, type EnvRefs, isRecord } from "@kwivajs/core";
 
 /** Scheduler subsection of the jobs config. */
 export interface SchedulerConfig {

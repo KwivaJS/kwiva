@@ -81,8 +81,8 @@ side effects).
 
 ## P7. Engines are sealed
 
-**Rule.** Every external engine is imported by exactly one `@kwiva/*` package.
-App code imports only `@kwiva/*`. The engine's types never leak through public
+**Rule.** Every external engine is imported by exactly one `@kwivajs/*` package.
+App code imports only `@kwivajs/*`. The engine's types never leak through public
 barrels.
 
 **Rationale.** Replaceability. Elysia 2 is in RC today
@@ -93,7 +93,7 @@ without breaking app code.
 
 ## P8. The dependency graph is acyclic and directed
 
-**Rule.** `@kwiva/*` packages form a DAG. `core` depends on no `@kwiva/*`
+**Rule.** `@kwivajs/*` packages form a DAG. `core` depends on no `@kwivajs/*`
 package. Optional integrations are leaves. Nothing depends on the CLI.
 
 **Rationale (Verified).** Enforced by `test/functionality/graph.test.ts` today;
@@ -142,7 +142,7 @@ afterthought.
 Kwiva does not build its own validator in v1. Schemas are compiled/cached at
 route registration.
 
-**Rationale.** Interoperability without ownership; `@kwiva/http` already seals
+**Rationale.** Interoperability without ownership; `@kwivajs/http` already seals
 Valibot (`packages/http/package.json`).
 
 **Prevents.** A proprietary schema DSL and a second source of type truth.

@@ -2,7 +2,7 @@
 // shared Ticket*Mail templates and render every digest row.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
+import { MemoryTransport, resetTransport, setTransport } from "@kwivajs/mail";
 
 import {
   DeskTicketCreatedMail,

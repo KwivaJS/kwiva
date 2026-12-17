@@ -2,7 +2,7 @@
 title: ADR-0079 — Deployment parity and lazy assets
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/ui, @kwiva/cli
+scope: @kwivajs/panel, @kwivajs/ui, @kwivajs/cli
 ---
 
 # ADR-0079 — Deployment parity and lazy assets
@@ -25,11 +25,11 @@ modules, and the Panel chunk loads only when a panel route is hit. There is no
 separate Panel client entry.
 
 D3 — The build emits asset descriptors and `asset-manifest.gen.json` in the
-`@kwiva/ui` `AssetManifest` shape. Pages inject the entry and CSS from it, and
+`@kwivajs/ui` `AssetManifest` shape. Pages inject the entry and CSS from it, and
 Panel CSS is its own budgeted surface.
 
 D4 — No server specifier reaches the client (bundle-split gate), and the Panel
-root imports no `@kwiva/core` server barrel (browser-imports gate).
+root imports no `@kwivajs/core` server barrel (browser-imports gate).
 
 D5 — The §14.3 performance budgets apply: shell ≤120 KB gzip; first list route
 ≤220 KB; Panel CSS ≤30 KB; charts chunk ≤90 KB lazy; 1k-row table first paint

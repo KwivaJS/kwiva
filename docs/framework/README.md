@@ -15,7 +15,7 @@ change is documented before it is built.
 | `03-architecture-overview.md` | Layers, request flow, package topology                   |
 | `04-stack-decision.md`        | Engines and where each sits                              |
 | `05-responsibility-matrix.md` | Who owns what, engine by engine                          |
-| `06-package-map.md`           | Every `@kwiva/*` package and its surface                 |
+| `06-package-map.md`           | Every `@kwivajs/*` package and its surface               |
 | `07-feature-catalog.md`       | Every app-facing construct, with signatures              |
 | `08-use-cases.md`             | Who builds what with Kwiva                               |
 | `09-client.md`                | Typed client and data hooks                              |
@@ -37,8 +37,8 @@ Canonical auth reference: [`../auth.md`](../auth.md) (Better Auth engine,
 config, plugins, authorization bridge and migration notes).
 
 The M11 data-platform ADRs are `ADR-0018` (files-sdk storage, sealed in
-`@kwiva/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwiva/core`),
-`ADR-0020` (Postgres FTS), `ADR-0021` (MCP v2, sealed in `@kwiva/mcp`), and
+`@kwivajs/storage`), `ADR-0019` (Keyv-backed cache/KV in `@kwivajs/core`),
+`ADR-0020` (Postgres FTS), `ADR-0021` (MCP v2, sealed in `@kwivajs/mcp`), and
 `ADR-0022` (additive `search` block in the model IR). `ADR-0025` is the single
 numbering registry: Cloudflare owns ADR-0026–0038, Vercel 0039–0049, Cloud
 0050–0065, Panel 0066–0079 (the former Studio and Admin blocks, merged by
@@ -50,7 +50,7 @@ is accepted only when its ADR file exists.
 ## The docset in one paragraph
 
 Kwiva is a batteries-included TypeScript application framework that runs on
-Bun. Application code imports only `@kwiva/*`. Every app-facing construct is a
+Bun. Application code imports only `@kwivajs/*`. Every app-facing construct is a
 `defineX` factory: apps are assembled with `defineApp` (which discovers units
 from their default folders), routes and middleware
 with `defineController` and `defineMiddleware`, business logic with
@@ -63,9 +63,9 @@ packages: Elysia handles HTTP and routes (ADR-0011), Eden and TanStack Query
 back the typed client (ADR-0012), Kysely
 compiles the SQL (PGLite in dev, Bun.SQL against Postgres in production),
 evlog provides the logger. The data-platform wave adds files-sdk behind
-`@kwiva/storage`'s disk API, Keyv behind `@kwiva/core`'s cache/KV facades,
+`@kwivajs/storage`'s disk API, Keyv behind `@kwivajs/core`'s cache/KV facades,
 Postgres full-text search declared on models, and MCP v2 tools behind
-`@kwiva/mcp`.
+`@kwivajs/mcp`.
 
 ## Release planning
 

@@ -146,7 +146,7 @@ Organization (billing + identity)
 - [ ] Enable the managed WAF ruleset.
 - [ ] Create an Access policy for preview and staging hostnames.
 - [ ] Create rate-limit rules for `/auth/*`, `/mcp`, and admin routes.
-- [ ] Store the zone ID and API token as Cloud secrets for `@kwiva/cloudflare`.
+- [ ] Store the zone ID and API token as Cloud secrets for `@kwivajs/cloudflare`.
 
 **Phase C — project**
 

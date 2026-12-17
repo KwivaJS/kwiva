@@ -1,11 +1,11 @@
-// Auto-exposed model CRUD routes — mounts `@kwiva/data`'s `restRoutes()`
+// Auto-exposed model CRUD routes — mounts `@kwivajs/data`'s `restRoutes()`
 // specs on the Kwiva HTTP engine (`11-server.md#model-crud-auto-routes`). Each
 // spec becomes one Kwiva RouteDefinition so it travels the same pipeline as
 // controller routes: context, middleware, bindings, authorization and the
 // shared error envelope. Model-declared permissions are always enforced when
 // present; identity and tenant come from the request.
 
-import { currentTenant, type AppContext, type Resolver } from "@kwiva/core";
+import { currentTenant, type AppContext, type Resolver } from "@kwivajs/core";
 import {
   boundOf,
   registeredModels,
@@ -13,7 +13,7 @@ import {
   type RestRequest,
   type RestResponse,
   type RestRouteSpec,
-} from "@kwiva/data";
+} from "@kwivajs/data";
 
 type RestAccess = NonNullable<RestRequest["access"]>;
 
@@ -34,7 +34,7 @@ export interface RestAccessInput {
 }
 
 /**
- * Contributes extra access for a model without teaching `@kwiva/http` about
+ * Contributes extra access for a model without teaching `@kwivajs/http` about
  * the contributor's package (Panel supplies field policy and row scoping).
  */
 export type RestAccessContributor = (

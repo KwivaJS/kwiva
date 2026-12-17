@@ -22,11 +22,11 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
-  - @kwiva/events@0.2.0
-  - @kwiva/mail@0.2.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
+  - @kwivajs/events@0.2.0
+  - @kwivajs/mail@0.2.0
 
 ## 0.0.2
 
@@ -47,8 +47,8 @@
 - Updated dependencies [df47fd6]
 - Updated dependencies [c1148ef]
 - Updated dependencies [868888c]
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
-  - @kwiva/events@0.1.0
-  - @kwiva/http@0.1.0
-  - @kwiva/mail@0.1.0
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
+  - @kwivajs/events@0.1.0
+  - @kwivajs/http@0.1.0
+  - @kwivajs/mail@0.1.0

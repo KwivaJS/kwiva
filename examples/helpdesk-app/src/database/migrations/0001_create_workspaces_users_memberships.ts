@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /** Tenant roots, identities and memberships (columns mirror the model IRs). */
 export const createWorkspacesUsersMemberships = defineMigration(

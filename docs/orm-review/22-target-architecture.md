@@ -12,16 +12,16 @@
 6. PGlite and Bun SQL are independent paths under one grammar.
 7. Types describe actual runtime behavior.
 
-## Package responsibilities (v1, inside `@kwiva/data`)
+## Package responsibilities (v1, inside `@kwivajs/data`)
 
 ```mermaid
 graph TD
-  subgraph core["@kwiva/core"]
+  subgraph core["@kwivajs/core"]
     ir["IR types + FieldKind"]
     err["Errors"]
     als["Transaction ALS scope"]
   end
-  subgraph data["@kwiva/data"]
+  subgraph data["@kwivajs/data"]
     model["model/ defineModel, fields, IR compile, registry"]
     inst["instance/ hydrate, persist, dirty, serialize"]
     query["query/ builder, state, grammar, hydrate"]
@@ -45,7 +45,7 @@ graph TD
 
 ## Dependency graph rules
 
-- `core` has zero `@kwiva/*` dependencies.
+- `core` has zero `@kwivajs/*` dependencies.
 - `model` depends on core types only.
 - `query`/`instance`/`relations` depend on model + dialect types.
 - `dialect` is the only engine importer.

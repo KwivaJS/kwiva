@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { emitAuthPages } from "@kwiva/auth/pages";
-import { ensurePanelPages, installPanel } from "@kwiva/panel/build";
-import { bootAppFromRoot, type BootedRoot } from "@kwiva/testing/boot";
+import { emitAuthPages } from "@kwivajs/auth/pages";
+import { ensurePanelPages, installPanel } from "@kwivajs/panel/build";
+import { bootAppFromRoot, type BootedRoot } from "@kwivajs/testing/boot";
 
 // The example root: this file lives in `<root>/test/`.
 const root = fileURLToPath(new URL("../", import.meta.url));

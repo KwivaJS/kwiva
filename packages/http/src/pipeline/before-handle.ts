@@ -12,7 +12,7 @@ import {
   runWithContext,
   runWithRequest,
   type AppContext,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { Middleware } from "../middleware/define-middleware";
 import type { RouteDefinition } from "../controller/define-controller";

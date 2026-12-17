@@ -1,11 +1,11 @@
 // todo-app-m3 — the M3 stack end to end: HTTP controller (valibot
-// contracts via `@kwiva/http`'s `v`), TodoCreated events, mail notices,
-// and Scalar OpenAPI docs. App code imports only `@kwiva/*`.
+// contracts via `@kwivajs/http`'s `v`), TodoCreated events, mail notices,
+// and Scalar OpenAPI docs. App code imports only `@kwivajs/*`.
 import { describe, expect, test } from "bun:test";
 
-import { closeDatabase, resetRegistry } from "@kwiva/data";
-import { assertEmitted, fakeEvents, restoreEvents } from "@kwiva/events";
-import { resetTransport } from "@kwiva/mail";
+import { closeDatabase, resetRegistry } from "@kwivajs/data";
+import { assertEmitted, fakeEvents, restoreEvents } from "@kwivajs/events";
+import { resetTransport } from "@kwivajs/mail";
 
 import { createTodoServer } from "./src/bootstrap/server";
 import { TodoCreatedEvent } from "./src/app/events/todo-created";

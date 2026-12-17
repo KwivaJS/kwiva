@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger, KwivaError } from "@kwiva/core";
+import { createAppContext, createLogger, KwivaError } from "@kwivajs/core";
 
 import { createEventBus, type EventBus } from "../bus";
 import { defineEvent } from "../event/define-event";
@@ -296,9 +296,9 @@ describe("defineListener context and patterns", () => {
         return new Promise(() => undefined);
       },
     });
-    await expect(
-      listener.run({ roomId: "r", messageId: "m" })
-    ).rejects.toThrow("timed out");
+    await expect(listener.run({ roomId: "r", messageId: "m" })).rejects.toThrow(
+      "timed out"
+    );
     expect(signal?.aborted).toBe(true);
   });
 });

@@ -2,7 +2,7 @@
 // Wave 4). Works against any `FailedRegistry`; the process-global registry is
 // only the default.
 
-import type { Logger } from "@kwiva/core";
+import type { Logger } from "@kwivajs/core";
 
 import { dispatch } from "../job/dispatch";
 import type { Job } from "../job/definition";

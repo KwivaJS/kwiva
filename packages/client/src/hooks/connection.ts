@@ -9,7 +9,7 @@
 //
 // A live-socket registry feeds `useConnectionState`'s aggregate status.
 
-import { clamp, numeric } from "@kwiva/core/values";
+import { clamp, numeric } from "@kwivajs/core/values";
 
 import { getClientSnapshot } from "../client";
 import { buildRouteUrl } from "../route-codec";

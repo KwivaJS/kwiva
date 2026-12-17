@@ -62,7 +62,7 @@ route middleware → macro-expanded middleware.
 | `requestIdMiddleware`          | id propagation      | no random UUID if header present    |
 | `securityHeadersMiddleware`    | defaults            | HSTS, nosniff, frame options        |
 
-Auth middleware lives in `@kwiva/auth` (`requireAuth`, `guestOnly`).
+Auth middleware lives in `@kwivajs/auth` (`requireAuth`, `guestOnly`).
 
 ## 5. Error middleware
 

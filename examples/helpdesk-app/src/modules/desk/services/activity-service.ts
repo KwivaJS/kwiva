@@ -1,4 +1,4 @@
-import { defineService } from "@kwiva/core";
+import { defineService } from "@kwivajs/core";
 
 import type { ActivityView } from "#/app/contracts";
 import { Activity } from "#/modules/desk/models/activity";

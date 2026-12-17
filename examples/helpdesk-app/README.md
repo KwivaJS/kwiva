@@ -73,7 +73,7 @@ migrations, factories and seeders.
 
 ## Auth
 
-Better Auth is the only credentials/session engine (`@kwiva/auth`, mounted at
+Better Auth is the only credentials/session engine (`@kwivajs/auth`, mounted at
 `/api/auth`). The app's `users` table is a profile directory: `ProfileService`
 ensures one row per Better Auth identity, using the same id, so tickets,
 comments, memberships and activity keep relational FKs. Registration creates

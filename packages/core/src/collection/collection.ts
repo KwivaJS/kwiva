@@ -1,4 +1,4 @@
-// @kwiva/core — curated Collection entry point (ADR-0023). The core methods
+// @kwivajs/core — curated Collection entry point (ADR-0023). The core methods
 // live in `base.ts`; this file adds the flow/control and shape methods so each
 // file stays within the 400-line budget.
 

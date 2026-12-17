@@ -5,7 +5,7 @@
 // build`) augments `ClientRegister` with the app's routes:
 //
 // ```ts
-// declare module "@kwiva/client" {
+// declare module "@kwivajs/client" {
 //   interface ClientRegister {
 //     routes: typeof import("./route-tree.gen").RouteTree;
 //   }

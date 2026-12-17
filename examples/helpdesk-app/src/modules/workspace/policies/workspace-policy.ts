@@ -1,5 +1,5 @@
-import { definePolicy } from "@kwiva/auth";
-import type { User } from "@kwiva/core";
+import { definePolicy } from "@kwivajs/auth";
+import type { User } from "@kwivajs/core";
 
 /** Structural resource the workspace rules read. */
 export interface WorkspaceResource {
@@ -19,7 +19,7 @@ const owns = (user: MaybeUser, workspace?: WorkspaceResource): boolean =>
 
 /**
  * WorkspacePolicy — abilities `workspaces.<action>` / `workspace.<action>`
- * (plural-tolerant resolution in @kwiva/auth).
+ * (plural-tolerant resolution in @kwivajs/auth).
  *
  * Resource-less checks are coarse signed-in gates; `authorize` with a workspace
  * resource narrows update/manageMembers to its owner. Membership itself is a

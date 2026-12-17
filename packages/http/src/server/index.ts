@@ -1,4 +1,4 @@
-// @kwiva/http — server domain: AppServer lifecycle + route mounting.
+// @kwivajs/http — server domain: AppServer lifecycle + route mounting.
 export { createServer } from "./server";
 export type { AppServer, ServerOptions } from "./server";
 export { bootApp } from "./boot";

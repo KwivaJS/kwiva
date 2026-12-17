@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { ForbiddenError, runWithAuth, type User } from "@kwiva/core";
+import { ForbiddenError, runWithAuth, type User } from "@kwivajs/core";
 
 import { defineGate } from "./gate";
 import {

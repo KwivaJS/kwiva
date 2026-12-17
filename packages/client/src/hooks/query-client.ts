@@ -131,7 +131,7 @@ export function ssrQueryHeaders(
 }
 
 /**
- * The `QueryRendering` adapter `@kwiva/ui` consumes. Creating the adapter is
+ * The `QueryRendering` adapter `@kwivajs/ui` consumes. Creating the adapter is
  * the only place the renderer seam touches TanStack Query.
  */
 export function createQueryRendering(): SsrQueryRendering {

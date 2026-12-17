@@ -6,7 +6,7 @@
 // in queue order. A failed post-commit op cannot roll back committed DDL —
 // the error names the migration and says so.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { MigrationCapability } from "./capability";
 import type { EngineInfo } from "./capability";

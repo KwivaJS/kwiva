@@ -1,7 +1,7 @@
 // `kwiva panel:install` — idempotent scaffold for the Panel layout and config.
-// The layout is a thin wrapper; the reference shell is `@kwiva/panel/layout`.
+// The layout is a thin wrapper; the reference shell is `@kwivajs/panel/layout`.
 
-import { bunExists, bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
+import { bunExists, bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
 
 import { panelBase, panelFolder } from "./pages";
 
@@ -11,9 +11,9 @@ function layoutSource(navFolder: string): string {
   return `// ${LAYOUT_MARKER}
 // Framework-managed: configure src/config/panel.ts, or run
 // \`kwiva publish panel-layout\` to eject this file and own it.
-// The reference anatomy lives in @kwiva/panel/layout.
-import { PanelLayout } from "@kwiva/panel/layout";
-import type { LayoutProps } from "@kwiva/ui";
+// The reference anatomy lives in @kwivajs/panel/layout.
+import { PanelLayout } from "@kwivajs/panel/layout";
+import type { LayoutProps } from "@kwivajs/ui";
 
 import {
   PANEL_BRAND,
@@ -38,8 +38,8 @@ export default function PanelLayoutRoute(props: LayoutProps) {
 `;
 }
 
-const CONFIG = `import { defineConfig } from "@kwiva/core";
-import type { PanelConfig } from "@kwiva/panel";
+const CONFIG = `import { defineConfig } from "@kwivajs/core";
+import type { PanelConfig } from "@kwivajs/panel";
 
 export default defineConfig<PanelConfig>({ enabled: true });
 `;

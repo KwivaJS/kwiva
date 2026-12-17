@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runWithTenant, tenantKeyToken } from "@kwiva/core";
+import { runWithTenant, tenantKeyToken } from "@kwivajs/core";
 
 import type { SearchParams, StorageAdapter } from "./contracts";
 import { Disk } from "./disk";

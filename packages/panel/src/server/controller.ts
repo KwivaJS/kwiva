@@ -6,7 +6,7 @@ import {
   defineController,
   type Controller,
   type ControllerBuilder,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import { PANEL_RPC_ROUTES } from "../core/rpc-routes";
 import type { PanelContext } from "./context";

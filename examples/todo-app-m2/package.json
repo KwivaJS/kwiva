@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*"
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.0"

@@ -2,15 +2,15 @@
 title: ADR-0142 — Audit trail ownership and integrity
 status: Accepted
 date: 2026-12-15
-scope: @kwiva/audit, @kwiva/panel, @kwiva/data
+scope: @kwivajs/audit, @kwivajs/panel, @kwivajs/data
 ---
 
 # ADR-0142 — Audit trail ownership and integrity
 
 ## Context
 
-`@kwiva/audit` exists as a package skeleton while the only working audit path
-lives inside `@kwiva/panel`: a Panel-internal `AuditSink`, a Panel-local
+`@kwivajs/audit` exists as a package skeleton while the only working audit path
+lives inside `@kwivajs/panel`: a Panel-internal `AuditSink`, a Panel-local
 `redactValue`, and a `panel_audit_events` collection with retention pruning.
 The Panel audit UI therefore consumes a sink that no other package can use, and
 a framework-level audit trail would have to duplicate the table, the redaction
@@ -23,17 +23,17 @@ redaction, a query API and a model preset, shared by the framework and Panel.
 
 ## Decision
 
-### D1 — `@kwiva/audit` owns the audit domain; Panel is a consumer
+### D1 — `@kwivajs/audit` owns the audit domain; Panel is a consumer
 
-`@kwiva/audit` owns the event contract (`AuditEvent`, `AuditInput`,
+`@kwivajs/audit` owns the event contract (`AuditEvent`, `AuditInput`,
 `AuditSubject`), redaction, diffing, hash chaining, the query API, retention
-pruning and the model preset. `@kwiva/panel` depends on it and re-exports only
+pruning and the model preset. `@kwivajs/panel` depends on it and re-exports only
 the UI-facing types; Panel keeps no sink implementation, no redaction copy and
 no audit table of its own.
 
 ### D2 — Exactly one audit table
 
-`auditModel()` in `@kwiva/audit` defines the single table, `audit_events`
+`auditModel()` in `@kwivajs/audit` defines the single table, `audit_events`
 (columns: tenant/actor/action/subject/changes/request metadata/`at`/`seq`/
 `prevHash`/`hash`, plus timestamps). Panel's `panel_audit_events` model is
 removed. Panel still mounts the audit units (`auditUnits()`) through
@@ -93,7 +93,7 @@ the audit package.
 
 `ModelOptions.audit` keeps its existing meaning (createdBy/updatedBy columns).
 The trail opt-in is `audited: true`. It is runtime metadata (not model IR):
-`@kwiva/data` forwards lifecycle events with the model identity, primary key,
+`@kwivajs/data` forwards lifecycle events with the model identity, primary key,
 and the pre-write snapshot for updates; `installModelAudit()` subscribes via
 `onModelEvent` and records `${Model}.created|updated|deleted` with diffs.
 Create records the new side, delete the old side, update both sides of changed
@@ -103,7 +103,7 @@ the initialized runtime (`initAudit`).
 ### D8 — Config section
 
 The `audit` section is a plain config section validated by
-`validateAuditConfig` in `@kwiva/audit`:
+`validateAuditConfig` in `@kwivajs/audit`:
 
 ```ts
 audit: {
@@ -125,9 +125,9 @@ snippet is reported with this task).
 
 - One audit table, one redaction path, one hash chain; Panel's audit UI, RPC,
   ops screen and retention all read/write the shared log.
-- `@kwiva/panel` no longer exports `AuditSink`/`createAuditSink`; consumers use
-  `AuditLog` from `@kwiva/audit`.
-- `@kwiva/data` gains the additive `audited` option and richer model-event
+- `@kwivajs/panel` no longer exports `AuditSink`/`createAuditSink`; consumers use
+  `AuditLog` from `@kwivajs/audit`.
+- `@kwivajs/data` gains the additive `audited` option and richer model-event
   metadata; the model IR is unchanged (the option is runtime-only).
 - Existing `panel_audit_events` data is not migrated (greenfield table rename
   to `audit_events`); the migration guide must mention it.

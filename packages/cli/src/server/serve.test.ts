@@ -19,7 +19,7 @@ describe("startApp", () => {
   test("boots an app root, listens, and drains on close", async () => {
     const root = mkdtempSync(join(tmpdir(), "kwiva-serve-"));
     try {
-      // The fixture imports `@kwiva/http`; resolve it from the CLI workspace.
+      // The fixture imports `@kwivajs/http`; resolve it from the CLI workspace.
       symlinkSync(
         join(import.meta.dir, "../../node_modules"),
         join(root, "node_modules"),
@@ -30,7 +30,7 @@ describe("startApp", () => {
       writeFileSync(
         join(controller, "welcome.ts"),
         [
-          'import { defineController } from "@kwiva/http";',
+          'import { defineController } from "@kwivajs/http";',
           "export const WelcomeController = defineController({",
           '  routes: (api) => { api.get("/", (ctx) => ctx.html("<h1>ok</h1>")); },',
           "});",

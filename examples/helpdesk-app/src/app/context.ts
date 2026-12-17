@@ -5,7 +5,7 @@
 // identity with `loadService(Foo, requireAppContext())`; no service-bag names
 // (which are module-scoped) and no `any` bag are used.
 
-import { KwivaError, type AppContext } from "@kwiva/core";
+import { KwivaError, type AppContext } from "@kwivajs/core";
 
 let bound: AppContext | undefined;
 

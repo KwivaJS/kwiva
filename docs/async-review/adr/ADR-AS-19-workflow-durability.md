@@ -1,7 +1,7 @@
 # ADR-AS-19 — Workflow durability
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`
+- **Scope**: `@kwivajs/workflows`
 
 ## Context
 

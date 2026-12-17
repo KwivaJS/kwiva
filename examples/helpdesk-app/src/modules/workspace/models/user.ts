@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 /** Profile directory row, keyed by the Better Auth user id (no credentials). */
 export const User = defineModel(

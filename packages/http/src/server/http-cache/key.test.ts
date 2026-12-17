@@ -1,7 +1,7 @@
 // Cache keys — method + path + allowlisted query/headers, tenant in-flight.
 
 import { describe, expect, test } from "bun:test";
-import { runWithTenant } from "@kwiva/core";
+import { runWithTenant } from "@kwivajs/core";
 
 import { inflightKey, responseCacheKey, shortHash } from "./key";
 import { resolveCacheRule } from "./options";

@@ -5,7 +5,7 @@
 import type { LinkProps } from "./index";
 import type { NeedsParams, RoutePath } from "./register";
 
-declare module "@kwiva/ui" {
+declare module "@kwivajs/ui" {
   interface RegisteredPages {
     "/": { params: {} };
     "/about": { params: {} };

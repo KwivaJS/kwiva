@@ -1,7 +1,7 @@
-import { emit } from "@kwiva/events";
-import { KwivaError, NotFoundError } from "@kwiva/core";
-import { defineService, getCache } from "@kwiva/core";
-import { transaction } from "@kwiva/data";
+import { emit } from "@kwivajs/events";
+import { KwivaError, NotFoundError } from "@kwivajs/core";
+import { defineService, getCache } from "@kwivajs/core";
+import { transaction } from "@kwivajs/data";
 
 import type {
   CommentView,

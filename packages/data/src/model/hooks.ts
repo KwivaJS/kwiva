@@ -4,7 +4,7 @@
 // carries the session/transaction and `payload` is the row(s) being operated
 // on. `before*` hooks may mutate the payload in place.
 
-import type { ModelHook } from "@kwiva/core";
+import type { ModelHook } from "@kwivajs/core";
 
 export type HookHandler = (
   ctx: HookContext,

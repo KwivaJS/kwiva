@@ -2,10 +2,10 @@
 // PGLite instance bounded; suites share the seeded in-process server.
 
 import { beforeAll, afterAll, describe, expect, test } from "bun:test";
-import { getTransport, type MemoryTransport } from "@kwiva/mail";
+import { getTransport, type MemoryTransport } from "@kwivajs/mail";
 
 import { boot, login, request, teardown } from "./harness";
-import type { BootedRoot } from "@kwiva/testing/boot";
+import type { BootedRoot } from "@kwivajs/testing/boot";
 
 let app: BootedRoot;
 

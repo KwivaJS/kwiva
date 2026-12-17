@@ -1,4 +1,4 @@
-# @kwiva/mcp
+# @kwivajs/mcp
 
 ## 1.0.0
 
@@ -21,9 +21,9 @@
 
 ### Patch Changes
 
-- e4210f4: Seal `@standard-schema/utils` in `@kwiva/core`, re-export `getDotPath` and
+- e4210f4: Seal `@standard-schema/utils` in `@kwivajs/core`, re-export `getDotPath` and
   `SchemaError`, and use the official issue-path helper in `issuesToFields`.
-  `@kwiva/mcp` now folds Standard Schema issues through the core seam instead of
+  `@kwivajs/mcp` now folds Standard Schema issues through the core seam instead of
   its own path formatter.
 - Update all runtime and toolchain package pins to their latest versions.
   `@elysia/eden` moves to `2.0.0-rc.2` to match the Elysia 2 RC server line;
@@ -33,7 +33,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -64,10 +64,10 @@
 - Updated dependencies [86c427a]
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
-  - @kwiva/core@1.0.0
-  - @kwiva/http@1.0.0
-  - @kwiva/auth@1.0.0
-  - @kwiva/data@1.0.0
+  - @kwivajs/core@1.0.0
+  - @kwivajs/http@1.0.0
+  - @kwivajs/auth@1.0.0
+  - @kwivajs/data@1.0.0
 
 ## 0.1.0
 
@@ -75,15 +75,15 @@
 
 - 511f51f: M11 data platform: storage, cache/KV, search and MCP.
 
-  `@kwiva/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
+  `@kwivajs/core` gains tenant-aware `cache`/`kv` facades over Keyv v6 with tag
   invalidation and single-flight `wrap`, plus additive model-IR search options and
-  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwiva/data` adds
+  new `STORAGE_*`/`SEARCH_NOT_CONFIGURED` error codes. `@kwivajs/data` adds
   `db.searchable(...)`, `.search()` with ranked/highlighted results and
-  `reindexSearch`. `@kwiva/storage` is a new package exposing disks over the
+  `reindexSearch`. `@kwivajs/storage` is a new package exposing disks over the
   sealed Files SDK (local/memory/s3/gcs/azure/vercel-blob, signed URLs, tenant
-  prefixes, fakes). `@kwiva/search` validates config and federates searches.
-  `@kwiva/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
-  audit semantics. `@kwiva/http` maps the new error codes and `@kwiva/cli` adds
+  prefixes, fakes). `@kwivajs/search` validates config and federates searches.
+  `@kwivajs/mcp` exposes model/controller tools over MCP v2 with policy, tenant and
+  audit semantics. `@kwivajs/http` maps the new error codes and `@kwivajs/cli` adds
   `storage:sync`, `storage:clear`, `search:reindex`, `mcp`, `mcp:print-config`,
   `doctor` and `make:mcp-tool`.
 
@@ -104,7 +104,7 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
-  - @kwiva/auth@0.2.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
+  - @kwivajs/auth@0.2.0

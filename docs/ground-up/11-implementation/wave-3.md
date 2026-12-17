@@ -50,7 +50,7 @@ Ownership: only `packages/core/src/store`, `packages/core/src/cache`,
    deprecated default for compatibility.
 2. Queued listeners dispatch through the jobs queue driver when installed; otherwise
    run in-process with a documented warning (no private retry loop duplicating jobs).
-3. Use `@kwiva/core`'s `retryDelay` instead of a local backoff implementation.
+3. Use `@kwivajs/core`'s `retryDelay` instead of a local backoff implementation.
 4. Install an `afterCommit` transaction hook (expose an installer; the data runtime
    wires it in a later wave) and test the immediate fallback.
 5. Tests: instance isolation, queued listener uses the driver, retry policy, afterCommit behavior, fakes.

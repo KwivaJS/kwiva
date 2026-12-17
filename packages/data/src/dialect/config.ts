@@ -1,4 +1,4 @@
-// Database + tenancy section types (owned by @kwiva/data).
+// Database + tenancy section types (owned by @kwivajs/data).
 //
 // `DatabaseConfig` is the `src/config/database.ts` section type;
 // `TenancyConfig` is the `src/config/tenancy.ts` section type

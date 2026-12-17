@@ -1,13 +1,13 @@
 // Storage bridge (ADR-0143): resolve a Disk or a disk name through
-// @kwiva/storage and write encoded bytes. No second storage engine exists.
+// @kwivajs/storage and write encoded bytes. No second storage engine exists.
 
-import { storage } from "@kwiva/storage";
+import { storage } from "@kwivajs/storage";
 import type {
   Disk,
   PutOptions,
   StorageBody,
   UploadResult,
-} from "@kwiva/storage";
+} from "@kwivajs/storage";
 
 import { ImageError } from "../image/errors";
 

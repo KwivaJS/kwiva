@@ -1,15 +1,15 @@
 // Composition root — registry, database, transports, event wiring, boot.
-// App code imports only `@kwiva/*`; schemas come from `@kwiva/http`'s `v`.
+// App code imports only `@kwivajs/*`; schemas come from `@kwivajs/http`'s `v`.
 
-import { createAppContext, createLogger } from "@kwiva/core";
-import { configureDatabase, migrate, resetRegistry } from "@kwiva/data";
-import { bootApp, createServer, type AppServer } from "@kwiva/http";
-import { MemoryTransport, resetTransport, setTransport } from "@kwiva/mail";
+import { createAppContext, createLogger } from "@kwivajs/core";
+import { configureDatabase, migrate, resetRegistry } from "@kwivajs/data";
+import { bootApp, createServer, type AppServer } from "@kwivajs/http";
+import { MemoryTransport, resetTransport, setTransport } from "@kwivajs/mail";
 
 import { migrations } from "../database/migrations";
 import { Todo } from "../app/models/todo";
 import { TodoController } from "../app/controllers/todo";
-import { getEventBus, installEventBus } from "@kwiva/events";
+import { getEventBus, installEventBus } from "@kwivajs/events";
 import { NotifyTeamListener } from "../app/listeners/notify-team";
 
 export interface TodoServer {

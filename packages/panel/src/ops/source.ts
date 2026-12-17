@@ -2,7 +2,7 @@
 // the app (or boot) supplies an adapter per screen, and a screen without one
 // renders a capability badge instead of pretending to have data.
 
-import { redactValue, type AuditLog } from "@kwiva/audit";
+import { redactValue, type AuditLog } from "@kwivajs/audit";
 
 import type { OpsScreen } from "./screens";
 

@@ -1,5 +1,5 @@
-import { createLogger, loadService } from "@kwiva/core";
-import { defineListener, type ListenerContext } from "@kwiva/events";
+import { createLogger, loadService } from "@kwivajs/core";
+import { defineListener, type ListenerContext } from "@kwivajs/events";
 
 import { ActivityService } from "#/modules/desk/services/activity-service";
 import {

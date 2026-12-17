@@ -5,25 +5,25 @@
 
 ## Core / kernel
 
-| #    | Old                                             | New                                 | Sev    | Note                                          |
-| ---- | ----------------------------------------------- | ----------------------------------- | ------ | --------------------------------------------- |
-| B-01 | `createKernel()`                                | `createApp()`                       | High   | Kernel is an instance with lifecycle methods. |
-| B-02 | `bootAppFromRoot()` in `@kwiva/testing/boot`    | `bootApp()` in `@kwiva/core/kernel` | High   | Testing is no longer the boot seam.           |
-| B-03 | `AppContext.decorate` / `resolve` string bags   | typed `AppState` via augmentation   | Medium | No string-keyed context.                      |
-| B-04 | `RequestContext.context`                        | `RequestContext.app`                | Medium | Rename for clarity.                           |
-| B-05 | `defineService(factory)` returning `{ create }` | `defineService({ inject, use })`    | High   | Explicit dependencies.                        |
-| B-06 | Service name bound in a global WeakMap          | provider token identity             | High   | No global names.                              |
-| B-07 | `getCache()` / `initCache()` / `resetCache()`   | `app.cache` or `Cache` provider     | High   | Instance-scoped.                              |
-| B-08 | `getKv()` / `initKv()` / `resetKv()`            | `app.kv` or `Kv` provider           | High   | Instance-scoped.                              |
-| B-09 | `configureDatabase()` shim                      | app-owned database handle           | High   | Removed.                                      |
-| B-10 | `getPglite()` ambient pointer                   | database handle owned by instance   | Medium | Removed.                                      |
+| #    | Old                                             | New                                   | Sev    | Note                                          |
+| ---- | ----------------------------------------------- | ------------------------------------- | ------ | --------------------------------------------- |
+| B-01 | `createKernel()`                                | `createApp()`                         | High   | Kernel is an instance with lifecycle methods. |
+| B-02 | `bootAppFromRoot()` in `@kwivajs/testing/boot`  | `bootApp()` in `@kwivajs/core/kernel` | High   | Testing is no longer the boot seam.           |
+| B-03 | `AppContext.decorate` / `resolve` string bags   | typed `AppState` via augmentation     | Medium | No string-keyed context.                      |
+| B-04 | `RequestContext.context`                        | `RequestContext.app`                  | Medium | Rename for clarity.                           |
+| B-05 | `defineService(factory)` returning `{ create }` | `defineService({ inject, use })`      | High   | Explicit dependencies.                        |
+| B-06 | Service name bound in a global WeakMap          | provider token identity               | High   | No global names.                              |
+| B-07 | `getCache()` / `initCache()` / `resetCache()`   | `app.cache` or `Cache` provider       | High   | Instance-scoped.                              |
+| B-08 | `getKv()` / `initKv()` / `resetKv()`            | `app.kv` or `Kv` provider             | High   | Instance-scoped.                              |
+| B-09 | `configureDatabase()` shim                      | app-owned database handle             | High   | Removed.                                      |
+| B-10 | `getPglite()` ambient pointer                   | database handle owned by instance     | Medium | Removed.                                      |
 
 ## HTTP
 
 | #    | Old                                                         | New                                 | Sev    | Note                          |
 | ---- | ----------------------------------------------------------- | ----------------------------------- | ------ | ----------------------------- |
 | B-11 | `getElysia()` public                                        | removed                             | High   | No engine access.             |
-| B-12 | `@kwiva/http` re-exports data/events surfaces               | moved to owning packages            | Medium | Import from the owner.        |
+| B-12 | `@kwivajs/http` re-exports data/events surfaces             | moved to owning packages            | Medium | Import from the owner.        |
 | B-13 | `mountAutoRoutes()` in http                                 | `api.resource(Model)` or data-owned | High   | HTTP stops depending on data. |
 | B-14 | Wrong method → 404                                          | 405 with `Allow`                    | Low    | Correctness.                  |
 | B-15 | Output validation always on                                 | off in production by default        | Medium | Opt-in per route.             |
@@ -46,12 +46,12 @@
 
 ## Background
 
-| #    | Old                                  | New                       | Sev    | Note                  |
-| ---- | ------------------------------------ | ------------------------- | ------ | --------------------- |
-| B-27 | Synchronous `QueueEngine`            | async contract            | High   | Adapters must update. |
-| B-28 | Process-global default queue engine  | app-owned engine          | High   | Instance isolation.   |
-| B-29 | Events' private retry loop           | queued listeners via jobs | Medium | One retry policy.     |
-| B-30 | `@kwiva/workflows` in the v1 runtime | experimental/deferred     | Medium | Not in v1 criteria.   |
+| #    | Old                                    | New                       | Sev    | Note                  |
+| ---- | -------------------------------------- | ------------------------- | ------ | --------------------- |
+| B-27 | Synchronous `QueueEngine`              | async contract            | High   | Adapters must update. |
+| B-28 | Process-global default queue engine    | app-owned engine          | High   | Instance isolation.   |
+| B-29 | Events' private retry loop             | queued listeners via jobs | Medium | One retry policy.     |
+| B-30 | `@kwivajs/workflows` in the v1 runtime | experimental/deferred     | Medium | Not in v1 criteria.   |
 
 ## Auth / products
 

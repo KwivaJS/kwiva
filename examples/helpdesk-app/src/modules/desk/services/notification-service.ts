@@ -1,10 +1,10 @@
-import { defineService, loadService, type AppContext } from "@kwiva/core";
+import { defineService, loadService, type AppContext } from "@kwivajs/core";
 import {
   getTransport,
   MemoryTransport,
   setTransport,
   type Transport,
-} from "@kwiva/mail";
+} from "@kwivajs/mail";
 
 import type { TicketView } from "#/app/contracts";
 import { TicketService } from "./ticket-service";

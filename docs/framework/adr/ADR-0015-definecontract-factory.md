@@ -2,7 +2,7 @@
 title: ADR-0015 — defineContract, the request/response contract factory
 status: Accepted
 date: 2026-10-14
-scope: @kwiva/http
+scope: @kwivajs/http
 ---
 
 # ADR-0015 — defineContract, the request/response contract factory
@@ -154,6 +154,6 @@ framework needed the equivalent over contracts and raw object schemas.
   as far as the converter can read the structural shape.
 - Opaque vendors stay usable as plain contract sections; they are only
   rejected when a helper must introspect them.
-- `merge` and `omit` share their names with `@kwiva/core`'s object helpers;
+- `merge` and `omit` share their names with `@kwivajs/core`'s object helpers;
   the `mergeOf`/`omitOf` (and `partialOf`/`pickOf`) aliases are the
   collision-free spelling when both packages are imported together.

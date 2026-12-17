@@ -1,6 +1,6 @@
 // The Model class: instances via `new`, chainable DDL + hooks as statics.
 
-import type { ModelDefinition, ModelHook } from "@kwiva/core";
+import type { ModelDefinition, ModelHook } from "@kwivajs/core";
 
 import { createInstance } from "../instance";
 import { mergeHooks } from "../hooks";

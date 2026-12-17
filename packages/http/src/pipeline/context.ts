@@ -17,7 +17,7 @@ import {
   type RequestContextWith,
   type Session,
   type User,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { trackWaitUntil } from "./wait-until";
 

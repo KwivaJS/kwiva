@@ -1,7 +1,7 @@
 // Fixture app for route-tree codegen tests (NOT shipped — outside src/).
 import { createElement, type ReactElement } from "react";
 
-import type { LayoutProps } from "@kwiva/ui";
+import type { LayoutProps } from "@kwivajs/ui";
 
 export default function AdminLayout({
   children,

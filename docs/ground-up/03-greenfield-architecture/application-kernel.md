@@ -168,7 +168,7 @@ engines.
 
 ## 11. Open questions
 
-- **Q-K1.** Is the kernel one package (`@kwiva/core`) or two (`core` contracts +
+- **Q-K1.** Is the kernel one package (`@kwivajs/core`) or two (`core` contracts +
   `app` runtime)? The current answer is one; the greenfield answer is discussed in
   `07-greenfield-blueprint/package-architecture.md`.
 - **Q-K2.** Should discovery be runtime (startup scan) or build-time (generated

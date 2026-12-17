@@ -1,7 +1,7 @@
 // Queue engine contract (M6, batch 6.1; async-native in Wave 4).
 //
 // `QueueEngine` is the pluggable contract every driver implements (memory in
-// `memory.ts`, pg-boss in `@kwiva/jobs-pg-boss`). Every operation is async
+// `memory.ts`, pg-boss in `@kwivajs/jobs-pg-boss`). Every operation is async
 // natively: there is no synchronous contract with async hidden behind it.
 //
 // A record is stored once and then *leased*: a worker claims it for a bounded
@@ -9,7 +9,7 @@
 // dies, the lease expires and the record becomes runnable again (redelivery),
 // with the lost attempt recorded on the record.
 
-import type { ExecutionMetadata } from "@kwiva/core";
+import type { ExecutionMetadata } from "@kwivajs/core";
 
 import type { AnyJob } from "../job/definition";
 

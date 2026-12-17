@@ -19,7 +19,7 @@ remain the recorded plan; this docset is the proposed successor.
 | D2  | Cloud Armor is the required edge; Cloudflare is optional and customer-connected                         | Removes a mandatory third party while keeping a BYO-edge path                                         | `architecture.md` §6    |
 | D3  | Cloud SQL for PostgreSQL is the data plane; previews get their own database                             | Cloud SQL is the managed Postgres in GCP; branching is replaced by database-per-preview plus a reaper | `architecture.md` §7    |
 | D4  | Cloud Run services, worker pools, and jobs; GKE Autopilot + Sandbox for untrusted AI code               | Long-lived control plane and router, scale-to-zero previews, isolated builder execution               | `architecture.md` §8    |
-| D5  | Vertex AI Gemini is the default AI platform; `@kwiva/ai/providers` is the only LLM seam                 | Keeps model access out of framework runtime and MCP                                                   | `ai-platform.md`        |
+| D5  | Vertex AI Gemini is the default AI platform; `@kwivajs/ai/providers` is the only LLM seam               | Keeps model access out of framework runtime and MCP                                                   | `ai-platform.md`        |
 | D6  | Global external Application Load Balancer + Certificate Manager + Cloud DNS + Cloud CDN + IAP           | The GCP edge stack that replaces the Cloudflare slice                                                 | `deployment-runbook.md` |
 | D7  | Single region by default, a multi-region profile for Enterprise                                         | Most customers do not need active-passive in year one                                                 | `architecture.md` §11   |
 | D8  | Free / Pro / Team / Agency / Enterprise plans with per-project, per-seat, per-region, and usage pricing | One model that serves indie, team, agency, and enterprise segments                                    | `pricing-plans.md`      |
@@ -33,7 +33,7 @@ remain the recorded plan; this docset is the proposed successor.
 | `README.md`              | Scope, decisions, index, conventions                                                             |
 | `architecture.md`        | Logical and physical architecture, service map, request flows, tenancy, data, edge, multi-region |
 | `deployment-runbook.md`  | Phase-by-phase provisioning and deployment with commands and verification                        |
-| `ai-platform.md`         | Kwiva Cloud AI and `@kwiva/ai` on Vertex AI: packages, models, safety, evaluation, metering      |
+| `ai-platform.md`         | Kwiva Cloud AI and `@kwivajs/ai` on Vertex AI: packages, models, safety, evaluation, metering    |
 | `pricing-plans.md`       | Plans, features, per-* pricing, add-ons, overages, segments                                      |
 | `cost-analysis.md`       | Unit prices, assumptions, baseline and scale scenarios, margins, credit strategy                 |
 | `operations-security.md` | SLOs, observability, IAM, secrets, backups, DR, incident runbooks                                |
@@ -57,15 +57,15 @@ Reading order: `README` → `architecture` → `deployment-runbook` → `ai-plat
 
 ## 4. Hard rules carried over
 
-- App code imports only `@kwiva/*`. Google Cloud SDKs are imported only inside the
-  `@kwiva/*` packages that wrap them (`@kwiva/gcp`, `@kwiva/ai/providers`).
+- App code imports only `@kwivajs/*`. Google Cloud SDKs are imported only inside the
+  `@kwivajs/*` packages that wrap them (`@kwivajs/gcp`, `@kwivajs/ai/providers`).
 - Every app-facing construct is a `defineX` factory with a `make:` generator.
-- The `@kwiva/*` dependency graph stays acyclic.
+- The `@kwivajs/*` dependency graph stays acyclic.
 - The model IR remains frozen and additive-only.
 - Kwiva remains the identity authority for app users. IAP and Cloud Armor protect entry
   points; they never grant application roles.
 - No LLM call in framework runtime or MCP. Model calls live in the Cloud builder service
-  behind `@kwiva/ai/providers`.
+  behind `@kwivajs/ai/providers`.
 
 ## 5. What this docset does not cover
 
@@ -81,8 +81,8 @@ The replacement needs the following accepted ADRs before implementation:
 1. GCP as the v1 Cloud substrate.
 2. Cloud Armor as the required edge; customer-connected Cloudflare as an optional mode.
 3. Cloud SQL and database-per-preview replacing Neon branches.
-4. `@kwiva/gcp` package and the engine-seal amendment for Google Cloud SDKs.
-5. `@kwiva/ai` on Vertex AI.
+4. `@kwivajs/gcp` package and the engine-seal amendment for Google Cloud SDKs.
+5. `@kwivajs/ai` on Vertex AI.
 6. Multi-region and data-residency profile.
 
 See `migration.md` §3 for the proposed ADR text and the mapping from the old decisions.

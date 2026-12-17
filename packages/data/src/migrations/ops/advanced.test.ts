@@ -1,7 +1,7 @@
 // Advanced PostgreSQL migration ops on PGLite (+ CAPABILITY gating).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { sql } from "../../dialect/kysely";
 import { setupTestDb, teardownTestDb } from "../../tests/helpers";

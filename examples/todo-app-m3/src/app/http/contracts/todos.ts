@@ -1,7 +1,7 @@
 // Todo contracts — one `defineContract` per route (request validation +
 // response view). Imported by the controller; not a discovered unit.
 
-import { defineContract, v } from "@kwiva/http";
+import { defineContract, v } from "@kwivajs/http";
 
 const TodoView = v.object({
   id: v.string(),

@@ -16,8 +16,8 @@
 // Timezone: `timeZone` (wired from `JobsConfig.scheduler.timezone` at boot)
 // evaluates cron in that IANA zone's wall clock; unset means local time.
 
-import { createLogger } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { createLogger } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import { defineJob } from "../job/definition";
 import { dispatch } from "../job/dispatch";
@@ -254,7 +254,9 @@ async function tickCatchUp(
   if (previous === undefined) return false;
   const last = await storeCall(ctx, "lastRun", () => ctx.store.lastRun(id));
   if (last === undefined || last >= previous.getTime()) return false;
-  const claimed = await storeCall(ctx, "claim", () => ctx.store.claim(id, slot));
+  const claimed = await storeCall(ctx, "claim", () =>
+    ctx.store.claim(id, slot)
+  );
   if (claimed !== true) return false;
   return runTask(ctx, entry, now, slot);
 }

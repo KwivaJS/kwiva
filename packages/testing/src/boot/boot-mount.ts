@@ -1,8 +1,14 @@
 // Controller and server assembly helpers for the shared boot seam.
 
-import type { ConfigDefinition, UnitRegistry } from "@kwiva/core";
-import { initI18n, resetI18n, validateLocaleConfig } from "@kwiva/i18n";
+import type {
+  ConfigDefinition,
+  Kernel,
+  Resolver,
+  UnitRegistry,
+} from "@kwivajs/core";
+import { initI18n, resetI18n, validateLocaleConfig } from "@kwivajs/i18n";
 import {
+  bootApp,
   createHealthController,
   createServer,
   installServerFetch,
@@ -13,9 +19,26 @@ import {
   type AppServer,
   type Controller,
   type HealthCheckMap,
-} from "@kwiva/http";
+  type ManifestEntry,
+  type OpenAPIOptions,
+  type RestAccessContributor,
+} from "@kwivajs/http";
 
 import type { BootAppRootOptions } from "./boot-app-root";
+import { configureServerQueryClient } from "./query-client";
+
+/** Effective OpenAPI option: explicit wins, then `src/config/openapi.ts`. */
+export function openApiOption(
+  explicit: boolean | OpenAPIOptions | undefined,
+  config: ConfigDefinition
+): boolean | OpenAPIOptions | undefined {
+  if (explicit !== undefined) return explicit;
+  const section = config["openapi"];
+  if (section === undefined) return undefined;
+  if (section === false || section === true) return section;
+  if (typeof section === "object") return section as OpenAPIOptions;
+  return undefined;
+}
 
 export function isControllerLike(unit: unknown): boolean {
   return (
@@ -102,4 +125,41 @@ export function installServerFetchFor(server: AppServer): void {
     async (request) =>
       (await server.handle(request)) ?? new Response(null, { status: 404 })
   );
+}
+
+/** Mount discovered controllers, pages, models and OpenAPI docs. */
+export function mountApp(
+  server: AppServer,
+  kernel: Kernel,
+  controllers: Array<{ name: string; controller: Controller }>,
+  pagesController: Controller,
+  options: BootAppRootOptions,
+  models: object[] | undefined,
+  restAccess?: RestAccessContributor
+): ManifestEntry[] {
+  const openAPI = openApiOption(options.openAPI, kernel.config);
+  const manifest = bootApp(server, {
+    appCtx: kernel.appCtx,
+    macros: kernel.macros as never,
+    // App-declared resolvers are stored on the app context by the kernel
+    // (ADR-0138); the shared boot seam must forward them to every transport.
+    resolvers: Object.entries(kernel.appCtx.resolve) as Array<
+      [string, Resolver]
+    >,
+    controllers: [
+      ...controllers,
+      { name: "PagesController", controller: pagesController },
+      ...(options.extraControllers ?? []),
+    ],
+    ...(models !== undefined ? { models } : {}),
+    ...(options.enforceAutoRestPermissions !== undefined
+      ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
+      : {}),
+    ...(restAccess !== undefined ? { autoRestAccess: restAccess } : {}),
+    ...(openAPI !== undefined ? { openAPI } : {}),
+  });
+  // Server-side query hooks discovered during SSR call routes in-process
+  // through the client singleton; `createTestClient` may reconfigure it.
+  configureServerQueryClient(server, manifest);
+  return manifest;
 }

@@ -1,4 +1,4 @@
-# @kwiva/testing
+# @kwivajs/testing
 
 ## 1.0.0
 
@@ -49,19 +49,19 @@
   `make:listener` now writes to `src/app/listeners/`.
 - db3c281: v1 Phase 1 — release integrity, app-owned database, graceful shutdown (ADR-0136/0137).
 
-  - `@kwiva/core`: `AppContext.database?: DatabaseSeam` (structural, no new
-    `@kwiva/*` dependency). `DatabaseSeam` is additive.
-  - `@kwiva/data`: `getKysely()` resolves the app-owned handle from the current
+  - `@kwivajs/core`: `AppContext.database?: DatabaseSeam` (structural, no new
+    `@kwivajs/*` dependency). `DatabaseSeam` is additive.
+  - `@kwivajs/data`: `getKysely()` resolves the app-owned handle from the current
     app-context scope first; `configureDatabase()` becomes a deprecated shim.
-  - `@kwiva/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
+  - `@kwivajs/http`: `OpenAPIOptions.enabled` plus `openAPI: false` on `bootApp`;
     `AppServer.shutdown()` drains `waitUntil` work then stops Elysia.
-  - `@kwiva/testing`: `bootAppFromRoot` installs the configured database handle
+  - `@kwivajs/testing`: `bootAppFromRoot` installs the configured database handle
     and exposes `BootedRoot.shutdown()`; `src/config/openapi.ts` section;
     additive `WithAppContext.http` verb helpers.
-  - `@kwiva/cli`: published `files` now include `src` alongside `bin/kwiva`
+  - `@kwivajs/cli`: published `files` now include `src` alongside `bin/kwiva`
     (full packed-install proof and the rest of the package graph are in
     `v1-packaging.md`).
-  - `@kwiva/ui`: removed an unused `RouteTree` import.
+  - `@kwivajs/ui`: removed an unused `RouteTree` import.
   - Repo gates: `bun run ci` now runs lint and example typecheck/test; ratchet
     baselines no longer self-heal (`KWIVA_UPDATE_BASELINES=1` to create);
     browser-reachable core-root imports are gated.
@@ -78,21 +78,21 @@
   single string must narrow. The pinned Elysia beta still collapses repeated keys
   to the last value.
 
-- 4443d2e: Add `@kwiva/workflows`: durable, resumable workflows backed by OpenWorkflow
+- 4443d2e: Add `@kwivajs/workflows`: durable, resumable workflows backed by OpenWorkflow
   (ADR-0140). `defineWorkflow` ships with `kwiva make:workflow` and discovery
   from `src/app/workflows/`; the runtime initializes explicitly from
   `src/config/workflows.ts` (Postgres only — no SQLite backend), and
   `kwiva workflows:work` runs a Postgres-backed worker with graceful shutdown.
-  `@kwiva/core` learns the `workflows` unit kind and additive app registration;
-  `@kwiva/testing` validates the config section; `@kwiva/cli` gains the worker
+  `@kwivajs/core` learns the `workflows` unit kind and additive app registration;
+  `@kwivajs/testing` validates the config section; `@kwivajs/cli` gains the worker
   command and generator. The OpenWorkflow engine and its Postgres driver are
-  sealed inside `@kwiva/workflows`, and the test harness uses an in-memory
+  sealed inside `@kwivajs/workflows`, and the test harness uses an in-memory
   backend fake instead of any SQLite storage.
 
 ### Patch Changes
 
 - 6badfb6: Move framework runtime packages to Bun-native filesystem, path, and crypto
-  apis. Add shared Bun path/file helpers to `@kwiva/core`; replace Node builtins
+  apis. Add shared Bun path/file helpers to `@kwivajs/core`; replace Node builtins
   in runtime code with `Bun.file`, `Bun.write`, `Bun.Glob`, Web Crypto, and
   `Bun.CryptoHasher`. Public behavior and serialized formats are unchanged.
   Documented exceptions remain for `AsyncLocalStorage`, legacy `scrypt$` hashes,
@@ -102,10 +102,10 @@
   isolated query client per request, discovery-render the page tree so
   `useResource` / `useList` / `useInfiniteList` start their fetches, await them,
   and embed the dehydrated cache in the hydration seed; the browser restores it
-  through `ClientProvider` on first render. `@kwiva/ui` drives the lifecycle
+  through `ClientProvider` on first render. `@kwivajs/ui` drives the lifecycle
   through the opaque `QueryRendering` seam and injects `queryClient` /
-  `queryState` layout props, so TanStack Query stays sealed in `@kwiva/client`.
-  `@kwiva/client` adds `flushQueryClient`, `clearQueryCache`,
+  `queryState` layout props, so TanStack Query stays sealed in `@kwivajs/client`.
+  `@kwivajs/client` adds `flushQueryClient`, `clearQueryCache`,
   `createQueryRendering`, `ClientProviderProps`, and `SsrQueryRendering`; the
   shared boot seam configures the typed client in-process for server query
   calls. `kwiva new` generates `src/ui/layouts/root.tsx` with `ClientProvider`.
@@ -118,7 +118,7 @@
   API used by Kwiva's functionality gates.
 - db3c281: Publish fix: every package's `files` includes `src` so the `bun` export
   condition resolves from an installed tarball; `packages/cli/bin/kwiva` ships
-  with the CLI. `@kwiva/data` now declares PGLite as a runtime dependency (the
+  with the CLI. `@kwivajs/data` now declares PGLite as a runtime dependency (the
   dialect imports it unconditionally). `bun run verify:pack` packs all workspace
   packages, installs the CLI in a clean project, and runs `kwiva list`/`about`.
 - Updated dependencies
@@ -158,27 +158,27 @@
 - Updated dependencies [170b6d2]
 - Updated dependencies [4443d2e]
 - Updated dependencies
-  - @kwiva/core@1.0.0
-  - @kwiva/http@1.0.0
-  - @kwiva/auth@1.0.0
-  - @kwiva/client@1.0.0
-  - @kwiva/mail@1.0.0
-  - @kwiva/ui@1.0.0
-  - @kwiva/events@1.0.0
-  - @kwiva/jobs@1.0.0
-  - @kwiva/mcp@1.0.0
-  - @kwiva/storage@1.0.0
-  - @kwiva/data@1.0.0
-  - @kwiva/workflows@1.0.0
+  - @kwivajs/core@1.0.0
+  - @kwivajs/http@1.0.0
+  - @kwivajs/auth@1.0.0
+  - @kwivajs/client@1.0.0
+  - @kwivajs/mail@1.0.0
+  - @kwivajs/ui@1.0.0
+  - @kwivajs/events@1.0.0
+  - @kwivajs/jobs@1.0.0
+  - @kwivajs/mcp@1.0.0
+  - @kwivajs/storage@1.0.0
+  - @kwivajs/data@1.0.0
+  - @kwivajs/workflows@1.0.0
 
 ## 0.1.0
 
 ### Minor Changes
 
-- 511f51f: Introduce `@kwiva/testing`: `withApp` boots the real app in-process with a
+- 511f51f: Introduce `@kwivajs/testing`: `withApp` boots the real app in-process with a
   fresh-PGLite-per-test lifecycle (opt out with `db: false`),
   `createTestClient` configures the one client singleton over an in-process
-  transport, and `@kwiva/testing/boot`'s `bootAppFromRoot` is the shared boot
+  transport, and `@kwivajs/testing/boot`'s `bootAppFromRoot` is the shared boot
   seam (ADR-0024). Re-exports data's `defineFactory`/test helpers and the
   jobs/events fakes. No new engine dependencies.
 
@@ -207,12 +207,12 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
-  - @kwiva/http@0.2.0
-  - @kwiva/auth@0.2.0
-  - @kwiva/client@0.2.0
-  - @kwiva/events@0.2.0
-  - @kwiva/jobs@0.2.0
-  - @kwiva/mail@0.2.0
-  - @kwiva/ui@0.2.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
+  - @kwivajs/http@0.2.0
+  - @kwivajs/auth@0.2.0
+  - @kwivajs/client@0.2.0
+  - @kwivajs/events@0.2.0
+  - @kwivajs/jobs@0.2.0
+  - @kwivajs/mail@0.2.0
+  - @kwivajs/ui@0.2.0

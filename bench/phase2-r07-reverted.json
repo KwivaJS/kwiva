@@ -7,7 +7,7 @@
   "duration": "5s",
   "connections": "64",
   "runs": 5,
-  "bundle": "562.4 KB (entry only; @kwiva/* external)",
+  "bundle": "562.4 KB (entry only; @kwivajs/* external)",
   "summary": {
     "ping": {
       "medianRps": 32891.7,

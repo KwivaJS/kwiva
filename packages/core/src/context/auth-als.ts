@@ -7,7 +7,7 @@
 // `auth()->user()` ergonomics, but lexically scoped instead of global state.
 //
 // The `policies` bag is opaque here on purpose: the registry type lives in
-// `@kwiva/auth`, and core must not depend on auth (the package graph is
+// `@kwivajs/auth`, and core must not depend on auth (the package graph is
 // acyclic). Auth casts it to its own `PolicyRegistry`.
 
 import { createAsyncLocalStorage } from "./async-storage";
@@ -18,7 +18,7 @@ import type { User } from "./context";
 export interface AuthScope {
   /** Null = explicitly signed out; undefined = no auth ran for this scope. */
   user: User | null | undefined;
-  /** Opaque policy bag — interpreted by `@kwiva/auth`. */
+  /** Opaque policy bag — interpreted by `@kwivajs/auth`. */
   policies?: unknown;
   /** Opaque session bag — the auth engine's resolved session record. */
   session?: unknown;
@@ -28,7 +28,7 @@ export interface AuthScope {
   organizationId?: string;
   /** Role held in the active organization. */
   organizationRole?: string;
-  /** Opaque permission bag — interpreted by `@kwiva/auth`. */
+  /** Opaque permission bag — interpreted by `@kwivajs/auth`. */
   permissions?: unknown;
 }
 
@@ -46,7 +46,7 @@ export function currentAuth(): AuthScope | undefined {
 
 /**
  * Symbol key for carrying a scope on a request ctx object. Middleware that
- * establishes identity (e.g. `@kwiva/auth`'s `requireAuth`) stashes the
+ * establishes identity (e.g. `@kwivajs/auth`'s `requireAuth`) stashes the
  * scope here; the pipeline re-enters it around downstream phases (route
  * hooks, resolvers, handler) so ambient checks keep working after the
  * middleware step returns.

@@ -3,7 +3,7 @@
 // single byte ranges live here so every mount point shares the same traversal
 // and caching behavior.
 
-import { bunNormalizePath, bunResolvePath } from "@kwiva/core/bun-native";
+import { bunNormalizePath, bunResolvePath } from "@kwivajs/core/bun-native";
 
 import { etag } from "etag";
 import { fresh } from "fresh";

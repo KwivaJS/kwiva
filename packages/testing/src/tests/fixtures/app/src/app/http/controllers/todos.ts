@@ -1,4 +1,4 @@
-import { defineController } from "@kwiva/http";
+import { defineController } from "@kwivajs/http";
 
 import { Todo } from "../../models/todo";
 

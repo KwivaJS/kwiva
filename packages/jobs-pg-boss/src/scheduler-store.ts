@@ -5,7 +5,7 @@
 // expiry, so a crashed holder cannot block forever. Reuses the connection the
 // queue already owns (no second pool).
 
-import type { SchedulerStore } from "@kwiva/jobs";
+import type { SchedulerStore } from "@kwivajs/jobs";
 
 import type { PgBossLike } from "./engine";
 import { createTableBootstrap, requireDatabase } from "./sql";

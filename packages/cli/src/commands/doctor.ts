@@ -9,20 +9,20 @@ import {
   KwivaError,
   type CommandIO,
   type ConfigDefinition,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   configureDatabase,
   getDb,
   probeCapabilities,
   searchCapability,
   validateSearchConfig,
-} from "@kwiva/data";
-import { generateModelTools, validateMcpConfig } from "@kwiva/mcp";
+} from "@kwivajs/data";
+import { generateModelTools, validateMcpConfig } from "@kwivajs/mcp";
 import {
   initStorage,
   validateStorageConfig,
   type StorageConfig,
-} from "@kwiva/storage";
+} from "@kwivajs/storage";
 
 import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";

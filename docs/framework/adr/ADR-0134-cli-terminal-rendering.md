@@ -2,7 +2,7 @@
 title: ADR-0134 — CLI terminal rendering engines
 status: Accepted
 date: 2026-12-01
-scope: @kwiva/cli
+scope: @kwivajs/cli
 ---
 
 # ADR-0134 — CLI terminal rendering engines
@@ -16,13 +16,13 @@ and `twoColumnDetail` rows; `laravel/prompts` supplies `ask`, `secret`,
 `confirm`, `choice`, and `anticipate`. Kwiva 0.3 has none of this — its CLI
 writes raw strings with `console.log`.
 
-`@kwiva/cli` already declares `@clack/prompts` and `leven` as declared dependencies; the graph gate's
+`@kwivajs/cli` already declares `@clack/prompts` and `leven` as declared dependencies; the graph gate's
 `KNOWN_UNUSED` ratchet tolerated them until they became consumed. Rendering tables and color by hand is possible but
 would duplicate mature, well-tested behavior.
 
 ## Decision
 
-### D1 — Two new engines, sealed to `@kwiva/cli`
+### D1 — Two new engines, sealed to `@kwivajs/cli`
 
 - `yoctocolors` for ANSI styling. It already implements TTY detection and
   `NO_COLOR`/`FORCE_COLOR`; the CLI never writes raw escape sequences.

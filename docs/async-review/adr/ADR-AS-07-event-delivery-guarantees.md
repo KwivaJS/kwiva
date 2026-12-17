@@ -1,7 +1,7 @@
 # ADR-AS-07 — Event delivery guarantees
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`
+- **Scope**: `@kwivajs/events`
 
 ## Context
 
@@ -28,13 +28,13 @@ Consumers cannot reason about duplicates, loss or ordering.
 
 Option 3:
 
-| Path | Guarantee |
-| --- | --- |
-| `emit` (local) | At-most-once, awaited in-process |
-| `emitAsync` | At-most-once, best effort |
-| `publish` (durable) | At-least-once publication |
-| Durable + inbox | Effectively-once processing for idempotent consumers |
-| Ordered partition | Per-key order, no global order |
+| Path                | Guarantee                                            |
+| ------------------- | ---------------------------------------------------- |
+| `emit` (local)      | At-most-once, awaited in-process                     |
+| `emitAsync`         | At-most-once, best effort                            |
+| `publish` (durable) | At-least-once publication                            |
+| Durable + inbox     | Effectively-once processing for idempotent consumers |
+| Ordered partition   | Per-key order, no global order                       |
 
 Exactly-once end-to-end is explicitly out of scope.
 

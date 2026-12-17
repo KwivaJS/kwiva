@@ -2,7 +2,7 @@
 // (ADR-0021 D5). The adapter registers a pass-through display schema so this
 // is the single source of truth for argument validation.
 
-import { issuesToFields } from "@kwiva/core";
+import { issuesToFields } from "@kwivajs/core";
 
 import type {
   McpFieldMap,

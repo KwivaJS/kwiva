@@ -1,7 +1,7 @@
 // Envelope/seed builders for the route renderer. Kept in one module so the
 // v2 wire shapes cannot drift between the JSON and document representations.
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 import {
   PageBadRequest,

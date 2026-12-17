@@ -7,7 +7,7 @@ import {
   defineMiddleware,
   type HttpContext,
   type Middleware,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import {
   definePage,

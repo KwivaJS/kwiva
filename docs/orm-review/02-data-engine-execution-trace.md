@@ -155,7 +155,7 @@ post-commit ops (CONCURRENTLY/VACUUM). No advisory lock is taken
 
 ## 17. Raw SQL
 
-There is no public raw-SQL API from `@kwiva/data`'s barrel. Internal paths use
+There is no public raw-SQL API from `@kwivajs/data`'s barrel. Internal paths use
 the `sql` tag re-exported by `dialect/kysely.ts` (migrations, introspection).
 The builder exposes raw _identifiers_ (`join(table, ...)`, `SubQuery.from`,
 `select("column")`) but not raw expressions.

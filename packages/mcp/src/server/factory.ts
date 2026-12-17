@@ -11,8 +11,8 @@ import {
   type RateLimiter,
   type RateLimitWindow,
   type User,
-} from "@kwiva/core";
-import { can } from "@kwiva/auth";
+} from "@kwivajs/core";
+import { can } from "@kwivajs/auth";
 
 import type { ValidatedMcpConfig } from "../config/mcp-config";
 import type {

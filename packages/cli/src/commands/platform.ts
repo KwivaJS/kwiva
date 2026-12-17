@@ -8,7 +8,7 @@ import {
   KwivaError,
   type CommandIO,
   type ConfigDefinition,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   boundOf,
   configureDatabase,
@@ -16,18 +16,18 @@ import {
   probeSearch,
   reindexSearch,
   validateSearchConfig,
-} from "@kwiva/data";
+} from "@kwivajs/data";
 import {
   generateModelTools,
   type McpConfig,
   validateMcpConfig,
-} from "@kwiva/mcp";
-import { runStdio } from "@kwiva/mcp/server";
+} from "@kwivajs/mcp";
+import { runStdio } from "@kwivajs/mcp/server";
 import {
   initStorage,
   validateStorageConfig,
   type StorageConfig,
-} from "@kwiva/storage";
+} from "@kwivajs/storage";
 
 import { createOutput } from "../io/output";
 import { loadAppConfig } from "../server/config-sections";

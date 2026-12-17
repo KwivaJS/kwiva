@@ -2,7 +2,7 @@
 // Request scope established by the pipeline, so handlers can use Laravel-style
 // `redirect("/home")` without threading `ctx` through every call.
 
-import { KwivaError, request } from "@kwiva/core";
+import { KwivaError, request } from "@kwivajs/core";
 
 function requireRequest(): Request {
   const current = request();

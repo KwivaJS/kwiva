@@ -57,7 +57,7 @@ argument is passed.
 
 ```ts
 // src/modules/blog/module.ts
-import { defineModule } from "@kwiva/core";
+import { defineModule } from "@kwivajs/core";
 
 export const BlogModule = defineModule({ prefix: "/blog" });
 ```
@@ -170,7 +170,7 @@ and the client address is `ctx.ip`.
 
 Docs: `11-server.md#middleware-and-auth`, `11-server.md#built-in-middleware`.
 
-## Request-safety helpers (@kwiva/http)
+## Request-safety helpers (@kwivajs/http)
 
 `apiVersioning({ versions, defaultVersion })` resolves path → Accept →
 header → default and 400s unknown explicit versions; `apiVersion(ctx)` reads
@@ -188,7 +188,7 @@ A dependency probe for the liveness/readiness endpoints, discovered from
 `src/app/health/`. **Const names must end with the `Check` suffix.**
 
 ```ts
-import { databaseCheck, defineHealthCheck } from "@kwiva/http";
+import { databaseCheck, defineHealthCheck } from "@kwivajs/http";
 
 export const DatabaseCheck = defineHealthCheck(databaseCheck());
 ```
@@ -327,7 +327,7 @@ const Post = defineModel(
 );
 ```
 
-`ModelSearchOptions` (`@kwiva/core`) is
+`ModelSearchOptions` (`@kwivajs/core`) is
 `{ fields: ModelSearchField[]; language?: string }` with weights
 `"A" | "B" | "C" | "D"`; it is additive to the frozen model IR (`IR_VERSION`
 stays 1). See `#full-text-search`.
@@ -417,10 +417,10 @@ exactly as in normal queries, and `.get()`/`.first()`/`.count()`/`.paginate()`
 work unchanged. Searching a model without a `search` declaration throws a
 developer-facing `KwivaError` with code `SEARCH_NOT_CONFIGURED` (HTTP 500).
 
-`@kwiva/data` adds `validateSearchConfig` (validates `SearchConfig` —
+`@kwivajs/data` adds `validateSearchConfig` (validates `SearchConfig` —
 `{ engine: "postgres", language?: string }`), `searchAcross(models, term,
 limit?)`, and the `SearchConfig`/`SearchHit` types. `searchAcross` merges hits
-by normalized rank and never imports Kysely; `@kwiva/data` exports
+by normalized rank and never imports Kysely; `@kwivajs/data` exports
 `reindexSearch` for rebuilds. `kwiva search:reindex [model]` reindexes a
 searchable model's GIN index (all models when omitted).
 
@@ -428,7 +428,7 @@ Docs: `10-database.md#full-text-search`, `06-package-map.md#kwivasearch`.
 
 ## Vector search
 
-Optional pgvector storage and retrieval on `@kwiva/data` (ADR-0144):
+Optional pgvector storage and retrieval on `@kwivajs/data` (ADR-0144):
 
 | Surface                                           | Meaning                                                       |
 | ------------------------------------------------- | ------------------------------------------------------------- |
@@ -517,7 +517,7 @@ Docs: `11-server.md#gates`, `11-server.md#middleware-and-auth`.
 
 ## Identity flows (Better Auth)
 
-`@kwiva/auth` wraps Better Auth as its sole engine. The BA handler is mounted
+`@kwivajs/auth` wraps Better Auth as its sole engine. The BA handler is mounted
 at `basePath` (default `/api/auth`) by `createAuthRuntime(...).install(app,
 server)`; sign-up, sign-in, sign-out, password reset, magic links, email
 verification, 2FA, OAuth, API tokens and admin/organization management are
@@ -560,7 +560,7 @@ Docs: `12-ui.md#pages-and-server-rendering`, `12-ui.md#file-based-routing`,
 
 ## The client (configuration, not a factory)
 
-The typed client and data hooks ship from `@kwiva/client` as a **singleton**
+The typed client and data hooks ship from `@kwivajs/client` as a **singleton**
 built from the `client` section of `src/config/` (ADR-0013; engines Eden +
 TanStack Query, ADR-0012, ADR-0016). There is no `defineClient` — configure and import:
 
@@ -577,7 +577,7 @@ import {
   useInfiniteList,
   useForm,
   invalidate,
-} from "@kwiva/client";
+} from "@kwivajs/client";
 await client.PostsController.get({ params: { id } }); // typed input/output
 const posts = useList("PostsController.list", { query: { page: 1 } });
 const form = useForm({ title: "" });
@@ -629,7 +629,7 @@ first) and supports one-shot handlers; `hasListeners()`, `listenersOf()` and
 catalog name, `middleware` adds per-event interception, and `afterCommit` holds
 delivery until the injected transaction hook fires.
 
-`EventsConfig` (`@kwiva/events`) is the `src/config/events.ts` section type
+`EventsConfig` (`@kwivajs/events`) is the `src/config/events.ts` section type
 (`driver`, `prefix`, `discover`, `bus.middleware`). The framework installs one
 internal bus from it at boot; see ADR-0132.
 
@@ -666,7 +666,7 @@ in-process `afterResponse` retries. `unsubscribe()` detaches.
 
 ### Event broadcasting
 
-Declarative broadcasting on `defineEvent`, mapped onto `@kwiva/http`
+Declarative broadcasting on `defineEvent`, mapped onto `@kwivajs/http`
 channels by `broadcastEvent` (the events package stays transport-agnostic):
 
 ```ts
@@ -690,7 +690,7 @@ attach subscription policies via `channel(name).policy(...)`.
 ### Event fakes
 
 ```ts
-import { fakeEvents, assertEmitted, restoreEvents } from "@kwiva/events";
+import { fakeEvents, assertEmitted, restoreEvents } from "@kwivajs/events";
 
 fakeEvents(MessagePostedEvent);
 await MessagePostedEvent.emit({ roomId: "r", messageId: "m" });
@@ -705,7 +705,7 @@ no events records every bus emission, including those made through helpers.
 
 ### Event helpers
 
-Explicit imports from `@kwiva/events` (ADR-0023, ADR-0132):
+Explicit imports from `@kwivajs/events` (ADR-0023, ADR-0132):
 
 ```ts
 import {
@@ -716,7 +716,7 @@ import {
   listen,
   defer,
   eventBus,
-} from "@kwiva/events";
+} from "@kwivajs/events";
 
 await emit(MessagePostedEvent, { roomId: "r", messageId: "m" });
 await emitIf(condition, MessagePostedEvent, data);
@@ -730,7 +730,7 @@ await defer(async () => {
 
 `listenPattern(pattern, handler)` subscribes to wildcard catalog names;
 `eventList()` snapshots the catalog. HTTP broadcasting stays explicit in
-`@kwiva/http` (`broadcastEvent`, `emitAndBroadcast`).
+`@kwivajs/http` (`broadcastEvent`, `emitAndBroadcast`).
 
 ### defineJob
 
@@ -759,7 +759,7 @@ const SendEmailJob = defineJob({
 
 The const reference is the identity — no string name argument, no
 serialization keys (the memory engine holds refs). Dispatch and
-orchestration from `@kwiva/jobs`:
+orchestration from `@kwivajs/jobs`:
 
 ```ts
 await dispatch(SendEmailJob, { to: "ada@example.com" }); // enqueue → id
@@ -849,7 +849,7 @@ await WelcomeMail.to(user).send({ name: "Ada" });
 
 The const reference is the identity — no string name argument. `subject`
 accepts a string or a data-derived function; `render` returns the text body
-(helpers: `renderString`, `escapeHtml` from `@kwiva/mail`). `html`/`text`
+(helpers: `renderString`, `escapeHtml` from `@kwivajs/mail`). `html`/`text`
 alternatives and `markdown` sources (rendered with string components
 `mailButton`, `mailPanel`, `mailTable` — no JSX) build the HTML body.
 The envelope carries `from` (defaults to `MailConfig.from`), `cc`, `bcc`,
@@ -861,7 +861,7 @@ SMTP/Resend adapters):
 intent (in-process until M6), `.later(ms, data)` waits first; pass a
 transport per call or set the default with `setTransport()`. Empty recipients
 throw `ValidationError`; transport failures surface as typed `KwivaError`.
-`MailConfig` (`@kwiva/mail`) is the `src/config/mail.ts` section type; it names
+`MailConfig` (`@kwivajs/mail`) is the `src/config/mail.ts` section type; it names
 the transport and env vars (`env: { apiKey: "RESEND_API_KEY" }`) but never
 holds credentials.
 
@@ -887,7 +887,7 @@ Multi-channel notifications: one message, several channels. **Const names
 must end with the `Notification` suffix.**
 
 ```ts
-import { defineNotification } from "@kwiva/notifications";
+import { defineNotification } from "@kwivajs/notifications";
 
 export const InvoicePaidNotification = defineNotification({
   channels: ["mail", "database", "broadcast", "webhook"],
@@ -926,12 +926,12 @@ Provider packages implement internal builders, not app-facing `defineX`
 factories. App code selects them in `src/config/*.ts`; credentials stay in
 env vars or the Cloud secret store, and config names only the env keys:
 
-| Section                                   | Driver field | Adapter package                            |
-| ----------------------------------------- | ------------ | ------------------------------------------ |
-| `src/config/auth.ts`                      | `driver`     | `@kwiva/auth` (Better Auth)                |
-| `src/config/mail.ts`                      | `transport`  | `@kwiva/mail` (SMTP), `@kwiva/mail-resend` |
-| `src/config/cache.ts`, `src/config/kv.ts` | `driver`     | `@kwiva/store-redis`                       |
-| `src/config/jobs.ts`                      | `driver`     | `@kwiva/jobs-pg-boss`                      |
+| Section                                   | Driver field | Adapter package                                |
+| ----------------------------------------- | ------------ | ---------------------------------------------- |
+| `src/config/auth.ts`                      | `driver`     | `@kwivajs/auth` (Better Auth)                  |
+| `src/config/mail.ts`                      | `transport`  | `@kwivajs/mail` (SMTP), `@kwivajs/mail-resend` |
+| `src/config/cache.ts`, `src/config/kv.ts` | `driver`     | `@kwivajs/store-redis`                         |
+| `src/config/jobs.ts`                      | `driver`     | `@kwivajs/jobs-pg-boss`                        |
 
 `checkEnvRefs` rejects literal secrets and accepts only `UPPER_SNAKE` env var
 names. A public `defineX` allowlist and adapter deny-list are enforced by
@@ -942,13 +942,13 @@ names. A public `defineX` allowlist and adapter deny-list are enforced by
 These are configured facades, not `defineX` factories — like the client
 singleton, they are sections and imports (ADR-0018, ADR-0019).
 
-The storage singleton from `@kwiva/storage` is configured by
+The storage singleton from `@kwivajs/storage` is configured by
 `src/config/storage.ts` (`StorageConfig`: `default`, `disks`, and
 `tenant.scoped`/`prefix`, with drivers `local|memory|s3|gcs|azure|
 vercel-blob`):
 
 ```ts
-import { initStorage, storage, assetUrl } from "@kwiva/storage";
+import { initStorage, storage, assetUrl } from "@kwivajs/storage";
 
 initStorage({
   default: "uploads",
@@ -980,14 +980,14 @@ failures throw `StorageError` with codes `STORAGE_NOT_FOUND`,
 `kwiva storage:sync <from> <to> [--prune] [--dry-run]` moves disks and
 `kwiva storage:clear [disk] [--force]` empties one.
 
-Cache and KV live in `@kwiva/core` over sealed Keyv v6. The
+Cache and KV live in `@kwivajs/core` over sealed Keyv v6. The
 `src/config/cache.ts` and `src/config/kv.ts` sections select
 `memory|file(sqlite)|redis|postgres`; use `env: { url: "CACHE_URL" }` for
 connection details instead of embedding credentials. The process facades are
 `getCache()` and `getKv()`:
 
 ```ts
-import { getCache, getKv } from "@kwiva/core";
+import { getCache, getKv } from "@kwivajs/core";
 const cache = getCache();
 const kv = getKv();
 
@@ -1032,12 +1032,12 @@ Docs: `10-database.md#cache-and-kv`, `11-server.md#caching`,
 
 ## Image processing and conversions
 
-`@kwiva/image` (ADR-0143) wraps a sealed sharp engine. `image(source)` accepts
+`@kwivajs/image` (ADR-0143) wraps a sealed sharp engine. `image(source)` accepts
 a path, `Uint8Array`/`ArrayBuffer`, or `Blob` (`Bun.file` is a Blob) and is
 chainable:
 
 ```ts
-import { image } from "@kwiva/image";
+import { image } from "@kwivajs/image";
 
 const bytes = await image("./photo.jpg")
   .cover(128, 128)
@@ -1054,7 +1054,7 @@ conversions and returns `convert`/`store`; `useConversions` activates a
 registry for the standalone `convert`/`storeConversion` helpers:
 
 ```ts
-import { convert, defineConversions, useConversions } from "@kwiva/image";
+import { convert, defineConversions, useConversions } from "@kwivajs/image";
 
 const conversions = defineConversions({
   thumb: { width: 128, height: 128, fit: "cover", format: "webp", quality: 80 },
@@ -1075,7 +1075,7 @@ Kwiva identity; `options.name` is the stable durable identity in the backend;
 changing either while runs are in flight orphans those runs.
 
 ```ts
-import { defineWorkflow } from "@kwiva/workflows";
+import { defineWorkflow } from "@kwivajs/workflows";
 
 export const SendWelcomeEmailWorkflow = defineWorkflow(
   { name: "send-welcome-email" },
@@ -1138,12 +1138,12 @@ Docs: `06-package-map.md#kwivacli`.
 
 ## defineMcpTool
 
-A custom agent tool from `@kwiva/mcp` (ADR-0021). **Const names must end with
+A custom agent tool from `@kwivajs/mcp` (ADR-0021). **Const names must end with
 `Tool` suffix.** Custom tools are discovered from `src/app/mcp/tools/` (or an
 explicit `tools: [...]` array) and bound with `registerMcpTool`:
 
 ```ts
-import { defineMcpTool } from "@kwiva/mcp";
+import { defineMcpTool } from "@kwivajs/mcp";
 import * as v from "valibot";
 
 const DraftInvoiceEmailTool = defineMcpTool({
@@ -1165,13 +1165,13 @@ Every tool call re-enters the ambient auth and tenant scope, checks the
 tool results instead of HTTP 500s. The HTTP mount lives at `McpConfig.route`
 (default `/mcp`); `kwiva mcp` serves stdio and `kwiva mcp:print-config` prints
 an agent-side client config. Server-side helpers are exported from
-`@kwiva/mcp/server`.
+`@kwivajs/mcp/server`.
 
 Docs: `11-server.md#mcp`, `06-package-map.md#kwivamcp`, ADR-0021.
 
 ## definePanel* (proposed M12)
 
-`@kwiva/panel` supplies the single back-office surface that supersedes the
+`@kwivajs/panel` supplies the single back-office surface that supersedes the
 separate Studio and Admin plans. All 18 factories ship with matching `make:`
 generators (ADR-0009). Const names carry the suffix below; descriptors are
 discovered from their default folders and compiled into one `PanelManifest`.
@@ -1201,7 +1201,7 @@ Full contracts are in `docs/features/panel.md`.
 `definePanelScreen` is deliberately absent; screen overrides live on
 `definePanelResource`. `definePanelView` supports `table`, `board`, `timeline`,
 `gallery` and `split` only. There is no calendar view, page, field or widget.
-UI components and icons come from `@kwiva/ui-kit` and are not `defineX`
+UI components and icons come from `@kwivajs/ui-kit` and are not `defineX`
 constructs.
 
 Docs: `docs/features/panel.md`, `docs/features/ui-kit.md`,
@@ -1261,8 +1261,8 @@ They live in the package that owns the concern and are imported explicitly
 (ADR-0023). Strings are **not** ported: use `lodash-es` and `pluralize` instead.
 
 ```ts
-import { blank, collect, config, dataGet, now } from "@kwiva/core";
-import { redirect } from "@kwiva/http";
+import { blank, collect, config, dataGet, now } from "@kwivajs/core";
+import { redirect } from "@kwivajs/http";
 
 if (blank(dataGet(user, "profile.name"))) redirect("/onboarding");
 const adults = collect(users).where("age", ">=", 18).sortBy("name").all();
@@ -1271,7 +1271,7 @@ const adults = collect(users).where("age", ">=", 18).sortBy("name").all();
 ### Resilience helpers (ADR-0146)
 
 ```ts
-import { bulkhead, circuitBreaker } from "@kwiva/core";
+import { bulkhead, circuitBreaker } from "@kwivajs/core";
 
 const breaker = circuitBreaker("payments", { threshold: 5, resetMs: 30_000 });
 const gate = bulkhead("payments", { limit: 10, queue: 20 });
@@ -1302,14 +1302,14 @@ guarantee); drivers without them throw `KwivaError("CAPABILITY")`.
 | `Arr::get/set/has/pluck/dot/undot/…`                                              | `dataGet/dataSet/dataHas/…` + native `Object`/`Array`             | covered by data helpers + JS           |
 | `Str::*`, `str()`, `Stringable`                                                   | `lodash-es` (casing/truncate/deburr) + `pluralize` (inflection)   | deferred to npm                        |
 | `view`, `route`, `asset`, `csrf_field`, `old`                                     | app code / existing ctx helpers                                   | deferred                               |
-| `back`, `redirect`                                                                | `redirect`, `back`, `away` from `@kwiva/http`                     | implemented                            |
+| `back`, `redirect`                                                                | `redirect`, `back`, `away` from `@kwivajs/http`                   | implemented                            |
 | `cache`, `session` sugar                                                          | `ctx`-level APIs                                                  | deferred                               |
 | `bcrypt`, `encrypt`, `decrypt`                                                    | auth/crypto packages                                              | deferred                               |
 | `broadcast*`, `event`, `dispatch*`, `fake`, `report*`                             | domain packages                                                   | deferred                               |
 | `optional`, `once`, `literal`, `resolve`, `policy`, `validator`, `response`       | native JS / existing factories                                    | deferred                               |
 | `app`, `context`, `logger()` container                                            | `AppContext` / `ctx.context`                                      | deferred                               |
 | `class_uses_recursive`, `trait_uses_recursive`, `class_basename`                  | native JS reflection                                              | n/a                                    |
-| `e`, `htmlspecialchars`                                                           | `escapeHtml` from `@kwiva/core`                                   | implemented                            |
+| `e`, `htmlspecialchars`                                                           | `escapeHtml` from `@kwivajs/core`                                 | implemented                            |
 | `Benchmark`, `Lottery`, `Pipeline`, `Sleep`, `Timebox`, `URI`, deferred functions | —                                                                 | deferred                               |
 
 All 162 Collection methods, 24 higher-order messages and 128 fluent string
@@ -1319,7 +1319,7 @@ ADR-0023 §D4–D7.
 ## Audit trail (config section)
 
 `src/config/audit.ts` configures the framework audit trail (ADR-0142). There is
-no `defineX` factory: `@kwiva/audit` owns the contract and `@kwiva/panel`
+no `defineX` factory: `@kwivajs/audit` owns the contract and `@kwivajs/panel`
 consumes the same log.
 
 ```ts
@@ -1334,22 +1334,22 @@ export default {
 };
 ```
 
-| Surface                                       | Where                                                         |
-| --------------------------------------------- | ------------------------------------------------------------- |
-| `audit({ action, subject, changes, actor? })` | `@kwiva/audit`                                                |
-| `defineModel(..., { audited: true })`         | `@kwiva/data` (`audit` keeps its createdBy/updatedBy meaning) |
-| `createAuditLog` / `initAudit` / `pruneAudit` | `@kwiva/audit`                                                |
-| Panel audit explorer                          | `@kwiva/panel/server`                                         |
+| Surface                                       | Where                                                           |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `audit({ action, subject, changes, actor? })` | `@kwivajs/audit`                                                |
+| `defineModel(..., { audited: true })`         | `@kwivajs/data` (`audit` keeps its createdBy/updatedBy meaning) |
+| `createAuditLog` / `initAudit` / `pruneAudit` | `@kwivajs/audit`                                                |
+| Panel audit explorer                          | `@kwivajs/panel/server`                                         |
 
 ## Testing (harness, not a factory)
 
-`@kwiva/testing` is the in-process harness. Its surfaces are **harness
+`@kwivajs/testing` is the in-process harness. Its surfaces are **harness
 functions**, not app-facing constructs: no `defineX`/`make:` pair applies
 (coding-standard rule 5), but the package still has a package-map entry,
 this catalog entry, and tests (ADR-0024).
 
 ```ts
-import { withApp, defineFactory, fakeQueue } from "@kwiva/testing";
+import { withApp, defineFactory, fakeQueue } from "@kwivajs/testing";
 
 test(
   "create + list a todo",
@@ -1362,14 +1362,14 @@ test(
 );
 ```
 
-| Surface                                   | Purpose                                                                                                                                                                                                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `withApp(fn, options?)`                   | Boots the app in-process (config, discovery, controllers, pages, policies, DB), yields `{ server, handler, client, registry, config, manifest }`, then tears down every module global. Fresh PGLite by default; `db: false` opts out. Nested calls throw. |
-| `createTestClient(server, options?)`      | Configures the `@kwiva/client` singleton with the in-process `instance` transport; route map from options or the generated `route-tree.gen.ts`.                                                                                                           |
-| `@kwiva/testing/boot` → `bootAppFromRoot` | The shared boot seam used by `kwiva dev` and `withApp` (ADR-0024).                                                                                                                                                                                        |
-| Re-exports                                | `defineFactory` (`@kwiva/data`), `setupTestDb`/`teardownTestDb`/`truncateAll` (`@kwiva/data/testing`), `fakeQueue` (`@kwiva/jobs`), event fakes (`@kwiva/events`).                                                                                        |
+| Surface                                     | Purpose                                                                                                                                                                                                                                                   |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `withApp(fn, options?)`                     | Boots the app in-process (config, discovery, controllers, pages, policies, DB), yields `{ server, handler, client, registry, config, manifest }`, then tears down every module global. Fresh PGLite by default; `db: false` opts out. Nested calls throw. |
+| `createTestClient(server, options?)`        | Configures the `@kwivajs/client` singleton with the in-process `instance` transport; route map from options or the generated `route-tree.gen.ts`.                                                                                                         |
+| `@kwivajs/testing/boot` → `bootAppFromRoot` | The shared boot seam used by `kwiva dev` and `withApp` (ADR-0024).                                                                                                                                                                                        |
+| Re-exports                                  | `defineFactory` (`@kwivajs/data`), `setupTestDb`/`teardownTestDb`/`truncateAll` (`@kwivajs/data/testing`), `fakeQueue` (`@kwivajs/jobs`), event fakes (`@kwivajs/events`).                                                                                |
 
-Factories remain owned by `@kwiva/data` (`defineFactory`, F-DX-04 resolved) —
+Factories remain owned by `@kwivajs/data` (`defineFactory`, F-DX-04 resolved) —
 the harness re-exports them, it does not reimplement them.
 
 ## Appendix — construct ownership

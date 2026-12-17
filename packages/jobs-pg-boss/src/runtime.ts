@@ -11,13 +11,9 @@ import {
   type AnyJob,
   type JobRuntime,
   type SchedulerStore,
-} from "@kwiva/jobs";
+} from "@kwivajs/jobs";
 
-import {
-  createPgBossQueue,
-  type PgBossLike,
-  type PGliteLike,
-} from "./engine";
+import { createPgBossQueue, type PgBossLike, type PGliteLike } from "./engine";
 import { createPgBossFailedRegistry } from "./failed-registry";
 import { createPgBossOutboxStore } from "./outbox";
 import { createPgBossSchedulerStore } from "./scheduler-store";

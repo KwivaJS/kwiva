@@ -1,4 +1,4 @@
-// @kwiva/events — testing domain: event fakes and assertions.
+// @kwivajs/events — testing domain: event fakes and assertions.
 export {
   assertEmitted,
   assertEmittedTimes,

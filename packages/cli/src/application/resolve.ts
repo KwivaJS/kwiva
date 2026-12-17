@@ -1,6 +1,6 @@
 // Command resolution: exact name, alias, then did-you-mean (ADR-0133).
 
-import type { CommandDefinition } from "@kwiva/core";
+import type { CommandDefinition } from "@kwivajs/core";
 
 import { suggest } from "../io/error";
 import { commandName } from "../command/runner";

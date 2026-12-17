@@ -4,7 +4,7 @@
 // fails fast with a KwivaError so a bad store or retention value never reaches
 // the append path. Zero `retentionDays` means "keep forever".
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 export const AUDIT_STORES = ["database", "memory"] as const;
 

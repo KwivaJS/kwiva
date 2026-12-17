@@ -1,4 +1,4 @@
-# @kwiva/data
+# @kwivajs/data
 
 Persistence for Kwiva: models, a fluent typed query builder, migrations,
 seeders, factories and Postgres full-text search.
@@ -10,7 +10,7 @@ builder, never to a driver.
 ## Install
 
 ```bash
-bun add @kwiva/data
+bun add @kwivajs/data
 ```
 
 ## What it owns
@@ -35,7 +35,7 @@ bun add @kwiva/data
 ### Model
 
 ```ts
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 export const Post = defineModel((f) => ({
   id: f.id(),
@@ -86,7 +86,7 @@ generated `search_vector` column and GIN index in a migration;
 ### Migrations, seeders, factories
 
 ```ts
-import { defineMigration, defineSeeder, migrate, seed } from "@kwiva/data";
+import { defineMigration, defineSeeder, migrate, seed } from "@kwivajs/data";
 
 export const CreatePosts = defineMigration("create_posts", (db) => {
   db.createTable("posts", (t) => {
@@ -106,7 +106,7 @@ CLI drives them (`kwiva migrate`, `kwiva migrate:status`, `kwiva db:seed`).
 ### Transactions
 
 ```ts
-import { runInTransaction, transaction } from "@kwiva/data";
+import { runInTransaction, transaction } from "@kwivajs/data";
 
 await transaction(async (trx) => {
   await trx.insertInto("posts").values({ title: "Hello" }).execute();
@@ -117,7 +117,7 @@ await transaction(async (trx) => {
 
 ```ts
 // src/config/database.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   driver: env("DATABASE_DRIVER", "pglite"),
@@ -149,7 +149,7 @@ The URL must point at a **disposable** database: each test file resets the
 `validateSearchConfig`, `configureDatabase`, `closeDatabase`,
 `registeredModels`, `probeCapabilities`, `requireCapability`.
 
-Subpath export: `@kwiva/data/testing` (`setupTestDb`, `teardownTestDb`,
+Subpath export: `@kwivajs/data/testing` (`setupTestDb`, `teardownTestDb`,
 `truncateAll`, `registerFixtures`, `syncSchema`).
 
 ## Documentation

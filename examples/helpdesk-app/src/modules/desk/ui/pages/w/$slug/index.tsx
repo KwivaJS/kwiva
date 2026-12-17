@@ -1,4 +1,4 @@
-import { definePage, Link } from "@kwiva/ui";
+import { definePage, Link } from "@kwivajs/ui";
 import { CircleCheck, Clock, Inbox, Plus, Ticket } from "lucide-react";
 
 import type {

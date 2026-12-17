@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 import * as v from "valibot";
 
 import { file, files, formFile, formFiles } from "./file-schema";

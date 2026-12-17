@@ -1,7 +1,7 @@
-import { emailPassword, type AuthConfig } from "@kwiva/auth";
-import { defineConfig, env } from "@kwiva/core";
+import { emailPassword, type AuthConfig } from "@kwivajs/auth";
+import { defineConfig, env } from "@kwivajs/core";
 
-// `auth` — owned by @kwiva/auth. Login methods live in `providers`; `env` holds
+// `auth` — owned by @kwivajs/auth. Login methods live in `providers`; `env` holds
 // ENV VAR NAMES for secrets (checkEnvRefs enforces UPPER_SNAKE, never literals).
 export default defineConfig<AuthConfig>({
   appName: "helpdesk-app",

@@ -9,7 +9,7 @@
 // policy has no rule for the action. Throwing hooks/rules deny (fail closed),
 // and non-boolean results are treated as a denial.
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 import type { Policy } from "./define-policy";
 

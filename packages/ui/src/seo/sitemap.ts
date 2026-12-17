@@ -1,6 +1,6 @@
 // SEO — sitemap.xml + robots.txt helpers (R2b Wave 3).
 
-import { escapeHtml } from "@kwiva/core/html";
+import { escapeHtml } from "@kwivajs/core/html";
 
 export interface SitemapEntry {
   readonly path: string;

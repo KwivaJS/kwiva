@@ -6,7 +6,7 @@
 // indexes/foreign keys are removed. Extra tables and unmanaged objects are
 // reported, never dropped. Enum/search/pivot drift lives in `drift-relations`.
 
-import type { ModelDefinition, OnDeleteAction } from "@kwiva/core";
+import type { ModelDefinition, OnDeleteAction } from "@kwivajs/core";
 
 import { boundOf, resolveModel } from "../model/register";
 import { fkColumn } from "../query/naming";

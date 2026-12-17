@@ -1,4 +1,4 @@
-// @kwiva/core — async helpers (after-response task scope).
+// @kwivajs/core — async helpers (after-response task scope).
 export {
   afterResponse,
   flushAfterResponse,

@@ -4,7 +4,7 @@
 // AND before every execution attempt. The seam is structural (shape only)
 // so no schema-library dependency is required (Rule 2).
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type { AnyJob, Job } from "./definition";
 
@@ -20,10 +20,10 @@ export type StandardResult<T> =
 
 /**
  * Minimal structural Standard Schema contract. Any schema library
- * implementing `~standard` (e.g. Valibot via `@kwiva/http`'s `v`) satisfies
- * this interface without `@kwiva/jobs` depending on it.
+ * implementing `~standard` (e.g. Valibot via `@kwivajs/http`'s `v`) satisfies
+ * this interface without `@kwivajs/jobs` depending on it.
  *
- * `validate` returns `unknown` (the same seam `@kwiva/http` uses): schema
+ * `validate` returns `unknown` (the same seam `@kwivajs/http` uses): schema
  * libraries pin their own result unions, and a stricter signature here makes
  * real schemas unassignable (valibot's `StandardIssue.path` is wider than the
  * shape-only `StandardIssue` above). `validateJobInput` narrows the result.

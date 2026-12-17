@@ -5,12 +5,12 @@
 ### Configuration
 
 Databases are configured in `src/config/database.ts` — a plain typed section
-loaded by `@kwiva/core` (`defineDatabase` is gone; `@kwiva/data` owns
+loaded by `@kwivajs/core` (`defineDatabase` is gone; `@kwivajs/data` owns
 Kysely and the driver dialects per ADR-0010):
 
 ```ts
 // src/config/database.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   driver: "pglite", // 'pglite' (dev/test, default) | 'postgres' (production)
@@ -25,7 +25,7 @@ driver map is **Postgres-only**: `pglite` runs an embedded Postgres (zero
 setup — no service to install; `dataDir` omitted gives an in-memory instance)
 and `postgres` runs Bun.SQL against a real Postgres in production, taking
 `DATABASE_URL` (or `PG*` env vars) when `url` is omitted. Connection pooling,
-transactions, and query building are handled by `@kwiva/data`.
+transactions, and query building are handled by `@kwivajs/data`.
 
 ### Entities
 
@@ -65,7 +65,7 @@ const titles = await Post.pluck((f) => f.title);
 ```
 
 Queries are the only data-access surface app code touches; raw query
-access stays behind `@kwiva/data` helpers where needed.
+access stays behind `@kwivajs/data` helpers where needed.
 
 ### Transactions
 
@@ -104,7 +104,7 @@ root transaction only.
 
 ### Drivers and the engine boundary
 
-SQL and driver mechanics live inside `@kwiva/data` (ADR-0010, ADR-0009). The
+SQL and driver mechanics live inside `@kwivajs/data` (ADR-0010, ADR-0009). The
 only SQL compiler is Kysely; PGLite is the dev/test database and Bun.SQL the
 production database, each reached through one sealed dialect file. Apps:
 
@@ -130,7 +130,7 @@ Uses the entity name (no suffix). Each `defineModel` also automatically
 exposes REST endpoints at `/api/{pluralized-model-name}`:
 
 ```ts
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 const Post = defineModel((f) => ({
   id: f.id(),
@@ -357,7 +357,7 @@ explicit.
 
 ### Model IR and additive-only rule
 
-The IR emitted by the field builder is exported from `@kwiva/data` and is a
+The IR emitted by the field builder is exported from `@kwivajs/data` and is a
 frozen additive-only contract (ADR-0009). New field helpers, scopes, or hooks
 are additive; changing the core shape requires an ADR amendment before consumers
 build against it.
@@ -691,8 +691,8 @@ Postgres full-text search is the v1 engine (ADR-0020, ADR-0022). Both drivers
 are Postgres, so the same SQL runs in PGLite (dev/test) and Bun.SQL
 (production). There is no separate index server and no new engine import: the
 SQL, config validation, federated dispatch, and reindex all live in
-`@kwiva/data`, the only SQL-writing package. The former `@kwiva/search`
-package was folded into `@kwiva/data`.
+`@kwivajs/data`, the only SQL-writing package. The former `@kwivajs/search`
+package was folded into `@kwivajs/data`.
 
 ### Declaration
 
@@ -715,7 +715,7 @@ const Post = defineModel(
 ```
 
 `ModelSearchOptions` is `{ fields: ModelSearchField[]; language?: string }`
-from `@kwiva/core`, with weights `"A" | "B" | "C" | "D"`. Omitting `language`
+from `@kwivajs/core`, with weights `"A" | "B" | "C" | "D"`. Omitting `language`
 is not an error — `"english"` is materialized into the generated column.
 
 ### Migration
@@ -767,11 +767,11 @@ throws `KwivaError("SEARCH_NOT_CONFIGURED")` (HTTP 500).
 
 ### Federated search and reindex
 
-`@kwiva/data` exports `validateSearchConfig`, `searchAcross(models, term,
+`@kwivajs/data` exports `validateSearchConfig`, `searchAcross(models, term,
 limit?)`, and the `SearchConfig` / `SearchHit` types. `searchAcross` runs the
-per-model searches through `@kwiva/data`, merges by normalized rank, and
+per-model searches through `@kwivajs/data`, merges by normalized rank, and
 respects each model's tenant/policy pre-filter; it never imports Kysely.
-`@kwiva/data` exports `reindexSearch`; `kwiva search:reindex [model]` rebuilds
+`@kwivajs/data` exports `reindexSearch`; `kwiva search:reindex [model]` rebuilds
 the GIN index for one model or all searchable models. `kwiva doctor` reports a
 model that declares search but lacks a `search_vector` column (drift,
 non-fatal).
@@ -862,7 +862,7 @@ rolls back the most recent batch for local iteration.
 
 ### Drift
 
-`@kwiva/data` keeps the schema and the models honest:
+`@kwivajs/data` keeps the schema and the models honest:
 
 - `kwiva migrate:status` flags a pending generated change when models drift
   from applied migrations.
@@ -881,7 +881,7 @@ migration rather than issuing `ALTER TYPE ... ADD VALUE`.
 Seeders populate deterministic data for develop, staging, and CI:
 
 ```ts
-import { defineSeeder } from "@kwiva/data";
+import { defineSeeder } from "@kwivajs/data";
 
 export default defineSeeder(({ db }) => {
   const posts = await db.upsert(
@@ -905,7 +905,7 @@ export default defineSeeder(({ db }) => {
 `src/database/factories` holds factory definitions shared by seeders and tests:
 
 ```ts
-import { defineFactory } from "@kwiva/data";
+import { defineFactory } from "@kwivajs/data";
 
 export const postFactory = defineFactory(Post, (f) => ({
   title: f.sequence((n) => `Post ${n}`),
@@ -923,13 +923,13 @@ Tests run against an isolated **in-memory PGLite** instance per test file —
 no shared service, no cleanup, real Postgres semantics. Dev data lives in the
 file-persisted `./var/pgdata` (WAL included, so `gitignored`).
 
-`withApp` from `@kwiva/testing` wires that lifecycle automatically: it boots
+`withApp` from `@kwivajs/testing` wires that lifecycle automatically: it boots
 the app in-process, registers the discovered models, syncs the schema, and
 gives the test a typed in-process client (and `server.handle` for raw
 requests). Pass `db: false` for DB-less unit tests.
 
 ```ts
-import { withApp } from "@kwiva/testing";
+import { withApp } from "@kwivajs/testing";
 
 test(
   "create a post",
@@ -953,7 +953,7 @@ set.
 
 ## Cache and KV
 
-`@kwiva/core` owns two facades over the sealed Keyv v6 engine (ADR-0019):
+`@kwivajs/core` owns two facades over the sealed Keyv v6 engine (ADR-0019):
 `cache` for tagged TTL values and `kv` for an untagged raw store. Only
 `packages/core/src/store/keyv-adapter.ts` imports `keyv`/`@keyv/*`; app code
 never sees Keyv types.
@@ -989,7 +989,7 @@ caching.
 ### API
 
 ```ts
-import { getCache, getKv } from "@kwiva/core";
+import { getCache, getKv } from "@kwivajs/core";
 const cache = getCache();
 const kv = getKv();
 
@@ -1048,7 +1048,7 @@ not.
 
 ## Tenancy
 
-Tenancy is a first-class data-access concern (`@kwiva/data` + auth): tenant
+Tenancy is a first-class data-access concern (`@kwivajs/data` + auth): tenant
 resolution, query scoping, and per-tenant state isolation are on by design and
 invisible in app code. This section is the spec; the engine machinery lives
 behind the package boundary.
@@ -1181,7 +1181,7 @@ remain ordinary minor changes.
 
 | Limitation                                                              | Decision                                                                           |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Casts are runtime-only; the IR stores field kinds, not cast functions   | Frozen IR — keep cast behavior in `@kwiva/data`                                    |
+| Casts are runtime-only; the IR stores field kinds, not cast functions   | Frozen IR — keep cast behavior in `@kwivajs/data`                                  |
 | Global scopes are not injected into `whereHas` sub-selects              | Explicit cross-model filters stay explicit (decision log 12.17)                    |
 | `morphTo` existence filters and aggregates over through relations throw | Rejected shapes never emit incorrect SQL (12.16)                                   |
 | Nested `morphTo` paths are not expanded                                 | Deferred to 1.x (see [21](../../engineering/v1-readiness/21-deferred-features.md)) |
@@ -1193,6 +1193,6 @@ remain ordinary minor changes.
 The cross-package shapes in `packages/core/src/model/` (`ModelDefinition`,
 `FieldDefinition`, `RelationDefinition`, `IndexDefinition`, `HookDefinition`,
 `ScopeDefinition`, `ModelOptions` and search options) carry rule-7 freeze
-markers: **additive changes only**. Consumers in `@kwiva/data`, `@kwiva/http`,
-`@kwiva/ui` and the CLI build against that contract; a rename or shape change
+markers: **additive changes only**. Consumers in `@kwivajs/data`, `@kwivajs/http`,
+`@kwivajs/ui` and the CLI build against that contract; a rename or shape change
 requires an ADR amendment, not a release patch.

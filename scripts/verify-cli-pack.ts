@@ -1,7 +1,7 @@
-// Release gate: the published `@kwiva/cli` must install from its tarball and
+// Release gate: the published `@kwivajs/cli` must install from its tarball and
 // run under Bun. Workspace deps become version ranges on pack, so all sibling
 // tarballs are installed in one probe project via `overrides` — no registry
-// copies of @kwiva/* are needed. Run with `bun run verify:pack`.
+// copies of @kwivajs/* are needed. Run with `bun run verify:pack`.
 
 import { $ } from "bun";
 import {
@@ -35,9 +35,9 @@ try {
   for (const file of readdirSync(tarballs)) {
     const match = /^kwiva-(.+)-([0-9][^-]*)\.tgz$/.exec(file);
     if (match === null) continue;
-    overrides[`@kwiva/${match[1]}`] = `file:../tarballs/${file}`;
+    overrides[`@kwivajs/${match[1]}`] = `file:../tarballs/${file}`;
   }
-  const cli = overrides["@kwiva/cli"];
+  const cli = overrides["@kwivajs/cli"];
   if (cli === undefined) throw new Error("CLI tarball was not packed");
 
   writeFileSync(
@@ -47,7 +47,7 @@ try {
         name: "kwiva-pack-probe",
         private: true,
         type: "module",
-        dependencies: { "@kwiva/cli": cli },
+        dependencies: { "@kwivajs/cli": cli },
         overrides,
       },
       null,

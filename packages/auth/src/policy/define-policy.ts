@@ -12,7 +12,7 @@
 //
 // Check abilities with `can`/`cannot` (explicit or ambient) from `dispatch`.
 
-import type { User } from "@kwiva/core";
+import type { User } from "@kwivajs/core";
 
 /** One ability check: `(user, resource) => allowed`. */
 export type PolicyRule<TResource = unknown> = (

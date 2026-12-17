@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 import { hashShareToken } from "../collaboration";
 import { validatePanelConfig } from "./validate";

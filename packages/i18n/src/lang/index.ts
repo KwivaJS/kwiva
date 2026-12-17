@@ -1,4 +1,4 @@
-// @kwiva/i18n — catalog types, flattening and loading.
+// @kwivajs/i18n — catalog types, flattening and loading.
 export { flattenCatalog, isPluralForms } from "./catalog";
 export type {
   Catalog,

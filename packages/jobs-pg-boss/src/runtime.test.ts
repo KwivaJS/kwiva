@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 
 import { FakeBoss } from "./fake-boss";
 import { createPgBossJobRuntime } from "./runtime";

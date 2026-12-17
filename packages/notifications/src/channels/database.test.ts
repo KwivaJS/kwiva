@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import type { DatabaseHandle } from "@kwiva/data";
+import type { DatabaseHandle } from "@kwivajs/data";
 
 import {
   resetNotificationDeliveryContext,

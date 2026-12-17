@@ -6,7 +6,7 @@
 // short-circuits). `set-cookie` and `vary` accumulate, everything else is
 // last-write-wins.
 
-import type { HttpContext } from "@kwiva/http";
+import type { HttpContext } from "@kwivajs/http";
 
 /** Merge staged headers onto a response (clone: responses may be immutable). */
 function applyStaged(

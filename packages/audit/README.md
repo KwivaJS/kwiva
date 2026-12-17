@@ -1,4 +1,4 @@
-# @kwiva/audit
+# @kwivajs/audit
 
 Audit trail for Kwiva: one append-only event sink shared by the framework and
 Panel, with redaction, hash chaining, retention pruning and a tenant-scoped
@@ -15,7 +15,7 @@ query API.
 ## Usage
 
 ```ts
-import { audit } from "@kwiva/audit";
+import { audit } from "@kwivajs/audit";
 
 await audit({
   action: "invoice.paid",

@@ -3,7 +3,7 @@
 // All paths funnel through the compiler (no builder import — avoids a
 // runtime cycle).
 
-import { ConflictError, KwivaError } from "@kwiva/core";
+import { ConflictError, KwivaError } from "@kwivajs/core";
 
 import { getDb, transaction } from "../../runtime";
 import {
@@ -21,7 +21,16 @@ import { snapshot, valuesEqual } from "./diff";
 import { filterInput, prepareWrite, stampDefaults } from "./hydrate";
 import { applyReadCasts } from "../casts";
 import { internalsOf } from "./internals";
-import { pickData, pkWhere } from "./keys";
+import { pickData } from "./keys";
+import {
+  assertNotStale,
+  conflictError,
+  lockGuardOf,
+  nextLockValue,
+  whereOf,
+  type LockGuard,
+  type PersistBinding,
+} from "./optimistic-lock";
 
 export async function persistSave(instance: AnyInstance): Promise<AnyInstance> {
   const { bound } = internalsOf(instance);
@@ -34,8 +43,6 @@ export async function persistSave(instance: AnyInstance): Promise<AnyInstance> {
       : insertNew(instance, bound, binding)
   );
 }
-
-type PersistBinding = ReturnType<typeof resolveBinding>;
 
 /** Reject persistence of an instance whose primary key is not loaded. */
 function assertKeyed(binding: PersistBinding, instance: AnyInstance): void {
@@ -67,74 +74,6 @@ function fire(
       ...(before !== undefined ? { before } : {}),
     }
   );
-}
-
-// ---------------------------------------------------------------------------
-// Optimistic locking (D-18)
-// ---------------------------------------------------------------------------
-
-/** Guard captured from a loaded version value: field, column and old value. */
-interface LockGuard {
-  field: string;
-  column: string;
-  value: number | bigint;
-}
-
-/**
- * The optimistic-lock guard for `source`, when the model declares one via
- * `optimisticLock` and the loaded row carries a numeric version.
- */
-function lockGuardOf(
-  bound: BoundModel,
-  binding: PersistBinding,
-  source: Record<string, unknown>
-): LockGuard | undefined {
-  const field = (bound.ir.options as { optimisticLock?: string })
-    .optimisticLock;
-  if (field === undefined) return undefined;
-  const column = binding.columns.get(field);
-  const value = source[field];
-  if (
-    column === undefined ||
-    (typeof value !== "number" && typeof value !== "bigint")
-  ) {
-    return undefined;
-  }
-  return { field, column, value };
-}
-
-/** PK predicate plus the lock predicate (version = loaded value). */
-function whereOf(
-  binding: PersistBinding,
-  instance: AnyInstance,
-  lock: LockGuard | undefined
-): WhereNode[] {
-  const wheres = pkWhere(binding, instance);
-  if (lock !== undefined) {
-    wheres.push({
-      kind: "basic",
-      field: lock.field,
-      op: "=",
-      value: lock.value,
-      raw: false,
-    });
-  }
-  return wheres;
-}
-
-function nextLockValue(lock: LockGuard): number | bigint {
-  return typeof lock.value === "bigint" ? lock.value + 1n : lock.value + 1;
-}
-
-function conflictError(lock: LockGuard): ConflictError {
-  return new ConflictError(
-    `Record was modified by another process (optimistic lock "${lock.field}")`
-  );
-}
-
-/** A guarded write that matched no row lost the race: reject, don't lie. */
-function assertNotStale(rows: unknown[], lock: LockGuard | undefined): void {
-  if (rows.length === 0 && lock !== undefined) throw conflictError(lock);
 }
 
 // ---------------------------------------------------------------------------

@@ -4,8 +4,8 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { subscribe } from "@kwiva/http";
-import { dispatchSync } from "@kwiva/jobs";
+import { subscribe } from "@kwivajs/http";
+import { dispatchSync } from "@kwivajs/jobs";
 
 import { TodoCompletedEvent } from "../src/app/events/todo-completed";
 import { TodoCreatedEvent } from "../src/app/events/todo-created";

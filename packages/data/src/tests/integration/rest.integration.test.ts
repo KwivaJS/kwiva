@@ -1,5 +1,5 @@
 // Auto-exposed REST endpoint specs — route shapes + handler behavior
-// without an HTTP server (mounting lands with @kwiva/http at M3).
+// without an HTTP server (mounting lands with @kwivajs/http at M3).
 
 import {
   afterAll,

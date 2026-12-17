@@ -3,7 +3,7 @@
 // Never emit an op we can't support and hope Postgres reports a vague SQL
 // error. `requireCapability` fails first with a descriptive `KwivaError`.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { getDatabaseConfig, getPglite, sql } from "../dialect/kysely";
 

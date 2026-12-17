@@ -4,8 +4,8 @@
 // downstream code); authenticated requests short-circuit: a redirect for page
 // flows (`redirectTo`) or a typed `CONFLICT` error for API calls.
 
-import { runWithAuth, stashAuthScope } from "@kwiva/core";
-import { error, type Middleware } from "@kwiva/http";
+import { runWithAuth, stashAuthScope } from "@kwivajs/core";
+import { error, type Middleware } from "@kwivajs/http";
 
 import { permissionView } from "../authorization/bridge";
 import { resolveSession } from "../server/session";

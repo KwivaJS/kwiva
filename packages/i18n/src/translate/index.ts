@@ -1,4 +1,4 @@
-// @kwiva/i18n — message lookup, interpolation and pluralization.
+// @kwivajs/i18n — message lookup, interpolation and pluralization.
 export {
   choice,
   hasTranslation,

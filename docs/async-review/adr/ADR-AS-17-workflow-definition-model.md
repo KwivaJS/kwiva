@@ -1,7 +1,7 @@
 # ADR-AS-17 — Workflow definition model
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/workflows`
+- **Scope**: `@kwivajs/workflows`
 
 ## Context
 

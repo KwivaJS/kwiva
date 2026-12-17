@@ -7,21 +7,21 @@ Status: Phase 3 output.
 `defineEvent<T>(options: EventOptions<T>): KwivaEvent<T>`
 (`packages/events/src/event/define-event.ts`).
 
-| Concern | Current implementation |
-| --- | --- |
-| Declaration | Executable object; the module const is the identity |
-| Event name | Optional `options.name`; otherwise assigned at mount from the const name |
-| Schema | Optional Standard Schema (`~standard`), validated on `emit`/`emitUntil` |
-| Payload type | TypeScript generic `T extends Record<string, unknown>` |
-| Metadata | **None** |
-| Version | **None** |
-| Namespace/ownership | **None** (catalog name is the only key) |
-| Serialization | **None**; handlers receive the live object |
-| Deserialization | **None** |
-| Construction | Plain object by the caller |
-| Publishing | `event.emit`, `emitUntil`, `emitMany`, `emitIf/Unless`, bus `emit` |
-| Registration | `bus.register` at mount; catalog is a `Map<string, KwivaEvent>` |
-| Broadcast metadata | `broadcast*` options consumed by the HTTP bridge |
+| Concern             | Current implementation                                                   |
+| ------------------- | ------------------------------------------------------------------------ |
+| Declaration         | Executable object; the module const is the identity                      |
+| Event name          | Optional `options.name`; otherwise assigned at mount from the const name |
+| Schema              | Optional Standard Schema (`~standard`), validated on `emit`/`emitUntil`  |
+| Payload type        | TypeScript generic `T extends Record<string, unknown>`                   |
+| Metadata            | **None**                                                                 |
+| Version             | **None**                                                                 |
+| Namespace/ownership | **None** (catalog name is the only key)                                  |
+| Serialization       | **None**; handlers receive the live object                               |
+| Deserialization     | **None**                                                                 |
+| Construction        | Plain object by the caller                                               |
+| Publishing          | `event.emit`, `emitUntil`, `emitMany`, `emitIf/Unless`, bus `emit`       |
+| Registration        | `bus.register` at mount; catalog is a `Map<string, KwivaEvent>`          |
+| Broadcast metadata  | `broadcast*` options consumed by the HTTP bridge                         |
 
 There is no declarative schema object beyond the optional Standard Schema, no
 registry of versions, and no runtime representation of the event on the wire.
@@ -82,14 +82,14 @@ Rules:
 Current state: one generic mechanism. There is no distinction between domain
 events, integration events, application events and realtime notifications.
 `broadcast*` metadata is the only hint of a realtime category, and it is
-consumed by `@kwiva/http`'s websocket bridge, not by the event package itself.
+consumed by `@kwivajs/http`'s websocket bridge, not by the event package itself.
 
-| Category | Current treatment | Required behavior |
-| --- | --- | --- |
-| Domain event | Same as anything else | In-process, synchronous or after-response; no durability required by default |
-| Integration event | Same as anything else | Must be persisted (outbox) and delivered at-least-once across process boundaries |
-| Application event | Same | In-process notification |
-| Realtime notification | Broadcast metadata passed to HTTP bridge | Delivery mechanism only; never the source of business state |
+| Category              | Current treatment                        | Required behavior                                                                |
+| --------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
+| Domain event          | Same as anything else                    | In-process, synchronous or after-response; no durability required by default     |
+| Integration event     | Same as anything else                    | Must be persisted (outbox) and delivered at-least-once across process boundaries |
+| Application event     | Same                                     | In-process notification                                                          |
+| Realtime notification | Broadcast metadata passed to HTTP bridge | Delivery mechanism only; never the source of business state                      |
 
 Recommendation: do **not** create four competing abstractions. Keep one
 `defineEvent` contract and express the category as delivery policy on the
@@ -127,10 +127,10 @@ Recommended policy:
 
 ## 5. Findings
 
-| ID | Severity | Finding | Evidence |
-| --- | --- | --- | --- |
-| EV-04 | HIGH | No event identity, metadata, or versioning | `define-event.ts:74-125`; repo grep for metadata fields |
-| EV-11 | HIGH | No serialization/deserialization contract; events cannot cross a process boundary intact | handlers receive live references; no codec |
-| EV-12 | MEDIUM | No taxonomy; integration events are indistinguishable from local notifications | one `defineEvent` path |
-| EV-13 | MEDIUM | No multi-tenant or actor context at the event boundary | no fields in `KwivaEvent` or `ListenerContext` beyond mount data |
-| EV-14 | MEDIUM | No compatibility/version policy; runtime consumers cannot detect contract changes | no version field |
+| ID    | Severity | Finding                                                                                  | Evidence                                                         |
+| ----- | -------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| EV-04 | HIGH     | No event identity, metadata, or versioning                                               | `define-event.ts:74-125`; repo grep for metadata fields          |
+| EV-11 | HIGH     | No serialization/deserialization contract; events cannot cross a process boundary intact | handlers receive live references; no codec                       |
+| EV-12 | MEDIUM   | No taxonomy; integration events are indistinguishable from local notifications           | one `defineEvent` path                                           |
+| EV-13 | MEDIUM   | No multi-tenant or actor context at the event boundary                                   | no fields in `KwivaEvent` or `ListenerContext` beyond mount data |
+| EV-14 | MEDIUM   | No compatibility/version policy; runtime consumers cannot detect contract changes        | no version field                                                 |

@@ -4,7 +4,7 @@
 // the optional knobs a deployment may want to vary: route paths, per-check
 // budget and the readiness error status.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 export interface HealthConfig {
   /** Liveness endpoint (default `/health`). */

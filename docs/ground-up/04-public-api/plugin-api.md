@@ -5,8 +5,8 @@
 ## 1. Definition
 
 ```ts
-import { definePlugin } from "@kwiva/core";
-import { cors } from "@kwiva/http";
+import { definePlugin } from "@kwivajs/core";
+import { cors } from "@kwivajs/http";
 
 export const corsPlugin = definePlugin({
   name: "cors",

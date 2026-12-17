@@ -4,7 +4,7 @@
 // jobs runtime. The job DEFINITION is stored by stable registry key (the same
 // key the queue envelope uses), never serialized.
 
-import type { AnyJob, OutboxRecord, OutboxStore } from "@kwiva/jobs";
+import type { AnyJob, OutboxRecord, OutboxStore } from "@kwivajs/jobs";
 
 import type { PgBossLike } from "./engine";
 import { createTableBootstrap, requireDatabase } from "./sql";

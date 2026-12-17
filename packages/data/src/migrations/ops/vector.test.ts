@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { setupTestDb, teardownTestDb } from "../../tests/helpers";
 import { defineMigration } from "../define-migration";

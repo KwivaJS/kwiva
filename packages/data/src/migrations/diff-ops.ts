@@ -6,8 +6,8 @@
 // or cannot be reconstructed from the live schema are explicitly irreversible:
 // the generated migration omits `down` and names the reason.
 
-import type { ModelSearchField, OnDeleteAction } from "@kwiva/core";
-import { toSnakeCase } from "@kwiva/core";
+import type { ModelSearchField, OnDeleteAction } from "@kwivajs/core";
+import { toSnakeCase } from "@kwivajs/core";
 
 import { fkColumn } from "../query/naming";
 import type { ColumnSpec } from "./ddl";

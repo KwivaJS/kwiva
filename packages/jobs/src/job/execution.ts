@@ -5,8 +5,8 @@
 // sleep between attempts. No serialization keys are needed at this scope —
 // the memory engine holds job references.
 
-import { createLogger, error, retryDelay } from "@kwiva/core";
-import type { ExecutionMetadata, Logger } from "@kwiva/core";
+import { createLogger, error, retryDelay } from "@kwivajs/core";
+import type { ExecutionMetadata, Logger } from "@kwivajs/core";
 
 import type { AnyJob, Job, JobExecutionContext } from "./definition";
 import { validateJobInput } from "./validation";
@@ -14,7 +14,7 @@ import { decryptJobInput } from "../queue/crypto";
 
 /**
  * Delay in ms before the retry following `failedAttempt` (1-based).
- * Delegates to `@kwiva/core`'s `retryDelay` so the framework has ONE retry
+ * Delegates to `@kwivajs/core`'s `retryDelay` so the framework has ONE retry
  * policy: exponential doubles per attempt, capped at `maxBackoffMs`, with
  * optional jitter in `[0.5x, 1x]`.
  */

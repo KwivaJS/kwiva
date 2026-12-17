@@ -85,5 +85,5 @@ The integrator reviews each agent's output against:
 | 2    | complete | K2/H2/D2 integrated; full gate green; see `wave-2-report.md`                                          |
 | 3    | complete | C3/S3/A3/E3 integrated; full gate green; see `wave-3-report.md`                                       |
 | 4    | complete | J4/M4/U4/L4 integrated; full gate green; see `wave-4-report.md`                                       |
-| 5    | complete | H5 integrated; Elysia removed from `@kwiva/http`; full gate green; see `wave-5-report.md`             |
+| 5    | complete | H5 integrated; Elysia removed from `@kwivajs/http`; full gate green; see `wave-5-report.md`           |
 | 6    | next     | Testing harness/test-script hygiene, CLI stubs, auto-REST decision, docs reconciliation, release gate |

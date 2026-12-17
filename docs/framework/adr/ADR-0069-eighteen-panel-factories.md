@@ -2,7 +2,7 @@
 title: ADR-0069 — 18 `definePanel*` factories
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel, @kwiva/core, @kwiva/cli
+scope: @kwivajs/panel, @kwivajs/core, @kwivajs/cli
 ---
 
 # ADR-0069 — 18 `definePanel*` factories

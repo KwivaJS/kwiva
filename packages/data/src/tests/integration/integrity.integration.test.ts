@@ -14,7 +14,7 @@ import {
   flushTransactionRollback,
   onTransactionCommit,
   runInTransaction,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { defineModel } from "../../model/define-model";
 import { boundOf } from "../../model/register";

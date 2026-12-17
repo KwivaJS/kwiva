@@ -3,7 +3,7 @@
 // Capabilities only: a plugin kind that is actually a login method is
 // rejected and pointed at `providers` instead. Duplicate kinds are rejected.
 
-import { isRecord } from "@kwiva/core";
+import { isRecord } from "@kwivajs/core";
 
 import { AUTH_PLUGIN_KINDS } from "../plugins";
 import { PLUGIN_KIND_BY_PROVIDER } from "../providers/normalize";

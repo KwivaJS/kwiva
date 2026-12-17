@@ -1,4 +1,4 @@
-// @kwiva/events — listener domain: defineListener units and queue seam.
+// @kwivajs/events — listener domain: defineListener units and queue seam.
 export { defineListener } from "./define-listener";
 export type {
   DefineListenerOptions,

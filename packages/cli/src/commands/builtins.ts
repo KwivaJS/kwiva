@@ -1,6 +1,6 @@
 // Built-in commands as first-class `CommandDefinition`s (ADR-0133 D3).
 
-import { defineCommand, type CommandDefinition } from "@kwiva/core";
+import { defineCommand, type CommandDefinition } from "@kwivajs/core";
 
 import {
   createCommand,

@@ -1,7 +1,7 @@
-import { loadService, runWithTenant } from "@kwiva/core";
-import { defineJob } from "@kwiva/jobs";
-import { v } from "@kwiva/http";
-import { getStorage } from "@kwiva/storage";
+import { loadService, runWithTenant } from "@kwivajs/core";
+import { defineJob } from "@kwivajs/jobs";
+import { v } from "@kwivajs/http";
+import { getStorage } from "@kwivajs/storage";
 
 import type { TicketView } from "#/app/contracts";
 import { requireAppContext } from "#/app/context";

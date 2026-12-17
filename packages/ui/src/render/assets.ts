@@ -4,7 +4,7 @@
 // entry script and its CSS without hard-coding hashes. Unknown entries fall
 // back to the raw name (dev/unbundled).
 
-import { escapeHtml } from "@kwiva/core/html";
+import { escapeHtml } from "@kwivajs/core/html";
 
 export interface AssetManifest {
   /** Default entry name (e.g. `client`). */

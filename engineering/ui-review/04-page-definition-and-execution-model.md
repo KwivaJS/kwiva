@@ -99,7 +99,7 @@ layout loaders → page load`) inside one try/catch, with `beforeLoad` receiving
 `{ params, search (raw and parsed), ctx, signal }`. Keep both hooks because
 middleware composes with the HTTP system and `beforeLoad` is the page-local
 typed hook, but make them stages of the same executor with identical
-control-flow handling. Avoid duplicating `@kwiva/http`'s global middleware.
+control-flow handling. Avoid duplicating `@kwivajs/http`'s global middleware.
 
 ## 4. Search validation
 

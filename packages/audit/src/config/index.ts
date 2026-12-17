@@ -1,4 +1,4 @@
-// @kwiva/audit — config domain: the `audit` section (ADR-0142).
+// @kwivajs/audit — config domain: the `audit` section (ADR-0142).
 export {
   AUDIT_STORES,
   DEFAULT_AUDIT_CONFIG,

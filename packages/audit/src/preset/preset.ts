@@ -2,7 +2,7 @@
 // hash-chained audit records. The data option is `audited`, NOT `audit`:
 // `audit` injects createdBy/updatedBy columns, `audited` emits trail events.
 
-import { onModelEvent, type ModelEvent } from "@kwiva/data";
+import { onModelEvent, type ModelEvent } from "@kwivajs/data";
 
 import { diffValues, type AuditChanges } from "../event";
 import type { AuditLog } from "../log";

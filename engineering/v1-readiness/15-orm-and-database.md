@@ -48,8 +48,8 @@ module-level `ambient` and `ambientConfig` set by `configureDatabase()`
 (`:83-114`) — a process-global database.
 
 Migrations live in `migrations/` (runner, generate, introspect, render, ddl,
-ops in the uncommitted R4 tree). Postgres FTS lives in `@kwiva/data` by design
-(ADR-0020), not in `@kwiva/search`; the search package is mostly declarations
+ops in the uncommitted R4 tree). Postgres FTS lives in `@kwivajs/data` by design
+(ADR-0020), not in `@kwivajs/search`; the search package is mostly declarations
 and config.
 
 ## Assessment against v1 needs

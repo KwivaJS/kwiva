@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { bunJoinPath } from "@kwiva/core/bun-native";
+import { bunJoinPath } from "@kwivajs/core/bun-native";
 
 import { prerenderApp, type PrerenderApp } from "./prerender";
 

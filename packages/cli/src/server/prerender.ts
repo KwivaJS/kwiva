@@ -5,9 +5,9 @@
 // mirroring the URL path. Static pages render by default; `prerender: true`
 // rules opt API routes in; parameterized routes need concrete `only` paths.
 
-import { KwivaError } from "@kwiva/core";
-import { bunJoinPath, bunWriteText } from "@kwiva/core/bun-native";
-import { compiledRulesFor } from "@kwiva/http";
+import { KwivaError } from "@kwivajs/core";
+import { bunJoinPath, bunWriteText } from "@kwivajs/core/bun-native";
+import { compiledRulesFor } from "@kwivajs/http";
 
 /** Minimal route shape read from the assembled manifest. */
 export interface PrerenderRoute {
@@ -66,7 +66,7 @@ interface PrerenderTarget {
 const LOCAL_ORIGIN = "http://localhost";
 
 const bootFromRoot: PrerenderBoot = async (root) => {
-  const { bootAppFromRoot } = await import("@kwiva/testing/boot");
+  const { bootAppFromRoot } = await import("@kwivajs/testing/boot");
   const booted = await bootAppFromRoot({ root, name: "prerender" });
   return {
     manifest: booted.manifest,

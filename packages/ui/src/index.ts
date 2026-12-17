@@ -1,4 +1,4 @@
-// @kwiva/ui — pages, layouts, navigation, server rendering (M4).
+// @kwivajs/ui — pages, layouts, navigation, server rendering (M4).
 //
 // Sealed engines: `react`/`react-dom` stay peer-only (never bundled by the
 // framework); the renderer runs on `react-dom/server` behind this package.

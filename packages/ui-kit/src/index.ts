@@ -1,4 +1,4 @@
-// @kwiva/ui-kit public surface. Plain React exports; no defineX factories.
+// @kwivajs/ui-kit public surface. Plain React exports; no defineX factories.
 
 export * from "./tokens";
 export * from "./utils";

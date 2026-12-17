@@ -5,7 +5,7 @@ import {
   bunJoinPath,
   bunReadText,
   bunWriteText,
-} from "@kwiva/core/bun-native";
+} from "@kwivajs/core/bun-native";
 
 export async function addUiComponent(
   root: string,
@@ -27,7 +27,7 @@ export async function addUiComponent(
   const body = await bunReadText(source);
   const rewritten = body.replace(
     /from\s+["']\.\/[^"']+["']/g,
-    'from "@kwiva/ui-kit"'
+    'from "@kwivajs/ui-kit"'
   );
   await bunWriteText(target, rewritten);
   return target;

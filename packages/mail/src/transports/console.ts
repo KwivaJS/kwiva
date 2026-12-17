@@ -1,7 +1,7 @@
 // Development transport: logs the message through the framework logger.
 
-import type { Logger } from "@kwiva/core";
-import { createLogger } from "@kwiva/core";
+import type { Logger } from "@kwivajs/core";
+import { createLogger } from "@kwivajs/core";
 
 import type { OutgoingMessage, Transport } from "./types";
 

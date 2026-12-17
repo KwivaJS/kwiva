@@ -1,28 +1,28 @@
-# @kwiva/testing
+# @kwivajs/testing
 
 The in-process test harness for Kwiva. `withApp` boots the real application
 without listening on a port, gives the test an in-process HTTP client, and
 resets a fresh PGLite database per test by default.
 
-No engine is imported here: `@kwiva/testing` re-exports the data lifecycle and
+No engine is imported here: `@kwivajs/testing` re-exports the data lifecycle and
 the fakes owned by their packages.
 
 ## Install
 
 ```bash
-bun add -d @kwiva/testing
+bun add -d @kwivajs/testing
 ```
 
 ## What it owns
 
 - `withApp(fn, options)` — boot discovery, config, the HTTP server and the
   client singleton in-process, run the callback, then tear everything down.
-- `createTestClient(server, options)` — point the `@kwiva/client` singleton at
+- `createTestClient(server, options)` — point the `@kwivajs/client` singleton at
   an in-process server instead of the network.
 - `createHttpHelpers(handler)` — plain `get`/`post`/`put`/`patch`/`delete`
   helpers over any request handler.
 - `bootAppFromRoot(root, options)` — the boot seam shared with the dev server.
-- The per-test database lifecycle re-exported from `@kwiva/data/testing`:
+- The per-test database lifecycle re-exported from `@kwivajs/data/testing`:
   `setupTestDb`, `teardownTestDb`, `truncateAll`.
 - Fakes re-exported for ergonomics: `defineFactory`, `fakeQueue`, `fakeEvents`,
   `fakeFor`, `emittedEvents`, `assertEmitted`, `assertEmittedTimes`,
@@ -34,7 +34,7 @@ bun add -d @kwiva/testing
 ### Boot the app
 
 ```ts
-import { withApp } from "@kwiva/testing";
+import { withApp } from "@kwivajs/testing";
 
 test(
   "create + list a todo",
@@ -61,7 +61,7 @@ The callback receives:
 ### Raw HTTP
 
 ```ts
-import { withApp } from "@kwiva/testing";
+import { withApp } from "@kwivajs/testing";
 
 test(
   "rejects a bad payload",
@@ -94,7 +94,7 @@ file); pass `nesting: "reuse"` to join the active boot.
 ### Fakes
 
 ```ts
-import { assertEmitted, fakeEvents, fakeQueue } from "@kwiva/testing";
+import { assertEmitted, fakeEvents, fakeQueue } from "@kwivajs/testing";
 
 const queue = fakeQueue();
 const events = fakeEvents();
@@ -116,7 +116,7 @@ events.restore();
 `assertNothingEmitted`, `restoreEvents`, `resetEvents`, and the `WithApp*`,
 `TestClient*`, `HttpHelpers` and `BootedRoot` types.
 
-Subpath export: `@kwiva/testing/boot` (`bootAppFromRoot`).
+Subpath export: `@kwivajs/testing/boot` (`bootAppFromRoot`).
 
 ## Documentation
 

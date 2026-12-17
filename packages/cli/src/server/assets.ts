@@ -9,9 +9,9 @@ import {
   bunIsAbsolute,
   bunJoinPath,
   bunResolvePath,
-} from "@kwiva/core/bun-native";
-import type { ControllerBuilder } from "@kwiva/http";
-import type { AssetManifest } from "@kwiva/ui";
+} from "@kwivajs/core/bun-native";
+import type { ControllerBuilder } from "@kwivajs/http";
+import type { AssetManifest } from "@kwivajs/ui";
 
 /** Public prefix for every emitted client asset: entry, chunks, CSS, manifest. */
 export const ASSETS_PREFIX = "/__kwiva/assets/";

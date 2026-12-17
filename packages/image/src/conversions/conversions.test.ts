@@ -7,7 +7,7 @@ import {
   initStorage,
   resetStorage,
   storage,
-} from "@kwiva/storage";
+} from "@kwivajs/storage";
 
 import { defineConversions } from "./define-conversions";
 import { fixturePng } from "../image/fixtures/png";

@@ -10,7 +10,7 @@ import {
   runWithContext,
   runWithRequest,
   type AppContext,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import type { RouteDefinition } from "../controller/define-controller";
 import type { HttpContext } from "../pipeline/context";

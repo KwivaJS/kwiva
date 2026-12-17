@@ -5,7 +5,7 @@
 // process registry, referenced by a stable key). No mirror of queue state is
 // kept: every read decodes a freshly fetched envelope.
 
-import type { AnyJob, QueuedJobRecord } from "@kwiva/jobs";
+import type { AnyJob, QueuedJobRecord } from "@kwivajs/jobs";
 
 /** The data payload stored in pg-boss for one queued record. */
 export interface Envelope {
@@ -88,7 +88,10 @@ export function decodeEnvelope(
       `pg-boss: no registered job for key "${envelope.jobKey ?? ""}"`
     );
   }
-  if (envelope.jobVersion !== undefined && envelope.jobVersion !== job.version) {
+  if (
+    envelope.jobVersion !== undefined &&
+    envelope.jobVersion !== job.version
+  ) {
     throw new Error(
       `pg-boss: job "${envelope.jobKey ?? ""}" version mismatch ` +
         `(envelope v${String(envelope.jobVersion)}, worker v${String(job.version)})`
@@ -115,18 +118,13 @@ export function recordOf(
     ...(envelope.uniqueKey === undefined
       ? {}
       : { uniqueKey: envelope.uniqueKey }),
-    ...(envelope.metadata === undefined
-      ? {}
-      : { metadata: envelope.metadata }),
+    ...(envelope.metadata === undefined ? {} : { metadata: envelope.metadata }),
     ...(leaseExpiresAt === undefined ? {} : { leaseExpiresAt }),
   };
 }
 
 /** Priority-first, then oldest (matches the memory engine ordering). */
-export function byDrainOrder(
-  a: QueuedJobRecord,
-  b: QueuedJobRecord
-): number {
+export function byDrainOrder(a: QueuedJobRecord, b: QueuedJobRecord): number {
   return (
     b.priority - a.priority || a.runAt - b.runAt || a.enqueuedAt - b.enqueuedAt
   );

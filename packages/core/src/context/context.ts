@@ -79,8 +79,8 @@ export type RequestContextWith<
 > = RequestContext<S> & T;
 
 /**
- * Auth session record (M5). Frozen additive-only: `@kwiva/http` and
- * `@kwiva/auth` compile against this shape — add optional fields only,
+ * Auth session record (M5). Frozen additive-only: `@kwivajs/http` and
+ * `@kwivajs/auth` compile against this shape — add optional fields only,
  * never rename or remove.
  */
 export interface Session {

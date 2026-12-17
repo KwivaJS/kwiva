@@ -1,7 +1,7 @@
 # ADR-AS-12 — Worker execution model
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/jobs`
+- **Scope**: `@kwivajs/jobs`
 
 ## Context
 

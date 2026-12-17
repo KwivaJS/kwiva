@@ -16,7 +16,7 @@ Who owns the database connection lifecycle?
 - Multi-app safety in one process (tests, hosts).
 - Explicit shutdown.
 - No leaked instances.
-- Keep `@kwiva/core` dependency-free.
+- Keep `@kwivajs/core` dependency-free.
 - Preserve a convenient default for CLI/seed scripts.
 
 ## Alternatives

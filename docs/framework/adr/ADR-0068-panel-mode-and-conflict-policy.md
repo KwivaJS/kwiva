@@ -2,7 +2,7 @@
 title: ADR-0068 — Mode and conflict policy
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/panel
+scope: @kwivajs/panel
 ---
 
 # ADR-0068 — Mode and conflict policy

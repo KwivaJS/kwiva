@@ -7,7 +7,7 @@
 // not own HTML. They translate into the notice shapes the shared templates
 // render and forward `to` / `send` / `queue` / `later` unchanged.
 
-import type { Mailable } from "@kwiva/mail";
+import type { Mailable } from "@kwivajs/mail";
 
 /** Build a mailable over `TFrom` that delegates to a mailable over `TTo`. */
 export function mapMail<

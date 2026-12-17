@@ -35,7 +35,7 @@ one composition path, no global app singleton, explicit ownership.
 | Data           | Models, relations, casts, scopes, fluent helpers, migrations, factories/seeders                                        | `data/`                                                                       |
 | Infrastructure | Cache/KV, storage, FTS/search, jobs + pg-boss, events/outbox, mail + adapters, MCP                                     | 19 packages                                                                   |
 | UI             | Pages, layouts, islands, streaming SSR, typed navigation                                                               | `ui/`                                                                         |
-| Testing        | `withApp`, `createTestClient`, `bootAppFromRoot`, DB isolation via `@kwiva/data/testing`                               | in-process                                                                    |
+| Testing        | `withApp`, `createTestClient`, `bootAppFromRoot`, DB isolation via `@kwivajs/data/testing`                             | in-process                                                                    |
 
 ## Architectural gaps
 

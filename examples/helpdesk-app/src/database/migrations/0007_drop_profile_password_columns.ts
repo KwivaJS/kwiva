@@ -1,4 +1,4 @@
-import { defineMigration } from "@kwiva/data";
+import { defineMigration } from "@kwivajs/data";
 
 /**
  * Credentials moved to Better Auth (`user`/`account` tables). The app's

@@ -36,7 +36,7 @@ Laravel: `User`, `Article`, `Payment` walk the whole stack. Kwiva: models flow f
 - **Namespace sprawl & doc-heavy boilerplate**: Kwiva converts docs to executable `kwiva` commands; defineX conventions are enforced by lint, not by reading.
 - **Global state**: `config()`, service container magic — Kwiva favors typed context (state/decorate/resolve) + typed `config()`.
 - **PHP runtime limits** (concurrency/edge) — irrelevant in the Bun/portability story.
-- **Monolithic defaults**: Kwiva's modular `@kwiva/*` packages (ADR-0010/0017) keep apps lean.
+- **Monolithic defaults**: Kwiva's modular `@kwivajs/*` packages (ADR-0010/0017) keep apps lean.
 
 ## Concrete Borrowed Patterns → Kwiva Surfaces
 
@@ -59,7 +59,7 @@ Laravel: `User`, `Article`, `Payment` walk the whole stack. Kwiva: models flow f
 | Factories/seeders                 | `defineFactory` / `defineSeeder`                         |
 | `config/*.php`                    | `src/config/*.ts` (`defineConfig`)                       |
 | `auth()->user()`                  | typed `ctx.session` / `useSession()`                     |
-| Nova admin                        | Kwiva Panel (`@kwiva/panel`)                             |
+| Nova admin                        | Kwiva Panel (`@kwivajs/panel`)                           |
 | Telescope                         | observability defaults (OTel)                            |
 | Form Requests                     | route schemas (body/query validation)                    |
 | API Resources                     | typed responses from the route manifest                  |

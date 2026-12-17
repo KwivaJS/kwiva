@@ -3,7 +3,7 @@
 The application layout every `kwiva create` scaffold emits and every example
 follows (ADR-0008). A new construct has one home; generators and the docset
 agree on all of them. Folders are not just organizational — `defineApp` and
-`@kwiva/core` discover units from them (ADR-0013).
+`@kwivajs/core` discover units from them (ADR-0013).
 
 ## Scaffold tree
 
@@ -86,7 +86,7 @@ kwiva-app/
 ├── test/                        # withApp tests (in-process HTTP helpers)
 ├── .env.example                 # env keys referenced by src/config/*
 ├── tsconfig.json                # standalone strict config (bun conditions, `#/*` → src/*)
-└── package.json                 # private app, pinned @kwiva/* dependencies
+└── package.json                 # private app, pinned @kwivajs/* dependencies
 ```
 
 `kwiva new` creates this tree. `bootstrap/app.ts` is the only composition
@@ -108,11 +108,11 @@ The only wiring file (ADR-0008) — and it wires nothing explicitly: `defineApp`
 discovers models, services, controllers, middleware, policies, jobs, events,
 tasks, commands, MCP tools, Panel descriptors, health checks, notifications,
 and pages from their default
-folders, and `@kwiva/core`
+folders, and `@kwivajs/core`
 loads `src/config/*.ts` itself (ADR-0013).
 
 ```ts
-import { defineApp } from "@kwiva/core";
+import { defineApp } from "@kwivajs/core";
 
 export const app = defineApp({ name: "kwiva-app" });
 ```
@@ -126,38 +126,38 @@ a package); they are additive, never a replacement for discovery.
 ## src/config/
 
 Typed configuration, one file per section, each file calling `defineConfig()`.
-`@kwiva/core` discovers `src/config/*.ts`, merges the exported sections,
+`@kwivajs/core` discovers `src/config/*.ts`, merges the exported sections,
 applies env overrides, and validates against the types the owning packages
 export (`DatabaseConfig`, `AuthConfig`, `ClientConfig`, `StorageConfig` from
-`@kwiva/storage`, `CacheConfig`/`KvConfig` from `@kwiva/core`, `SearchConfig`
-from `@kwiva/data`, and `McpConfig` from `@kwiva/mcp`). The file name is
+`@kwivajs/storage`, `CacheConfig`/`KvConfig` from `@kwivajs/core`, `SearchConfig`
+from `@kwivajs/data`, and `McpConfig` from `@kwivajs/mcp`). The file name is
 the section key. Merge precedence: environment > `src/config/<section>.ts` >
 built-in defaults (ADR-0013).
 
 ```ts
 // src/config/app.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({ port: 3000, url: "http://localhost:3000" });
 ```
 
 ```ts
 // src/config/database.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({ driver: "pglite", dataDir: "./var/pgdata" });
 ```
 
 ```ts
 // src/config/auth.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({ providers: { email: true } });
 ```
 
 ```ts
 // src/config/logger.ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({ level: "info", sink: "console" });
 ```
@@ -189,16 +189,16 @@ export default defineConfig({
 
 ## src/app/panel/ and the visual layer
 
-`src/app/panel/` is the default discovery tree for `@kwiva/panel`. One
+`src/app/panel/` is the default discovery tree for `@kwivajs/panel`. One
 `definePanel*` factory lives per file; descriptors compile into
 `src/.kwiva/types/panel.manifest.gen.ts`. Generated pages are ordinary page
 modules under `src/.kwiva/pages/panel/` with an app-owned shell at
 `src/ui/layouts/panel/`; assets come from the single `asset-manifest.gen.json`.
 `src/config/panel.ts` names the base path, mode, features, abilities and view
-flags only; it never holds credentials. `@kwiva/ui-kit` is a package, not an app
+flags only; it never holds credentials. `@kwivajs/ui-kit` is a package, not an app
 folder: generated screens import its Base UI components, icon names, tokens,
 table, view, chart and auth-pattern subpaths. It adds no calendar surface and
-no second icon set. `@kwiva/ui` does not depend on ui-kit.
+no second icon set. `@kwivajs/ui` does not depend on ui-kit.
 
 ## Directory rules
 
@@ -217,7 +217,7 @@ no second icon set. `@kwiva/ui` does not depend on ui-kit.
   `src/config/{cache,kv,storage,search,mcp,workflows,panel,health,routes,locale}.ts` are plain sections (not
   factories); local storage files live in the gitignored `storage/` folder.
   Translation catalogs live in `src/lang/<locale>/<namespace>.ts` and are
-  loaded by `@kwiva/i18n`, not discovered as app units.
+  loaded by `@kwivajs/i18n`, not discovered as app units.
 - `src/ui/layouts/` holds plain components: `root.tsx` wraps every page,
   path-mirrored files scope their subtree (`admin/users.tsx` →
   `/admin/users/**`); the deepest match wraps first, ancestors compose
@@ -230,7 +230,7 @@ no second icon set. `@kwiva/ui` does not depend on ui-kit.
 - `tests/feature` exercises requests through the real pipeline; `tests/unit`
   tests services and models directly (ADR-0008 keeps services HTTP-free).
 - Everything outside `bootstrap/app.ts` and `src/config/` is imported from
-  `@kwiva/*` packages only (ADR-0009).
+  `@kwivajs/*` packages only (ADR-0009).
 
 ## The same layout everywhere
 

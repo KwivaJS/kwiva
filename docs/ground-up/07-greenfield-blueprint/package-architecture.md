@@ -50,14 +50,14 @@ greenfield graph:
 
 ### The kernel stays in `core`
 
-Splitting a separate `@kwiva/app` package was considered and rejected for v1:
+Splitting a separate `@kwivajs/app` package was considered and rejected for v1:
 
 - the kernel depends on config, context, logger and modules, all in core;
 - Bun server deployments do not need aggressive tree-shaking;
 - one more package means one more build, version and import decision.
 
 If startup profiling later shows the kernel dominating a lightweight app, it can
-split without an API break (the public import stays `@kwiva/core`).
+split without an API break (the public import stays `@kwivajs/core`).
 
 ### `testing` is not on the production path
 
@@ -101,11 +101,11 @@ subpaths.
 
 ## 6. Rejected package ideas
 
-| Idea                                 | Rejected because                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `@kwiva/router`                      | The router is inseparable from the HTTP engine's context and performance path. |
-| `@kwiva/validation`                  | Standard Schema + engine sealing already cover it; no engine to own.           |
-| `@kwiva/database` separate from data | Only one SQL consumer exists; split when a second appears.                     |
-| `@kwiva/container`                   | The provider registry belongs to the kernel.                                   |
-| `@kwiva/app`                         | See §3.                                                                        |
-| `@kwiva/middleware`                  | Middleware is an HTTP concept with no independent engine.                      |
+| Idea                                   | Rejected because                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `@kwivajs/router`                      | The router is inseparable from the HTTP engine's context and performance path. |
+| `@kwivajs/validation`                  | Standard Schema + engine sealing already cover it; no engine to own.           |
+| `@kwivajs/database` separate from data | Only one SQL consumer exists; split when a second appears.                     |
+| `@kwivajs/container`                   | The provider registry belongs to the kernel.                                   |
+| `@kwivajs/app`                         | See §3.                                                                        |
+| `@kwivajs/middleware`                  | Middleware is an HTTP concept with no independent engine.                      |

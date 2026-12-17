@@ -3,7 +3,7 @@ import type {
   ConfigDefinition,
   JobsRuntimeLike,
   UnitRegistry,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import {
   createMemoryOutboxStore,
   createMemoryQueue,
@@ -13,8 +13,8 @@ import {
   resetOutboxStore,
   setDefaultEngine,
   setOutboxStore,
-} from "@kwiva/jobs";
-import { defineWorkflow, withWorkflows } from "@kwiva/workflows";
+} from "@kwivajs/jobs";
+import { defineWorkflow, withWorkflows } from "@kwivajs/workflows";
 
 import { startAppRuntime } from "./app-runtime";
 

@@ -1,4 +1,4 @@
-import { defineMail, renderString } from "@kwiva/mail";
+import { defineMail, renderString } from "@kwivajs/mail";
 
 export type TodoDigestNotice = {
   email: string;

@@ -2,7 +2,7 @@
 // so two apps in one process can use two different databases (R-03).
 
 import { describe, expect, test } from "bun:test";
-import { createAppContext, createLogger, runWithContext } from "@kwiva/core";
+import { createAppContext, createLogger, runWithContext } from "@kwivajs/core";
 
 import { getKysely, mapDbError, pgErrorCode } from "./kysely";
 

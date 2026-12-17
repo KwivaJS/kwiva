@@ -1,4 +1,4 @@
-// @kwiva/data — query clauses (where/join/select/order).
+// @kwivajs/data — query clauses (where/join/select/order).
 export { whereMethods } from "./where";
 export type { WhereMethods } from "./where";
 export { joinMethods } from "./join";

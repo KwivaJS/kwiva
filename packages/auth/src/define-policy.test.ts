@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { resetDefaultRegistry, registerPolicies } from "./policy";
-import { runWithAuth } from "@kwiva/core";
-import type { User } from "@kwiva/core";
+import { runWithAuth } from "@kwivajs/core";
+import type { User } from "@kwivajs/core";
 
 import { can, cannot, definePolicy, splitAbility } from "./policy";
 

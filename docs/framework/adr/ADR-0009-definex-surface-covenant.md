@@ -34,7 +34,7 @@ scope: full framework
 
 Kwiva's contract to applications is its public surface. That surface must be
 small, stable, discoverable, and additive: everything an app imports resolves
-under `@kwiva/*`, every construct is built through a factory, and the package
+under `@kwivajs/*`, every construct is built through a factory, and the package
 graph stays acyclic so build order, independent publishing, and consumer
 upgrades remain predictable. Engine selection must also remain an internal
 matter so the framework can evolve beneath stable APIs.
@@ -86,15 +86,15 @@ The framework covenant has three parts.
    Kysely/PGLite/Bun.SQL (ADR-0010), evlog
    (ADR-0004), and any engine added later — is imported only
    inside the single
-   `@kwiva/*` package that wraps it. Application code and other framework
+   `@kwivajs/*` package that wraps it. Application code and other framework
    packages import the wrappers, never the engines. The dependency scan in
    `test/functionality/engine-imports.test.ts` (the engine-seal gate) enforces
    the seal and fails the build if a wrapper is bypassed.
 
-3. **Acyclic package graph.** The `@kwiva/*` package dependency graph is
+3. **Acyclic package graph.** The `@kwivajs/*` package dependency graph is
    strictly acyclic. The graph gate in `test/functionality/graph.test.ts`
    enforces it; shared contracts live in the lowest common package (mostly
-   `@kwiva/core`) so a near-cycle is broken by extraction, never by a circular
+   `@kwivajs/core`) so a near-cycle is broken by extraction, never by a circular
    import.
 
 ## Rationale

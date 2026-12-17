@@ -8,28 +8,28 @@ exists today. This is the architecture I recommend approving.
 - **Keep** the three packages and their boundaries.
 - **Keep** OpenWorkflow as the durable workflow engine for v1.
 - **Keep** the in-process event bus for local domain events.
-- **Extend** `@kwiva/events` with an envelope, versions, and outbox/inbox
+- **Extend** `@kwivajs/events` with an envelope, versions, and outbox/inbox
   contracts.
-- **Rework** `@kwiva/jobs` around an async-first durable queue contract with
+- **Rework** `@kwivajs/jobs` around an async-first durable queue contract with
   leases, heartbeats, persisted attempts and a distributed scheduler.
 - **Keep** pg-boss as the first durable backend, behind that contract.
-- **Add** shared execution metadata and primitives to `@kwiva/core`.
+- **Add** shared execution metadata and primitives to `@kwivajs/core`.
 - **Do not** add a broker, a workflow DSL, a saga engine or a new durable
   engine in v1.
 
 ## 2. Package responsibilities
 
-| Package | Current | Target |
-| --- | --- | --- |
-| `@kwiva/core` | context, logger, validation, transaction ALS | + `ExecutionMetadata`, capture/scope helpers, error taxonomy, backoff, idempotency-key derivation |
-| `@kwiva/events` | contracts, local bus, listeners, fakes | + envelope, version registry/upcasters, delivery classes, outbox/inbox/relay contracts, listener isolation |
-| `@kwiva/jobs` | jobs, memory queue, worker, scheduler, job outbox | + async queue contract with capabilities, lease/heartbeat worker, persisted failure store, distributed scheduler, event-relay driver |
-| `@kwiva/jobs-pg-boss` | pg-boss mirror adapter | A conforming durable backend: reserve/lease, extend, complete, retry, fail, stats, health |
-| `@kwiva/workflows` | OpenWorkflow wrapper | + version registry, event bridge, `step.emit`, compensation helper, tenant/trace context, inspection |
-| `@kwiva/data` | SQL engine | + `event_outbox` / `event_inbox` stores and migrations, when the app uses them |
-| `@kwiva/http` | realtime bridge | unchanged; forwards metadata where available |
-| `@kwiva/cli` | worker commands | + unified `queue:work`, `workflows:work`, inspector commands with tenant/permission checks |
-| `@kwiva/testing` | boot harness | + fakes for the new contracts and fault-injection helpers |
+| Package                 | Current                                           | Target                                                                                                                               |
+| ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@kwivajs/core`         | context, logger, validation, transaction ALS      | + `ExecutionMetadata`, capture/scope helpers, error taxonomy, backoff, idempotency-key derivation                                    |
+| `@kwivajs/events`       | contracts, local bus, listeners, fakes            | + envelope, version registry/upcasters, delivery classes, outbox/inbox/relay contracts, listener isolation                           |
+| `@kwivajs/jobs`         | jobs, memory queue, worker, scheduler, job outbox | + async queue contract with capabilities, lease/heartbeat worker, persisted failure store, distributed scheduler, event-relay driver |
+| `@kwivajs/jobs-pg-boss` | pg-boss mirror adapter                            | A conforming durable backend: reserve/lease, extend, complete, retry, fail, stats, health                                            |
+| `@kwivajs/workflows`    | OpenWorkflow wrapper                              | + version registry, event bridge, `step.emit`, compensation helper, tenant/trace context, inspection                                 |
+| `@kwivajs/data`         | SQL engine                                        | + `event_outbox` / `event_inbox` stores and migrations, when the app uses them                                                       |
+| `@kwivajs/http`         | realtime bridge                                   | unchanged; forwards metadata where available                                                                                         |
+| `@kwivajs/cli`          | worker commands                                   | + unified `queue:work`, `workflows:work`, inspector commands with tenant/permission checks                                           |
+| `@kwivajs/testing`      | boot harness                                      | + fakes for the new contracts and fault-injection helpers                                                                            |
 
 ## 3. Dependency graph
 
@@ -37,19 +37,19 @@ Unchanged from doc 00 (acyclic). The target adds **no** package edge:
 
 ```mermaid
 graph TD
-  core["@kwiva/core"]
-  events["@kwiva/events"] --> core
-  jobs["@kwiva/jobs"] --> core
-  workflows["@kwiva/workflows"] --> core
-  pgboss["@kwiva/jobs-pg-boss"] --> jobs
-  data["@kwiva/data"] --> core
-  http["@kwiva/http"] --> core
+  core["@kwivajs/core"]
+  events["@kwivajs/events"] --> core
+  jobs["@kwivajs/jobs"] --> core
+  workflows["@kwivajs/workflows"] --> core
+  pgboss["@kwivajs/jobs-pg-boss"] --> jobs
+  data["@kwivajs/data"] --> core
+  http["@kwivajs/http"] --> core
   http --> events
   http --> data
-  cli["@kwiva/cli"] --> events
+  cli["@kwivajs/cli"] --> events
   cli --> jobs
   cli --> workflows
-  testing["@kwiva/testing"] --> events
+  testing["@kwivajs/testing"] --> events
   testing --> jobs
   testing --> workflows
   jobs -. "injected event relay" .-> events
@@ -65,7 +65,7 @@ const OrderPlaced = defineEvent({
   name: "order.placed",
   version: 1,
   schema: orderPlacedSchema,
-  delivery: "durable",     // local (default) | durable
+  delivery: "durable", // local (default) | durable
   broadcast: (e) => `orders.${e.orderId}`,
 });
 
@@ -77,14 +77,14 @@ await publish(OrderPlaced, { orderId, total });
 ```
 
 - **Envelope**: `id, name, version, kind, occurredAt, publishedAt, source,
-  tenantId, actor, correlationId, causationId, traceId, attempt, payload`
+tenantId, actor, correlationId, causationId, traceId, attempt, payload`
   (doc 03 §2).
 - **Local delivery**: in-process, awaited or after-response; declared on the
   event; `afterCommit` uses core's transaction scope.
 - **Durable delivery**: appended to `event_outbox` in the caller's
   transaction; relayed at-least-once; consumers dedupe via `event_inbox`.
 - **Listeners**: `defineListener({ on, handle, queue?, idempotency?,
-  priority?, once? })`; local listeners run isolated; queued listeners become
+priority?, once? })`; local listeners run isolated; queued listeners become
   durable jobs carrying the envelope.
 - **Guarantees**: local = at-most-once; durable = at-least-once with
   effectively-once processing for idempotent consumers. Exactly-once is never
@@ -98,19 +98,26 @@ const SendReceipt = defineJob({
   name: "mail.send-receipt",
   input: receiptSchema,
   queue: "mail",
-  retries: { max: 5, backoff: "exponential", jitter: true, retryOn: isTransient },
+  retries: {
+    max: 5,
+    backoff: "exponential",
+    jitter: true,
+    retryOn: isTransient,
+  },
   timeoutMs: 30_000,
   concurrencyKey: (input) => `tenant:${input.tenantId}`,
   idempotencyKey: (input) => `receipt:${input.orderId}`,
-  handler: async (input, ctx) => { /* ctx.signal, ctx.tenantId, ctx.traceId */ },
+  handler: async (input, ctx) => {
+    /* ctx.signal, ctx.tenantId, ctx.traceId */
+  },
 });
 ```
 
 - **Context**: `id, name, version, queue, attempt, maxAttempts, tenantId,
-  actor, correlationId, traceId, signal, deadlineAt, logger, idempotencyKey`.
+actor, correlationId, traceId, signal, deadlineAt, logger, idempotencyKey`.
 - **Queue contract** (async, capability-aware): `capabilities, enqueue,
-  reserve, extend, complete, retry, fail, release, get, stats, start, stop,
-  health` (doc 20 §5.2).
+reserve, extend, complete, retry, fail, release, get, stats, start, stop,
+health` (doc 20 §5.2).
 - **Records**: status, attempts, priority, runAt, timestamps, last error,
   tenant, unique key, lease owner/expiry. History is append-only.
 - **Worker**: lease + heartbeat + abort + settlement in `finally`.
@@ -123,7 +130,7 @@ const SendReceipt = defineJob({
 ## 6. Workflow model
 
 - `defineWorkflow({ name, version, schema, retryPolicy, concurrencyKey?,
-  schedules })`; `name` is the durable identity, `version` selects the
+schedules })`; `name` is the durable identity, `version` selects the
   implementation.
 - Run/step state stays in OpenWorkflow's backend.
 - **Version registry**: `[name, version] → definition`; runs are executed by
@@ -133,7 +140,7 @@ const SendReceipt = defineJob({
   `idempotencyKey = envelope.id`; `step.emit(event, payload)` writes through the
   outbox and is memoized by the step.
 - **Compensation helper**: `const compensate = useCompensation(step);
-  compensate.add(() => step.run("refund", ...));` runs in reverse order when the
+compensate.add(() => step.run("refund", ...));` runs in reverse order when the
   handler throws.
 - **Context**: tenant/actor/correlation/trace in the engine run context.
 - **Inspection**: list/get runs and steps through the CLI.
@@ -142,7 +149,7 @@ const SendReceipt = defineJob({
 
 ## 7. Shared execution infrastructure
 
-In `@kwiva/core` (already a dependency of all three):
+In `@kwivajs/core` (already a dependency of all three):
 
 - `ExecutionMetadata` and `captureExecutionMetadata()`.
 - `withExecutionMetadata(metadata, fn)` ALS scope.
@@ -156,14 +163,14 @@ This is deliberately small. It is shared semantics, not a shared engine.
 
 ## 8. Persistence boundaries
 
-| Data | Owner |
-| --- | --- |
-| Event outbox/inbox rows | `@kwiva/events` contract, `@kwiva/data` SQL implementation |
-| Job records and leases | queue backend (pg-boss or Kwiva-owned Postgres schema) |
-| Failed jobs | `@kwiva/jobs` store contract |
-| Scheduler locks/runs | `@kwiva/jobs` |
-| Workflow runs/steps/schedules/signals | `@kwiva/workflows` via OpenWorkflow |
-| Batch/unique/throttle state | backend or database store; memory only in tests |
+| Data                                  | Owner                                                          |
+| ------------------------------------- | -------------------------------------------------------------- |
+| Event outbox/inbox rows               | `@kwivajs/events` contract, `@kwivajs/data` SQL implementation |
+| Job records and leases                | queue backend (pg-boss or Kwiva-owned Postgres schema)         |
+| Failed jobs                           | `@kwivajs/jobs` store contract                                 |
+| Scheduler locks/runs                  | `@kwivajs/jobs`                                                |
+| Workflow runs/steps/schedules/signals | `@kwivajs/workflows` via OpenWorkflow                          |
+| Batch/unique/throttle state           | backend or database store; memory only in tests                |
 
 ## 9. Application lifecycle
 
@@ -209,16 +216,16 @@ Importing any package must never start a worker or open a connection.
 
 ## 12. Failure and recovery semantics (the guarantee table)
 
-| Failure | Event | Job | Workflow |
-| --- | --- | --- | --- |
-| Process crash before work | durable event survives in outbox | durable job survives in backend | run survives in backend |
-| Crash during work | relay retries | lease expires, redelivery, possible duplicate | lease expires, replay, step may duplicate |
-| Crash after side effect | at-least-once | at-least-once | at-least-once step |
-| Commit then publish failure | outbox row remains | backend record remains | n/a |
-| Rollback | outbox row rolls back; local callback dropped | deferred dispatch dropped | n/a |
-| Duplicate delivery | inbox dedupe | idempotency key / handler | step memoization / idempotency key |
-| Backend outage | relay backs off | worker backs off; dispatch fails loudly | worker retries |
-| Shutdown mid-work | relay stops after current batch | abort/drain with deadline | worker stops, lease released |
+| Failure                     | Event                                         | Job                                           | Workflow                                  |
+| --------------------------- | --------------------------------------------- | --------------------------------------------- | ----------------------------------------- |
+| Process crash before work   | durable event survives in outbox              | durable job survives in backend               | run survives in backend                   |
+| Crash during work           | relay retries                                 | lease expires, redelivery, possible duplicate | lease expires, replay, step may duplicate |
+| Crash after side effect     | at-least-once                                 | at-least-once                                 | at-least-once step                        |
+| Commit then publish failure | outbox row remains                            | backend record remains                        | n/a                                       |
+| Rollback                    | outbox row rolls back; local callback dropped | deferred dispatch dropped                     | n/a                                       |
+| Duplicate delivery          | inbox dedupe                                  | idempotency key / handler                     | step memoization / idempotency key        |
+| Backend outage              | relay backs off                               | worker backs off; dispatch fails loudly       | worker retries                            |
+| Shutdown mid-work           | relay stops after current batch               | abort/drain with deadline                     | worker stops, lease released              |
 
 ## 13. Explicitly deferred
 
@@ -229,7 +236,7 @@ workflow engine, and a workflow DSL.
 
 ## 14. Why this is incremental
 
-Every element lands inside an existing package or in `@kwiva/core`; no new
+Every element lands inside an existing package or in `@kwivajs/core`; no new
 package edge or engine is required. The first shippable slice (envelope +
 transaction scope + lease worker) already closes the critical correctness gaps
 without touching the workflow engine. The roadmap in doc 25 orders the rest.

@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build `@kwiva/panel` as the single, fully-featured back-office package for Kwiva apps — a FilamentPHP / Laravel Nova style panel that combines generated CRUD with curated resources, multiple data views, dashboards, analytics, actions, imports/exports, collaboration, search, commands, notifications, and app-local operations screens. One package, one manifest, one route tree.
+**Goal:** Build `@kwivajs/panel` as the single, fully-featured back-office package for Kwiva apps — a FilamentPHP / Laravel Nova style panel that combines generated CRUD with curated resources, multiple data views, dashboards, analytics, actions, imports/exports, collaboration, search, commands, notifications, and app-local operations screens. One package, one manifest, one route tree.
 
-**Architecture:** `@kwiva/ui-kit` owns the shadcn-derived Base UI component source, Tailwind v4 tokens, visual primitives, motion and every UI engine; `@kwiva/panel` owns composition only. Panel descriptors are declared with `definePanel*` factories in default folders, compiled by the CLI into a deterministic, data-only `PanelManifest`, and lowered through one shared pipeline into generated pages. Generated, curated and hybrid modes share the same lowering, field map, relation adapters, view engines, security middleware and audit sink. Panel is a client of the app's existing REST surface and never creates a second CRUD API. Provider drivers stay selected by `src/config/*.ts` sections; Panel never exports a provider adapter as a construct.
+**Architecture:** `@kwivajs/ui-kit` owns the shadcn-derived Base UI component source, Tailwind v4 tokens, visual primitives, motion and every UI engine; `@kwivajs/panel` owns composition only. Panel descriptors are declared with `definePanel*` factories in default folders, compiled by the CLI into a deterministic, data-only `PanelManifest`, and lowered through one shared pipeline into generated pages. Generated, curated and hybrid modes share the same lowering, field map, relation adapters, view engines, security middleware and audit sink. Panel is a client of the app's existing REST surface and never creates a second CRUD API. Provider drivers stay selected by `src/config/*.ts` sections; Panel never exports a provider adapter as a construct.
 
-**Tech Stack:** Bun 1.4.0, strict TypeScript, shadcn-sourced components compiled into `@kwiva/ui-kit` over `@base-ui/react` primitives, `@phosphor-icons/react` as the only icon set, Tailwind v4 with oklch semantic tokens, `motion` only where CSS cannot express an interaction, `@tanstack/react-table` v9, `@tanstack/react-virtual`, `dnd-kit`, `recharts`, `cmdk` (only as the sealed engine under shadcn `Command`), `@kwiva/core` frozen model IR, `@kwiva/auth` policies and gates, `@kwiva/client` TanStack Query hooks and `useForm`, `@kwiva/http` controllers, `@kwiva/data` query contract and Postgres FTS, `@kwiva/jobs`, `@kwiva/events`, `@kwiva/storage`, `@kwiva/mcp`, and functionality gates under `test/functionality/`.
+**Tech Stack:** Bun 1.4.0, strict TypeScript, shadcn-sourced components compiled into `@kwivajs/ui-kit` over `@base-ui/react` primitives, `@phosphor-icons/react` as the only icon set, Tailwind v4 with oklch semantic tokens, `motion` only where CSS cannot express an interaction, `@tanstack/react-table` v9, `@tanstack/react-virtual`, `dnd-kit`, `recharts`, `cmdk` (only as the sealed engine under shadcn `Command`), `@kwivajs/core` frozen model IR, `@kwivajs/auth` policies and gates, `@kwivajs/client` TanStack Query hooks and `useForm`, `@kwivajs/http` controllers, `@kwivajs/data` query contract and Postgres FTS, `@kwivajs/jobs`, `@kwivajs/events`, `@kwivajs/storage`, `@kwivajs/mcp`, and functionality gates under `test/functionality/`.
 
 **Spec:**
 
@@ -27,7 +27,7 @@
 
 **Document map:** `docs/features/panel.md` is the canonical plan for the back office. `docs/features/ui-kit.md` is the canonical plan for its visual layer. `docs/features/studio.md` and `docs/features/admin.md` are superseded historical plans. `docs/features/cms.md` is a separately installed content package built on Panel. `docs/features/cloud.md` is the hosted control plane. `docs/features/ai-builder.md` generates reviewed source patches.
 
-**Audience and outcome:** Framework and package maintainers. After implementation a developer installs `@kwiva/panel`, enables one `src/config/panel.ts` section, runs `kwiva dev`, and gets a polished back office at `/panel`. The same panel ships in local Bun, Neon Functions and Cloudflare Worker builds.
+**Audience and outcome:** Framework and package maintainers. After implementation a developer installs `@kwivajs/panel`, enables one `src/config/panel.ts` section, runs `kwiva dev`, and gets a polished back office at `/panel`. The same panel ships in local Bun, Neon Functions and Cloudflare Worker builds.
 
 **Design reference:** The visual language is derived from the Nexora CRM UI (`C:\Users\MartinsDevSpace\Desktop\projects\nexora-crm`): neutral oklch tokens, compact density, inset sidebar, 56px topbar, restrained cards, KPI cards with sparklines, command palette, sheet-based forms, Kanban board and dense tables. The **calendar surface is deliberately skipped** — no calendar view, calendar page or date-picker engine. See `docs/features/ui-kit.md` for the full token and component contract.
 
@@ -36,53 +36,53 @@
 ## Global constraints
 
 - Runtime and package manager are Bun 1.4.0. Use `bun install`, `bun test`, `bun x`.
-- App code imports only `@kwiva/*`. `@base-ui/react`, shadcn-generated source, Phosphor, Tailwind, React, React DOM, TanStack Table, TanStack Virtual, dnd-kit, Recharts, cmdk, motion, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk and MCP SDK imports stay inside their owning packages.
+- App code imports only `@kwivajs/*`. `@base-ui/react`, shadcn-generated source, Phosphor, Tailwind, React, React DOM, TanStack Table, TanStack Virtual, dnd-kit, Recharts, cmdk, motion, Elysia, Eden, TanStack Query, Kysely, PGLite, Bun.SQL, evlog, Keyv, files-sdk and MCP SDK imports stay inside their owning packages.
 - Every public app-facing construct ships a `defineX` factory **and** a `kwiva make:<construct>` generator whose template calls the factory (ADR-0009, coding standard rules 5 and 8).
 - Provider adapters are configuration, not constructs. `src/config/{database,auth,storage,cache,kv,search,mcp,jobs}.ts` name a driver and env-var references. Engine builders stay internal (`createX`, installers) and are never exported as `defineX` (coding standard rule 6). Panel config never holds credentials, tokens or SDK clients.
-- The `@kwiva/*` dependency graph is strictly acyclic (ADR-0009). `@kwiva/core` has zero `@kwiva/*` dependencies. No package depends on `@kwiva/cli`. `@kwiva/ui-kit` has no `@kwiva/*` dependency and `@kwiva/ui` does not depend on it; `panel → ui-kit` is the design-system edge. `cms → panel`, never `panel → cms`.
+- The `@kwivajs/*` dependency graph is strictly acyclic (ADR-0009). `@kwivajs/core` has zero `@kwivajs/*` dependencies. No package depends on `@kwivajs/cli`. `@kwivajs/ui-kit` has no `@kwivajs/*` dependency and `@kwivajs/ui` does not depend on it; `panel → ui-kit` is the design-system edge. `cms → panel`, never `panel → cms`.
 - The model IR is frozen and additive-only; `MODEL_IR_VERSION` remains `1`.
 - `PanelManifest` v1 is frozen additive-only, deterministic, data-only: no closures, DB handles, credentials, absolute paths or timestamps.
 - Configuration uses one `defineConfig` file per section under `src/config/`, file name equal to the section key (ADR-0013).
 - Public barrel exports are additive-only; existing symbols are never removed or renamed in additive work.
 - New source files are at most 400 lines, new non-test functions at most 80 lines; baselines may only shrink.
 - Every domain folder under `packages/*/src/` has an `index.ts`; unit tests are co-located, integration fixtures and snapshots live under `src/tests/`.
-- Logging in framework runtime code goes through `@kwiva/core`'s logger; no ad-hoc `console.log`.
+- Logging in framework runtime code goes through `@kwivajs/core`'s logger; no ad-hoc `console.log`.
 - Generated source contains no timestamps, absolute local paths, credentials, connection strings or provider management calls.
 - Every rendered panel, resource, field, action, lens, metric, widget, page and tool is authorized on the server. UI hiding is cosmetic only.
 - V1 compiles descriptors from TypeScript source. V1 does not execute arbitrary UI configuration stored in the database, does not upload plugins, and does not run arbitrary plugin code.
 - Lenses, filters and metrics use typed, whitelisted query descriptors. There is no raw SQL escape hatch and no string-expression metric.
 - No calendar view, calendar page, calendar widget or calendar field. Date and date-range fields use styled native inputs from ui-kit; no `react-day-picker` engine and no `definePanelView("calendar")`. Dashboard date ranges keep the reference trigger shape but open presets plus native inputs.
 - The Nexora reference is a strict **UI/UX** contract: shell anatomy, hierarchy, spacing, states and interaction patterns. Panel does not reproduce the CRM demo product (leads, deals, companies, team, reports, calendar); its content is Kwiva's own resources and operations.
-- Base UI is the only primitive engine, and Phosphor is the only icon set; both rules are owned and verified by `@kwiva/ui-kit`.
+- Base UI is the only primitive engine, and Phosphor is the only icon set; both rules are owned and verified by `@kwivajs/ui-kit`.
 
 ---
 
 ## 0. Product boundary
 
-`@kwiva/panel` is an opt-in route tree inside a Kwiva app, mounted at `/panel` by default. It reads the app's models, policies, jobs, storage disks, search indexes, MCP tools and settings. It uses the app's session and authorization.
+`@kwivajs/panel` is an opt-in route tree inside a Kwiva app, mounted at `/panel` by default. It reads the app's models, policies, jobs, storage disks, search indexes, MCP tools and settings. It uses the app's session and authorization.
 
 Panel is not:
 
 - A separately deployed admin application or a hosted control plane.
 - A provider dashboard for Neon, Cloudflare, domains, deployments, secrets or billing.
 - A visual page builder, a runtime UI descriptor store or a plugin runtime.
-- A content authoring system — that is `@kwiva/cms`.
-- A replacement for auth, policies, gates, tenancy, the REST surface or `@kwiva/data`.
+- A content authoring system — that is `@kwivajs/cms`.
+- A replacement for auth, policies, gates, tenancy, the REST surface or `@kwivajs/data`.
 - A second CRUD implementation.
-- A prompt-to-app builder — that is `@kwiva/ai`.
+- A prompt-to-app builder — that is `@kwivajs/ai`.
 - A calendar application.
 
 ### 0.1 Ownership
 
-| Concern                                                                             | Owner                           | Packaging            | Document                      |
-| ----------------------------------------------------------------------------------- | ------------------------------- | -------------------- | ----------------------------- |
-| Design tokens, shadcn/Base UI component source, icons, motion, charts, view engines | `@kwiva/ui-kit`                 | Framework package    | `docs/features/ui-kit.md`     |
-| Auth page patterns (presentation only)                                              | `@kwiva/ui-kit/auth`            | Framework package    | `docs/features/ui-kit.md`     |
-| Auth logic, sessions, redirects, login flows                                        | `@kwiva/auth`                   | Framework package    | `docs/auth.md`                |
-| Generated + curated back office, dashboards, ops screens                            | `@kwiva/panel`                  | Separate package     | This plan                     |
-| Content authoring, delivery, CMS extension families                                 | `@kwiva/cms`, `@kwiva/cms-*`    | Separate packages    | `docs/features/cms.md`        |
-| Hosted projects, deployments, domains, security, observability                      | `@kwiva/cloud`, `@kwiva/deploy` | Hosted product       | `docs/features/cloud.md`      |
-| Prompt-to-app source patch generation                                               | `@kwiva/ai`                     | Cloud-hosted builder | `docs/features/ai-builder.md` |
+| Concern                                                                             | Owner                               | Packaging            | Document                      |
+| ----------------------------------------------------------------------------------- | ----------------------------------- | -------------------- | ----------------------------- |
+| Design tokens, shadcn/Base UI component source, icons, motion, charts, view engines | `@kwivajs/ui-kit`                   | Framework package    | `docs/features/ui-kit.md`     |
+| Auth page patterns (presentation only)                                              | `@kwivajs/ui-kit/auth`              | Framework package    | `docs/features/ui-kit.md`     |
+| Auth logic, sessions, redirects, login flows                                        | `@kwivajs/auth`                     | Framework package    | `docs/auth.md`                |
+| Generated + curated back office, dashboards, ops screens                            | `@kwivajs/panel`                    | Separate package     | This plan                     |
+| Content authoring, delivery, CMS extension families                                 | `@kwivajs/cms`, `@kwivajs/cms-*`    | Separate packages    | `docs/features/cms.md`        |
+| Hosted projects, deployments, domains, security, observability                      | `@kwivajs/cloud`, `@kwivajs/deploy` | Hosted product       | `docs/features/cloud.md`      |
+| Prompt-to-app source patch generation                                               | `@kwivajs/ai`                       | Cloud-hosted builder | `docs/features/ai-builder.md` |
 
 ### 0.2 Modes
 
@@ -96,7 +96,7 @@ Default conflict policy is `curated-wins-redirect-generated`: a curated resource
 
 ### 0.3 Relationship to the superseded plans
 
-`@kwiva/panel` absorbs the generated-screen responsibilities of the Studio plan and the composition responsibilities of the Admin plan. There are no compatibility shims: neither package exists in source. `docs/features/studio.md` and `docs/features/admin.md` remain as historical rationale and point here. Their reserved ADR blocks are merged into the Panel block by `ADR-0025`.
+`@kwivajs/panel` absorbs the generated-screen responsibilities of the Studio plan and the composition responsibilities of the Admin plan. There are no compatibility shims: neither package exists in source. `docs/features/studio.md` and `docs/features/admin.md` remain as historical rationale and point here. Their reserved ADR blocks are merged into the Panel block by `ADR-0025`.
 
 ---
 
@@ -155,38 +155,38 @@ packages/panel/
       integration/
       types/
       __snapshots__/
-  server.ts                       # @kwiva/panel/server entry
-  ops.ts                          # @kwiva/panel/ops entry (lazy)
-  build.ts                        # @kwiva/panel/build entry (codegen + asset descriptors)
+  server.ts                       # @kwivajs/panel/server entry
+  ops.ts                          # @kwivajs/panel/ops entry (lazy)
+  build.ts                        # @kwivajs/panel/build entry (codegen + asset descriptors)
 ```
 
 Subpaths:
 
-| Subpath                 | Environment        | Contents                                                                                          |
-| ----------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
-| `@kwiva/panel`          | Browser and SSR    | `definePanel*` factories, descriptors, compose helpers, shell types                               |
-| `@kwiva/panel/manifest` | Browser and server | `PanelManifest`, builders, merge/dedupe, validation                                               |
-| `@kwiva/panel/server`   | Server only        | `createPanelController`, config validation, runners, adapters, audit explorer over `@kwiva/audit` |
-| `@kwiva/panel/ops`      | Browser and server | Ops screen descriptors and capability contracts; lazy-loaded                                      |
-| `@kwiva/panel/build`    | Build time         | Deterministic codegen descriptors and asset descriptors; consumed by CLI and provider builds      |
+| Subpath                   | Environment        | Contents                                                                                            |
+| ------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `@kwivajs/panel`          | Browser and SSR    | `definePanel*` factories, descriptors, compose helpers, shell types                                 |
+| `@kwivajs/panel/manifest` | Browser and server | `PanelManifest`, builders, merge/dedupe, validation                                                 |
+| `@kwivajs/panel/server`   | Server only        | `createPanelController`, config validation, runners, adapters, audit explorer over `@kwivajs/audit` |
+| `@kwivajs/panel/ops`      | Browser and server | Ops screen descriptors and capability contracts; lazy-loaded                                        |
+| `@kwivajs/panel/build`    | Build time         | Deterministic codegen descriptors and asset descriptors; consumed by CLI and provider builds        |
 
 Dependency edges:
 
 ```text
-@kwiva/ui-kit       → no @kwiva/* dependency (react/react-dom are peers)
-@kwiva/panel        → core, ui, ui-kit, client, auth, http, data, events, jobs, audit
-@kwiva/panel/server → core, http, data, auth, events, jobs, storage, mcp, mail, audit
-@kwiva/panel/ops    → internal boundary: panel root + ui-kit (no provider SDK imports)
-@kwiva/cms          → panel, ui-kit
-@kwiva/cli          → panel/manifest, panel/build, panel/server (command wiring)
-@kwiva/testing      → panel/server (boot-seam validation only)
+@kwivajs/ui-kit       → no @kwivajs/* dependency (react/react-dom are peers)
+@kwivajs/panel        → core, ui, ui-kit, client, auth, http, data, events, jobs, audit
+@kwivajs/panel/server → core, http, data, auth, events, jobs, storage, mcp, mail, audit
+@kwivajs/panel/ops    → internal boundary: panel root + ui-kit (no provider SDK imports)
+@kwivajs/cms          → panel, ui-kit
+@kwivajs/cli          → panel/manifest, panel/build, panel/server (command wiring)
+@kwivajs/testing      → panel/server (boot-seam validation only)
 ```
 
-The audit trail lives in `@kwiva/audit` (ADR-0142): Panel's audit explorer and ops screens read the shared `audit_events` log, and Panel no longer owns a second sink or table. `@kwiva/panel` must not depend on `@kwiva/cli`, `@kwiva/testing`, `@kwiva/cloud`, `@kwiva/neon`, `@kwiva/cloudflare`, `@kwiva/cms` or any provider SDK. `@kwiva/core` must not depend on `@kwiva/panel`.
+The audit trail lives in `@kwivajs/audit` (ADR-0142): Panel's audit explorer and ops screens read the shared `audit_events` log, and Panel no longer owns a second sink or table. `@kwivajs/panel` must not depend on `@kwivajs/cli`, `@kwivajs/testing`, `@kwivajs/cloud`, `@kwivajs/neon`, `@kwivajs/cloudflare`, `@kwivajs/cms` or any provider SDK. `@kwivajs/core` must not depend on `@kwivajs/panel`.
 
 ### 2.1 One `panel` discovery kind
 
-Panel adds **one** unit kind to `@kwiva/core`, not eighteen. The kernel stays generic and Panel owns its taxonomy.
+Panel adds **one** unit kind to `@kwivajs/core`, not eighteen. The kernel stays generic and Panel owns its taxonomy.
 
 ```ts
 // packages/core/src/app/discover.ts
@@ -204,7 +204,7 @@ Rules:
 - `AppDefinition` gains one additive array: `panel?: PanelUnit[]` (opaque seam, like `modules`). `assemble-global.ts` maps the `panel` kind to it. No 18-array expansion and no 18-way module registry.
 - Modules mirror automatically (ADR-0108): `src/modules/<scope>/panel/**` is discovered by the same kind. Panel projects module identity as `<scope>.<ConstName>` for resources, pages, widgets, actions, tools, commands, filters, lenses, metrics, charts, stats, notifications, imports and exports. `definePanel` may appear only once globally or once per module with a unique base path; duplicate base paths fail.
 - The 18 folders remain Panel's own taxonomy under `src/app/panel/` and are mirrored inside each module: `panels/`, `resources/`, `relations/`, `pages/`, `widgets/`, `actions/`, `fields/`, `filters/`, `lenses/`, `metrics/`, `notifications/`, `tools/`, `views/`, `charts/`, `stats/`, `imports/`, `exports/`, `commands/`.
-- `@kwiva/cli` calls `discoverAppKind(root, "panel")` for codegen; `@kwiva/testing` reads `registry.panel` when `config.panel` exists. Both see the same units, including modules.
+- `@kwivajs/cli` calls `discoverAppKind(root, "panel")` for codegen; `@kwivajs/testing` reads `registry.panel` when `config.panel` exists. Both see the same units, including modules.
 - One descriptor per file; the file's const name is the identity. A file exporting two tagged descriptors is a validation error.
 - Panel's internal units (models, jobs, listeners) use the existing additive `models` / `jobs` / `listeners` arrays through a shared `panelInternalUnits(config)` helper merged by both the boot seam and the CLI. They are never discovered from app folders.
 
@@ -218,8 +218,8 @@ Why one kind instead of eighteen: the kernel only needs to know "there are Panel
 
 ```ts
 // src/config/panel.ts
-import { defineConfig } from "@kwiva/core";
-import type { PanelConfigInput } from "@kwiva/panel";
+import { defineConfig } from "@kwivajs/core";
+import type { PanelConfigInput } from "@kwivajs/panel";
 
 export default defineConfig<PanelConfigInput>({
   enabled: true,
@@ -435,7 +435,7 @@ Panel's internal ops builders are named `createQueueAdapter`, `createStorageAdap
 
 Default base is `/panel`; apps may set `/admin`. Reserved slugs (`pages`, `tools`, `settings`, `notifications`, `audit`, `search`, `imports`, `exports`, `_rpc`) are validated at build time. A resource may set `slug` to escape a reserved word or resolve a model-name collision; the default slug is the model's REST segment (pluralized snake case) so Panel and `/api` agree.
 
-Multiple panels per app are allowed: each `definePanel` declares its own base path, but they share the manifest, nav tree and lowering pipeline. Panel routes are emitted as real page files under `src/.kwiva/pages/panel/**`; they are ordinary discovered pages, so the route tree, typed links, layouts, hydration and asset manifest all come from the existing `@kwiva/ui` pipeline. There is no separate Panel client entry, hydration root or asset system.
+Multiple panels per app are allowed: each `definePanel` declares its own base path, but they share the manifest, nav tree and lowering pipeline. Panel routes are emitted as real page files under `src/.kwiva/pages/panel/**`; they are ordinary discovered pages, so the route tree, typed links, layouts, hydration and asset manifest all come from the existing `@kwivajs/ui` pipeline. There is no separate Panel client entry, hydration root or asset system.
 
 Panel adds no demo routes. The reference CRM's `/leads`, `/deals`, `/companies`, `/team`, `/reports` and `/calendar` routes are not reproduced; `/panel` serves the app's own resources and operations.
 
@@ -514,7 +514,7 @@ Dashboards are composed, not a nineteenth factory: `definePanelWidget` declares 
 
 ```ts
 // src/app/panel/resources/post-resource.ts
-import { definePanelResource } from "@kwiva/panel";
+import { definePanelResource } from "@kwivajs/panel";
 import { ArchivePostAction, PublishPostAction } from "../actions/post-actions";
 import { Post } from "../../models/post";
 
@@ -575,7 +575,7 @@ export interface PanelManifest {
 Rules:
 
 - `route` lives on each `PanelDescriptor`, not at the manifest root; multiple panels share one manifest.
-- Assets are not part of the manifest. The build emits `asset-manifest.gen.json` in the `@kwiva/ui` `AssetManifest` shape, and pages inject the entry and CSS from it.
+- Assets are not part of the manifest. The build emits `asset-manifest.gen.json` in the `@kwivajs/ui` `AssetManifest` shape, and pages inject the entry and CSS from it.
 - No model instances, DB handles, closures, credentials, secrets, provider clients, absolute paths or timestamps.
 - Descriptors are immutable and sorted by stable key. Module-scoped descriptors carry `key: "<scope>.<ConstName>"` and `module: "<scope>"`.
 - Unknown fields are ignored by older builds; unknown versions fail with an actionable error naming the manifest file and expected version.
@@ -630,7 +630,7 @@ kwiva ui:gallery      # render the parity gallery gate
 
 ## 7. Server surface
 
-`@kwiva/panel/server` exports `createPanelController`, `validatePanelConfig`, `buildPanelContext`, `createPanelRouter`, plus internal adapters and runners: audit explorer over `@kwiva/audit`, policy scope, action runner, import runner, export runner, metric runner, preference store, search service, notification service.
+`@kwivajs/panel/server` exports `createPanelController`, `validatePanelConfig`, `buildPanelContext`, `createPanelRouter`, plus internal adapters and runners: audit explorer over `@kwivajs/audit`, policy scope, action runner, import runner, export runner, metric runner, preference store, search service, notification service.
 
 RPC endpoints under `{base}/_rpc`:
 
@@ -653,9 +653,9 @@ Every endpoint is guarded by the ability ladder, CSRF-protected via the existing
 
 ### 7.1 REST query contract
 
-The framework docs already promise `GET /api/posts` "with filters, pagination" (`10-database.md`, `11-server.md`); the current REST spec only reads pagination. Panel is the first consumer that needs the promise kept, so this is a `@kwiva/data` prerequisite, not a Panel private API.
+The framework docs already promise `GET /api/posts` "with filters, pagination" (`10-database.md`, `11-server.md`); the current REST spec only reads pagination. Panel is the first consumer that needs the promise kept, so this is a `@kwivajs/data` prerequisite, not a Panel private API.
 
-`@kwiva/data` adds two pure exports and applies them in `restRoutes`:
+`@kwivajs/data` adds two pure exports and applies them in `restRoutes`:
 
 ```ts
 export interface RestQueryOptions {
@@ -701,12 +701,12 @@ Rules:
 - `meta` is `{ page, perPage, total, lastPage, from, to, limited? }`. The array response stays the default for backward compatibility.
 - Aggregates use the metric RPC endpoint, not the list endpoint.
 - Trash restore/purge are RPC actions (`panel._rpc`), because the auto-REST surface exposes only `remove`.
-- Input and output schemas are derived from the model IR as structural Standard Schema values (no validator engine import in `@kwiva/data`). That makes the auto-REST routes introspectable, so `route-tree.gen.ts` can include them with real types.
-- `collectRoutes` in `@kwiva/cli` includes auto-REST specs (when model routes are enabled) and every boot-mounted controller, so `client.Post.list({ query })`, `client.PanelController.action(...)` and `kwiva route:list` match runtime exactly.
+- Input and output schemas are derived from the model IR as structural Standard Schema values (no validator engine import in `@kwivajs/data`). That makes the auto-REST routes introspectable, so `route-tree.gen.ts` can include them with real types.
+- `collectRoutes` in `@kwivajs/cli` includes auto-REST specs (when model routes are enabled) and every boot-mounted controller, so `client.Post.list({ query })`, `client.PanelController.action(...)` and `kwiva route:list` match runtime exactly.
 
 ### 7.2 Internal units and tables
 
-Panel's own persistence is internal, not app-declared. `@kwiva/panel/server` exports `panelInternalUnits(config)` returning additive units:
+Panel's own persistence is internal, not app-declared. `@kwivajs/panel/server` exports `panelInternalUnits(config)` returning additive units:
 
 ```ts
 {
@@ -716,28 +716,28 @@ Panel's own persistence is internal, not app-declared. `@kwiva/panel/server` exp
 }
 ```
 
-Both the boot seam (`@kwiva/testing`) and the CLI (`db:*`, `panel:*`, codegen) merge this result through the same `loadAppDefinition` path when `config.panel` is enabled, so migrations, MCP, OpenAPI and tests see one model set. Internal models declare explicit names, `routes: false`, no `permission`, no search, and their own tables. They are never exposed through auto-REST.
+Both the boot seam (`@kwivajs/testing`) and the CLI (`db:*`, `panel:*`, codegen) merge this result through the same `loadAppDefinition` path when `config.panel` is enabled, so migrations, MCP, OpenAPI and tests see one model set. Internal models declare explicit names, `routes: false`, no `permission`, no search, and their own tables. They are never exposed through auto-REST.
 
-Created by `kwiva panel:install` through `@kwiva/data` migrations, not raw SQL:
+Created by `kwiva panel:install` through `@kwivajs/data` migrations, not raw SQL:
 
-| Table                   | Feature                        |
-| ----------------------- | ------------------------------ |
-| `audit_events`          | Core (owned by `@kwiva/audit`) |
-| `panel_preferences`     | Core                           |
-| `panel_saved_views`     | Core                           |
-| `panel_notifications`   | Core                           |
-| `panel_action_requests` | Core                           |
-| `panel_dashboards`      | Core                           |
-| `panel_settings`        | Core                           |
-| `panel_revisions`       | Core                           |
-| `panel_imports`         | Import pack                    |
-| `panel_exports`         | Export pack                    |
-| `panel_comments`        | Collaboration pack             |
-| `panel_attachments`     | Collaboration pack             |
-| `panel_subscriptions`   | Collaboration pack             |
-| `panel_shares`          | Sharing pack                   |
+| Table                   | Feature                          |
+| ----------------------- | -------------------------------- |
+| `audit_events`          | Core (owned by `@kwivajs/audit`) |
+| `panel_preferences`     | Core                             |
+| `panel_saved_views`     | Core                             |
+| `panel_notifications`   | Core                             |
+| `panel_action_requests` | Core                             |
+| `panel_dashboards`      | Core                             |
+| `panel_settings`        | Core                             |
+| `panel_revisions`       | Core                             |
+| `panel_imports`         | Import pack                      |
+| `panel_exports`         | Export pack                      |
+| `panel_comments`        | Collaboration pack               |
+| `panel_attachments`     | Collaboration pack               |
+| `panel_subscriptions`   | Collaboration pack               |
+| `panel_shares`          | Sharing pack                     |
 
-`kwiva panel:install --features=core,imports,comments` creates only the selected tables. Migration authorship stays in `@kwiva/data`. `panel:install` is idempotent, and `panel:doctor` reports missing or drifted tables. Audit, notification, export, import, revision and action rows follow `retention.*` and are pruned by a queued job; user-scoped rows are included in the app's data-export and deletion paths.
+`kwiva panel:install --features=core,imports,comments` creates only the selected tables. Migration authorship stays in `@kwivajs/data`. `panel:install` is idempotent, and `panel:doctor` reports missing or drifted tables. Audit, notification, export, import, revision and action rows follow `retention.*` and are pruned by a queued job; user-scoped rows are included in the app's data-export and deletion paths.
 
 ---
 
@@ -760,13 +760,13 @@ Created by `kwiva panel:install` through `@kwiva/data` migrations, not raw SQL:
 15. Export redaction: guarded and configured fields never leave the server.
 16. Audit: create/update/delete/restore/purge/action/import/export/tenant bypass/impersonation/share.
 17. Impersonation: opt-in, audited, short-lived, bannered; uses the Better Auth admin plugin when it exposes the flow, otherwise deferred to V1.x.
-18. CSRF: `csrf()` middleware from `@kwiva/http`; no separate token in the bundle.
+18. CSRF: `csrf()` middleware from `@kwivajs/http`; no separate token in the bundle.
 19. No provider access: Panel never calls Neon, Cloudflare or any management API.
 20. Rate limits: `rateLimit()` on search, export, import, action and metric endpoints.
 
 ### 8.1 Ability mapping
 
-Panel abilities are the UI vocabulary; model REST permissions remain the data gate. One table, owned by `@kwiva/panel/server`:
+Panel abilities are the UI vocabulary; model REST permissions remain the data gate. One table, owned by `@kwivajs/panel/server`:
 
 | Panel ability                                              | REST action(s) | Model permission check                  |
 | ---------------------------------------------------------- | -------------- | --------------------------------------- |
@@ -814,7 +814,7 @@ Share links are signed, expiring, revocable and read-only by default. They carry
 
 ### 9.0 Reference parity
 
-Every authenticated surface renders inside the reference shell: inset collapsible sidebar (workspace switcher, grouped nav, user menu with theme toggle), 56px header (trigger, divider, title, search, notifications, Create), and a scrolling `p-4` main area. The ui-kit parity contract (`docs/features/ui-kit.md` §2.4) is the acceptance target for anatomy and spacing. Auth pages are `@kwiva/ui-kit/auth` patterns wired by `@kwiva/auth`, not Panel routes. Panel reproduces no CRM demo section.
+Every authenticated surface renders inside the reference shell: inset collapsible sidebar (workspace switcher, grouped nav, user menu with theme toggle), 56px header (trigger, divider, title, search, notifications, Create), and a scrolling `p-4` main area. The ui-kit parity contract (`docs/features/ui-kit.md` §2.4) is the acceptance target for anatomy and spacing. Auth pages are `@kwivajs/ui-kit/auth` patterns wired by `@kwivajs/auth`, not Panel routes. Panel reproduces no CRM demo section.
 
 ### 9.1 Resource list
 
@@ -909,20 +909,20 @@ Available when the corresponding app unit or config section exists; otherwise th
 
 Each ops screen must name its real source API. A missing API is planned upstream work or the screen is hidden with a capability badge.
 
-| Screen                   | Source today                                                   | Gap before D3                                   |
-| ------------------------ | -------------------------------------------------------------- | ----------------------------------------------- |
-| Queue                    | `@kwiva/jobs` queue metrics, failed jobs, retry                | runtime queue inspection/control handle         |
-| Schedule                 | `@kwiva/jobs` scheduler, task registry                         | pause/resume/run-now handle                     |
-| Users, Sessions, Tenants | `@kwiva/auth` Better Auth admin/organization bridge            | public list/manage helpers for Panel            |
-| Impersonation            | Better Auth admin plugin (verify)                              | confirm support or defer to V1.x                |
-| Storage                  | `@kwiva/storage` `listAll`, `url`, `signedUrl`, `copy`, `move` | none for browse/download                        |
-| Search                   | `@kwiva/data` search config, `reindexSearch`, `probeSearch`    | index stats and playground helpers              |
-| MCP                      | `@kwiva/mcp` config and tools                                  | runtime tool inventory outside the CLI          |
-| Settings                 | `@kwiva/core` config loader                                    | no settings package or model; app-declared only |
-| Events                   | `@kwiva/events` bus                                            | recent-events buffer                            |
-| Health                   | kernel, server, database, manifest probes                      | one composed report                             |
-| Audit                    | `@kwiva/audit` log; Panel explorer                             | none                                            |
-| Workflows                | `@kwiva/workflows` runtime                                     | optional read-only view                         |
+| Screen                   | Source today                                                     | Gap before D3                                   |
+| ------------------------ | ---------------------------------------------------------------- | ----------------------------------------------- |
+| Queue                    | `@kwivajs/jobs` queue metrics, failed jobs, retry                | runtime queue inspection/control handle         |
+| Schedule                 | `@kwivajs/jobs` scheduler, task registry                         | pause/resume/run-now handle                     |
+| Users, Sessions, Tenants | `@kwivajs/auth` Better Auth admin/organization bridge            | public list/manage helpers for Panel            |
+| Impersonation            | Better Auth admin plugin (verify)                                | confirm support or defer to V1.x                |
+| Storage                  | `@kwivajs/storage` `listAll`, `url`, `signedUrl`, `copy`, `move` | none for browse/download                        |
+| Search                   | `@kwivajs/data` search config, `reindexSearch`, `probeSearch`    | index stats and playground helpers              |
+| MCP                      | `@kwivajs/mcp` config and tools                                  | runtime tool inventory outside the CLI          |
+| Settings                 | `@kwivajs/core` config loader                                    | no settings package or model; app-declared only |
+| Events                   | `@kwivajs/events` bus                                            | recent-events buffer                            |
+| Health                   | kernel, server, database, manifest probes                        | one composed report                             |
+| Audit                    | `@kwivajs/audit` log; Panel explorer                             | none                                            |
+| Workflows                | `@kwivajs/workflows` runtime                                     | optional read-only view                         |
 
 ---
 
@@ -1132,13 +1132,13 @@ These land before Panel code and are owned by the existing packages.
 
 **P0.1 — Gate coverage for `.tsx`.** Extend `engine-imports.test.ts` and `size-budget.test.ts` to `.tsx`/`.jsx`; add `ui-kit` and `panel` to `browser-imports.test.ts`. Exit: the full gate is green on the pre-Panel tree.
 
-**P0.2 — REST query contract and typed auto-REST.** `parseRestQuery`/`applyRestQuery` in `@kwiva/data`, model-IR Standard Schema contracts, auto-REST and boot controllers in `route-tree.gen.ts`, shared controller assembly between boot and codegen, `route:list` parity. Exit: `client.Post.list({ query: { sort: "-createdAt" } })` typechecks and runs; filters round-trip.
+**P0.2 — REST query contract and typed auto-REST.** `parseRestQuery`/`applyRestQuery` in `@kwivajs/data`, model-IR Standard Schema contracts, auto-REST and boot controllers in `route-tree.gen.ts`, shared controller assembly between boot and codegen, `route:list` parity. Exit: `client.Post.list({ query: { sort: "-createdAt" } })` typechecks and runs; filters round-trip.
 
-**P0.3 — One `panel` discovery kind.** Add the recursive kind, accept predicate, one additive array and module mirroring in `@kwiva/core`; add `PanelUnit` types in `@kwiva/panel`. Exit: global and module Panel descriptors discover identically in boot and CLI.
+**P0.3 — One `panel` discovery kind.** Add the recursive kind, accept predicate, one additive array and module mirroring in `@kwivajs/core`; add `PanelUnit` types in `@kwivajs/panel`. Exit: global and module Panel descriptors discover identically in boot and CLI.
 
 **P0.4 — Reference lock.** Pin Base UI, shadcn registry revision, Phosphor, Recharts, TanStack Table and Tailwind versions; extract the parity contract and the deviation register. Exit: `docs/features/ui-kit.md` §2.4 is approved and reproducible.
 
-### Phase A — Design system (owned by `@kwiva/ui-kit`, see `docs/features/ui-kit.md`)
+### Phase A — Design system (owned by `@kwivajs/ui-kit`, see `docs/features/ui-kit.md`)
 
 **A1 — Design lock and tokens.** Nexora audit, token contract, theme provider, dark mode, density, accent presets, high contrast, RTL scaffolding, CSS build, gallery shell. Exit: token snapshot, no FOUC, theme/density switch, RTL smoke, gallery boots.
 
@@ -1193,11 +1193,11 @@ These land before Panel code and are owned by the existing packages.
 | Gate                        | Required change                                                                                                                                                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `engine-imports.test.ts`    | Extend to `.tsx`. Add `@base-ui/react`, shadcn-generated source, Phosphor, Tailwind (build only), React/React DOM, TanStack Table, TanStack Virtual, dnd-kit, Recharts, cmdk and motion as `packages/ui-kit` owners. Panel imports none directly. |
-| `graph.test.ts`             | Acyclic; core zero `@kwiva/*`; `@kwiva/ui-kit` has no `@kwiva/*` deps; no `ui → ui-kit` edge; `cms → panel, ui-kit`; no unused runtime deps; `KNOWN_UNUSED` only shrinks                                                                          |
+| `graph.test.ts`             | Acyclic; core zero `@kwivajs/*`; `@kwivajs/ui-kit` has no `@kwivajs/*` deps; no `ui → ui-kit` edge; `cms → panel, ui-kit`; no unused runtime deps; `KNOWN_UNUSED` only shrinks                                                                    |
 | `barrel-surface.test.ts`    | Additive-only; new subpaths deliberate; no removals; snapshot regenerated                                                                                                                                                                         |
 | `size-budget.test.ts`       | Extend to `.tsx`; ≤400-line files, ≤80-line non-test functions; baseline only shrinks                                                                                                                                                             |
 | `folder-convention.test.ts` | Every domain folder under `packages/{ui-kit,panel}/src` has `index.ts`                                                                                                                                                                            |
-| `browser-imports.test.ts`   | Add `ui-kit` and `panel`; Panel root imports no `@kwiva/core` server barrel                                                                                                                                                                       |
+| `browser-imports.test.ts`   | Add `ui-kit` and `panel`; Panel root imports no `@kwivajs/core` server barrel                                                                                                                                                                     |
 | `definex-surface.test.ts`   | Add the 18 `definePanel*` factories to `scripts/definex-allowlist.ts`; ui-kit exports no `defineX`                                                                                                                                                |
 | `bundle-split.test.ts`      | Panel pages are lazy chunks; no server specifier reaches the client; asset manifest maps the panel entry                                                                                                                                          |
 | `panel-budgets.test.ts`     | New — §14.3 budgets                                                                                                                                                                                                                               |
@@ -1272,8 +1272,8 @@ Regression beyond 10% fails the gate.
 | V-25 | Field policy filters reads and writes                                | deny-path test                   |
 | V-26 | Module-scoped Panel descriptor keys never collide                    | two-module fixture               |
 | V-27 | `panel:install` is idempotent and `panel:doctor` detects drift       | migration rerun test             |
-| V-28 | ui-kit has no `@kwiva/*` dependency and no `ui → ui-kit` edge        | package.json assertion           |
-| V-29 | Auth patterns render and `@kwiva/auth` owns their wiring             | integration test                 |
+| V-28 | ui-kit has no `@kwivajs/*` dependency and no `ui → ui-kit` edge      | package.json assertion           |
+| V-29 | Auth patterns render and `@kwivajs/auth` owns their wiring           | integration test                 |
 
 ### 14.5 Evidence artifacts
 
@@ -1283,17 +1283,17 @@ Committed per release under `test/evidence/panel/`: token snapshot JSON + CSS di
 
 ## 15. ADR register
 
-Slots are allocated by `ADR-0025`. Panel owns **ADR-0066–ADR-0079** (the former Studio and Admin blocks, merged because both plans are superseded). Design-system decisions are owned by `@kwiva/ui-kit` under **ADR-0120–ADR-0131**; see `docs/features/ui-kit.md`.
+Slots are allocated by `ADR-0025`. Panel owns **ADR-0066–ADR-0079** (the former Studio and Admin blocks, merged because both plans are superseded). Design-system decisions are owned by `@kwivajs/ui-kit` under **ADR-0120–ADR-0131**; see `docs/features/ui-kit.md`.
 
 | ADR      | Title                                 | Decision                                                                                                                                 |
 | -------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| ADR-0066 | Panel supersedes Studio/Admin         | One `@kwiva/panel` package; no compatibility shims                                                                                       |
+| ADR-0066 | Panel supersedes Studio/Admin         | One `@kwivajs/panel` package; no compatibility shims                                                                                     |
 | ADR-0067 | One package, one route tree           | One manifest, one shell, one base path per panel                                                                                         |
 | ADR-0068 | Mode and conflict policy              | `generated`, `curated`, `hybrid` (default) with curated-wins-redirect                                                                    |
 | ADR-0069 | 18 `definePanel*` factories           | `defineX` + `make:` parity; `definePanelScreen` dropped                                                                                  |
 | ADR-0070 | `PanelManifest` v1                    | Additive-only, deterministic, data-only                                                                                                  |
 | ADR-0071 | One lowering pipeline                 | Generated, curated and hybrid modes share descriptors, adapters, security, audit                                                         |
-| ADR-0072 | REST query contract extension         | Additive `parseRestQuery` in `@kwiva/data`; array response preserved                                                                     |
+| ADR-0072 | REST query contract extension         | Additive `parseRestQuery` in `@kwivajs/data`; array response preserved                                                                   |
 | ADR-0073 | Panel RPC surface                     | Non-CRUD operations under `{base}/_rpc`; no second CRUD API                                                                              |
 | ADR-0074 | Security model                        | Ability ladder, server-injected tenant scope, audited bypass/impersonation                                                               |
 | ADR-0075 | Typed metrics and import/export jobs  | No raw SQL; queued, chunked, idempotent, redacted jobs                                                                                   |
@@ -1310,7 +1310,7 @@ Each ADR follows the repo format: Context, Decision, Consequences, Alternatives 
 
 | #   | Risk                                  | Impact                  | Mitigation                                                  |
 | --- | ------------------------------------- | ----------------------- | ----------------------------------------------------------- |
-| R1  | ui-kit becomes a second framework     | Duplicated abstractions | Presentation-only; no `@kwiva/*` deps; graph gate           |
+| R1  | ui-kit becomes a second framework     | Duplicated abstractions | Presentation-only; no `@kwivajs/*` deps; graph gate         |
 | R2  | 18 factories are hard to learn        | Onboarding cost         | Generator-first with working examples, gallery, example app |
 | R3  | Generated and curated modes diverge   | Two bug surfaces        | One lowering pipeline; V-02 is a hard gate                  |
 | R4  | Table engine bloats every page        | Slow first paint        | Subpath, opt-in virtualization, budget gate                 |
@@ -1342,16 +1342,16 @@ Resolved in this plan:
 - ADR block is ADR-0066–ADR-0079 via an amendment to ADR-0025.
 - Collaboration, imports and exports ship in V1; `kwiva panel:install --features=...` selects which internal tables to create.
 - One `panel` unit kind replaces 18 core unit kinds; module mirroring comes from ADR-0108.
-- `@kwiva/ui-kit` has no `@kwiva/*` dependency and `@kwiva/ui` does not depend on it.
+- `@kwivajs/ui-kit` has no `@kwivajs/*` dependency and `@kwivajs/ui` does not depend on it.
 
 Still open, to be settled in the named wave:
 
 | #   | Decision                                       | Wave | Recommendation                                             |
 | --- | ---------------------------------------------- | ---- | ---------------------------------------------------------- |
-| D1  | Subpath for ops screens (`@kwiva/panel/ops`)   | B1   | Resolved: internal lazy subpath, no second entry point     |
+| D1  | Subpath for ops screens (`@kwivajs/panel/ops`) | B1   | Resolved: internal lazy subpath, no second entry point     |
 | D2  | Global vs opt-in `parseRestQuery` extension    | P0.2 | Resolved: global additive export with a compatibility note |
-| D3  | Migration authorship                           | B3   | `@kwiva/data` migration runner, no raw SQL                 |
-| D4  | Search fallback when `search` config is absent | P0.2 | Resolved: ILIKE fallback in `@kwiva/data`                  |
+| D3  | Migration authorship                           | B3   | `@kwivajs/data` migration runner, no raw SQL               |
+| D4  | Search fallback when `search` config is absent | P0.2 | Resolved: ILIKE fallback in `@kwivajs/data`                |
 | D5  | i18n depth in V1                               | E1   | Ship `en`, scaffold RTL now                                |
 | D6  | Parity gallery as diff vs checklist            | E1   | Both                                                       |
 | D7  | `PanelExtension` contract                      | V2   | Defer; V1 uses hooks and custom fields                     |
@@ -1391,8 +1391,8 @@ Every deliverable exists; every exit criterion is demonstrated by a named test o
 | `docs/features/panel.md`                                                                                              | This canonical plan                                                                                                               |
 | `docs/features/ui-kit.md`                                                                                             | Canonical design-system and reference-parity plan                                                                                 |
 | `docs/features/studio.md`, `docs/features/admin.md`                                                                   | Superseded banners pointing here                                                                                                  |
-| `docs/features/cms.md`, `docs/features/cloud.md`, `docs/features/ai-builder.md`                                       | Depend on `@kwiva/panel`, `@kwiva/data` search, and generated page paths                                                          |
-| `docs/framework/03-architecture-overview.md`, `04-stack-decision.md`, `05-responsibility-matrix.md`, `10-database.md` | Remove the demoted `@kwiva/search` package from forward-looking docs                                                              |
+| `docs/features/cms.md`, `docs/features/cloud.md`, `docs/features/ai-builder.md`                                       | Depend on `@kwivajs/panel`, `@kwivajs/data` search, and generated page paths                                                      |
+| `docs/framework/03-architecture-overview.md`, `04-stack-decision.md`, `05-responsibility-matrix.md`, `10-database.md` | Remove the demoted `@kwivajs/search` package from forward-looking docs                                                            |
 | `docs/framework/06-package-map.md`                                                                                    | Add `ui-kit`, `panel`; no ui-kit deps; remove Studio/Admin                                                                        |
 | `docs/framework/07-feature-catalog.md`                                                                                | Keep the 18 `definePanel*` factories; add the CLI commands                                                                        |
 | `docs/framework/09-client.md`, `11-server.md`, `12-ui.md`                                                             | REST query contract, typed auto-REST, Panel pages as ordinary pages                                                               |

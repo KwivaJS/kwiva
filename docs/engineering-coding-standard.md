@@ -16,13 +16,13 @@ not a `dependency`. If only `*.test.ts` imports it, it is a `devDependency`.
 
 **Why:** a stale dependency is silent debt — it inflates install size and
 hides the package's real coupling from anyone reading `package.json` as a
-map of the architecture. The `@kwiva/*` dependency graph is strictly acyclic
+map of the architecture. The `@kwivajs/*` dependency graph is strictly acyclic
 (ADR-0009), so a stale entry also obscures the edges the graph gate actually
 enforces.
 
 **Verification:** the repo's graph gate
 (`test/functionality/graph.test.ts`) enforces both directions: the acyclic
-`@kwiva/*` graph, and that every declared runtime `dependency` is imported by
+`@kwivajs/*` graph, and that every declared runtime `dependency` is imported by
 non-test `src/` (a declared-but-unused dependency fails the gate). External
 engines that are reserved-but-unused by design are recorded in the gate's
 `KNOWN_UNUSED` set, which may only shrink.
@@ -70,7 +70,7 @@ whether or not they meant to be.
 
 Enforced by the engine-seal gate
 (`test/functionality/engine-imports.test.ts`), which asserts app code imports
-only `@kwiva/*`.
+only `@kwivajs/*`.
 
 ## 4. Every engine is sealed in exactly one file per package — named
 
@@ -80,8 +80,8 @@ unwrapped
 
 **Rule:** if a package wraps an engine, all of that engine's imports funnel
 through one clearly-named file (e.g. `dialect/kysely.ts`, `dialect/pglite.ts`,
-and `dialect/bun-sql.ts` — one per engine — for `@kwiva/data`, or
-`elysia-adapter.ts` for `@kwiva/http`). Code in every other file in the package
+and `dialect/bun-sql.ts` — one per engine — for `@kwivajs/data`, or
+`elysia-adapter.ts` for `@kwivajs/http`). Code in every other file in the package
 interacts with the engine only through that adapter's exported, Kwiva-typed
 surface.
 

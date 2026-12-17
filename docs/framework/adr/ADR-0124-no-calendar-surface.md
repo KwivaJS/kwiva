@@ -2,7 +2,7 @@
 title: ADR-0124 — No calendar surface
 status: Accepted
 date: 2026-12-14
-scope: @kwiva/ui-kit, docs
+scope: @kwivajs/ui-kit, docs
 ---
 
 # ADR-0124 — No calendar surface

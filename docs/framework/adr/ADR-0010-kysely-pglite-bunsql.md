@@ -2,7 +2,7 @@
 title: ADR-0010 — Kysely + PGLite + Bun.SQL as the data engine
 status: Accepted
 date: 2026-09-27
-scope: @kwiva/data
+scope: @kwivajs/data
 ---
 
 # ADR-0010 — Kysely + PGLite + Bun.SQL as the data engine
@@ -23,14 +23,14 @@ ADR-0003.
 
 ## Decision
 
-`@kwiva/data` is built on **Kysely** as the sole query/schema/introspection
+`@kwivajs/data` is built on **Kysely** as the sole query/schema/introspection
 engine, with a two-dialect, **Postgres-only** driver map:
 
 - **Dev/test — PGLite** (`@electric-sql/pglite`) through Kysely's first-party
   `PGliteDialect`. Dev persists to `./var/pgdata` (native filesystem, survives
   restarts); tests use isolated in-memory instances. No external services.
 - **Production — Bun.SQL** (Bun's native `SQL` client) through a
-  **vendored dialect** in `@kwiva/data` (`dialect/bun-sql.ts`): a custom
+  **vendored dialect** in `@kwivajs/data` (`dialect/bun-sql.ts`): a custom
   `Driver` over `client.reserve()/release()` + `unsafe(sql, parameters)`,
   reusing Kysely's `PostgresAdapter`, `PostgresIntrospector`, and
   `PostgresQueryCompiler`. The `kysely-bun-sql` package (MIT) is the credited
@@ -42,7 +42,7 @@ The **model DSL and app-facing surface are unchanged**: `defineModel` with
 helpers, the fluent typed query builder, relations, scopes, hooks, `defineMigration`,
 `defineSeeder`, and generated REST routes. Kysely never appears in app code.
 
-What was ORM-provided and becomes framework-owned inside `@kwiva/data`:
+What was ORM-provided and becomes framework-owned inside `@kwivajs/data`:
 
 - the **fluent → Kysely query compiler**, including tenant-scope injection;
 - **naming**: camelCase model fields ↔ snake_case columns, singular const ↔
@@ -62,7 +62,7 @@ What was ORM-provided and becomes framework-owned inside `@kwiva/data`:
 
 `sqlite` and `mysql` leave the driver map: one SQL dialect to generate,
 introspect, and diff. Dialect selection, pooling, lazy instance creation, and
-shutdown live in `@kwiva/data`; apps pick a driver in config, not in code.
+shutdown live in `@kwivajs/data`; apps pick a driver in config, not in code.
 
 ## Rationale
 
@@ -88,10 +88,10 @@ shutdown live in `@kwiva/data`; apps pick a driver in config, not in code.
 - The fluent surface and model IR (additive-only, ADR-0009) are untouched;
   M2 Batch 2.1 is unaffected — the swap lands in the adapter, compiler,
   join planner, and migration batches.
-- Driver-specific behavior is owned by `@kwiva/data`; two dialects only
+- Driver-specific behavior is owned by `@kwivajs/data`; two dialects only
   (`pglite`, `postgres`), with cross-dialect JS-type parity asserted by tests.
 - The engine-seal gate learns three engines (`kysely`, `@electric-sql/pglite`,
-  `bun:sql`), each importable only inside `@kwiva/data`'s dialect/query files.
+  `bun:sql`), each importable only inside `@kwivajs/data`'s dialect/query files.
 - Length-limited strings, `LISTEN`/`NOTIFY` features, and non-Postgres drivers
   are explicitly deferred to later additive work.
 

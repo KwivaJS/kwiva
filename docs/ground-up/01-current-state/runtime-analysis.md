@@ -5,7 +5,7 @@
 
 ## 1. Runtime foundation (Verified)
 
-`@kwiva/http` never calls `Bun.serve` itself. It instantiates Elysia
+`@kwivajs/http` never calls `Bun.serve` itself. It instantiates Elysia
 (`http/src/server/server.ts:35-37`) and calls `elysia.listen({ port, ...limits })`
 (`server.ts:48-51`). Bun server limits are resolved from `server` config
 (`server/options.ts:10-21,74-84`). `handle(request)` exposes the in-process entry

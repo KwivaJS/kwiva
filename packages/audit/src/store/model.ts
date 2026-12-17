@@ -1,8 +1,8 @@
-// The audit table, owned by @kwiva/audit (ADR-0142): exactly one audit table,
+// The audit table, owned by @kwivajs/audit (ADR-0142): exactly one audit table,
 // `audit_events`. Panel mounts this model through `auditUnits()`; it never
-// declares a second one. SQL stays in @kwiva/data.
+// declares a second one. SQL stays in @kwivajs/data.
 
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 import type { AuditRow, AuditRowStore, AuditStoreFilter } from "./store";
 import { whereEntries } from "./store";

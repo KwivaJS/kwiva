@@ -5,8 +5,8 @@
 // `src/modules/blog/ui/pages/posts/index.tsx` is
 // `../modules/blog/ui/pages/posts/index`.
 
-import { derivePageRoute } from "@kwiva/core";
-import { bunJoinPath, bunWalkFiles } from "@kwiva/core/bun-native";
+import { derivePageRoute } from "@kwivajs/core";
+import { bunJoinPath, bunWalkFiles } from "@kwivajs/core/bun-native";
 
 /** One page file for the entry (pattern + import path). */
 export interface EntryPage {

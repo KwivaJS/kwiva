@@ -15,7 +15,7 @@ export interface RouteEntry {
  * Augmentation seam for generated page types. Codegen emits:
  *
  * ```ts
- * declare module "@kwiva/ui" {
+ * declare module "@kwivajs/ui" {
  *   interface RegisteredPages {
  *     "/": { params: {} };
  *     "/todos/:id": { params: { readonly id: string } };

@@ -2,7 +2,7 @@
 // durable backends exist: a standalone Postgres URL, or the app's embedded
 // PGLite instance (injected at init). Engine clients stay sealed.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 export interface PostgresWorkflowConfig {
   readonly url: string;

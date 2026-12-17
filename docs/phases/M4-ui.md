@@ -1,6 +1,6 @@
 # M4 — UI
 
-**Goal:** `@kwiva/ui` and `@kwiva/client` packages: `definePage`, layout
+**Goal:** `@kwivajs/ui` and `@kwivajs/client` packages: `definePage`, layout
 resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, WebSocket hooks — plus the upgrade batches: the Eden-backed typed proxy, Inertia-style `useForm`, typed soft navigation (`Link`/`useRouter`/`usePage`, ADR-0017), and the Bun-native dev/build/test toolchain with route-tree codegen (ADR-0014).
 
 **Depends on:** M3 (http), M5 (auth).
@@ -30,7 +30,7 @@ resolution (`src/ui/layouts/`), server rendering, client singleton, data hooks, 
 
 **Skills:** `clean-architecture`
 
-**Description:** Bun-native dev/build/test toolchain inside `@kwiva/cli`
+**Description:** Bun-native dev/build/test toolchain inside `@kwivajs/cli`
 (no Vite — ADR-0005 withdrawn): `kwiva dev` supervises a child server
 (`.kwiva/serve.gen.ts` → `bootDevServer`), `kwiva build` emits the
 production bundle, `kwiva test` passes through to `bun test`. Route-tree
@@ -59,7 +59,7 @@ Laravel-parity; Fast Refresh is future work.
 
 ### Documentation
 
-- `docs/framework/06-package-map.md` — @kwiva/cli surface
+- `docs/framework/06-package-map.md` — @kwivajs/cli surface
 - `docs/framework/12-ui.md#dev-experience-with-hmr` — reload semantics
 - `docs/framework/adr/ADR-0016-client-transport.md` — transport note
 
@@ -89,7 +89,7 @@ name argument.
 - [x] `packages/ui/src/define-page.ts` — factory, head, control flow
 - [x] `packages/ui/src/layout-resolution.ts` — mirrors, `LayoutProps`,
       `matchPath`
-- [x] Export `definePage`, `LayoutProps` from `@kwiva/ui`
+- [x] Export `definePage`, `LayoutProps` from `@kwivajs/ui`
 
 ### Documentation
 
@@ -105,7 +105,7 @@ feat(ui): implement definePage and layout resolution
 
 ---
 
-## Batch 4.3 — `@kwiva/client`: client singleton + typed proxy
+## Batch 4.3 — `@kwivajs/client`: client singleton + typed proxy
 
 **Skills:** `clean-architecture`, `typescript-advanced-types`, `api-and-interface-design`
 
@@ -127,7 +127,7 @@ overrides; errors normalize to the framework shape and throw (after
       `ClientRegister`, `TypedClient`, `CallOptions`
 - [x] `packages/client/src/client.ts` — `initClient`, `client` proxy,
       error normalization, bracket-walked Eden transport
-- [x] Verify engine-seal test passes (`@elysia/eden` only in `@kwiva/client`)
+- [x] Verify engine-seal test passes (`@elysia/eden` only in `@kwivajs/client`)
 
 ### Documentation
 
@@ -143,7 +143,7 @@ feat(client): implement config-built client singleton with typed proxy
 
 ---
 
-## Batch 4.4 — `@kwiva/client`: data hooks + WebSocket hooks
+## Batch 4.4 — `@kwivajs/client`: data hooks + WebSocket hooks
 
 **Skills:** `react-modernization`, `react-state-management`
 
@@ -166,7 +166,7 @@ mapped from `fields`, `progress: null` — fetch has no upload progress).
 - [x] Segmented query keys (family prefix-matching that TanStack honors)
 - [x] SSR hydration support (`ClientProvider`, dehydration helpers)
 - [x] WS reconnect/backoff/status + aggregate connection state
-- [x] Verify engine-seal test passes (`@tanstack/*` only in `@kwiva/client`)
+- [x] Verify engine-seal test passes (`@tanstack/*` only in `@kwivajs/client`)
 
 ### Documentation
 
@@ -226,19 +226,19 @@ feat(ui): implement typed navigation with Link, useRouter, and usePage
 (deepest first) → `renderToString` → document shell (`<head>` from
 `PageHead`, XSS-escaped) + hydration seed (`{ props, session }`) + client
 script. `createPagesController` compiles discovered pages into an
-`@kwiva/http` controller (node-only `@kwiva/ui/server` subpath — the main
+`@kwivajs/http` controller (node-only `@kwivajs/ui/server` subpath — the main
 barrel stays browser-parseable), so middleware/auth/`onError` behave like
 RPC routes. Additive pages keep explicit paths; duplicates throw
-(ADR-0014). `@kwiva/http` closes WS sockets on generator return (leak fix).
+(ADR-0014). `@kwivajs/http` closes WS sockets on generator return (leak fix).
 
 ### Checklist
 
 - [x] `packages/ui/src/renderer.ts` — SSR pipeline, shell, seed, envelopes
 - [x] `packages/ui/src/server.ts` — pages controller + layout discovery
-- [x] `@kwiva/ui/server` subpath export (node-only code isolated)
+- [x] `@kwivajs/ui/server` subpath export (node-only code isolated)
 - [x] HTML shell: `<!DOCTYPE html>`, `<head>`, `<body>` structure
 - [x] Export `definePage`, `LayoutProps`, `Link`, `useRouter`, `usePage`
-- [x] Verify engine-seal test passes (renderer sealed behind `@kwiva/ui`)
+- [x] Verify engine-seal test passes (renderer sealed behind `@kwivajs/ui`)
 - [x] Verify graph gate passes
 
 ### Documentation
@@ -273,11 +273,11 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changesets: `@kwiva/ui` — minor bump — "Pages, layout resolution, typed navigation, and SSR."; `@kwiva/client` — minor bump — "Typed client, data hooks, WebSocket hooks, useForm."; `@kwiva/cli` — minor bump — "dev/build/test toolchain with route-tree codegen."; `@kwiva/http` — patch — "Close WS sockets on generator return."; `@kwiva/core` — patch — "Recursive page discovery."
+Create changesets: `@kwivajs/ui` — minor bump — "Pages, layout resolution, typed navigation, and SSR."; `@kwivajs/client` — minor bump — "Typed client, data hooks, WebSocket hooks, useForm."; `@kwivajs/cli` — minor bump — "dev/build/test toolchain with route-tree codegen."; `@kwivajs/http` — patch — "Close WS sockets on generator return."; `@kwivajs/core` — patch — "Recursive page discovery."
 
 ### What DONE looks like
 
-- `@kwiva/cli` wires the dev server, build pipeline, and test runner
+- `@kwivajs/cli` wires the dev server, build pipeline, and test runner
 - `packages/ui/src/define-page.ts` exports `definePage`
 - `packages/ui/src/layout-resolution.ts` resolves `src/ui/layouts/` by path
 - `packages/ui/src/navigation.ts` exports `Link`, `useRouter`, `usePage`,
@@ -286,8 +286,8 @@ Create changesets: `@kwiva/ui` — minor bump — "Pages, layout resolution, typ
 - `packages/ui/src/server.ts` exports the pages controller (subpath)
 - `packages/client/src/client.ts` exports the config-built `client` singleton
 - `packages/client/src/hooks/` exports all data hooks + WS hooks + `useForm`
-- Renderer engine sealed behind `@kwiva/ui`
-- Eden and TanStack Query sealed behind `@kwiva/client`
+- Renderer engine sealed behind `@kwivajs/ui`
+- Eden and TanStack Query sealed behind `@kwivajs/client`
 - All type-check and pass tests
 - Engine-seal and graph gates pass
 - Changesets created

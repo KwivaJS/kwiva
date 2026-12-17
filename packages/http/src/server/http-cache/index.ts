@@ -1,4 +1,4 @@
-// @kwiva/http — server/http-cache domain: response caching, ETags, SWR, dedupe.
+// @kwivajs/http — server/http-cache domain: response caching, ETags, SWR, dedupe.
 export {
   DEFAULT_CACHE_MAX_AGE,
   cacheControlFor,

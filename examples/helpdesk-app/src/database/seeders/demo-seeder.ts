@@ -1,4 +1,4 @@
-import { defineSeeder } from "@kwiva/data";
+import { defineSeeder } from "@kwivajs/data";
 
 import { Activity } from "#/modules/desk/models/activity";
 import { Comment } from "#/modules/desk/models/comment";

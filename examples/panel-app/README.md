@@ -8,9 +8,9 @@ Smallest end-to-end proof of the Panel + UI-kit integration:
 - The Panel shell layout and login page are **framework-managed** generated
   files, not app source:
   - `src/ui/layouts/panel/index.tsx` renders `PanelLayout`
-    (`@kwiva/panel/layout`) with the generated nav/theme/header/layout.
+    (`@kwivajs/panel/layout`) with the generated nav/theme/header/layout.
   - `src/ui/pages/login.tsx` renders the configured
-    `@kwiva/ui-kit/auth` pattern set.
+    `@kwivajs/ui-kit/auth` pattern set.
   - Both are gitignored and regenerated from config. Eject either with
     `kwiva publish panel-layout` or `kwiva publish auth-login`.
 - Generated Panel pages are written to `src/.kwiva/pages/panel/` (also

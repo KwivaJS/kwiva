@@ -3,7 +3,7 @@
 // The `as <query>` body is developer SQL (passed through verbatim). Refreshes
 // with `CONCURRENTLY` run after the migration transaction commits.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import type { QueueEntry } from "../phases";
 import type { OpBuildContext } from "./context";

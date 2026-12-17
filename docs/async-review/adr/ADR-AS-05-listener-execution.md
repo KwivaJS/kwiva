@@ -1,7 +1,7 @@
 # ADR-AS-05 — Listener execution
 
 - **Status**: Proposed
-- **Scope**: `@kwiva/events`
+- **Scope**: `@kwivajs/events`
 
 ## Context
 
@@ -19,7 +19,7 @@ guarantees, and a failing listener can be silently ignored.
 - Predictable registration and ordering.
 - Isolation between listeners.
 - Timeout/abort support.
-- Durable option without importing `@kwiva/jobs`.
+- Durable option without importing `@kwivajs/jobs`.
 - No import-time attachment.
 
 ## Alternatives

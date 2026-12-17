@@ -1,4 +1,4 @@
-// @kwiva/http — server/route-rules domain: pattern rules, precedence, apply.
+// @kwivajs/http — server/route-rules domain: pattern rules, precedence, apply.
 export { compileRouteRules, mergeRouteRules, splitRuleKey } from "./compile";
 export type { CompiledRouteRules } from "./compile";
 export { attachRouteRules, routeRulesFor } from "./accessor";

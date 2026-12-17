@@ -2,7 +2,7 @@
 // Structural on purpose: the query builder is consumed through the small
 // surface it exposes, never through engine types.
 
-import { NotFoundError } from "@kwiva/core";
+import { NotFoundError } from "@kwivajs/core";
 
 import type { BoundModel, FieldsRecord } from "../model/define-model";
 import type { QueryBuilder } from "../query/builder";

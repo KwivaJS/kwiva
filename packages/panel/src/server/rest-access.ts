@@ -1,10 +1,10 @@
 // Panel's contribution to auto-REST access (Panel plan §8.2/§8.3).
 //
-// `@kwiva/http` owns a generic access seam; this module turns Panel resource
+// `@kwivajs/http` owns a generic access seam; this module turns Panel resource
 // descriptors into field policy, query scope and row authorization. Panel
 // never weakens the model permission: these are additional gates.
 
-import type { RestAccessContributor } from "@kwiva/http";
+import type { RestAccessContributor } from "@kwivajs/http";
 
 import type { PanelDescriptorBase } from "../core/unit";
 import type { PanelFactoryOptions } from "../factories";

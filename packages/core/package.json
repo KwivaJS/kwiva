@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/core",
+  "name": "@kwivajs/core",
   "version": "1.0.0",
   "description": "Kwiva — defineApp, defineConfig, loadConfig, context, logger, errors, model IR.",
   "type": "module",

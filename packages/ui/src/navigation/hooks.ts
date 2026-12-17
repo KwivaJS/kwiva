@@ -7,7 +7,7 @@ import {
   tryParseWithSchemaSync,
   type StandardSchema,
   type SyncParseResult,
-} from "@kwiva/core/standard-schema";
+} from "@kwivajs/core/standard-schema";
 
 import { matchPattern } from "../routing";
 import { compileHref } from "./link";

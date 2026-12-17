@@ -12,8 +12,8 @@
 // schema validation fails fast with no retries. `stop()` halts polling and
 // drains in-flight work.
 
-import { createLogger } from "@kwiva/core";
-import type { Logger } from "@kwiva/core";
+import { createLogger } from "@kwivajs/core";
+import type { Logger } from "@kwivajs/core";
 
 import { validateWorkerOptions, type NormalizedWorkerOptions } from "./options";
 import { getFailedRegistry } from "../failed/registry";
@@ -202,9 +202,7 @@ export async function processRecord(
         logger,
         id: record.id,
         queue: record.queue,
-        ...(record.metadata === undefined
-          ? {}
-          : { metadata: record.metadata }),
+        ...(record.metadata === undefined ? {} : { metadata: record.metadata }),
         signal: controller.signal,
       });
       attempts = outcome.attempts;

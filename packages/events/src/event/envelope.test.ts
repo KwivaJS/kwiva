@@ -9,7 +9,7 @@ import {
   runWithAuth,
   runWithRequest,
   runWithTenant,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 
 import { createEventBus } from "../bus";
 import { defineEvent } from "./define-event";

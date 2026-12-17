@@ -1,4 +1,4 @@
-import { defineModel } from "@kwiva/data";
+import { defineModel } from "@kwivajs/data";
 
 // Todo model (`src/app/models/`, discovered). `routes: false` keeps the
 // auto REST surface off — this fixture only exercises the explicit

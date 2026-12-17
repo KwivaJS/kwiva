@@ -78,15 +78,15 @@ run variance on this shared host is high, the median-of-3 is the release-grade f
 
 ## Remaining
 
-- `@elysia/eden` remains in `@kwiva/client` (peer of Eden) — a separate engine decision.
-- `@kwiva/http` still depends on `@kwiva/data` and `@kwiva/events` (auto-REST, WS event
+- `@elysia/eden` remains in `@kwivajs/client` (peer of Eden) — a separate engine decision.
+- `@kwivajs/http` still depends on `@kwivajs/data` and `@kwivajs/events` (auto-REST, WS event
   bridge) — a separate wave per `07-greenfield-blueprint/dependency-graph.md`.
 - Package test scripts should target `src` to avoid stale `dist` tests.
 - `docs/framework` reconciliation continues.
 
 ## Follow-up (same day): the last Elysia package removed
 
-- Agent L5 rewrote `@kwiva/client`'s transport as native `fetch` from the route map
+- Agent L5 rewrote `@kwivajs/client`'s transport as native `fetch` from the route map
   and deleted the Eden treaty tree. Client: **61 pass / 0 fail**; typecheck green.
 - `@elysia/eden` removed from the manifest and lockfile; the engine-import allowlist
   entries for `elysia`, `@elysia/openapi`, `@scalar/types` and `@elysia/eden` removed.
@@ -94,7 +94,7 @@ run variance on this shared host is high, the median-of-3 is the release-grade f
 - `OpenAPIOptions.docsScriptUrl` added so the docs UI can be self-hosted
   (default remains the Scalar CDN); tested in `openapi.test.ts` (9/9).
 - `@scalar/api-reference` (1.88.0) is now an **optional peer** and a devDependency of
-  `@kwiva/http`: when installed, `mountOpenAPI` serves its 4.7 MB standalone bundle
+  `@kwivajs/http`: when installed, `mountOpenAPI` serves its 4.7 MB standalone bundle
   locally at `<docsPath>/assets/scalar.js` with immutable caching; otherwise the CDN
   is used. It is deliberately not a hard dependency.
 - Full gate re-run: **all stages passed**.

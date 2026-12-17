@@ -1,5 +1,5 @@
 // Structured logger — the framework Logger interface backed by evlog
-// (ADR-0004). evlog is sealed behind @kwiva/core.
+// (ADR-0004). evlog is sealed behind @kwivajs/core.
 //
 // The framework Logger is per-call: `info`/`warn`/`error` emit one structured
 // event each, with bindings from `child()` merged in. Each call creates a fresh

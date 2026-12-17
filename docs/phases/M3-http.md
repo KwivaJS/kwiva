@@ -1,6 +1,6 @@
 # M3 — HTTP
 
-**Goal:** `@kwiva/http` package: Elysia server and route engine, request pipeline, middleware, WebSocket.
+**Goal:** `@kwivajs/http` package: Elysia server and route engine, request pipeline, middleware, WebSocket.
 
 **Depends on:** M1.
 **Enables:** M4 (UI uses routes), M5 (auth middleware runs in pipeline).
@@ -90,7 +90,7 @@ IS the identity — no string name argument. Const names must end with
       Zod permitted; no TypeBox `t` in app-facing surface) — validated by Elysia's
       `onParse`/`onValidation` hooks (ADR-0011)
 - [ ] Route id derivation: `controllerConstName.verb` from path segment
-- [ ] Model CRUD auto-routes: mount `@kwiva/data`'s `restRoutes()` specs for
+- [ ] Model CRUD auto-routes: mount `@kwivajs/data`'s `restRoutes()` specs for
       every registered model (permission recorded on the manifest; enforced at M5)
 - [ ] Create `packages/http/src/middleware/define-middleware.ts`
 - [ ] `defineMiddleware(step)` factory — no string name, const is identity
@@ -251,7 +251,7 @@ finalize all package exports.
 
 - `docs/framework/11-server.md#openapi` — spec rendering
 - `docs/framework/11-server.md#streaming-and-server-sent-events` — SSE
-- `docs/framework/06-package-map.md` — @kwiva/http surface
+- `docs/framework/06-package-map.md` — @kwivajs/http surface
 
 ### Commit
 
@@ -271,7 +271,7 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/http` — minor bump — "Elysia routes, pipeline, WebSocket, OpenAPI, SSE."
+Create changeset: `@kwivajs/http` — minor bump — "Elysia routes, pipeline, WebSocket, OpenAPI, SSE."
 
 ### What DONE looks like
 

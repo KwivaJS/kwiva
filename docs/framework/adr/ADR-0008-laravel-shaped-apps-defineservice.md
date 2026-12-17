@@ -2,7 +2,7 @@
 title: ADR-0008 — Laravel-shaped applications with defineService
 status: Accepted
 date: 2026-09-19
-scope: framework convention, @kwiva/cli
+scope: framework convention, @kwivajs/cli
 ---
 
 # ADR-0008 — Laravel-shaped applications with defineService
@@ -41,12 +41,22 @@ tasks, tests, and CLI commands.
 
 ```ts
 const PostsService = defineService(({ context }) => ({
-  async list(query) { return Post.where(f => f.published, true).get() },
-  async create(input) { return Post.create(input) },
-  async get(id) { return Post.findOrFail(id) },
-  async update(id, input) { return Post.findOrFail(id).then(p => p.update(input)) },
-  async remove(id) { return Post.findOrFail(id).then(p => p.delete()) },
-}))
+  async list(query) {
+    return Post.where((f) => f.published, true).get();
+  },
+  async create(input) {
+    return Post.create(input);
+  },
+  async get(id) {
+    return Post.findOrFail(id);
+  },
+  async update(id, input) {
+    return Post.findOrFail(id).then((p) => p.update(input));
+  },
+  async remove(id) {
+    return Post.findOrFail(id).then((p) => p.delete());
+  },
+}));
 ```
 
 ## Rationale

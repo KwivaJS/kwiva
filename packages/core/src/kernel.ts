@@ -1,4 +1,4 @@
-// @kwiva/core/kernel — the application runtime subpath entry (Wave 2).
+// @kwivajs/core/kernel — the application runtime subpath entry (Wave 2).
 //
 // The integrator maps `"./kernel"` to this file in package.json. The legacy
 // `createKernel` composition seam stays on the main barrel and delegates to

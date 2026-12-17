@@ -2,32 +2,32 @@
 // Both the CLI dev path and withApp use this function, so the two boot paths
 // can no longer silently apply different sets of sections.
 
-import { validateAuditConfig } from "@kwiva/audit";
-import { validateAuthConfig } from "@kwiva/auth";
-import { validateClientConfig } from "@kwiva/client";
-import { initCache, initKv, type ConfigDefinition } from "@kwiva/core";
-import { validateSearchConfig } from "@kwiva/data";
+import { validateAuditConfig } from "@kwivajs/audit";
+import { validateAuthConfig } from "@kwivajs/auth";
+import { validateClientConfig } from "@kwivajs/client";
+import { initCache, initKv, type ConfigDefinition } from "@kwivajs/core";
+import { validateSearchConfig } from "@kwivajs/data";
 import {
   installEventBus,
   setEventsConfig,
   validateEventsConfig,
-} from "@kwiva/events";
-import { validateHealthConfig, validateServerConfig } from "@kwiva/http";
-import { validateJobsConfig } from "@kwiva/jobs";
+} from "@kwivajs/events";
+import { validateHealthConfig, validateServerConfig } from "@kwivajs/http";
+import { validateJobsConfig } from "@kwivajs/jobs";
 import {
   createTransportFromConfig,
   setMailConfig,
   setTransport,
   validateMailConfig,
-} from "@kwiva/mail";
-import { validateMcpConfig } from "@kwiva/mcp";
-import { validatePanelConfig } from "@kwiva/panel/server";
+} from "@kwivajs/mail";
+import { validateMcpConfig } from "@kwivajs/mcp";
+import { validatePanelConfig } from "@kwivajs/panel/server";
 import {
   initStorage,
   validateStorageConfig,
   withServerAssets,
-} from "@kwiva/storage";
-import { validateWorkflowsConfig } from "@kwiva/workflows";
+} from "@kwivajs/storage";
+import { validateWorkflowsConfig } from "@kwivajs/workflows";
 
 /** Validate every known section and apply the process-wide ones. */
 export function applyConfigSections(config: ConfigDefinition): void {

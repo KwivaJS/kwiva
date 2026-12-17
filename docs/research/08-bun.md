@@ -15,7 +15,7 @@ Bun is a fast JavaScript runtime (WebKit JavaScriptCore), package manager, test 
 - **Built-ins**: `Bun.sql` (Postgres/SQLite), `Bun.redis`, `Bun.S3Client`, `Bun.password` (argon2/bcrypt/scrypt), `Bun.file`, `Bun.shell`.
 - **Web-standard APIs**: `Request`/`Response`/`WebSocket`/`fetch` — same shapes the owned HTTP pipeline and Nitro expect.
 - **Package manager**: lockfile `bun.lock`, workspaces (the monorepo package manager), `bun install --production`.
-- **Test runner**: `bun test` — the runner for `@kwiva/testing` (unit + integration).
+- **Test runner**: `bun test` — the runner for `@kwivajs/testing` (unit + integration).
 - **Cluster/SO_REUSEPORT**: multi-instance listening on one port (Linux) — `kwiva build --preset bun` + cluster mode (v1.x).
 - **Node compat**: runs npm packages; `node:` module support via unenv where presets need it.
 
@@ -26,7 +26,7 @@ Bun is a fast JavaScript runtime (WebKit JavaScriptCore), package manager, test 
 | Dev runtime          | `kwiva dev` (Bun.serve + oxc resolver/transformer)                                                  |
 | Prod server          | Nitro `bun-server` preset (or `node_server` for portability)                                        |
 | Single-binary deploy | `kwiva build --binary` → `bun build --compile` (distroless-ready artifact)                          |
-| Testing              | `bun test` via `@kwiva/testing`; Playwright for e2e                                                 |
+| Testing              | `bun test` via `@kwivajs/testing`; Playwright for e2e                                               |
 | Native connectors    | `Bun.sql` fast path in the data engine; `Bun.redis`/`Bun.S3Client` for queue/storage/cache backends |
 | Workspaces           | monorepo package management (`packages/*`)                                                          |
 

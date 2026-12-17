@@ -15,8 +15,8 @@
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
 - Updated dependencies [511f51f]
-  - @kwiva/data@0.2.0
-  - @kwiva/core@0.2.0
+  - @kwivajs/data@0.2.0
+  - @kwivajs/core@0.2.0
 
 ## 0.0.2
 
@@ -27,8 +27,8 @@
 - Updated dependencies [1935cf5]
 - Updated dependencies [6404c55]
 - Updated dependencies [6404c55]
-  - @kwiva/core@0.1.1
-  - @kwiva/data@0.1.1
+  - @kwivajs/core@0.1.1
+  - @kwivajs/data@0.1.1
 
 ## 0.0.1
 
@@ -36,5 +36,5 @@
 
 - Updated dependencies [eb99db8]
 - Updated dependencies [5c60662]
-  - @kwiva/core@0.1.0
-  - @kwiva/data@0.1.0
+  - @kwivajs/core@0.1.0
+  - @kwivajs/data@0.1.0

@@ -1,10 +1,10 @@
 // Factory-output partitioning: fields vs relations, and the implicit PK.
 
-import { toSnakeCase, type ModelDefinition } from "@kwiva/core";
+import { toSnakeCase, type ModelDefinition } from "@kwivajs/core";
 
 import { FieldBuilder, isRelationBuilder, makeFieldsApi } from "../fields";
 import type { RelationBuilder } from "../fields";
-import type { RelationKind } from "@kwiva/core";
+import type { RelationKind } from "@kwivajs/core";
 
 export interface PartitionedFields {
   fields: Record<string, FieldBuilder<unknown, boolean, boolean>>;

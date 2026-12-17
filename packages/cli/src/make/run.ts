@@ -1,7 +1,7 @@
 // `kwiva make:<construct> <Name>` — CLI surface for the generators.
 
-import type { CommandIO } from "@kwiva/core";
-import { bunExists, bunJoinPath } from "@kwiva/core/bun-native";
+import type { CommandIO } from "@kwivajs/core";
+import { bunExists, bunJoinPath } from "@kwivajs/core/bun-native";
 
 import { createOutput } from "../io/output";
 import { planConstruct, writeConstruct, type WriteOptions } from "./generator";

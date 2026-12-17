@@ -8,7 +8,7 @@ import {
   createLogger,
   KwivaError,
   type AppContext,
-} from "@kwiva/core";
+} from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineContract } from "../controller/define-contract";

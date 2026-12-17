@@ -4,7 +4,7 @@
 > Design reference: `03-greenfield-architecture/application-kernel.md`,
 > `dependency-injection.md`, `runtime-design.md`, `lifecycle-design.md`.
 > **Wave 1 constraint: purely additive.** Do not change existing exports or
-> behavior, because `@kwiva/http` compiles against core in parallel. New modules
+> behavior, because `@kwivajs/http` compiles against core in parallel. New modules
 > may be unexported until integration.
 
 ## 1. Goal

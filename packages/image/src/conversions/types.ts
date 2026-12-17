@@ -1,7 +1,7 @@
 // Conversion registry types (ADR-0143). A conversion is a named, validated
 // image operation chain; the registry owns no engine of its own.
 
-import type { Disk, PutOptions, UploadResult } from "@kwiva/storage";
+import type { Disk, PutOptions, UploadResult } from "@kwivajs/storage";
 
 import type {
   ImageFormat,

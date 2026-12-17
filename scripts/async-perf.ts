@@ -1,6 +1,6 @@
 // Async subsystem performance gate.
 //
-// Reproducible, machine-tolerant budgets for @kwiva/events and @kwiva/jobs.
+// Reproducible, machine-tolerant budgets for @kwivajs/events and @kwivajs/jobs.
 // This is a regression gate, not a capacity claim: budgets are deliberately
 // far below measured values (see docs/async-review/17-performance-and-scalability.md).
 // Run: `bun run perf:async`. Not part of `ci` to avoid flaky shared runners.
@@ -53,7 +53,12 @@ async function eventThroughput(): Promise<void> {
   const start = performance.now();
   for (let index = 0; index < ops; index += 1) await Event.emit({ n: index });
   const elapsed = performance.now() - start;
-  record("event.emit 10 listeners", (ops / elapsed) * 1000, BUDGETS.eventOpsPerSec, "ops/s");
+  record(
+    "event.emit 10 listeners",
+    (ops / elapsed) * 1000,
+    BUDGETS.eventOpsPerSec,
+    "ops/s"
+  );
 }
 
 async function dispatchThroughput(): Promise<void> {
@@ -69,7 +74,12 @@ async function dispatchThroughput(): Promise<void> {
     await engine.ack(id);
   }
   const elapsed = performance.now() - start;
-  record("job.dispatch+ack", (ops / elapsed) * 1000, BUDGETS.dispatchOpsPerSec, "ops/s");
+  record(
+    "job.dispatch+ack",
+    (ops / elapsed) * 1000,
+    BUDGETS.dispatchOpsPerSec,
+    "ops/s"
+  );
 }
 
 async function workerThroughput(): Promise<void> {
@@ -86,7 +96,12 @@ async function workerThroughput(): Promise<void> {
   }
   const elapsed = performance.now() - start;
   await worker.stop();
-  record("worker.process noop", (total / elapsed) * 1000, BUDGETS.workerJobsPerSec, "jobs/s");
+  record(
+    "worker.process noop",
+    (total / elapsed) * 1000,
+    BUDGETS.workerJobsPerSec,
+    "jobs/s"
+  );
 }
 
 async function backlogScan(): Promise<void> {

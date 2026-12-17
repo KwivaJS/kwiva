@@ -6,7 +6,7 @@
 // name-first builder. Everything compiles to Kysely's schema builder so the
 // same file works on both drivers.
 
-import type { ModelSearchField, OnDeleteAction } from "@kwiva/core";
+import type { ModelSearchField, OnDeleteAction } from "@kwivajs/core";
 
 import type { AlterColumnBuilder } from "./ops/columns";
 import type { CreateExtensionOptions } from "./ops/extensions";

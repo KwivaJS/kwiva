@@ -1,5 +1,5 @@
-import { callRoute, invalidate, useForm } from "@kwiva/client";
-import { definePage, Link, notFound } from "@kwiva/ui";
+import { callRoute, invalidate, useForm } from "@kwivajs/client";
+import { definePage, Link, notFound } from "@kwivajs/ui";
 import {
   ArrowLeft,
   CalendarDays,

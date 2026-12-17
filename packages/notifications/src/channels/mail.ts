@@ -1,13 +1,13 @@
 // Mail channel — turn a notification's `mail` builder into a mailable and
-// send it through @kwiva/mail's transport seam.
+// send it through @kwivajs/mail's transport seam.
 //
 // The mailable is built with the framework's own `defineMail`, so envelope
 // rules (header sanitizing, HTML alternative, typed transport errors) stay in
 // one place. Recipient: the content's `to`, else `notifiable.email`.
 
-import { ValidationError } from "@kwiva/core";
-import { defineMail, getTransport } from "@kwiva/mail";
-import type { OutgoingMessage, Transport } from "@kwiva/mail";
+import { ValidationError } from "@kwivajs/core";
+import { defineMail, getTransport } from "@kwivajs/mail";
+import type { OutgoingMessage, Transport } from "@kwivajs/mail";
 
 import type { NotificationDeliveryContext } from "../delivery/context";
 import type { Notifiable, NotificationDefinition } from "../notification/types";

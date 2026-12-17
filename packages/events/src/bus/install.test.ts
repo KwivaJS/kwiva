@@ -3,7 +3,11 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger, type UnitRegistry } from "@kwiva/core";
+import {
+  createAppContext,
+  createLogger,
+  type UnitRegistry,
+} from "@kwivajs/core";
 
 import { resetEventsConfig } from "../config";
 import { defineEvent } from "../event/define-event";

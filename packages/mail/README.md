@@ -1,15 +1,15 @@
-# @kwiva/mail
+# @kwivajs/mail
 
 Mailables for Kwiva: typed templates, a transport seam, Markdown and HTML
 rendering, attachments, and background delivery.
 
 The default memory and console transports ship here. SMTP is built in;
-Resend is the opt-in `@kwiva/mail-resend` adapter.
+Resend is the opt-in `@kwivajs/mail-resend` adapter.
 
 ## Install
 
 ```bash
-bun add @kwiva/mail
+bun add @kwivajs/mail
 ```
 
 ## What it owns
@@ -36,7 +36,7 @@ bun add @kwiva/mail
 **Const names end with `Mail`:**
 
 ```ts
-import { defineMail } from "@kwiva/mail";
+import { defineMail } from "@kwivajs/mail";
 
 export const WelcomeMail = defineMail({
   to: (user: { email: string }) => user.email,
@@ -50,7 +50,7 @@ await WelcomeMail.to({ email: "ada@example.com" }).send({ name: "Ada" });
 ### HTML and Markdown
 
 ```ts
-import { Attachment, mailButton, defineMail } from "@kwiva/mail";
+import { Attachment, mailButton, defineMail } from "@kwivajs/mail";
 
 export const ReportMail = defineMail({
   to: (user: { email: string }) => user.email,
@@ -72,12 +72,12 @@ Empty recipients throw `ValidationError`; transport failures surface as typed
 ### Transports
 
 ```ts
-import { MemoryTransport, setTransport } from "@kwiva/mail";
+import { MemoryTransport, setTransport } from "@kwivajs/mail";
 
 setTransport(new MemoryTransport());
 ```
 
-`SmtpTransport` is built in. Resend is installed from `@kwiva/mail-resend`
+`SmtpTransport` is built in. Resend is installed from `@kwivajs/mail-resend`
 (`installResendTransport({ apiKey })`) or selected in config; the package
 registers itself under the `"resend"` transport name.
 
@@ -85,7 +85,7 @@ registers itself under the `"resend"` transport name.
 
 ```ts
 // src/config/mail.ts
-import { defineConfig, env } from "@kwiva/core";
+import { defineConfig, env } from "@kwivajs/core";
 
 export default defineConfig({
   from: { address: "hello@example.com", name: "My App" },

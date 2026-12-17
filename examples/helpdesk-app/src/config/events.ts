@@ -1,7 +1,7 @@
-import { createLogger, defineConfig, env } from "@kwiva/core";
-import type { EventBusMiddleware } from "@kwiva/events";
+import { createLogger, defineConfig, env } from "@kwivajs/core";
+import type { EventBusMiddleware } from "@kwivajs/events";
 
-// `events` — owned by @kwiva/events (EventsConfig). EVENTS_* overrides apply.
+// `events` — owned by @kwivajs/events (EventsConfig). EVENTS_* overrides apply.
 // `sync` makes event→mail/activity/cache side effects observable in tests;
 // `afterResponse` (or `queued`) opts into bus-level deferred delivery.
 const logger = createLogger({ level: "info" }).child({

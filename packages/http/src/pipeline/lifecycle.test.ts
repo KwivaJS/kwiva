@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger, defineService } from "@kwiva/core";
+import { createAppContext, createLogger, defineService } from "@kwivajs/core";
 import * as v from "valibot";
 
 import { defineController, type Middleware } from "../index";

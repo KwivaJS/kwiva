@@ -7,7 +7,7 @@
 
 | Path                  | Responsibility                                                                                                                                                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/`           | The 18 published `@kwiva/*` packages (framework, products, tooling).                                                                                                                                                                                            |
+| `packages/`           | The 18 published `@kwivajs/*` packages (framework, products, tooling).                                                                                                                                                                                          |
 | `examples/`           | Five runnable apps: `helpdesk-app`, `panel-app`, `todo-app-m2`, `todo-app-m3`, `todo-app-m4-m7`.                                                                                                                                                                |
 | `test/functionality/` | Repository-wide gates: 14 tests (engine seals, package graph, barrel surface, size budget, folder convention, router matcher, SSR pipeline, bundle split, codegen manifest, defineX surface, browser imports, Bun-native usage, API reference, UI-kit gallery). |
 | `bench/`              | Benchmark harness (`bun run bench`, `bun run bench:orm`).                                                                                                                                                                                                       |
@@ -30,26 +30,26 @@
 
 ## 3. Packages at a glance
 
-| Package               | Version | Role (from its manifest)                                                           |
-| --------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `@kwiva/core`         | 1.0.0   | `defineApp`, `defineConfig`, `loadConfig`, context, logger, errors, model IR.      |
-| `@kwiva/http`         | 1.0.0   | Server, route engine, pipeline, WebSocket.                                         |
-| `@kwiva/data`         | 1.0.0   | `defineModel`, fluent typed query builder, migrations, seeders.                    |
-| `@kwiva/events`       | 1.0.0   | `defineEvent`, pub/sub, outbox, consumer dispatch.                                 |
-| `@kwiva/jobs`         | 1.0.0   | `defineJob`, `defineTask`, queue, scheduler.                                       |
-| `@kwiva/jobs-pg-boss` | 0.1.0   | Opt-in pg-boss durable queue engine.                                               |
-| `@kwiva/mail`         | 1.0.0   | `defineMail`, transports, template rendering.                                      |
-| `@kwiva/mail-resend`  | 0.1.0   | Resend mail transport.                                                             |
-| `@kwiva/auth`         | 1.0.0   | Sessions, `requireAuth`, `definePolicy`.                                           |
-| `@kwiva/storage`      | 1.0.0   | Disks API over Files SDK (sealed engine).                                          |
-| `@kwiva/workflows`    | 1.0.0   | Durable, resumable workflows backed by OpenWorkflow.                               |
-| `@kwiva/mcp`          | 1.0.0   | MCP v2 tools derived from models and controllers.                                  |
-| `@kwiva/client`       | 1.0.0   | Config-built client singleton, data hooks, WebSocket hooks.                        |
-| `@kwiva/ui`           | 1.0.0   | `definePage`, layout resolution, SSR, hydration.                                   |
-| `@kwiva/ui-kit`       | 0.0.1   | Base UI component source, tokens, Phosphor icons, view engines, charts.            |
-| `@kwiva/panel`        | 0.0.1   | Generated and curated back-office panel, dashboards, actions, operations screens.  |
-| `@kwiva/testing`      | 1.0.0   | In-process app test harness: `withApp` boot, in-process test client, DB lifecycle. |
-| `@kwiva/cli`          | 1.0.0   | `kwiva` binary: dev/build/test/migrate/seed/make:*, `defineCommand`.               |
+| Package                 | Version | Role (from its manifest)                                                           |
+| ----------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `@kwivajs/core`         | 1.0.0   | `defineApp`, `defineConfig`, `loadConfig`, context, logger, errors, model IR.      |
+| `@kwivajs/http`         | 1.0.0   | Server, route engine, pipeline, WebSocket.                                         |
+| `@kwivajs/data`         | 1.0.0   | `defineModel`, fluent typed query builder, migrations, seeders.                    |
+| `@kwivajs/events`       | 1.0.0   | `defineEvent`, pub/sub, outbox, consumer dispatch.                                 |
+| `@kwivajs/jobs`         | 1.0.0   | `defineJob`, `defineTask`, queue, scheduler.                                       |
+| `@kwivajs/jobs-pg-boss` | 0.1.0   | Opt-in pg-boss durable queue engine.                                               |
+| `@kwivajs/mail`         | 1.0.0   | `defineMail`, transports, template rendering.                                      |
+| `@kwivajs/mail-resend`  | 0.1.0   | Resend mail transport.                                                             |
+| `@kwivajs/auth`         | 1.0.0   | Sessions, `requireAuth`, `definePolicy`.                                           |
+| `@kwivajs/storage`      | 1.0.0   | Disks API over Files SDK (sealed engine).                                          |
+| `@kwivajs/workflows`    | 1.0.0   | Durable, resumable workflows backed by OpenWorkflow.                               |
+| `@kwivajs/mcp`          | 1.0.0   | MCP v2 tools derived from models and controllers.                                  |
+| `@kwivajs/client`       | 1.0.0   | Config-built client singleton, data hooks, WebSocket hooks.                        |
+| `@kwivajs/ui`           | 1.0.0   | `definePage`, layout resolution, SSR, hydration.                                   |
+| `@kwivajs/ui-kit`       | 0.0.1   | Base UI component source, tokens, Phosphor icons, view engines, charts.            |
+| `@kwivajs/panel`        | 0.0.1   | Generated and curated back-office panel, dashboards, actions, operations screens.  |
+| `@kwivajs/testing`      | 1.0.0   | In-process app test harness: `withApp` boot, in-process test client, DB lifecycle. |
+| `@kwivajs/cli`          | 1.0.0   | `kwiva` binary: dev/build/test/migrate/seed/make:*, `defineCommand`.               |
 
 ## 4. Scale (Verified)
 

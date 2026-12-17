@@ -65,13 +65,13 @@ exact typecheck errors and completed. No work was lost.
 
 ## Public API changes
 
-- `@kwiva/client`: `createClient`; `WebSocketConfig.headers` and `ConnectRouteOptions.headers` removed.
-- `@kwiva/jobs`: async `QueueEngine`, `FailOptions`, failed-registry factory, `queueMetricsAsync`.
-- `@kwiva/jobs-pg-boss`: `createPgBossQueue`, `createPgBossOutboxStore`, `createPgBossFailedRegistry`,
+- `@kwivajs/client`: `createClient`; `WebSocketConfig.headers` and `ConnectRouteOptions.headers` removed.
+- `@kwivajs/jobs`: async `QueueEngine`, `FailOptions`, failed-registry factory, `queueMetricsAsync`.
+- `@kwivajs/jobs-pg-boss`: `createPgBossQueue`, `createPgBossOutboxStore`, `createPgBossFailedRegistry`,
   `DatabaseLike`; `PgBossLike.send` removed; mirror APIs removed.
-- `@kwiva/data`: additive migration surface (`dropSearchable`, `primary`, live introspection,
+- `@kwivajs/data`: additive migration surface (`dropSearchable`, `primary`, live introspection,
   `migrateGenerate` options); no package-root additions.
-- `@kwiva/ui`: no removals (`renderPage` deprecated alias).
+- `@kwivajs/ui`: no removals (`renderPage` deprecated alias).
 
 ## Debt closed / moved
 
@@ -83,7 +83,7 @@ exact typecheck errors and completed. No work was lost.
 
 ## Remaining (Wave 5+)
 
-- `@kwiva/testing`: stop being the production boot seam (move orchestration fully into the kernel; testing becomes a harness).
+- `@kwivajs/testing`: stop being the production boot seam (move orchestration fully into the kernel; testing becomes a harness).
 - CLI: finish or remove stubs (`config:cache`, `panel:build`, `panel:doctor`).
 - Auto-REST: fix or remove (it is now correct on the parser side, but the product decision remains).
 - Panel/UI-kit product completeness.

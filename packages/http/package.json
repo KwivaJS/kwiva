@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/http",
+  "name": "@kwivajs/http",
   "version": "1.0.0",
   "description": "Kwiva — Elysia server, route engine, pipeline, WebSocket.",
   "type": "module",
@@ -34,9 +34,9 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/events": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/events": "workspace:*",
     "@valibot/to-json-schema": "^1.8.1",
     "etag": "^2.0.0",
     "fresh": "^3.0.0",

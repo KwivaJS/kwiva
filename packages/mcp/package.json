@@ -1,5 +1,5 @@
 {
-  "name": "@kwiva/mcp",
+  "name": "@kwivajs/mcp",
   "version": "1.0.0",
   "description": "Kwiva — MCP v2 tools derived from models and controllers.",
   "type": "module",
@@ -34,10 +34,10 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@kwiva/auth": "workspace:*",
-    "@kwiva/core": "workspace:*",
-    "@kwiva/data": "workspace:*",
-    "@kwiva/http": "workspace:*",
+    "@kwivajs/auth": "workspace:*",
+    "@kwivajs/core": "workspace:*",
+    "@kwivajs/data": "workspace:*",
+    "@kwivajs/http": "workspace:*",
     "@modelcontextprotocol/server": "^2.5.0"
   },
   "devDependencies": {

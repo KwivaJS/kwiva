@@ -2,7 +2,7 @@
 
 ## 1. Request context
 
-`renderRoute(ctx: HttpContext, options)` receives the full `@kwiva/http`
+`renderRoute(ctx: HttpContext, options)` receives the full `@kwivajs/http`
 request context: `request`, `params`, `query`, `body`, `headers`, `cookies`,
 `session`, `user`, `can`, `bound`, `ip`, `requestId`, `logger`, `context`
 (app kernel with services/config), `store`, plus response helpers.
@@ -76,7 +76,7 @@ fix is a single owned matcher with a documented precedence, not N hints.
   subdomain, search param).
 - Route cache key = user+session only. A tenant switch within a session
   reuses cached envelopes for the same URL → cross-tenant stale data risk.
-- Query cache: `scopeRouteCache` analogue? `@kwiva/client` clears on identity
+- Query cache: `scopeRouteCache` analogue? `@kwivajs/client` clears on identity
   switch only; tenant is not considered.
 - SSR isolation: per-request render, per-request query client; safe.
 - Concurrent requests from different tenants: no shared mutable state in the

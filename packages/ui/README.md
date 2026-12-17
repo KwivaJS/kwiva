@@ -1,4 +1,4 @@
-# @kwiva/ui
+# @kwivajs/ui
 
 Server-rendered UI for Kwiva: pages with file-based routing, path-scoped
 layouts, document/head rendering, islands and hydration, client navigation,
@@ -10,7 +10,7 @@ package's rendering surface.
 ## Install
 
 ```bash
-bun add @kwiva/ui
+bun add @kwivajs/ui
 ```
 
 ## What it owns
@@ -37,7 +37,7 @@ bun add @kwiva/ui
 
 ```tsx
 // src/ui/pages/posts/index.tsx
-import { definePage } from "@kwiva/ui";
+import { definePage } from "@kwivajs/ui";
 import { PostList } from "../../components/post-list";
 
 export const postsIndexPage = definePage({
@@ -95,7 +95,7 @@ renderer injects the render context (including `session`) as props alongside
 ### Islands and hydration
 
 ```tsx
-import { defineIsland } from "@kwiva/ui";
+import { defineIsland } from "@kwivajs/ui";
 
 export const Counter = defineIsland(CounterComponent, { name: "counter" });
 ```
@@ -106,7 +106,7 @@ client. `serializeSeed` and `hydrateApp` carry the initial router/query state.
 ### Navigation
 
 ```tsx
-import { Link, useNavigate } from "@kwiva/ui";
+import { Link, useNavigate } from "@kwivajs/ui";
 
 <Link to="/posts/:id" params={{ id: post.id }}>
   Read

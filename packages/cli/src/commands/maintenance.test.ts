@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createAppContext, createLogger } from "@kwiva/core";
+import { createAppContext, createLogger } from "@kwivajs/core";
 import {
   bootApp,
   createServer,
@@ -13,7 +13,7 @@ import {
   fileMaintenanceStore,
   maintenance,
   maintenanceFilePath,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 
 import { createOutput } from "../io/output";
 import { run } from "../application/run";

@@ -9,7 +9,7 @@ import {
   CardTitle,
   Icon,
   Skeleton,
-} from "@kwiva/ui-kit";
+} from "@kwivajs/ui-kit";
 
 export interface PanelStatCard {
   readonly title: string;

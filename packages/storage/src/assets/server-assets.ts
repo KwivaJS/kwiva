@@ -5,7 +5,7 @@
 // to folders through one config record; `withServerAssets` folds that record
 // into a `StorageConfig` so `initStorage` installs the disks unchanged.
 
-import { ValidationError } from "@kwiva/core";
+import { ValidationError } from "@kwivajs/core";
 
 import type { DiskConfig, StorageConfig } from "../config/storage";
 

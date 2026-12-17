@@ -1,9 +1,9 @@
 # M1 — Core
 
-**Goal:** `@kwiva/core` package: `defineApp`, `defineConfig`, `loadConfig`
+**Goal:** `@kwivajs/core` package: `defineApp`, `defineConfig`, `loadConfig`
 (`src/config/*.ts` discovery, merge, env overrides, section validation),
 context object, logger, typed errors, model IR. Config discovery lives in
-core's `config/` domain (the standalone `@kwiva/config` package was merged
+core's `config/` domain (the standalone `@kwivajs/config` package was merged
 into core during implementation — packaging consolidation, no behavior
 change).
 
@@ -58,7 +58,7 @@ the request context object.
   ```
 - [ ] Returns an `AppDefinition` record (not the running server)
 - [ ] Discovery: scan `src/app/{models,services,policies,jobs,events,tasks,
-    commands}`, `src/app/http/{controllers,middleware}`, `src/ui/pages` and
+commands}`, `src/app/http/{controllers,middleware}`, `src/ui/pages` and
       register every declared unit; dedupe by const identity when a unit also
       appears in an additive array
 - [ ] Page route derivation (ADR-0014): derive each discovered page's route
@@ -200,7 +200,7 @@ feat(core): implement error taxonomy and KwivaError
 **Skills:** `typescript-advanced-types`, `api-and-interface-design`
 
 **Description:** Define the frozen model IR types that are the additive-only
-contract between `@kwiva/core` and `@kwiva/data`. Convention-based naming:
+contract between `@kwivajs/core` and `@kwivajs/data`. Convention-based naming:
 the const reference IS the model identity; no string name in the IR.
 
 ### Checklist
@@ -257,7 +257,7 @@ cd ../..
 bun test test/functionality/
 ```
 
-Create changeset: `@kwiva/core` — minor bump — "Core package with defineApp, defineConfig, loadConfig, context, logger, errors, and model IR."
+Create changeset: `@kwivajs/core` — minor bump — "Core package with defineApp, defineConfig, loadConfig, context, logger, errors, and model IR."
 
 ### What DONE looks like
 

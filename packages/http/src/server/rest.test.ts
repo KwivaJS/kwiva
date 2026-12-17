@@ -3,8 +3,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createAppContext, createLogger } from "@kwiva/core";
-import { defineModel, resetRegistry } from "@kwiva/data";
+import { createAppContext, createLogger } from "@kwivajs/core";
+import { defineModel, resetRegistry } from "@kwivajs/data";
 
 import { bootApp } from "./boot";
 import { createServer } from "./server";

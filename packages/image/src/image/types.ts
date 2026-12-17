@@ -1,7 +1,7 @@
 // Image facade types (ADR-0143). Everything here is Kwiva-owned: no engine
 // type appears in the public contract, so app code never sees sharp.
 
-import type { Disk, PutOptions, UploadResult } from "@kwiva/storage";
+import type { Disk, PutOptions, UploadResult } from "@kwivajs/storage";
 
 /** Accepted source: a path, raw bytes, or a Blob (`Bun.file()` is a Blob). */
 export type ImageSource = string | Uint8Array | ArrayBuffer | Blob;
@@ -85,7 +85,7 @@ export interface Image {
   quality(quality: number): Image;
   /** Encode the pipeline to bytes. */
   toBuffer(): Promise<Uint8Array>;
-  /** Encode and write through `@kwiva/storage` (a Disk or disk name). */
+  /** Encode and write through `@kwivajs/storage` (a Disk or disk name). */
   store(
     diskOrName: Disk | string,
     key: string,

@@ -3,7 +3,7 @@
 // The fixed window is updated in one atomic upsert, so the configured limit is
 // the effective limit across every worker sharing the database.
 
-import type { ThrottleStore } from "@kwiva/jobs";
+import type { ThrottleStore } from "@kwivajs/jobs";
 
 import type { PgBossLike } from "./engine";
 import { createTableBootstrap, requireDatabase } from "./sql";

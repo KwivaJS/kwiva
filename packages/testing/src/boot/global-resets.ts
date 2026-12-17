@@ -5,26 +5,26 @@
 // kernel owns their disposers so `BootedRoot.shutdown()` leaves nothing behind
 // for the next app or test in the same process (ADR-0024, ADR-0137).
 
-import { resetDefaultRegistry } from "@kwiva/auth";
-import { resetClient, resetQueryClient } from "@kwiva/client";
-import { resetCache, resetKv } from "@kwiva/core";
-import { resetRegistry } from "@kwiva/data";
-import { disposeEventBus, resetEventsConfig } from "@kwiva/events";
+import { resetDefaultRegistry } from "@kwivajs/auth";
+import { resetClient, resetQueryClient } from "@kwivajs/client";
+import { resetCache, resetKv } from "@kwivajs/core";
+import { resetRegistry } from "@kwivajs/data";
+import { disposeEventBus, resetEventsConfig } from "@kwivajs/events";
 import {
   resetChannels,
   resetHub,
   resetPresence,
   resetRateLimits,
-} from "@kwiva/http";
+} from "@kwivajs/http";
 import {
   resetConnectionPriorities,
   resetDefaultEngine,
   resetDispatcher,
   resetOutboxStore,
-} from "@kwiva/jobs";
-import { resetMailConfig, resetTransport } from "@kwiva/mail";
-import { resetStorage } from "@kwiva/storage";
-import { resetWorkflows } from "@kwiva/workflows";
+} from "@kwivajs/jobs";
+import { resetMailConfig, resetTransport } from "@kwivajs/mail";
+import { resetStorage } from "@kwivajs/storage";
+import { resetWorkflows } from "@kwivajs/workflows";
 
 /** Run one reset, collecting (not swallowing) its failure. */
 async function settle(

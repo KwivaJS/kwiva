@@ -16,8 +16,8 @@ import {
   type ConfigDefinition,
   type Session,
   type User,
-} from "@kwiva/core";
-import { error, type Middleware } from "@kwiva/http";
+} from "@kwivajs/core";
+import { error, type Middleware } from "@kwivajs/http";
 
 import { permissionView, type BaPermissionView } from "../authorization/bridge";
 import {

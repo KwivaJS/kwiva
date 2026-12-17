@@ -1,7 +1,7 @@
 // Image pipeline (ADR-0143): `image(source)` builds an immutable chain that is
 // rendered by the sealed engine and optionally written through storage.
 
-import type { Disk, PutOptions, UploadResult } from "@kwiva/storage";
+import type { Disk, PutOptions, UploadResult } from "@kwivajs/storage";
 
 import { getImageEngine } from "../engine/registry";
 import type { ImageEngine } from "../engine/types";

@@ -4,7 +4,7 @@
 // a request allocates the context object and nothing else unless the route
 // asks for it.
 
-import type { AppContext, Logger, QueryValues } from "@kwiva/core";
+import type { AppContext, Logger, QueryValues } from "@kwivajs/core";
 
 import type {
   HttpContext,

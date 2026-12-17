@@ -1,4 +1,4 @@
-// @kwiva/testing — harness domain: withApp + in-process test client.
+// @kwivajs/testing — harness domain: withApp + in-process test client.
 export { withApp, type WithAppContext, type WithAppOptions } from "./with-app";
 export {
   createTestClient,

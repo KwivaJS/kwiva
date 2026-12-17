@@ -24,12 +24,12 @@ export type ModelHook =
   | "afterFind";
 
 /** A declared lifecycle hook (name only in the frozen IR; the handler lives
- *  on the runtime model in @kwiva/data). */
+ *  on the runtime model in @kwivajs/data). */
 export interface HookDefinition {
   name: ModelHook;
 }
 
-/** A declared local query scope (name only; the query fn lives in @kwiva/data). */
+/** A declared local query scope (name only; the query fn lives in @kwivajs/data). */
 export interface ScopeDefinition {
   name: string;
 }

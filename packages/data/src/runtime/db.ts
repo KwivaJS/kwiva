@@ -1,7 +1,7 @@
 // `db` helper — the transaction + ambient access surface services use
 // (`context.db.transaction(...)`, seeders' `db.upsert(...)`).
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { tenantFieldOf } from "../model/concerns/partition";
 import { boundOf } from "../model/register";

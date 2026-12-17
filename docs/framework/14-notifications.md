@@ -9,7 +9,7 @@ string name argument.
 
 ```ts
 // src/app/notifications/invoice-paid-notification.ts
-import { defineNotification } from "@kwiva/notifications";
+import { defineNotification } from "@kwivajs/notifications";
 
 export const InvoicePaidNotification = defineNotification({
   channels: ["mail", "database", "broadcast", "webhook"],
@@ -44,12 +44,12 @@ holds delivery until the ambient transaction commits.
 
 ## Channels
 
-| Channel     | Builder returns                   | Delivery                                                                                                                                               |
-| ----------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mail`      | `{ subject, render, html?, to? }` | A mailable sent over the mail transport (recipient defaults to `notifiable.email`).                                                                    |
-| `database`  | `Record<string, unknown>`         | A row inserted into the `notifications` table through the delivery context's database handle, or a custom writer, or `@kwiva/data`'s installed handle. |
-| `broadcast` | `{ channel, event?, payload? }`   | The HTTP broadcast hub plus a registered named event.                                                                                                  |
-| `webhook`   | `{ url, payload?, headers? }`     | A signed POST (`x-kwiva-signature: sha256=<hex>`), retried through the jobs dispatcher when one is wired, otherwise sent directly.                     |
+| Channel     | Builder returns                   | Delivery                                                                                                                                                 |
+| ----------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mail`      | `{ subject, render, html?, to? }` | A mailable sent over the mail transport (recipient defaults to `notifiable.email`).                                                                      |
+| `database`  | `Record<string, unknown>`         | A row inserted into the `notifications` table through the delivery context's database handle, or a custom writer, or `@kwivajs/data`'s installed handle. |
+| `broadcast` | `{ channel, event?, payload? }`   | The HTTP broadcast hub plus a registered named event.                                                                                                    |
+| `webhook`   | `{ url, payload?, headers? }`     | A signed POST (`x-kwiva-signature: sha256=<hex>`), retried through the jobs dispatcher when one is wired, otherwise sent directly.                       |
 
 `NOTIFICATION_CHANNELS` lists the built-in channels. A custom channel is a
 delivery override in the context, not a new string in the channel union.
@@ -62,7 +62,7 @@ so they can route (mail address, database key, broadcast topic, webhook URL).
 
 ## Delivery context
 
-`@kwiva/notifications` never imports the database, mail or jobs engines itself.
+`@kwivajs/notifications` never imports the database, mail or jobs engines itself.
 Boot installs the real pieces:
 
 ```ts
@@ -124,7 +124,7 @@ import {
   assertSentOn,
   assertNothingSent,
   restoreNotifications,
-} from "@kwiva/notifications";
+} from "@kwivajs/notifications";
 
 fakeNotifications();
 await notify(user, InvoicePaidNotification, { id: "inv_1" });

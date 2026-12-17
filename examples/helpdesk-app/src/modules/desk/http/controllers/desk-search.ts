@@ -1,6 +1,6 @@
 import { TicketService } from "#/modules/desk/services/ticket-service";
-import { loadService } from "@kwiva/core";
-import { defineController, numeric } from "@kwiva/http";
+import { loadService } from "@kwivajs/core";
+import { defineController, numeric } from "@kwivajs/http";
 
 import {
   EnsureAuthenticatedMiddleware,

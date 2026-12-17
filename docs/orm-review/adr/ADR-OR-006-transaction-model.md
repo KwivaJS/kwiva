@@ -4,7 +4,7 @@
 
 `runtime/transaction.ts` implements nested transactions with
 `AsyncLocalStorage` and Kysely controlled transactions. Commit/rollback
-callbacks live in `@kwiva/core`. The audit verified nested transactions work on
+callbacks live in `@kwivajs/core`. The audit verified nested transactions work on
 PGlite but throw on Bun SQL because the Bun driver lacks savepoint methods, and
 an aborted transaction can be reported as committed.
 

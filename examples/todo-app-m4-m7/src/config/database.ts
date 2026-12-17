@@ -1,4 +1,4 @@
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 /** Database section (`src/config/database.ts`). */
 export default defineConfig({

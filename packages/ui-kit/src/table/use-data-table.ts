@@ -142,38 +142,8 @@ function mapRow<TData>(row: EngineRow<TData>) {
   };
 }
 
-/** Build a table instance with the reference feature set. */
-export function useDataTable<TData>(
-  options: DataTableOptions<TData>
-): DataTableInstance<TData> {
-  const columns = useMemo(
-    () => engineColumns(options.columns),
-    [options.columns]
-  );
-  const globalFilterFn =
-    options.globalFilter === undefined
-      ? undefined
-      : (row: { original: TData }, _columnId: string, value: unknown) =>
-          options.globalFilter?.(row.original, String(value)) ?? true;
-
-  const table = useTable({
-    key: "kwiva-data-table",
-    features,
-    columns: columns as never,
-    data: options.data as never,
-    ...(options.getRowId !== undefined
-      ? { getRowId: options.getRowId as never }
-      : {}),
-    ...(globalFilterFn !== undefined
-      ? { globalFilterFn: globalFilterFn as never }
-      : {}),
-    autoResetPageIndex: false,
-    initialState: {
-      pagination: { pageIndex: 0, pageSize: options.pageSize ?? 10 },
-    },
-  });
-  const raw = table as unknown as EngineTable<TData>;
-
+/** Wrap the engine table in the Kwiva-owned instance shape. */
+function instanceOf<TData>(raw: EngineTable<TData>): DataTableInstance<TData> {
   return {
     get headers() {
       return raw.getHeaderGroups().map((group) => group.headers.map(mapHeader));
@@ -228,4 +198,39 @@ export function useDataTable<TData>(
       if (column !== undefined) column.toggleVisibility(!column.getIsVisible());
     },
   };
+}
+
+/** Build a table instance with the reference feature set. */
+export function useDataTable<TData>(
+  options: DataTableOptions<TData>
+): DataTableInstance<TData> {
+  const columns = useMemo(
+    () => engineColumns(options.columns),
+    [options.columns]
+  );
+  const globalFilterFn =
+    options.globalFilter === undefined
+      ? undefined
+      : (row: { original: TData }, _columnId: string, value: unknown) =>
+          options.globalFilter?.(row.original, String(value)) ?? true;
+
+  const table = useTable({
+    key: "kwiva-data-table",
+    features,
+    columns: columns as never,
+    data: options.data as never,
+    ...(options.getRowId !== undefined
+      ? { getRowId: options.getRowId as never }
+      : {}),
+    ...(globalFilterFn !== undefined
+      ? { globalFilterFn: globalFilterFn as never }
+      : {}),
+    autoResetPageIndex: false,
+    initialState: {
+      pagination: { pageIndex: 0, pageSize: options.pageSize ?? 10 },
+    },
+  });
+  const raw = table as unknown as EngineTable<TData>;
+
+  return instanceOf(raw);
 }

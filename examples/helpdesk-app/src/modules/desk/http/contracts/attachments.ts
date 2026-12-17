@@ -1,4 +1,4 @@
-import { defineContract, v } from "@kwiva/http";
+import { defineContract, v } from "@kwivajs/http";
 
 export const AttachmentViewSchema = v.object({
   id: v.string(),

@@ -1,7 +1,7 @@
 // Shared boot seam — assemble `src/` into a running (unlistened) HTTP server.
 //
 // One source of truth for boot orchestration (ADR-0024): `kwiva dev`
-// (`@kwiva/cli`) and `withApp` (`@kwiva/testing`) both call
+// (`@kwivajs/cli`) and `withApp` (`@kwivajs/testing`) both call
 // `bootAppFromRoot`; the only difference is listen vs in-process handle.
 // This subpath exists because the glue needs every package above the
 // kernel (core+data+http+auth+ui+client+...) and no other package could
@@ -16,13 +16,11 @@ import {
   type JobsRuntimeLike,
   type Kernel,
   type Logger,
-  type Resolver,
   type UnitRegistry,
-} from "@kwiva/core";
-import { closeDatabase, createDatabase, installDatabase } from "@kwiva/data";
-import { disposeEventBus, mountEventUnits } from "@kwiva/events";
+} from "@kwivajs/core";
+import { closeDatabase, createDatabase, installDatabase } from "@kwivajs/data";
+import { disposeEventBus, mountEventUnits } from "@kwivajs/events";
 import {
-  bootApp,
   resetServerFetch,
   createServer,
   type AppServer,
@@ -30,21 +28,21 @@ import {
   type ManifestEntry,
   type Middleware,
   type OpenAPIOptions,
-  type RestAccessContributor,
   type ServerLimits,
   resolveServerLimits,
   setServerConfig,
   validateServerConfig,
-} from "@kwiva/http";
-import { policiesFromModules, registerPolicies } from "@kwiva/auth";
-import type { AuthInstance } from "@kwiva/auth";
-import type { AssetManifest } from "@kwiva/ui";
+} from "@kwivajs/http";
+import { policiesFromModules, registerPolicies } from "@kwivajs/auth";
+import type { AuthInstance } from "@kwivajs/auth";
+import type { AssetManifest } from "@kwivajs/ui";
 
 import {
   bootControllers,
   bootServer,
   initLocale,
   installServerFetchFor,
+  mountApp,
 } from "./boot-mount";
 import { cleanupFailedBoot } from "./boot-cleanup";
 import { applyConfigSections } from "./config-sections";
@@ -52,7 +50,6 @@ import { resetBootGlobals } from "./global-resets";
 import { pagesControllerFor } from "./pages";
 import { panelControllerFor, preparePanelApp } from "./panel";
 import { discoveredModels } from "./models-cache";
-import { configureServerQueryClient } from "./query-client";
 import { installAppRuntimes, mcpControllersFor } from "./runtimes";
 
 /** Options for `bootAppFromRoot`. */
@@ -119,7 +116,7 @@ export interface BootAppRootOptions {
 export interface BootedRoot {
   /** The HTTP server (call `handle(req)` in tests, `start()` in dev). */
   readonly server: AppServer;
-  /** The assembled unit registry (`@kwiva/core` discovery). */
+  /** The assembled unit registry (`@kwivajs/core` discovery). */
   readonly registry: UnitRegistry;
   /** The loaded config (`src/config/*.ts`). */
   readonly config: ConfigDefinition;
@@ -152,29 +149,6 @@ function configureDatabaseFromConfig(
   );
   installDatabase(handle);
   return handle;
-}
-
-/**
- * Compose through the shared kernel, configure the database when the section
- * exists, register policies, mount controllers + pages + WS routes, and
- * return the unlistened server handle. Never calls `listen` — callers
- * decide (`server.start(port)` for dev, `server.handle(req)` in tests).
- */
-/**
- * Effective OpenAPI option. Explicit `options.openAPI` wins; otherwise a
- * `src/config/openapi.ts` section is read (`enabled`, `title`, `path`, …).
- * Returns `undefined` when neither is set so `bootApp` keeps its default.
- */
-function openApiOption(
-  explicit: boolean | OpenAPIOptions | undefined,
-  config: ConfigDefinition
-): boolean | OpenAPIOptions | undefined {
-  if (explicit !== undefined) return explicit;
-  const section = config["openapi"];
-  if (section === undefined) return undefined;
-  if (section === false || section === true) return section;
-  if (typeof section === "object") return section as OpenAPIOptions;
-  return undefined;
 }
 
 /**
@@ -235,43 +209,6 @@ function panelEnabledIn(config: ConfigDefinition): boolean {
   );
 }
 
-/** Mount discovered controllers, pages, models and OpenAPI docs. */
-function mountApp(
-  server: AppServer,
-  kernel: Kernel,
-  controllers: Array<{ name: string; controller: Controller }>,
-  pagesController: Controller,
-  options: BootAppRootOptions,
-  models: object[] | undefined,
-  restAccess?: RestAccessContributor
-): ManifestEntry[] {
-  const openAPI = openApiOption(options.openAPI, kernel.config);
-  const manifest = bootApp(server, {
-    appCtx: kernel.appCtx,
-    macros: kernel.macros as never,
-    // App-declared resolvers are stored on the app context by the kernel
-    // (ADR-0138); the shared boot seam must forward them to every transport.
-    resolvers: Object.entries(kernel.appCtx.resolve) as Array<
-      [string, Resolver]
-    >,
-    controllers: [
-      ...controllers,
-      { name: "PagesController", controller: pagesController },
-      ...(options.extraControllers ?? []),
-    ],
-    ...(models !== undefined ? { models } : {}),
-    ...(options.enforceAutoRestPermissions !== undefined
-      ? { enforceAutoRestPermissions: options.enforceAutoRestPermissions }
-      : {}),
-    ...(restAccess !== undefined ? { autoRestAccess: restAccess } : {}),
-    ...(openAPI !== undefined ? { openAPI } : {}),
-  });
-  // Server-side query hooks discovered during SSR call routes in-process
-  // through the client singleton; `createTestClient` may reconfigure it.
-  configureServerQueryClient(server, manifest);
-  return manifest;
-}
-
 /** Unit counts surfaced on `BootedRoot.appUnits` (diagnostics). */
 function appUnitsOf(
   controllers: number,
@@ -319,6 +256,41 @@ function createAppKernel(
   });
 }
 
+/** Services, controllers, policies and pages composed for one boot. */
+async function composeAppUnits(
+  app: AppDefinition,
+  kernel: Kernel,
+  prepared: Awaited<ReturnType<typeof preparePanelApp>>,
+  options: BootAppRootOptions,
+  root: string
+): Promise<{
+  controllers: Array<{ name: string; controller: Controller }>;
+  policies: Record<string, unknown>;
+  pagesController: Controller;
+  pageCount: number;
+}> {
+  const { config, registry, appCtx } = kernel;
+  Object.assign(appCtx.services, options.services ?? {});
+  const controllers = bootControllers(
+    registry,
+    config,
+    panelControllerFor(prepared.config, undefined, prepared.stores)
+  );
+  controllers.push(...mcpControllersFor(app, config));
+  const { policies } = policiesFromModules(
+    registry.policies.map((unit) => ({ [unit.name]: unit.unit }))
+  );
+  registerPolicies(policies);
+  const { controller: pagesController, count: pageCount } =
+    await pagesControllerFor(registry, root, {
+      ...options,
+      pageMiddleware:
+        options.pageMiddleware ??
+        (app.pageMiddleware as BootAppRootOptions["pageMiddleware"]),
+    });
+  return { controllers, policies, pagesController, pageCount };
+}
+
 export async function bootAppFromRoot(
   options: BootAppRootOptions = {}
 ): Promise<BootedRoot> {
@@ -335,27 +307,11 @@ export async function bootAppFromRoot(
     kernel = await createAppKernel(app, root, env, options, logger);
     const { config, registry, appCtx } = kernel;
     const disposeLocale = await initLocale(config, root);
-    Object.assign(appCtx.services, options.services ?? {});
     const configured = configureDatabaseFromConfig(config, options);
     if (configured !== undefined)
       (appCtx as { database?: unknown }).database = configured;
-    const controllers = bootControllers(
-      registry,
-      kernel.config,
-      panelControllerFor(prepared.config, undefined, prepared.stores)
-    );
-    controllers.push(...mcpControllersFor(app, config));
-    const { policies } = policiesFromModules(
-      registry.policies.map((unit) => ({ [unit.name]: unit.unit }))
-    );
-    registerPolicies(policies);
-    const { controller: pagesController, count: pageCount } =
-      await pagesControllerFor(registry, root, {
-        ...options,
-        pageMiddleware:
-          options.pageMiddleware ??
-          (app.pageMiddleware as BootAppRootOptions["pageMiddleware"]),
-      });
+    const { controllers, policies, pagesController, pageCount } =
+      await composeAppUnits(app, kernel, prepared, options, root);
     server = bootServer(config, port, options);
     installServerFetchFor(server);
     const models = modelsFor(options, registry, panelEnabledIn(kernel.config));

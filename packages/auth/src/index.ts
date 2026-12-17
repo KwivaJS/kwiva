@@ -1,7 +1,7 @@
-// @kwiva/auth — identity, sessions, policies.
+// @kwivajs/auth — identity, sessions, policies.
 //
 // Better Auth is the sole auth engine and is sealed inside this package: app
-// code imports only `@kwiva/*`. Kwiva keeps the stable surfaces around it:
+// code imports only `@kwivajs/*`. Kwiva keeps the stable surfaces around it:
 // config validation, Elysia mounting, session -> AuthScope mapping,
 // `requireAuth`/`guestOnly`, the policy/gate authorization APIs and the client
 // hooks. `react` is a peer-only dependency for the client hooks.
@@ -156,6 +156,6 @@ export type {
   BetterAuthProviderOptions,
 } from "./provider";
 
-export type { Session, User } from "@kwiva/core";
+export type { Session, User } from "@kwivajs/core";
 export { createAuthRuntime } from "./runtime";
 export type { AuthRuntime, AuthRuntimeConfig } from "./runtime";

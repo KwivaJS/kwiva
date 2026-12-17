@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { defineModel, type Model } from "../model/define-model";
 import { bindModelName } from "../model/register";

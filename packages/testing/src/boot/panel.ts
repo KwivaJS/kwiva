@@ -1,8 +1,8 @@
 // Panel boot integration for the shared boot seam (ADR-0024, Panel plan §7).
 
-import { discoverAppKind, loadConfig, type AppDefinition } from "@kwiva/core";
-import { emitPanelPages, buildPanelManifest } from "@kwiva/panel/build";
-import type { PanelConfig } from "@kwiva/panel";
+import { discoverAppKind, loadConfig, type AppDefinition } from "@kwivajs/core";
+import { emitPanelPages, buildPanelManifest } from "@kwivajs/panel/build";
+import type { PanelConfig } from "@kwivajs/panel";
 import {
   buildPanelContext,
   createPanelController,
@@ -13,8 +13,8 @@ import {
   setPanelContext,
   validatePanelConfig,
   type PanelStores,
-} from "@kwiva/panel/server";
-import type { Controller, RestAccessContributor } from "@kwiva/http";
+} from "@kwivajs/panel/server";
+import type { Controller, RestAccessContributor } from "@kwivajs/http";
 
 export interface PanelPreparation {
   readonly app: AppDefinition;

@@ -15,12 +15,12 @@ source tree:
   access, Workers Static Assets serves the client bundle, and branch previews
   get their own bindings.
 
-`@kwiva/cloudflare` owns both sides of the production path: it builds the Worker
-bundle and generates/deploys the Wrangler configuration. `@kwiva/cli` exposes
+`@kwivajs/cloudflare` owns both sides of the production path: it builds the Worker
+bundle and generates/deploys the Wrangler configuration. `@kwivajs/cli` exposes
 thin `kwiva cloudflare:*` commands that delegate to that package.
 
 This document mirrors `docs/integrations/neon.md`. The two providers share the
-`@kwiva/data` dialect seam but do not share a runtime: Neon Functions are Node.js
+`@kwivajs/data` dialect seam but do not share a runtime: Neon Functions are Node.js
 24, while Cloudflare Workers are V8 isolates with Node APIs supplied by
 `nodejs_compat`.
 
@@ -28,16 +28,16 @@ This document mirrors `docs/integrations/neon.md`. The two providers share the
 
 **In scope**
 
-- The `@kwiva/cloudflare` provider package and its subpath exports.
+- The `@kwivajs/cloudflare` provider package and its subpath exports.
 - The dual-runtime build target: Bun dev source and a Bun-bundled Worker module
   for production.
-- A third `@kwiva/data` dialect for Hyperdrive with per-request `pg` clients.
+- A third `@kwivajs/data` dialect for Hyperdrive with per-request `pg` clients.
 - Binding-aware configuration, lazy boot, and the generated manifest.
 - Wrangler config generation, migrations, Workers Static Assets, previews, and
   CI workflows.
 - Cloudflare Queues and Workflows as durable-work adapters behind
-  `@kwiva/jobs`.
-- R2 through the existing `@kwiva/storage` `s3` disk (ADR-0018).
+  `@kwivajs/jobs`.
+- R2 through the existing `@kwivajs/storage` `s3` disk (ADR-0018).
 - Cache/KV and search behavior under Workers (ADR-0019, ADR-0020).
 - CLI commands, ADRs, engine-seal entries, graph checks, barrel snapshots,
   tests, changesets, and framework docs.
@@ -45,13 +45,13 @@ This document mirrors `docs/integrations/neon.md`. The two providers share the
 
 **Out of scope**
 
-- Replacing `@kwiva/jobs` with Worker lifetime or `ctx.waitUntil`. Workers are
+- Replacing `@kwivajs/jobs` with Worker lifetime or `ctx.waitUntil`. Workers are
   not a durable queue.
 - Replacing Kysely with a Cloudflare-native ORM. Postgres FTS stays in
-  `@kwiva/data` (ADR-0020).
+  `@kwivajs/data` (ADR-0020).
 - A new storage engine. R2 is S3-compatible and uses the sealed `files-sdk`
-  `s3` adapter in `@kwiva/storage` (ADR-0018).
-- A new cache/KV engine in the first waves. Keyv stays sealed in `@kwiva/core`
+  `s3` adapter in `@kwivajs/storage` (ADR-0018).
+- A new cache/KV engine in the first waves. Keyv stays sealed in `@kwivajs/core`
   (ADR-0019).
 - Replacing Kwiva auth with Cloudflare Access. Access is preview protection
   only.
@@ -124,22 +124,22 @@ The platform around the Worker provides more than a host:
 ## Why this is platform integration
 
 Kwiva already seals Elysia, Kysely, PGLite, Bun.SQL, files-sdk, Keyv, and the
-MCP server behind `@kwiva/*` packages. The work is mapping Cloudflare services
+MCP server behind `@kwivajs/*` packages. The work is mapping Cloudflare services
 to those seams without leaking Cloudflare engines into app code.
 
-| Cloudflare capability     | Kwiva owner and seam                                              |
-| ------------------------- | ----------------------------------------------------------------- |
-| Hyperdrive → Postgres     | `@kwiva/data` dialect; `@kwiva/cloudflare` config helpers         |
-| Worker build and deploy   | `@kwiva/cloudflare/build`, `@kwiva/cloudflare/deploy`             |
-| Bindings → config         | `@kwiva/cloudflare/worker` → `@kwiva/core` config                 |
-| Static assets             | `@kwiva/cloudflare/build` output → Wrangler `assets`              |
-| Queues / Workflows        | `@kwiva/cloudflare/queues`, `/workflows` → `@kwiva/jobs` contract |
-| R2                        | `@kwiva/storage` `s3` disk configured by `@kwiva/cloudflare`      |
-| Cache / KV                | `@kwiva/core` Keyv drivers; Workers KV deferred                   |
-| Postgres FTS              | `@kwiva/data` unchanged (ADR-0020)                                |
-| Kwiva MCP surface         | `@kwiva/mcp` unchanged, runs inside the Worker (ADR-0021)         |
-| Cloudflare management MCP | `@kwiva/cloudflare/mcp`, development-only                         |
-| Management API            | `@kwiva/cloudflare/sdk`                                           |
+| Cloudflare capability     | Kwiva owner and seam                                                  |
+| ------------------------- | --------------------------------------------------------------------- |
+| Hyperdrive → Postgres     | `@kwivajs/data` dialect; `@kwivajs/cloudflare` config helpers         |
+| Worker build and deploy   | `@kwivajs/cloudflare/build`, `@kwivajs/cloudflare/deploy`             |
+| Bindings → config         | `@kwivajs/cloudflare/worker` → `@kwivajs/core` config                 |
+| Static assets             | `@kwivajs/cloudflare/build` output → Wrangler `assets`                |
+| Queues / Workflows        | `@kwivajs/cloudflare/queues`, `/workflows` → `@kwivajs/jobs` contract |
+| R2                        | `@kwivajs/storage` `s3` disk configured by `@kwivajs/cloudflare`      |
+| Cache / KV                | `@kwivajs/core` Keyv drivers; Workers KV deferred                     |
+| Postgres FTS              | `@kwivajs/data` unchanged (ADR-0020)                                  |
+| Kwiva MCP surface         | `@kwivajs/mcp` unchanged, runs inside the Worker (ADR-0021)           |
+| Cloudflare management MCP | `@kwivajs/cloudflare/mcp`, development-only                           |
+| Management API            | `@kwivajs/cloudflare/sdk`                                             |
 
 One provider package gives one engine-seal owner, one config surface, and one
 place for `defineCloudflare`, `defineCloudflareProject`, `defineCloudflareWorker`,
@@ -152,19 +152,19 @@ and their `make:` generators.
 `bun run dev` executes Kwiva source directly on Bun:
 
 - `src/bootstrap/dev.ts` boots through `import.meta.main`.
-- The shared boot seam `@kwiva/testing/boot` (`bootAppFromRoot`, ADR-0024)
+- The shared boot seam `@kwivajs/testing/boot` (`bootAppFromRoot`, ADR-0024)
   orchestrates config, database, discovery, and app assembly.
 - The Bun.SQL dialect talks to PGLite or local Postgres.
 - No Worker bundle and no Cloudflare account are required.
 
 ### Production
 
-`@kwiva/cloudflare` compiles the same source into a Worker:
+`@kwivajs/cloudflare` compiles the same source into a Worker:
 
-1. `@kwiva/cloudflare/build` calls `Bun.build()` with `target: "browser"` and
+1. `@kwivajs/cloudflare/build` calls `Bun.build()` with `target: "browser"` and
    `format: "esm"`, producing a self-contained ESM module whose default export
    is a Worker Fetch handler.
-2. `@kwiva/cloudflare/deploy` generates `wrangler.jsonc`, runs migrations over a
+2. `@kwivajs/cloudflare/deploy` generates `wrangler.jsonc`, runs migrations over a
    direct Postgres connection, and calls Wrangler to upload and deploy.
 3. Cloudflare hosts the module in an isolate. Hyperdrive, R2, Queues, and other
    bindings are injected per environment at runtime.
@@ -173,7 +173,7 @@ The prod entry is intentionally thin:
 
 ```ts
 // src/bootstrap/worker.ts
-import { defineCloudflareWorker } from "@kwiva/cloudflare/worker";
+import { defineCloudflareWorker } from "@kwivajs/cloudflare/worker";
 
 import { createTodoServer } from "./server";
 
@@ -213,7 +213,7 @@ conditions. Two constraints define the build:
 Bun also provides the two levers that enforce that:
 
 - `conditions: ["kwiva-cloudflare"]` selects Cloudflare-specific package
-  exports, so `@kwiva/data` resolves the Hyperdrive dialect instead of the
+  exports, so `@kwivajs/data` resolves the Hyperdrive dialect instead of the
   Bun.SQL dialect.
 - `files` injects a generated in-memory manifest, so runtime disk discovery is
   not needed inside the deployed Worker.
@@ -225,7 +225,7 @@ inlining them at build time would be both wrong and a credential leak.
 
 The full Kwiva HTTP surface runs in the Worker: SSR pages, controllers, model
 auto-routes, auth, events, the typed API, and the Kwiva MCP `/mcp` mount.
-Durable work stays in `@kwiva/jobs`, with Queues or Workflows adapters where
+Durable work stays in `@kwivajs/jobs`, with Queues or Workflows adapters where
 native durability is wanted. A Worker may enqueue a job or run short
 `ctx.waitUntil` follow-up work, but no queue guarantee depends on Worker
 uptime. Isolates are evicted; treat that as a process restart.
@@ -235,70 +235,70 @@ uptime. Isolates are evicted; treat that as a process restart.
 Every row is a place where "works on Bun" does not automatically mean "works in
 a Worker". Each fix is a tracked change in the phases below.
 
-| Seam              | Bun dev today                                   | Cloudflare Workers                                                                   | Fix                                                                                                                      |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Entrypoint        | `import.meta.main` → dev server                 | `fetch(request, env, ctx)` export                                                    | Add `src/bootstrap/worker.ts`; eliminate the dev block via `define`                                                      |
-| Startup           | Immediate                                       | Global scope must finish in 1 second                                                 | Lazy, memoized boot; no top-level `await boot()`; keep schema generation at build time                                   |
-| DB driver         | `bun-sql.ts` imports `{ SQL } from "bun"`       | Hard failure: `bun` cannot resolve                                                   | Add sealed `cloudflare-hyperdrive` dialect in `@kwiva/data`; exclude `bun-sql.ts` via the `"kwiva-cloudflare"` condition |
-| Pool lifecycle    | Bun.SQL owns pool                               | Hyperdrive owns the pool; transaction mode                                           | No module-scope `pg` Pool. Create a `pg` Client per request/transaction from `env.HYPERDRIVE.connectionString`           |
-| Transaction state | Session state persists                          | `SET` applies per transaction; session advisory locks unsupported                    | Use `pg_advisory_xact_lock`; detect session-level locks in tests; document constraint                                    |
-| Read-after-write  | Direct reads                                    | Hyperdrive read cache does not invalidate on writes                                  | Two bindings: cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH`                                                  |
-| Config loader     | `loadConfig("src/config", APP_ROOT)` reads disk | `process.cwd()` is `/bundle`; no source tree                                         | Generate a virtual config module with `Bun.build({ files })`; extend the shared boot seam with a manifest option         |
-| App discovery     | `assembleApp(app, APP_ROOT)` scans `src/`       | Same problem                                                                         | Bake units/layouts/assets into the generated manifest                                                                    |
-| `APP_ROOT`        | Derived from `import.meta.url`                  | Resolves relative to the bundle                                                      | Inject a literal with `define`; never derive it from `import.meta.url` in prod                                           |
-| Bindings          | `.env` → `process.env`                          | Objects arrive on `env`; text/secrets may mirror into `process.env`                  | `createWorkerEnv(env)` maps bindings into Kwiva config; never replace `process.env` wholesale                            |
-| HTTP server       | `new Elysia()`, `elysia.listen()`               | Only `handle()` is web-standard                                                      | Call `server.handle(request)` in the handler; spike C0 verifies Elysia under workerd                                     |
-| `afterResponse`   | `AsyncLocalStorage` seam                        | `ctx.waitUntil`, 30-second cap                                                       | Wire the existing seam to `ctx.waitUntil`; overflow to Queues                                                            |
-| Migrations        | `await migrate()` on boot                       | No privileged DDL session in an isolate                                              | Run migrations in the deploy step over a direct connection                                                               |
-| Memory            | Bun heap                                        | 128 MB per isolate                                                                   | Stream bodies, avoid buffering, Zod ≥4.5.0, profile memory                                                               |
-| Concurrency       | Local pool                                      | 6 simultaneous connections waiting for headers; 10k subrequests on Paid              | Bound per-request clients; document limits; honor `Retry-After` where applicable                                         |
-| CPU / duration    | No isolation                                    | CPU 30 s default on Paid (up to 5 min); no HTTP wall limit while client is connected | Keep CPU work bounded; offload long work to Queues/Workflows                                                             |
-| WebSocket / SSE   | Elysia native                                   | WebSockets supported; DO hub needed for fan-out                                      | Phase C5; not in the first ship                                                                                          |
-| Static assets     | CLI writes browser bundle to disk               | `assets.directory`, `ASSETS` binding, `run_worker_first`                             | Emit client bundle to `public/`; SSR routes run Worker first                                                             |
-| Cache / KV        | Keyv memory or sqlite                           | Per-isolate memory, or `@keyv/postgres` over Hyperdrive                              | First wave uses memory or Postgres; Workers KV needs an ADR amendment to ADR-0019                                        |
-| Search            | Postgres FTS in `@kwiva/data`                   | Same SQL over Hyperdrive                                                             | Keep the engine in `@kwiva/data`; use `HYPERDRIVE_FRESH` for search-after-write                                          |
-| MCP               | `@kwiva/mcp` HTTP mount                         | Same per-request stateless `json` handler                                            | Keep `/mcp` in the Worker; Cloudflare management MCP stays dev-only                                                      |
-| Lifecycle         | SIGINT stops Bun server                         | Isolate eviction; runtime updates drain up to 20 min                                 | Idempotency keys, Postgres/Queue persistence, no in-memory guarantees                                                    |
+| Seam              | Bun dev today                                   | Cloudflare Workers                                                                   | Fix                                                                                                                        |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Entrypoint        | `import.meta.main` → dev server                 | `fetch(request, env, ctx)` export                                                    | Add `src/bootstrap/worker.ts`; eliminate the dev block via `define`                                                        |
+| Startup           | Immediate                                       | Global scope must finish in 1 second                                                 | Lazy, memoized boot; no top-level `await boot()`; keep schema generation at build time                                     |
+| DB driver         | `bun-sql.ts` imports `{ SQL } from "bun"`       | Hard failure: `bun` cannot resolve                                                   | Add sealed `cloudflare-hyperdrive` dialect in `@kwivajs/data`; exclude `bun-sql.ts` via the `"kwiva-cloudflare"` condition |
+| Pool lifecycle    | Bun.SQL owns pool                               | Hyperdrive owns the pool; transaction mode                                           | No module-scope `pg` Pool. Create a `pg` Client per request/transaction from `env.HYPERDRIVE.connectionString`             |
+| Transaction state | Session state persists                          | `SET` applies per transaction; session advisory locks unsupported                    | Use `pg_advisory_xact_lock`; detect session-level locks in tests; document constraint                                      |
+| Read-after-write  | Direct reads                                    | Hyperdrive read cache does not invalidate on writes                                  | Two bindings: cached `HYPERDRIVE` and cache-disabled `HYPERDRIVE_FRESH`                                                    |
+| Config loader     | `loadConfig("src/config", APP_ROOT)` reads disk | `process.cwd()` is `/bundle`; no source tree                                         | Generate a virtual config module with `Bun.build({ files })`; extend the shared boot seam with a manifest option           |
+| App discovery     | `assembleApp(app, APP_ROOT)` scans `src/`       | Same problem                                                                         | Bake units/layouts/assets into the generated manifest                                                                      |
+| `APP_ROOT`        | Derived from `import.meta.url`                  | Resolves relative to the bundle                                                      | Inject a literal with `define`; never derive it from `import.meta.url` in prod                                             |
+| Bindings          | `.env` → `process.env`                          | Objects arrive on `env`; text/secrets may mirror into `process.env`                  | `createWorkerEnv(env)` maps bindings into Kwiva config; never replace `process.env` wholesale                              |
+| HTTP server       | `new Elysia()`, `elysia.listen()`               | Only `handle()` is web-standard                                                      | Call `server.handle(request)` in the handler; spike C0 verifies Elysia under workerd                                       |
+| `afterResponse`   | `AsyncLocalStorage` seam                        | `ctx.waitUntil`, 30-second cap                                                       | Wire the existing seam to `ctx.waitUntil`; overflow to Queues                                                              |
+| Migrations        | `await migrate()` on boot                       | No privileged DDL session in an isolate                                              | Run migrations in the deploy step over a direct connection                                                                 |
+| Memory            | Bun heap                                        | 128 MB per isolate                                                                   | Stream bodies, avoid buffering, Zod ≥4.5.0, profile memory                                                                 |
+| Concurrency       | Local pool                                      | 6 simultaneous connections waiting for headers; 10k subrequests on Paid              | Bound per-request clients; document limits; honor `Retry-After` where applicable                                           |
+| CPU / duration    | No isolation                                    | CPU 30 s default on Paid (up to 5 min); no HTTP wall limit while client is connected | Keep CPU work bounded; offload long work to Queues/Workflows                                                               |
+| WebSocket / SSE   | Elysia native                                   | WebSockets supported; DO hub needed for fan-out                                      | Phase C5; not in the first ship                                                                                            |
+| Static assets     | CLI writes browser bundle to disk               | `assets.directory`, `ASSETS` binding, `run_worker_first`                             | Emit client bundle to `public/`; SSR routes run Worker first                                                               |
+| Cache / KV        | Keyv memory or sqlite                           | Per-isolate memory, or `@keyv/postgres` over Hyperdrive                              | First wave uses memory or Postgres; Workers KV needs an ADR amendment to ADR-0019                                          |
+| Search            | Postgres FTS in `@kwivajs/data`                 | Same SQL over Hyperdrive                                                             | Keep the engine in `@kwivajs/data`; use `HYPERDRIVE_FRESH` for search-after-write                                          |
+| MCP               | `@kwivajs/mcp` HTTP mount                       | Same per-request stateless `json` handler                                            | Keep `/mcp` in the Worker; Cloudflare management MCP stays dev-only                                                        |
+| Lifecycle         | SIGINT stops Bun server                         | Isolate eviction; runtime updates drain up to 20 min                                 | Idempotency keys, Postgres/Queue persistence, no in-memory guarantees                                                      |
 
-## Package decision — `@kwiva/cloudflare`
+## Package decision — `@kwivajs/cloudflare`
 
-Create a separate public package named `@kwiva/cloudflare`, starting at version
+Create a separate public package named `@kwivajs/cloudflare`, starting at version
 `0.0.1`.
 
 Dependency direction:
 
 ```text
-@kwiva/core  ←  @kwiva/cloudflare  ←  @kwiva/cli  ←  example app
+@kwivajs/core  ←  @kwivajs/cloudflare  ←  @kwivajs/cli  ←  example app
 ```
 
-- `@kwiva/cloudflare` depends only on `@kwiva/core`.
-- `@kwiva/cli` depends on `@kwiva/cloudflare`; commands are thin wrappers.
-- No package depends on `@kwiva/cli`.
-- `@kwiva/data` does not depend on `@kwiva/cloudflare`.
-- Existing M11 packages keep their engines: `@kwiva/storage` owns files-sdk
-  (ADR-0018), `@kwiva/core` owns Keyv (ADR-0019), `@kwiva/data` owns Kysely and
-  Postgres FTS (ADR-0020), `@kwiva/mcp` owns the MCP server (ADR-0021).
+- `@kwivajs/cloudflare` depends only on `@kwivajs/core`.
+- `@kwivajs/cli` depends on `@kwivajs/cloudflare`; commands are thin wrappers.
+- No package depends on `@kwivajs/cli`.
+- `@kwivajs/data` does not depend on `@kwivajs/cloudflare`.
+- Existing M11 packages keep their engines: `@kwivajs/storage` owns files-sdk
+  (ADR-0018), `@kwivajs/core` owns Keyv (ADR-0019), `@kwivajs/data` owns Kysely and
+  Postgres FTS (ADR-0020), `@kwivajs/mcp` owns the MCP server (ADR-0021).
 
 ### Subpath exports
 
-| Subpath                       | Responsibility                                                                                     | Engine                           |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `@kwiva/cloudflare`           | `defineCloudflare`, `createCloudflareProvider`, `cloudflareDatabaseConfig`, R2 disk config helpers | none                             |
-| `@kwiva/cloudflare/build`     | `buildCloudflareWorker`, generated manifest, bundle and startup gates                              | none                             |
-| `@kwiva/cloudflare/deploy`    | `defineCloudflareProject`, Wrangler config generation, migrations, previews                        | Wrangler CLI                     |
-| `@kwiva/cloudflare/worker`    | `defineCloudflareWorker`, `createWorkerEnv`, `waitUntil` bridge, lazy boot                         | `cloudflare:workers`             |
-| `@kwiva/cloudflare/sdk`       | `createCloudflareClient` with normalized results                                                   | Cloudflare Management API client |
-| `@kwiva/cloudflare/queues`    | Queue producer/consumer adapter behind the `@kwiva/jobs` contract                                  | Workers Queues bindings          |
-| `@kwiva/cloudflare/workflows` | Durable step adapter behind the `@kwiva/jobs` contract                                             | Workflows bindings               |
-| `@kwiva/cloudflare/realtime`  | Durable Object WebSocket hub and txid settlement helpers                                           | `cloudflare:workers`             |
-| `@kwiva/cloudflare/mcp`       | Development-only Cloudflare management MCP config                                                  | none                             |
-| `@kwiva/cloudflare/ai`        | Workers AI / AI Gateway client, deferred by ADR                                                    | `fetch`                          |
+| Subpath                         | Responsibility                                                                                     | Engine                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `@kwivajs/cloudflare`           | `defineCloudflare`, `createCloudflareProvider`, `cloudflareDatabaseConfig`, R2 disk config helpers | none                             |
+| `@kwivajs/cloudflare/build`     | `buildCloudflareWorker`, generated manifest, bundle and startup gates                              | none                             |
+| `@kwivajs/cloudflare/deploy`    | `defineCloudflareProject`, Wrangler config generation, migrations, previews                        | Wrangler CLI                     |
+| `@kwivajs/cloudflare/worker`    | `defineCloudflareWorker`, `createWorkerEnv`, `waitUntil` bridge, lazy boot                         | `cloudflare:workers`             |
+| `@kwivajs/cloudflare/sdk`       | `createCloudflareClient` with normalized results                                                   | Cloudflare Management API client |
+| `@kwivajs/cloudflare/queues`    | Queue producer/consumer adapter behind the `@kwivajs/jobs` contract                                | Workers Queues bindings          |
+| `@kwivajs/cloudflare/workflows` | Durable step adapter behind the `@kwivajs/jobs` contract                                           | Workflows bindings               |
+| `@kwivajs/cloudflare/realtime`  | Durable Object WebSocket hub and txid settlement helpers                                           | `cloudflare:workers`             |
+| `@kwivajs/cloudflare/mcp`       | Development-only Cloudflare management MCP config                                                  | none                             |
+| `@kwivajs/cloudflare/ai`        | Workers AI / AI Gateway client, deferred by ADR                                                    | `fetch`                          |
 
 Subpaths keep engine loading narrow. An app that only uses Hyperdrive does not
 load the Queue, Workflow, R2, or AI helpers.
 
-`@kwiva/cloudflare/build` and `@kwiva/cloudflare/deploy` are the only
-package-owned path to production. `@kwiva/cli` does not implement build or
+`@kwivajs/cloudflare/build` and `@kwivajs/cloudflare/deploy` are the only
+package-owned path to production. `@kwivajs/cli` does not implement build or
 deploy logic itself.
 
 ### Database contract
@@ -318,7 +318,7 @@ deploy logic itself.
 Hyperdrive; migrations use a direct connection in the deploy step. Do not add a
 second connection pool on top of Hyperdrive.
 
-For the Worker runtime, `@kwiva/data` gains a third sealed dialect:
+For the Worker runtime, `@kwivajs/data` gains a third sealed dialect:
 
 - `src/dialect/bun-sql.ts` stays the Bun production dialect and remains the
   only file importing `{ SQL } from "bun"`.
@@ -352,14 +352,14 @@ These M11 capabilities already exist and must keep their owners.
 
 ### Cache and KV (ADR-0019)
 
-Keyv stays sealed in `@kwiva/core`. In the first waves:
+Keyv stays sealed in `@kwivajs/core`. In the first waves:
 
 - `cache.driver: "memory"` is the default. Entries are per-isolate and are not
   a shared cache; document that explicitly.
 - `cache.driver: "postgres"` (via `@keyv/postgres`) or `kv.driver: "postgres"`
   can use Hyperdrive for shared, persistent state. This is opt-in.
 - Workers KV is **not** wired in the first waves. A Keyv Workers-KV adapter
-  would live in the sole Keyv-importing file in `@kwiva/core`, which needs an
+  would live in the sole Keyv-importing file in `@kwivajs/core`, which needs an
   ADR-0019 amendment and a `cloudflare:workers` binding bridge.
 
 `cache.wrap(..., { swr: true })` already targets `ctx.waitUntil` as its
@@ -367,7 +367,7 @@ background refresh path; the Worker adapter supplies it.
 
 ### Search (ADR-0020)
 
-Postgres FTS stays in `@kwiva/data`. `tsvector` columns, GIN indexes,
+Postgres FTS stays in `@kwivajs/data`. `tsvector` columns, GIN indexes,
 `websearch_to_tsquery`, `ts_rank`, and `ts_headline` all work over Hyperdrive.
 Search queries are read-only, so the cached Hyperdrive binding is acceptable
 for normal reads. Search immediately after a write must use the cache-disabled
@@ -375,13 +375,13 @@ binding, or accept the documented staleness window.
 
 ### Storage (ADR-0018)
 
-No new S3 engine. `@kwiva/cloudflare` provides a config helper that maps R2
+No new S3 engine. `@kwivajs/cloudflare` provides a config helper that maps R2
 credentials and endpoint to the existing `files-sdk` `s3` adapter in
-`@kwiva/storage`:
+`@kwivajs/storage`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
-import { r2DiskConfig } from "@kwiva/cloudflare";
+import { defineConfig } from "@kwivajs/core";
+import { r2DiskConfig } from "@kwivajs/cloudflare";
 
 export default defineConfig({
   default: "uploads",
@@ -406,12 +406,12 @@ response mode, which fits Worker execution. `defineMcpTool` tools in
 involved.
 
 The separate **Cloudflare management MCP server** is development-only. Never
-expose Cloudflare account-management tools in a production `@kwiva/mcp`
+expose Cloudflare account-management tools in a production `@kwivajs/mcp`
 surface.
 
 ## Worker build pipeline
 
-`@kwiva/cloudflare/build` owns a `buildCloudflareWorker()` call shaped like
+`@kwivajs/cloudflare/build` owns a `buildCloudflareWorker()` call shaped like
 this:
 
 ```ts
@@ -469,7 +469,7 @@ fails rather than shipping an artifact that will crash on cold start.
 
 ## Deployment ownership
 
-`@kwiva/cloudflare/deploy` owns all deployment behavior:
+`@kwivajs/cloudflare/deploy` owns all deployment behavior:
 
 - Generate `wrangler.jsonc` from `defineCloudflareProject`.
 - Emit the compatibility date, `nodejs_compat`, Hyperdrive bindings, assets
@@ -480,7 +480,7 @@ fails rather than shipping an artifact that will crash on cold start.
   `wrangler deploy --env <name>`, `wrangler dev`, `wrangler types`, and
   `wrangler check startup`.
 
-`@kwiva/cli` exposes these as `kwiva cloudflare:*` commands and nothing more:
+`@kwivajs/cli` exposes these as `kwiva cloudflare:*` commands and nothing more:
 
 - `kwiva make:cloudflare` — generate `wrangler.jsonc`.
 - `kwiva cloudflare:build` — build Worker and assets, then run the gates.
@@ -521,7 +521,7 @@ Generated `wrangler.jsonc` follows this shape:
 ```
 
 `defineCloudflareProject` is the Kwiva-owned factory required by ADR-0009. It
-maps to the Wrangler schema that `wrangler deploy` reads. `@kwiva/cli` never
+maps to the Wrangler schema that `wrangler deploy` reads. `@kwivajs/cli` never
 imports Wrangler directly.
 
 ### Previews
@@ -541,7 +541,7 @@ CLI plan output must state which resources are shared and which are isolated.
 
 ## Architecture principles
 
-- App code imports only `@kwiva/*`. Generated config imports Kwiva factories,
+- App code imports only `@kwivajs/*`. Generated config imports Kwiva factories,
   never a Cloudflare engine directly.
 - One engine has one wrapper package. Cloudflare engines live in
   `packages/cloudflare`; `pg` lives in `packages/data`; files-sdk stays in
@@ -550,7 +550,7 @@ CLI plan output must state which resources are shared and which are isolated.
 - Every app-facing construct ships as a `defineX` factory with a matching
   `make:` generator, including `defineCloudflareWorker` and
   `defineCloudflareProject`.
-- The `@kwiva/*` dependency graph stays acyclic. `@kwiva/cli` remains a leaf.
+- The `@kwivajs/*` dependency graph stays acyclic. `@kwivajs/cli` remains a leaf.
 - The shared boot seam from ADR-0024 stays the single orchestration source.
   This plan adds an additive manifest option rather than a second boot path.
 - The model IR stays frozen and additive-only.
@@ -566,31 +566,31 @@ ADR-0001 through ADR-0024 are accepted. ADR-0025 is the numbering registry
 (`docs/framework/adr/ADR-0025-adr-numbering-registry.md`). This plan owns the
 reserved block ADR-0026 through ADR-0038; do not claim numbers outside it.
 
-1. **ADR-0026 — `@kwiva/cloudflare` package** — public provider at `0.0.1`;
+1. **ADR-0026 — `@kwivajs/cloudflare` package** — public provider at `0.0.1`;
    define subpaths and make it the sole Cloudflare engine owner.
 2. **ADR-0027 — dual runtime and build target** — Bun is the development
    runtime; a Bun-bundled web-standard Fetch handler is the production runtime
-   hosted by Workers. `@kwiva/cloudflare` owns build and deploy.
+   hosted by Workers. `@kwivajs/cloudflare` owns build and deploy.
 3. **ADR-0028 — binding-aware configuration** — map `fetch(request, env, ctx)`
    bindings into Core config; define the `process.env` boundary; never replace
    `process.env` wholesale.
-4. **ADR-0029 — Hyperdrive dialect in `@kwiva/data`** — third sealed dialect
+4. **ADR-0029 — Hyperdrive dialect in `@kwivajs/data`** — third sealed dialect
    with per-request clients; transaction-mode constraints; `directUrl` stays
    deploy-only. Amends ADR-0010.
 5. **ADR-0030 — lazy boot and generated manifest** — 1-second startup budget,
    memoized first-request boot, build-time manifest; additive option on
-   `@kwiva/testing/boot`. Amends ADR-0024.
+   `@kwivajs/testing/boot`. Amends ADR-0024.
 6. **ADR-0031 — Workers Static Assets** — asset build output, `run_worker_first`
    routing, and version-skew behavior.
 7. **ADR-0032 — durable work adapters** — Queues and Workflows sit behind the
-   `@kwiva/jobs` contract; Worker uptime is never an execution guarantee.
+   `@kwivajs/jobs` contract; Worker uptime is never an execution guarantee.
 8. **ADR-0033 — R2 via files-sdk** — confirm R2 is a configured `s3` disk in
-   `@kwiva/storage`; no new storage engine. Relates to ADR-0018.
+   `@kwivajs/storage`; no new storage engine. Relates to ADR-0018.
 9. **ADR-0034 — cache/KV on Workers** — Keyv memory and Postgres drivers in the
    first waves; Workers KV adapter deferred to an ADR-0019 amendment.
 10. **ADR-0035 — Durable Object realtime** — opt-in WebSocket hub; Postgres
     `LISTEN`/`NOTIFY` is not viable through Hyperdrive transaction pooling.
-11. **ADR-0036 — Management API client ownership** — `@kwiva/cloudflare/sdk`
+11. **ADR-0036 — Management API client ownership** — `@kwivajs/cloudflare/sdk`
     is the sole owner of the Cloudflare Management API client.
 12. **ADR-0037 — platform MCP boundary** — Cloudflare management MCP is
     development-only; Kwiva's `/mcp` surface stays in the Worker. Relates to
@@ -638,7 +638,7 @@ without leaking Bun into the bundle.
 
 ### Changes
 
-Scaffold `packages/cloudflare` with `name: "@kwiva/cloudflare"` and version
+Scaffold `packages/cloudflare` with `name: "@kwivajs/cloudflare"` and version
 `0.0.1`:
 
 - `src/index.ts` for `defineCloudflare`, `createCloudflareProvider`,
@@ -649,7 +649,7 @@ Scaffold `packages/cloudflare` with `name: "@kwiva/cloudflare"` and version
 - A `minor` changeset that publishes the new package.
 
 Add `src/dialect/cloudflare-hyperdrive.ts` and
-`src/dialect/cloudflare/index.ts` in `@kwiva/data`, plus the conditional export.
+`src/dialect/cloudflare/index.ts` in `@kwivajs/data`, plus the conditional export.
 
 Extend the shared boot seam additively:
 
@@ -665,15 +665,15 @@ Dev and tests keep the existing disk-based path.
 
 ### Environment mapping
 
-| Cloudflare binding                      | Kwiva use                                        |
-| --------------------------------------- | ------------------------------------------------ |
-| `env.HYPERDRIVE.connectionString`       | Pooled Postgres for app traffic                  |
-| `env.HYPERDRIVE_FRESH.connectionString` | Cache-disabled reads and search-after-write      |
-| `env.ASSETS`                            | Static asset fetch for SSR fallbacks             |
-| `env.KWIVA_JOBS`                        | Queue producer for durable jobs                  |
-| `env.APP_URL`, `env.DATABASE_URL`       | Text/secrets mirrored into Kwiva config          |
-| `env.R2_*`                              | Values passed to `@kwiva/storage` R2 disk config |
-| `ctx.waitUntil`                         | `afterResponse` and short background work        |
+| Cloudflare binding                      | Kwiva use                                          |
+| --------------------------------------- | -------------------------------------------------- |
+| `env.HYPERDRIVE.connectionString`       | Pooled Postgres for app traffic                    |
+| `env.HYPERDRIVE_FRESH.connectionString` | Cache-disabled reads and search-after-write        |
+| `env.ASSETS`                            | Static asset fetch for SSR fallbacks               |
+| `env.KWIVA_JOBS`                        | Queue producer for durable jobs                    |
+| `env.APP_URL`, `env.DATABASE_URL`       | Text/secrets mirrored into Kwiva config            |
+| `env.R2_*`                              | Values passed to `@kwivajs/storage` R2 disk config |
+| `ctx.waitUntil`                         | `afterResponse` and short background work          |
 
 ### Tests
 
@@ -689,10 +689,10 @@ Dev and tests keep the existing disk-based path.
 ### Docs and changesets
 
 - Update `docs/framework/04-stack-decision.md`.
-- Update `docs/framework/06-package-map.md` with `@kwiva/cloudflare`.
+- Update `docs/framework/06-package-map.md` with `@kwivajs/cloudflare`.
 - Update `docs/framework/10-database.md` for the third dialect.
-- Add a new-package changeset for `@kwiva/cloudflare` and a `minor` changeset
-  for `@kwiva/data`.
+- Add a new-package changeset for `@kwivajs/cloudflare` and a `minor` changeset
+  for `@kwivajs/data`.
 
 **Exit criteria**
 
@@ -707,7 +707,7 @@ workflow.
 
 ### Changes
 
-In `@kwiva/cloudflare/build`:
+In `@kwivajs/cloudflare/build`:
 
 - Add `buildCloudflareWorker()` with the `Bun.build` options above.
 - Generate the in-memory manifest for config, units, layouts, and assets.
@@ -715,20 +715,20 @@ In `@kwiva/cloudflare/build`:
 - Emit `dist/worker/worker.js`, `public/`, and external sourcemaps.
 - Run the no-`bun`, no-disk-discovery, no-literal-secret, size, and startup gates.
 
-In `@kwiva/cloudflare/deploy`:
+In `@kwivajs/cloudflare/deploy`:
 
 - Add `defineCloudflareProject` and Wrangler config generation.
 - Add plan and status types for bindings and environments.
 - Generate the preview environment config.
 - Own the direct-connection migration runner.
 
-In `@kwiva/cli`:
+In `@kwivajs/cli`:
 
 - Add `kwiva make:cloudflare`, `kwiva cloudflare:build`, `kwiva cloudflare:status`,
   `kwiva cloudflare:deploy:plan`, `kwiva cloudflare:deploy`, and the migration
   and preview commands.
 - Update the help output in `packages/cli/src/commands/index.ts`.
-- Keep every command a thin wrapper; no Wrangler import in `@kwiva/cli`.
+- Keep every command a thin wrapper; no Wrangler import in `@kwivajs/cli`.
 
 In CI docs and generators:
 
@@ -742,14 +742,14 @@ In CI docs and generators:
 - Add `wrangler`, `cloudflare:workers`, and the Cloudflare Management API client
   to `test/functionality/engine-imports.test.ts` with `packages/cloudflare` as
   sole owner.
-- Keep `@kwiva/cli` a leaf; keep `@kwiva/data` independent of `@kwiva/cloudflare`.
+- Keep `@kwivajs/cli` a leaf; keep `@kwivajs/data` independent of `@kwivajs/cloudflare`.
 - Add CLI command tests with a mocked Wrangler/API layer and no network calls.
 - Add a bundle test that loads the artifact under `wrangler dev` and calls
   `handler.fetch(new Request(...))`.
 
 ### Changeset
 
-- `minor` for `@kwiva/cloudflare`, `@kwiva/cli`, and `@kwiva/data` when
+- `minor` for `@kwivajs/cloudflare`, `@kwivajs/cli`, and `@kwivajs/data` when
   migration behavior changes.
 
 **Exit criteria**
@@ -765,26 +765,26 @@ In CI docs and generators:
 
 ### Changes
 
-In `@kwiva/cloudflare/queues`:
+In `@kwivajs/cloudflare/queues`:
 
 - Add a producer adapter that enqueues Kwiva jobs through `env.KWIVA_JOBS`.
-- Add a consumer handler that maps Queue messages into `@kwiva/jobs` execution.
+- Add a consumer handler that maps Queue messages into `@kwivajs/jobs` execution.
 - Require idempotency keys because delivery is at least once.
 
-In `@kwiva/cloudflare/workflows`:
+In `@kwivajs/cloudflare/workflows`:
 
 - Add a durable step adapter for multi-step jobs with retries, sleeps, and
   `waitForEvent`.
 - Keep the Workflow entrypoint in the Worker export surface, generated by the
   deploy step.
 
-In `@kwiva/cloudflare/worker`:
+In `@kwivajs/cloudflare/worker`:
 
 - Wire `ctx.waitUntil` into the R2b `afterResponse` seam.
 - Send work that cannot finish in 30 seconds to a Queue.
 - Add a no-op shim for Bun dev and tests.
 
-In `@kwiva/jobs`:
+In `@kwivajs/jobs`:
 
 - Consume adapters through a structural contract; do not import Cloudflare
   engines.
@@ -792,7 +792,7 @@ In `@kwiva/jobs`:
 
 ### Changeset
 
-- `minor` for `@kwiva/cloudflare`, `@kwiva/cli`, and `@kwiva/jobs` when queue
+- `minor` for `@kwivajs/cloudflare`, `@kwivajs/cli`, and `@kwivajs/jobs` when queue
   behavior or docs change.
 
 **Exit criteria**
@@ -810,7 +810,7 @@ engines.
 
 - Emit the client bundle to `public/` with hashed asset names.
 - Generate `assets.directory`, `assets.binding`, and `run_worker_first`.
-- Add `r2DiskConfig()` mapping to the existing `@kwiva/storage` `s3` adapter.
+- Add `r2DiskConfig()` mapping to the existing `@kwivajs/storage` `s3` adapter.
 - Keep tenant scoping and signed upload URLs unchanged.
 - Document asset version skew under gradual deployments.
 
@@ -822,7 +822,7 @@ engines.
 
 ### Changeset
 
-- `minor` for `@kwiva/cloudflare` and `@kwiva/cli`.
+- `minor` for `@kwivajs/cloudflare` and `@kwivajs/cli`.
 
 **Exit criteria**
 
@@ -836,21 +836,21 @@ engines.
 
 ### Changes
 
-In `@kwiva/cloudflare/realtime`:
+In `@kwivajs/cloudflare/realtime`:
 
 - Add a Durable Object WebSocket hub with hibernation.
-- Expose sealed query subscription helpers to `@kwiva/events`.
+- Expose sealed query subscription helpers to `@kwivajs/events`.
 - Keep the DO class in the Worker export surface, generated by the deploy step.
 - Provide txid helpers compatible with the R2b optimistic mutation settlement.
 
-In `@kwiva/events` and `@kwiva/client`:
+In `@kwivajs/events` and `@kwivajs/client`:
 
 - Consume provider-neutral live-query contracts; no Cloudflare imports.
 - Keep Realtime opt-in.
 
 ### Changeset
 
-- `minor` for `@kwiva/cloudflare`, `@kwiva/events`, and `@kwiva/client`.
+- `minor` for `@kwivajs/cloudflare`, `@kwivajs/events`, and `@kwivajs/client`.
 
 **Exit criteria**
 
@@ -872,7 +872,7 @@ In `@kwiva/events` and `@kwiva/client`:
 
 - Document Hyperdrive cache behavior for `Post.search()`.
 - Require `HYPERDRIVE_FRESH` for search-after-write paths.
-- Keep all FTS SQL in `@kwiva/data`.
+- Keep all FTS SQL in `@kwivajs/data`.
 
 ### Auth and Access
 
@@ -920,10 +920,10 @@ In `examples/todo-app-m4-m7/package.json`:
 ```json
 {
   "dependencies": {
-    "@kwiva/cloudflare": "0.0.1"
+    "@kwivajs/cloudflare": "0.0.1"
   },
   "devDependencies": {
-    "@kwiva/cli": "0.1.0",
+    "@kwivajs/cli": "0.1.0",
     "wrangler": "^4"
   }
 }
@@ -934,7 +934,7 @@ In `examples/todo-app-m4-m7/package.json`:
 Create `src/config/cloudflare.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   projectId: "",
@@ -960,8 +960,8 @@ Core's upper-snake env override convention.
 Replace `src/config/database.ts`:
 
 ```ts
-import { defineConfig } from "@kwiva/core";
-import { cloudflareDatabaseConfig } from "@kwiva/cloudflare";
+import { defineConfig } from "@kwivajs/core";
+import { cloudflareDatabaseConfig } from "@kwivajs/cloudflare";
 
 export default defineConfig(cloudflareDatabaseConfig());
 ```
@@ -975,7 +975,7 @@ runtime, and a direct URL used only by the deploy-time migration step.
 The composition root currently hardcodes PGLite. Extend its options:
 
 ```ts
-import type { DatabaseConfig } from "@kwiva/data";
+import type { DatabaseConfig } from "@kwivajs/data";
 
 export interface TodoServerOptions {
   dataDir?: string;
@@ -1017,7 +1017,7 @@ if (import.meta.main) {
 Production entry, `src/bootstrap/worker.ts`:
 
 ```ts
-import { defineCloudflareWorker } from "@kwiva/cloudflare/worker";
+import { defineCloudflareWorker } from "@kwivajs/cloudflare/worker";
 
 import { createTodoServer } from "./server";
 
@@ -1102,7 +1102,7 @@ Then verify on the deployed environment:
 - The Worker answers SSR pages and `/api/todos` over Fetch.
 - Reads and writes use Hyperdrive.
 - Migrations ran through the direct URL before activation.
-- Todo events still reach `@kwiva/events` listeners.
+- Todo events still reach `@kwivajs/events` listeners.
 - Jobs enqueue into the Queue.
 - Search uses `Post.search()` through the same FTS SQL.
 - Uploads use signed URLs to R2.
@@ -1126,15 +1126,15 @@ Then verify on the deployed environment:
 | `@modelcontextprotocol/server`   | `packages/mcp`        |
 
 No Cloudflare engine import may appear in another package or in app code. Other
-packages may import `@kwiva/cloudflare` subpaths for Kwiva-shaped adapters.
+packages may import `@kwivajs/cloudflare` subpaths for Kwiva-shaped adapters.
 
 ### Dependency graph
 
-- `@kwiva/cloudflare` depends only on `@kwiva/core`.
-- `@kwiva/cli` depends on `@kwiva/cloudflare`; no package depends on `@kwiva/cli`.
-- `@kwiva/data` does not depend on `@kwiva/cloudflare`.
-- `@kwiva/storage`, `@kwiva/core`, `@kwiva/search`, `@kwiva/mcp`,
-  `@kwiva/events`, and `@kwiva/client` keep their existing owners and consume
+- `@kwivajs/cloudflare` depends only on `@kwivajs/core`.
+- `@kwivajs/cli` depends on `@kwivajs/cloudflare`; no package depends on `@kwivajs/cli`.
+- `@kwivajs/data` does not depend on `@kwivajs/cloudflare`.
+- `@kwivajs/storage`, `@kwivajs/core`, `@kwivajs/search`, `@kwivajs/mcp`,
+  `@kwivajs/events`, and `@kwivajs/client` keep their existing owners and consume
   structural adapters only.
 - If a direct package dependency closes a cycle, pass the adapter from
   `src/bootstrap/` instead.
@@ -1178,7 +1178,7 @@ integration suite guarded by environment variables and preview cleanup.
 - Barrel changes are additive only.
 - Docs describe the new behavior.
 - A `minor` changeset covers every changed package.
-- A new-package changeset covers `@kwiva/cloudflare` on its first wave.
+- A new-package changeset covers `@kwivajs/cloudflare` on its first wave.
 - No baseline increases appear in `size-budget.test.ts`.
 - No live Cloudflare dependency appears in the default test suite.
 
@@ -1197,12 +1197,12 @@ integration suite guarded by environment variables and preview cleanup.
 | Six-connection cap and 10k subrequests                     | Per-request client with bounded concurrency; document limits.                                                    |
 | `ctx.waitUntil` 30-second cap                              | Queue overflow for anything longer.                                                                              |
 | Isolate eviction mid-request                               | Treat as a restart; retries, idempotency, durable queues.                                                        |
-| Worker uptime treated as a queue guarantee                 | Keep durable work in `@kwiva/jobs`; require idempotency keys.                                                    |
+| Worker uptime treated as a queue guarantee                 | Keep durable work in `@kwivajs/jobs`; require idempotency keys.                                                  |
 | Preview bindings are partially shared                      | Document the isolation matrix; dedicated preview Hyperdrive config.                                              |
 | Static asset version skew                                  | Use hashed assets; document `run_worker_first` and gradual deployment behavior.                                  |
 | Search results stale after writes                          | Use `HYPERDRIVE_FRESH` for search-after-write paths.                                                             |
 | Keyv memory is per-isolate                                 | Document it; use Postgres driver when a shared cache is required.                                                |
-| Workers KV would break the Keyv seal                       | Defer to an ADR-0019 amendment and a single adapter file in `@kwiva/core`.                                       |
+| Workers KV would break the Keyv seal                       | Defer to an ADR-0019 amendment and a single adapter file in `@kwivajs/core`.                                     |
 | R2 credentials leak into client code                       | Configure the existing `s3` disk only on the server; use signed URLs.                                            |
 | Kwiva MCP and management MCP are conflated                 | Kwiva `/mcp` stays in the app; Cloudflare management MCP is development-only.                                    |
 | `wrangler.jsonc` changes infrastructure                    | Require `kwiva cloudflare:deploy:plan` review before `kwiva cloudflare:deploy`.                                  |
@@ -1234,17 +1234,17 @@ Cloudflare deployment guidance reduces to these checks for Kwiva:
 
 Do not do the following in the first Cloudflare waves:
 
-1. Replace `@kwiva/jobs` with Worker lifetime or `ctx.waitUntil`.
-2. Replace Kysely or move Postgres FTS out of `@kwiva/data`.
-3. Add a second S3 engine for R2; use the `@kwiva/storage` `s3` disk.
-4. Add a second cache/KV engine; Keyv stays in `@kwiva/core`.
+1. Replace `@kwivajs/jobs` with Worker lifetime or `ctx.waitUntil`.
+2. Replace Kysely or move Postgres FTS out of `@kwivajs/data`.
+3. Add a second S3 engine for R2; use the `@kwivajs/storage` `s3` disk.
+4. Add a second cache/KV engine; Keyv stays in `@kwivajs/core`.
 5. Wire Workers KV into Kwiva without an ADR-0019 amendment.
 6. Replace Kwiva auth with Cloudflare Access.
 7. Expose Cloudflare management MCP tools in a production app.
 8. Enable Workers AI, AI Gateway, D1, or Vectorize without an ADR.
-9. Create `@kwiva/cloudflare` before its package ADR. After approval, do not
+9. Create `@kwivajs/cloudflare` before its package ADR. After approval, do not
    scatter Cloudflare engines into other packages.
-10. Make `@kwiva/cloudflare` reimplement models, routing, sessions, queues, or
+10. Make `@kwivajs/cloudflare` reimplement models, routing, sessions, queues, or
     rendering.
 11. Ship a Worker artifact that still references the Bun runtime.
 12. Keep a separate "Bun host + Cloudflare backend" hybrid as the documented
@@ -1253,12 +1253,12 @@ Do not do the following in the first Cloudflare waves:
 ## Execution order
 
 1. **C0** — spikes and ADRs, including the dual-runtime ADR, the
-   `@kwiva/cloudflare` package ADR, and the Hyperdrive dialect ADR.
-2. **C1** — scaffold `@kwiva/cloudflare`; add the Hyperdrive dialect, binding
+   `@kwivajs/cloudflare` package ADR, and the Hyperdrive dialect ADR.
+2. **C1** — scaffold `@kwivajs/cloudflare`; add the Hyperdrive dialect, binding
    env contract, and lazy boot.
 3. **C2** — build pipeline, generated manifest, Wrangler config, migrations,
    CLI, and previews.
-4. **C3** — Queues and Workflows adapters behind `@kwiva/jobs`.
+4. **C3** — Queues and Workflows adapters behind `@kwivajs/jobs`.
 5. **C4** — static assets and R2 via the existing `s3` disk.
 6. **C5** — Durable Object realtime and WebSocket support.
 7. **C6** — cache/KV policy, search behavior, auth coexistence, MCP boundary,
@@ -1278,7 +1278,7 @@ Confirm these boundaries before implementation:
    first wave. D1 is a separate ADR because it is SQLite, not a Kysely Postgres
    target.
 2. **Durable work** — native Queues and Workflows drivers behind the
-   `@kwiva/jobs` contract, with the Postgres queue as the portable default.
+   `@kwivajs/jobs` contract, with the Postgres queue as the portable default.
 3. **Realtime** — Durable Objects as the first supported path, since Postgres
    `LISTEN`/`NOTIFY` cannot work reliably through Hyperdrive transaction
    pooling.
@@ -1287,7 +1287,7 @@ Confirm these boundaries before implementation:
 5. **Assets** — Workers Static Assets first; R2 custom domain only if asset
    semantics require it.
 6. **Ordering** — land the Neon N0–N2 data dialect seam first so both providers
-   can share `@kwiva/data` without a dependency cycle.
+   can share `@kwivajs/data` without a dependency cycle.
 7. **Elysia on workerd** — resolve spike C0 before C2. If `handle()` needs
    Bun internals, add a Worker adapter behind the `"kwiva-cloudflare"`
    condition and record it in an ADR amendment.

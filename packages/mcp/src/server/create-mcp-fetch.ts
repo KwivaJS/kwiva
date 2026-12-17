@@ -1,7 +1,7 @@
 // HTTP (Streamable) mount (ADR-0021 D2) — wraps the sealed adapter with
 // method guards and the "never serve unauthenticated HTTP" rule.
 
-import { KwivaError } from "@kwiva/core";
+import { KwivaError } from "@kwivajs/core";
 
 import { createMcpFetch as createEngineFetch } from "../mcp/mcp-adapter";
 import type { McpHandler } from "../contract/types";

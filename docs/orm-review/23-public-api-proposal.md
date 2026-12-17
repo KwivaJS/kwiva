@@ -7,7 +7,7 @@ as additive or breaking.
 
 ```ts
 // src/config/database.ts (current shape, keep)
-import { defineConfig } from "@kwiva/core";
+import { defineConfig } from "@kwivajs/core";
 
 export default defineConfig({
   driver: "pglite", // "pglite" | "postgres"

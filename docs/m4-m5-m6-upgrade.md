@@ -4,8 +4,8 @@
 > (M4) are done — code, tests, docs, phase re-opens, and changesets. The
 > boxes below are kept as the implementation record; deviations from the
 > plan are noted inline (`withoutOverlap` naming, no `engine.release`,
-> ADR-0016 transport split, `@kwiva/ui/server` subpath, core recursive
-> page discovery, WS close-on-return fix in `@kwiva/http`).
+> ADR-0016 transport split, `@kwivajs/ui/server` subpath, core recursive
+> page discovery, WS close-on-return fix in `@kwivajs/http`).
 
 Deep improvement of milestones M4 (UI), M5 (Auth), and M6 (Jobs), modeled
 after Laravel where necessary. Scope (confirmed): full M4 implementation, M5
@@ -18,14 +18,14 @@ gates, and a changeset.
 
 ## Ground rules
 
-- [x] App code imports only `@kwiva/*`; no engine leaks past its seal
-      (`@elysia/eden`/`@tanstack/*` → `@kwiva/client`; `react` →
+- [x] App code imports only `@kwivajs/*`; no engine leaks past its seal
+      (`@elysia/eden`/`@tanstack/*` → `@kwivajs/client`; `react` →
       ui/client/auth; new engines require an ADR first).
 - [x] Every new app-facing construct follows the `defineX` + `make:` pairing
       (ADR-0009); const names carry the construct suffix (`PostPolicy`,
       `OnlyEditors` gate, `SendEmailJob`, …).
-- [x] `@kwiva/*` dependency graph stays acyclic — ambient seams (authorization,
-      transactions, batch context) live in `@kwiva/core` via
+- [x] `@kwivajs/*` dependency graph stays acyclic — ambient seams (authorization,
+      transactions, batch context) live in `@kwivajs/core` via
       `AsyncLocalStorage` (platform builtin, not an engine).
 - [x] Framework docs (`docs/framework/*`) are updated in the same change as the
       code they describe.
@@ -40,7 +40,7 @@ gates, and a changeset.
 ### Batch A1 — Authorization API (close the documented-but-missing gap)
 
 Docs (`11-server.md`, `07-feature-catalog.md`) promise `defineGate`,
-`authorize`, `ctx.can`, `whereCan`, `useCan` — none exist in `@kwiva/auth`.
+`authorize`, `ctx.can`, `whereCan`, `useCan` — none exist in `@kwivajs/auth`.
 
 - [x] Create `packages/auth/src/define-gate.ts`
 - [x] `defineGate((user, resource?) => boolean)` — const names end with `Gate`
@@ -61,7 +61,7 @@ Docs (`11-server.md`, `07-feature-catalog.md`) promise `defineGate`,
 - [x] `runWithAuth({ user, policies }, fn)` + `currentAuth()` via
       `AsyncLocalStorage`
 - [x] `requireAuth` wraps `next()` in `runWithAuth`
-- [x] New exports from `@kwiva/auth`:
+- [x] New exports from `@kwivajs/auth`:
   - [x] `authorize(action, resource?)` — ambient form (throws `FORBIDDEN`);
         explicit form `authorize(policy, user, action, resource?)` also exported
   - [x] `can` / `cannot` ambient + explicit (policy-first) forms
@@ -80,7 +80,7 @@ Docs (`11-server.md`, `07-feature-catalog.md`) promise `defineGate`,
 - [x] `11-server.md#checking-abilities` — ambient `authorize`/`ctx.can`/
       `whereCan` semantics
 - [x] `07-feature-catalog.md#definegate` — update entry
-- [x] `06-package-map.md` — `@kwiva/auth` public surface
+- [x] `06-package-map.md` — `@kwivajs/auth` public surface
 
 **Commit**
 
@@ -155,8 +155,8 @@ feat(auth): implement login, logout, register flows with rotation and rate limit
   - [x] `cd packages/auth && bun run typecheck && bun test`
   - [x] `cd packages/core && bun run typecheck && bun test`
   - [x] `bun test test/functionality/`
-- [x] Changeset: `@kwiva/auth` minor — "Gates, ambient authorization, login
-      flows, session rotation, rate limiting."; `@kwiva/core` patch
+- [x] Changeset: `@kwivajs/auth` minor — "Gates, ambient authorization, login
+      flows, session rotation, rate limiting."; `@kwivajs/core` patch
 
 ---
 
@@ -206,7 +206,7 @@ feat(jobs): add built-in job middleware, release semantics, and unique jobs
   - [x] Core `packages/core/src/context/transaction-als.ts`:
         `runInTransaction(id, fn)` / `onTransactionCommit(cb)` /
         `onTransactionRollback(cb)`
-  - [x] `@kwiva/data` transaction helper enters the scope (single
+  - [x] `@kwivajs/data` transaction helper enters the scope (single
         integration point)
   - [x] `defineJob({ afterCommit })` + `dispatch(..., { afterCommit })` defer
         `engine.enqueue` to commit; drop on rollback
@@ -236,7 +236,7 @@ feat(jobs): add batch handles with cancellation and progress, afterCommit dispat
   - [x] `onJobEvent('processing' | 'processed' | 'retrying' | 'failed', h)` +
         `.off` (`job-events.ts`)
   - [x] Fired from the worker (horizon-style observability seam; future
-        bridge to `@kwiva/events`)
+        bridge to `@kwivajs/events`)
 - [x] Metrics:
   - [x] `queueMetrics()` → per-queue pending, failed, processed, succeeded,
         inFlight (default engine + worker stats)
@@ -271,10 +271,10 @@ feat(jobs): worker limits, failed-job retry, lifecycle events, and queue metrics
   - [x] `cd packages/jobs && bun run typecheck && bun test`
   - [x] `cd packages/data && bun run typecheck && bun test`
   - [x] `bun test test/functionality/`
-- [x] Changeset: `@kwiva/jobs` minor — "Job middleware, unique jobs,
+- [x] Changeset: `@kwivajs/jobs` minor — "Job middleware, unique jobs,
       batches with cancellation, afterCommit, worker limits, failed retry,
       lifecycle events, metrics, timezone-aware scheduling.";
-      `@kwiva/core` patch; `@kwiva/data` patch
+      `@kwivajs/core` patch; `@kwivajs/data` patch
 
 ---
 
@@ -305,7 +305,7 @@ Vite is withdrawn (ADR-0005) — Bun-native, modeled on Laravel's refresh loop.
   - [x] Regenerate on page add/rename/remove
 - [x] `docs/framework/12-ui.md#dev-experience-with-hmr` — rewrite to
       full-reload semantics (Laravel parity); Fast Refresh noted as future
-- [x] `06-package-map.md` — `@kwiva/cli` gains deps on auth/client/ui
+- [x] `06-package-map.md` — `@kwivajs/cli` gains deps on auth/client/ui
       ("depends on everything it scripts"); graph invariant updated
       (only cli may depend on ui)
 - [x] Unit/integration tests: codegen snapshot, watcher invalidation,
@@ -334,7 +334,7 @@ feat(cli): implement dev/build/test toolchain with route-tree codegen
   - [x] `LayoutProps { children, session, ...ctx }`
 - [x] Pipeline integration:
   - [x] Page routes compile into the Elysia app (wired from CLI/bootstrap —
-        nothing in `packages/*` depends on `@kwiva/ui`)
+        nothing in `packages/*` depends on `@kwivajs/ui`)
   - [x] Middleware (e.g. `requireAuth`) runs before `load`
   - [x] HTML returned as a Response from the handler
 - [x] Unit tests: two-form signatures, layout resolution order, params typing,
@@ -363,7 +363,7 @@ websocket`) from `src/config/client.ts`
 - [x] WS transport: `{ url, reconnect: { enabled, delay, maxAttempt }, headers }`
 - [x] Export `client`, `ClientConfig`, types from
       `packages/client/src/index.ts`
-- [x] Verify engine-seal test passes (`@elysia/eden` only in `@kwiva/client`)
+- [x] Verify engine-seal test passes (`@elysia/eden` only in `@kwivajs/client`)
 
 **Commit**
 
@@ -393,7 +393,7 @@ processing, submit, transform, reset, clearErrors, setError }`
   - [x] Posts through the typed client; maps framework `err.fields` to
         `errors`
 - [x] Export all hooks from `packages/client/src/index.ts`
-- [x] Verify engine-seal test passes (`@tanstack/*` only in `@kwiva/client`)
+- [x] Verify engine-seal test passes (`@tanstack/*` only in `@kwivajs/client`)
 
 **Commit**
 
@@ -435,9 +435,9 @@ feat(ui): implement typed navigation with Link, useRouter, and usePage
       seed session covers `useSession`/layouts without a round-trip
 - [x] Export from `packages/ui/src/index.ts`: `definePage`, `LayoutProps`,
       `Link`, `useRouter`, `usePage` (layouts stay app code)
-- [x] Bun-native server-only serving isolated in `@kwiva/ui/server` subpath (main barrel
+- [x] Bun-native server-only serving isolated in `@kwivajs/ui/server` subpath (main barrel
       stays browser-parseable)
-- [x] Verify engine-seal test passes (renderer sealed behind `@kwiva/ui`)
+- [x] Verify engine-seal test passes (renderer sealed behind `@kwivajs/ui`)
 - [x] Verify graph gate passes
 
 **Commit**
@@ -466,9 +466,9 @@ feat(ui): implement SSR, hydration, and finalize all exports
   - [x] `cd packages/cli && bun run typecheck && bun test`
   - [x] `bun test test/functionality/`
   - [x] `bun run ci` at the root (full pipeline)
-- [x] Changesets: `@kwiva/ui` minor — "Pages, layout resolution, typed
-      navigation, and SSR."; `@kwiva/client` minor — "Typed client, data
-      hooks, WebSocket hooks, useForm."; `@kwiva/cli` minor — "dev/build/test
+- [x] Changesets: `@kwivajs/ui` minor — "Pages, layout resolution, typed
+      navigation, and SSR."; `@kwivajs/client` minor — "Typed client, data
+      hooks, WebSocket hooks, useForm."; `@kwivajs/cli` minor — "dev/build/test
       toolchain with route-tree codegen."
 
 ---
@@ -480,7 +480,7 @@ feat(ui): implement SSR, hydration, and finalize all exports
 - [ ] `onOneServer` scheduler mutex (multi-instance) — noted as future in
       the feature catalog
 - [ ] Horizon-style dashboards / supervisor process management — future
-      `@kwiva/panel` territory
+      `@kwivajs/panel` territory
 - [ ] Partial reloads, deferred props, link prefetching — noted as post-M4
       follow-ups in `12-ui.md`
 - [ ] React Fast Refresh (state-preserving HMR) — future, behind the dev

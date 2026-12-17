@@ -25,7 +25,7 @@ export {
   type ActionRequest,
   type ActionResult,
 } from "../actions";
-export type { AuditEvent, AuditLog } from "@kwiva/audit";
+export type { AuditEvent, AuditLog } from "@kwivajs/audit";
 export { createAuditSink, type AuditSink } from "../compat-audit";
 export { runMetric, type MetricRequest } from "../dashboards";
 export { searchPanel, type SearchEntry, type SearchHit } from "../search";

@@ -5,7 +5,7 @@
 // context. When a jobs dispatcher is wired the POST is dispatched as a job
 // (retried by the worker), otherwise it runs directly through the sender.
 
-import { defineJob } from "@kwiva/jobs";
+import { defineJob } from "@kwivajs/jobs";
 
 import type {
   NotificationDeliveryContext,
