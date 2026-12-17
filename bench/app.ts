@@ -86,7 +86,7 @@ const controller = defineController({
       handler: () =>
         new Response(Bun.file(VIDEO).stream(), {
           headers: {
-            "content-type": "application/octet-stream",
+            "content-type": "video/mp4",
             "cache-control": "no-store",
           },
         }),

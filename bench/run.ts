@@ -15,6 +15,8 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const BOMBARDIER = process.env["BOMBARDIER"] ?? "bombardier";
 const DURATION = process.env["BENCH_DURATION"] ?? "3s";
 const CONNECTIONS = process.env["BENCH_CONNECTIONS"] ?? "64";
+const VIDEO_CONNECTIONS = Number(process.env["BENCH_VIDEO_CONNECTIONS"] ?? "8");
+const VIDEO_DURATION = process.env["BENCH_VIDEO_DURATION"] ?? "2s";
 const RUNS = Math.max(1, Number(process.env["BENCH_RUNS"] ?? "1"));
 const OUT = process.env["BENCH_OUT"] ?? "results.json";
 const MD_OUT = process.env["BENCH_MD_OUT"] ?? OUT.replace(/\.json$/, ".md");
@@ -43,8 +45,8 @@ const scenarios: Scenario[] = [
   {
     name: "video",
     path: "/video",
-    connections: 8,
-    duration: "2s",
+    connections: VIDEO_CONNECTIONS,
+    duration: VIDEO_DURATION,
     timeout: "10s",
   },
   { name: "middleware-1", path: "/middleware/1" },
@@ -79,6 +81,7 @@ function field(object: Record<string, unknown>, path: string[]): number {
 
 async function runScenario(scenario: Scenario): Promise<Result> {
   const args = [
+    "--fasthttp",
     "-c",
     String(scenario.connections ?? CONNECTIONS),
     "-d",
