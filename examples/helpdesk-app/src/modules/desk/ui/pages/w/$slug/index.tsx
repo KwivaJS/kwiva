@@ -1,5 +1,7 @@
+import { translator } from "@kwivajs/i18n";
 import { definePage, Link } from "@kwivajs/ui";
-import { CircleCheck, Clock, Inbox, Plus, Ticket } from "lucide-react";
+import { Stat } from "@kwivajs/ui-kit";
+import { Plus } from "lucide-react";
 
 import type {
   DeskSummary,
@@ -13,7 +15,6 @@ import {
   PriorityBadge,
   priorityBarClass,
 } from "#/ui/components/priority-badge";
-import { StatCard } from "#/ui/components/stat-card";
 import { TicketTable } from "#/ui/components/ticket-table";
 import {
   Badge,
@@ -33,6 +34,8 @@ type WorkspaceIndexProps = {
   role: Role;
   summary: DeskSummary;
   recent: TicketView[];
+  description: string;
+  totalLabel: string;
 };
 
 const PRIORITIES: readonly TicketPriority[] = [
@@ -73,13 +76,21 @@ export const WorkspaceIndexPage = definePage<WorkspaceIndexProps>({
       ticketService.summary(workspace.id),
       ticketService.list(workspace.id, { limit: 5 }),
     ]);
-    return { workspace, role, summary, recent };
+    const t = translator((ctx as { locale?: string }).locale);
+    return {
+      workspace,
+      role,
+      summary,
+      recent,
+      description: t("desk.dashboard.description"),
+      totalLabel: t("desk.ticketCount", { count: summary.total }),
+    };
   },
-  render: ({ workspace, role, summary, recent }) => (
+  render: ({ workspace, role, summary, recent, description, totalLabel }) => (
     <div className="space-y-6">
       <PageHeader
         title={workspace.name}
-        description="A snapshot of your desk: queue health, priority mix and the latest tickets."
+        description={description}
         meta={
           <Badge variant="secondary" className="capitalize">
             {role}
@@ -97,32 +108,32 @@ export const WorkspaceIndexPage = definePage<WorkspaceIndexProps>({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Open"
-          value={summary.open}
-          hint="Awaiting a reply"
-          icon={Inbox}
-          tone="blue"
+        <Stat
+          title="Open"
+          value={String(summary.open)}
+          description="Awaiting a reply"
+          icon="tray"
+          accent="blue"
         />
-        <StatCard
-          label="Pending"
-          value={summary.pending}
-          hint="Waiting on requester"
-          icon={Clock}
-          tone="amber"
+        <Stat
+          title="Pending"
+          value={String(summary.pending)}
+          description="Waiting on requester"
+          icon="clock"
+          accent="amber"
         />
-        <StatCard
-          label="Resolved"
-          value={summary.resolved}
-          hint="Closed out"
-          icon={CircleCheck}
-          tone="emerald"
+        <Stat
+          title="Resolved"
+          value={String(summary.resolved)}
+          description="Closed out"
+          icon="check-circle"
+          accent="emerald"
         />
-        <StatCard
-          label="Total tickets"
-          value={summary.total}
-          hint="All time in this workspace"
-          icon={Ticket}
+        <Stat
+          title="Total tickets"
+          value={String(summary.total)}
+          description={totalLabel}
+          icon="list-checks"
         />
       </div>
 

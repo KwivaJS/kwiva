@@ -1,20 +1,9 @@
 import { useForm } from "@kwivajs/client";
 import { definePage, Link } from "@kwivajs/ui";
-import {
-  AlertTriangle,
-  Archive,
-  ArrowUpRight,
-  Building2,
-  CircleCheck,
-  Clock,
-  Inbox,
-  Plus,
-  Ticket,
-} from "lucide-react";
+import { EmptyState, Stat } from "@kwivajs/ui-kit";
+import { ArrowUpRight, Building2, Plus } from "lucide-react";
 import type { SubmitEvent } from "react";
 
-import { StatCard } from "#/ui/components/stat-card";
-import { EmptyState } from "#/ui/components/empty-state";
 import { pageHead } from "#/ui/lib/head";
 import {
   Button,
@@ -134,35 +123,40 @@ function WorkspaceSummary({
       </CardHeader>
       <CardContent>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <StatCard label="Total" value={summary.total} icon={Ticket} />
-          <StatCard
-            label="Open"
-            value={summary.open}
-            hint="Awaiting a reply"
-            icon={Inbox}
-            tone="blue"
+          <Stat title="Total" value={String(summary.total)} icon="list-checks" />
+          <Stat
+            title="Open"
+            value={String(summary.open)}
+            description="Awaiting a reply"
+            icon="tray"
+            accent="blue"
           />
-          <StatCard
-            label="Pending"
-            value={summary.pending}
-            hint="Waiting on requester"
-            icon={Clock}
-            tone="amber"
+          <Stat
+            title="Pending"
+            value={String(summary.pending)}
+            description="Waiting on requester"
+            icon="clock"
+            accent="amber"
           />
-          <StatCard
-            label="Resolved"
-            value={summary.resolved}
-            hint="Closed out"
-            icon={CircleCheck}
-            tone="emerald"
+          <Stat
+            title="Resolved"
+            value={String(summary.resolved)}
+            description="Closed out"
+            icon="check-circle"
+            accent="emerald"
           />
-          <StatCard label="Closed" value={summary.closed} icon={Archive} />
-          <StatCard
-            label="Urgent"
-            value={summary.byPriority.urgent}
-            hint="Needs attention now"
-            icon={AlertTriangle}
-            tone="red"
+          <Stat
+            title="Closed"
+            value={String(summary.closed)}
+            icon="folder"
+            accent="violet"
+          />
+          <Stat
+            title="Urgent"
+            value={String(summary.byPriority.urgent)}
+            description="Needs attention now"
+            icon="warning"
+            accent="rose"
           />
         </div>
       </CardContent>
@@ -266,7 +260,7 @@ export const IndexPage = definePage<IndexProps>({
               </div>
               {workspaces.length === 0 ? (
                 <EmptyState
-                  icon={Building2}
+                  icon="buildings"
                   title="No workspaces yet"
                   description="Create your first workspace to start triaging tickets."
                 />

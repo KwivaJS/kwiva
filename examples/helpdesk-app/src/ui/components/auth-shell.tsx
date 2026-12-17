@@ -1,14 +1,7 @@
 import { Link } from "@kwivajs/ui";
+import { AuthCard, LegalFooter } from "@kwivajs/ui-kit/auth";
 import { LifeBuoy, MessagesSquare, ShieldCheck, Ticket } from "lucide-react";
 import type { ReactNode } from "react";
-
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
 
 /** Split auth layout: brand panel on desktop, form card on the right. */
 export function AuthShell({
@@ -16,13 +9,11 @@ export function AuthShell({
   description,
   children,
   footer,
-  icon,
 }: {
   title: string;
   description: string;
   children: ReactNode;
   footer: ReactNode;
-  icon: ReactNode;
 }) {
   return (
     <section className="mx-auto grid w-full max-w-5xl items-center gap-10 py-4 lg:grid-cols-[1fr_minmax(0,26rem)] lg:py-10">
@@ -62,16 +53,13 @@ export function AuthShell({
         </ul>
       </div>
 
-      <Card className="mx-auto w-full max-w-md lg:mx-0">
-        <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            {icon}
-          </div>
-          <CardTitle className="text-xl">{title}</CardTitle>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-        <CardFooter className="mt-2 text-sm text-muted-foreground">
+      <AuthCard
+        title={title}
+        subtitle={description}
+        className="mx-auto w-full max-w-md lg:mx-0"
+      >
+        {children}
+        <div className="mt-4 flex items-center text-sm text-muted-foreground">
           {footer}
           <Link
             to="/"
@@ -79,8 +67,9 @@ export function AuthShell({
           >
             Home
           </Link>
-        </CardFooter>
-      </Card>
+        </div>
+        <LegalFooter />
+      </AuthCard>
     </section>
   );
 }

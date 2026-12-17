@@ -4,7 +4,9 @@ Broadest Kwiva reference app: workspaces and memberships, tickets, comments,
 attachments, tags and activity, SSR pages, the typed client, policies and
 gates, domain events and listeners, jobs and scheduled tasks, durable queue,
 durable escalation workflows, mail, storage, cache/KV, Postgres full-text
-search, MCP tools and CLI commands.
+search, MCP tools, CLI commands, the Panel back office, UI-kit components,
+i18n catalogs, audit trail, image conversions, multi-channel notifications and
+the opt-in Resend mail transport.
 
 ## Run
 
@@ -52,24 +54,43 @@ migrations, factories and seeders.
 
 ## Feature map
 
-| Feature                  | Where                                                          |
-| ------------------------ | -------------------------------------------------------------- |
-| App + kernel composition | `src/bootstrap/app.ts`                                         |
-| Auth runtime + policies  | `bootstrap/policies.ts`, `src/app/auth/`, `src/config/auth.ts` |
-| Config sections          | `src/config/*.ts`                                              |
-| Feature modules          | `src/modules/*/module.ts`                                      |
-| Models, auto REST, FTS   | `src/modules/*/models/`, `src/database/migrations/`            |
-| Services + tenancy       | `src/modules/*/services/`                                      |
-| Policies/gates           | `src/modules/*/policies/`                                      |
-| Custom workflow routes   | `src/modules/*/http/`                                          |
-| Events + bus + listeners | `src/modules/desk/events/`, `src/modules/desk/listeners/`      |
-| Mail                     | `src/modules/desk/mail/`                                       |
-| Jobs/tasks               | `src/modules/desk/jobs/`, `src/modules/desk/tasks/`            |
-| Durable workflows        | `src/modules/desk/workflows/`, `src/config/workflows.ts`       |
-| MCP tools                | `src/modules/desk/mcp/tools/`                                  |
-| CLI commands             | `src/modules/desk/commands/`                                   |
-| Pages/layouts            | `src/modules/*/ui/pages/`, `src/ui/layouts/`                   |
-| Tests                    | `test/`                                                        |
+| Feature                  | Where                                                                    |
+| ------------------------ | ------------------------------------------------------------------------ |
+| App + kernel composition | `src/bootstrap/app.ts`                                                   |
+| Auth runtime + policies  | `bootstrap/policies.ts`, `src/app/auth/`, `src/config/auth.ts`           |
+| Config sections          | `src/config/*.ts` (incl. `audit.ts`, `locale.ts`, `panel.ts`)             |
+| Feature modules          | `src/modules/*/module.ts`                                                |
+| Models, auto REST, FTS   | `src/modules/*/models/`, `src/database/migrations/`                      |
+| Services + tenancy       | `src/modules/*/services/`                                                |
+| Policies/gates           | `src/modules/*/policies/`                                                |
+| Custom workflow routes   | `src/modules/*/http/`                                                    |
+| Events + bus + listeners | `src/modules/desk/events/`, `src/modules/desk/listeners/`                |
+| Mail                     | `src/modules/desk/mail/`, `src/bootstrap/mail.ts`                         |
+| Jobs/tasks               | `src/modules/desk/jobs/`, `src/modules/desk/tasks/`                      |
+| Durable workflows        | `src/modules/desk/workflows/`, `src/config/workflows.ts`                 |
+| MCP tools                | `src/modules/desk/mcp/tools/`                                            |
+| CLI commands             | `src/modules/desk/commands/`                                             |
+| Notifications            | `src/app/notifications/`, `src/app/models/notification.ts`               |
+| Panel back office        | `src/app/panel/`, `src/config/panel.ts`, `src/ui/layouts/panel/`          |
+| Translations             | `src/lang/<locale>/`, `src/config/locale.ts`                              |
+| Audit trail              | `src/config/audit.ts`, `audit()` calls in `src/modules/desk/services/`    |
+| Pages/layouts            | `src/modules/*/ui/pages/`, `src/ui/layouts/`                              |
+| Tests                    | `test/`                                                                  |
+
+## Packages exercised
+
+Every `@kwivajs/*` package is a workspace dependency of this app:
+
+| Area            | Packages                                                                        |
+| --------------- | ------------------------------------------------------------------------------- |
+| Kernel + HTTP   | `core`, `http`, `client`, `ui`, `ui-kit`                                          |
+| Data platform   | `data`, `storage`, `mcp`, `image`                                                 |
+| Auth            | `auth`                                                                           |
+| Async runtime   | `events`, `jobs`, `jobs-pg-boss`, `workflows`, `notifications`                    |
+| Messaging       | `mail`, `mail-resend`                                                              |
+| Content + admin | `i18n`, `panel`                                                                   |
+| Governance      | `audit`                                                                           |
+| Developer       | `cli`, `testing`                                                                  |
 
 ## Auth
 

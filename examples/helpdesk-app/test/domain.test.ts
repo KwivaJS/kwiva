@@ -256,6 +256,27 @@ describe("AttachmentService", () => {
     expect(typeof url).toBe("string");
     const listed = await attachmentService().list(workspaceId, ticket.id);
     expect(listed.map((file: { id: string }) => file.id)).toEqual([first.id]);
+
+    // Images also get a stored thumbnail conversion next to the original.
+    const png = Uint8Array.from(
+      "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082"
+        .match(/../g)
+        ?.map((byte) => parseInt(byte, 16)) ?? []
+    );
+    const pixel = await attachmentService().upload({
+      ticketId: ticket.id,
+      workspaceId,
+      name: "pixel.png",
+      mime: "image/png",
+      bytes: png,
+      actorId: owner,
+    });
+    const thumbnailExists = await runWithTenant(
+      { tenantId: workspaceId },
+      () =>
+        getStorage().disk("attachments").exists(`${pixel.key}.thumb.webp`)
+    );
+    expect(thumbnailExists).toBe(true);
   });
 
   test("a signed URL cannot name another workspace's attachment id", async () => {

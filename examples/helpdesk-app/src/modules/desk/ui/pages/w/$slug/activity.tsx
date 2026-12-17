@@ -1,4 +1,5 @@
 import { definePage } from "@kwivajs/ui";
+import { EmptyState } from "@kwivajs/ui-kit";
 import {
   Activity,
   Flag,
@@ -11,7 +12,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import type { ActivityView, WorkspaceView } from "#/app/contracts";
-import { EmptyState } from "#/ui/components/empty-state";
 import { PageHeader } from "#/ui/components/page-header";
 import {
   Badge,
@@ -75,7 +75,7 @@ export const ActivityPage = definePage<ActivityPageProps>({
         <CardContent>
           {activity.length === 0 ? (
             <EmptyState
-              icon={Activity}
+              icon="activity"
               title="No activity yet"
               description="Create a ticket or leave a comment and it will show up here."
             />

@@ -4,8 +4,10 @@ import {
   type ListenerContext,
   type ListenerQueue,
 } from "@kwivajs/events";
+import { notify } from "@kwivajs/notifications";
 
 import type { TicketView } from "#/app/contracts";
+import { TicketAssignedNotification } from "#/app/notifications/ticket-assigned-notification";
 import { NotificationService } from "#/modules/desk/services/notification-service";
 import { ProfileService } from "#/modules/workspace/services/profile-service";
 import { TicketAssignedEvent } from "#/modules/desk/events/ticket-assigned";
@@ -124,16 +126,16 @@ export const SendTicketAssignedMailListener = defineListener({
   handle: async (event, context) => {
     if (event.assigneeId === null) return;
     const recipient = await emailOf(context, event.assigneeId);
-    await loadService(NotificationService, context.ctx).ticketAssigned(
-      view({
-        id: event.ticketId,
+    // Multi-channel: mail plus the database inbox in one declaration.
+    await notify(
+      { id: event.assigneeId, email: recipient },
+      TicketAssignedNotification,
+      {
+        ticketId: event.ticketId,
         workspaceId: event.workspaceId,
         subject: event.subject,
-        requesterId: event.requesterId,
-        assigneeId: event.assigneeId,
-        createdAt: event.assignedAt,
-      }),
-      recipient
+        assignedBy: event.actorId,
+      }
     );
   },
 });

@@ -1,6 +1,5 @@
 // Runtime domain — explicit initialization, registry, worker lifecycle.
 export {
-  cancelWorkflowRun,
   getRegisteredWorkflowVersions,
   getWorkflowsClient,
   getWorkflowsRuntime,
@@ -9,12 +8,11 @@ export {
   isWorkflowVersionRegistered,
   registerWorkflows,
   retireWorkflowVersion,
-  rerunWorkflowRun,
   resetWorkflows,
-  sendWorkflowSignal,
   startWorker,
   withWorkflowRuntimeScope,
 } from "./runtime";
+export { cancelWorkflowRun, rerunWorkflowRun, sendWorkflowSignal } from "./commands";
 export type {
   InitWorkflowsOptions,
   RetireWorkflowVersionOptions,

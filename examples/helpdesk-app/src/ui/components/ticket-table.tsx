@@ -1,10 +1,9 @@
 import { Link } from "@kwivajs/ui";
-import { Inbox } from "lucide-react";
+import { EmptyState } from "@kwivajs/ui-kit";
 import type { ReactNode } from "react";
 
 import type { TicketView } from "#/app/contracts";
 import { formatDate, shortId } from "#/ui/lib/format";
-import { EmptyState } from "./empty-state";
 import { PriorityBadge } from "./priority-badge";
 import { StatusBadge } from "./status-badge";
 import {
@@ -33,7 +32,7 @@ export function TicketTable({
   if (tickets.length === 0) {
     return (
       <EmptyState
-        icon={Inbox}
+        icon="tray"
         title={emptyTitle}
         description={emptyDescription}
         action={emptyAction}

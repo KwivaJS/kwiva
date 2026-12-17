@@ -1,4 +1,5 @@
 import { useForm } from "@kwivajs/client";
+import { translator } from "@kwivajs/i18n";
 import { definePage, Link, redirect } from "@kwivajs/ui";
 import { UserPlus } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
@@ -8,7 +9,12 @@ import { Button, Input, Label } from "#/ui/components/ui";
 import { signUp } from "#/ui/lib/auth-api";
 import { pageHead } from "#/ui/lib/head";
 
-type RegisterProps = { authed: boolean; authBasePath: string };
+type RegisterProps = {
+  authed: boolean;
+  authBasePath: string;
+  title: string;
+  description: string;
+};
 
 function RegisterForm({ authBasePath }: { authBasePath: string }) {
   const form = useForm({ name: "", email: "", password: "" });
@@ -91,13 +97,18 @@ export const RegisterPage = definePage<RegisterProps>({
     if (ctx.user !== null) redirect("/");
     const auth = ctx.context.config["auth"] as
       { basePath?: string } | undefined;
-    return { authed: false, authBasePath: auth?.basePath ?? "/api/auth" };
+    const t = translator((ctx as { locale?: string }).locale);
+    return {
+      authed: false,
+      authBasePath: auth?.basePath ?? "/api/auth",
+      title: t("register.title"),
+      description: t("register.description"),
+    };
   },
-  render: ({ authBasePath }) => (
+  render: ({ authBasePath, title, description }) => (
     <AuthShell
-      title="Create an account"
-      description="Start a desk, then create or join a workspace."
-      icon={<UserPlus className="size-5" />}
+      title={title}
+      description={description}
       footer={
         <span>
           Already have an account?{" "}

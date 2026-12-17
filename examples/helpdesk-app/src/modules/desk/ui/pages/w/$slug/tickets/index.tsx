@@ -1,14 +1,7 @@
 import { useList } from "@kwivajs/client";
 import { definePage, Link } from "@kwivajs/ui";
-import {
-  AlertTriangle,
-  CircleCheck,
-  Clock,
-  Inbox,
-  Plus,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { Stat } from "@kwivajs/ui-kit";
+import { Plus, RotateCcw, Search } from "lucide-react";
 
 import type {
   DeskSummary,
@@ -19,7 +12,6 @@ import type {
   WorkspaceView,
 } from "#/app/contracts";
 import { PageHeader } from "#/ui/components/page-header";
-import { StatCard } from "#/ui/components/stat-card";
 import { TicketTable } from "#/ui/components/ticket-table";
 import {
   Button,
@@ -166,33 +158,33 @@ export const TicketsIndexPage = definePage<TicketsIndexProps>({
         />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label="Open"
-            value={summary.open}
-            hint="Awaiting a reply"
-            icon={Inbox}
-            tone="blue"
+          <Stat
+            title="Open"
+            value={String(summary.open)}
+            description="Awaiting a reply"
+            icon="tray"
+            accent="blue"
           />
-          <StatCard
-            label="Pending"
-            value={summary.pending}
-            hint="Waiting on requester"
-            icon={Clock}
-            tone="amber"
+          <Stat
+            title="Pending"
+            value={String(summary.pending)}
+            description="Waiting on requester"
+            icon="clock"
+            accent="amber"
           />
-          <StatCard
-            label="Resolved"
-            value={summary.resolved}
-            hint="Closed out"
-            icon={CircleCheck}
-            tone="emerald"
+          <Stat
+            title="Resolved"
+            value={String(summary.resolved)}
+            description="Closed out"
+            icon="check-circle"
+            accent="emerald"
           />
-          <StatCard
-            label="Urgent"
-            value={summary.byPriority.urgent}
-            hint="Needs attention now"
-            icon={AlertTriangle}
-            tone="red"
+          <Stat
+            title="Urgent"
+            value={String(summary.byPriority.urgent)}
+            description="Needs attention now"
+            icon="warning"
+            accent="rose"
           />
         </div>
 

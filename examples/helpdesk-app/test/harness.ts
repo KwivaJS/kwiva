@@ -9,8 +9,9 @@
 // middleware) is declared in `src/bootstrap/app.ts`; the harness only boots it.
 
 import type { AuthInstance } from "@kwivajs/auth";
+import { resetAudit } from "@kwivajs/audit";
 import type { User } from "@kwivajs/core";
-import { closeDatabase, resetRegistry } from "@kwivajs/data";
+import { closeDatabase } from "@kwivajs/data";
 import { resetChannels, resetHub } from "@kwivajs/http";
 import { resetTransport } from "@kwivajs/mail";
 import { resetStorage } from "@kwivajs/storage";
@@ -103,9 +104,13 @@ export async function teardown(app: BootedRoot): Promise<void> {
   usersBySession.clear();
   await app.shutdown();
   await closeDatabase().catch(() => undefined);
-  resetRegistry();
+  // The model registry is intentionally NOT reset: Panel and audit cache
+  // their model units per process, and clearing bound names would leave the
+  // next test file's boot with unbound cached models. Each boot rediscovers
+  // and rebinds the app's own models, so the registry stays consistent.
   resetTransport();
   resetStorage();
   resetChannels();
   resetHub();
+  resetAudit();
 }

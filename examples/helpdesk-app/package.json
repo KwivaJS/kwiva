@@ -10,23 +10,30 @@
   "scripts": {
     "dev": "kwiva dev",
     "build": "kwiva build",
-    "test": "bun test --pass-with-no-tests --timeout 30000",
+    "test": "bun test --pass-with-no-tests --timeout 30000 --isolate",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@kwivajs/auth": "workspace:*",
+    "@kwivajs/audit": "workspace:*",
     "@kwivajs/client": "workspace:*",
     "@kwivajs/core": "workspace:*",
     "@kwivajs/data": "workspace:*",
     "@kwivajs/events": "workspace:*",
     "@kwivajs/http": "workspace:*",
+    "@kwivajs/i18n": "workspace:*",
+    "@kwivajs/image": "workspace:*",
     "@kwivajs/jobs": "workspace:*",
     "@kwivajs/jobs-pg-boss": "workspace:*",
     "@kwivajs/mail": "workspace:*",
+    "@kwivajs/mail-resend": "workspace:*",
     "@kwivajs/mcp": "workspace:*",
+    "@kwivajs/notifications": "workspace:*",
+    "@kwivajs/panel": "workspace:*",
     "@kwivajs/storage": "workspace:*",
     "@kwivajs/testing": "workspace:*",
     "@kwivajs/ui": "workspace:*",
+    "@kwivajs/ui-kit": "workspace:*",
     "@kwivajs/workflows": "workspace:*"
   },
   "devDependencies": {

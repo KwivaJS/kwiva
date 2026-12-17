@@ -32,9 +32,8 @@ function applyStaged(
   });
 }
 
-/** Capture staged headers for a render; `apply` puts them on any response. */ export function scopedRequest(
-  ctx: HttpContext
-): {
+/** Capture staged headers for a render; `apply` puts them on any response. */
+export function scopedRequest(ctx: HttpContext): {
   ctx: HttpContext;
   apply: (response: Response) => Response;
 } {
@@ -47,14 +46,16 @@ function applyStaged(
       key === "set-cookie" || key === "vary" ? [...values, value] : [value]
     );
   };
+  // Keep `ctx` as the prototype: a spread would copy own properties only and
+  // silently drop the engine's prototype members (`headers`, `cookies`,
+  // `json`, `redirect`, `waitUntil`, …) from every page middleware and load.
+  const scoped = Object.create(ctx) as HttpContext;
+  scoped.header = stage;
+  scoped.setHeaders = (headers: Record<string, string>): void => {
+    for (const [name, value] of Object.entries(headers)) stage(name, value);
+  };
   return {
-    ctx: {
-      ...ctx,
-      header: stage,
-      setHeaders: (headers: Record<string, string>) => {
-        for (const [name, value] of Object.entries(headers)) stage(name, value);
-      },
-    } as HttpContext,
+    ctx: scoped,
     apply: (response: Response) => applyStaged(staged, response),
   };
 }

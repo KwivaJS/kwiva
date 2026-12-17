@@ -1,4 +1,5 @@
 import { emit } from "@kwivajs/events";
+import { audit } from "@kwivajs/audit";
 import { KwivaError, NotFoundError } from "@kwivajs/core";
 import { defineService, getCache } from "@kwivajs/core";
 import { transaction } from "@kwivajs/data";
@@ -306,6 +307,13 @@ export const TicketService = defineService<{
         actorId: input.requesterId,
         createdAt: view.createdAt,
       });
+      await audit({
+        action: "ticket.created",
+        subject: { type: "Ticket", id: view.id },
+        changes: { status: ["", view.status], priority: ["", view.priority] },
+        actor: input.requesterId,
+        tenantId: view.workspaceId,
+      });
       return view;
     });
   },
@@ -332,6 +340,13 @@ export const TicketService = defineService<{
           actorId,
           assignedAt: after.updatedAt,
         });
+        await audit({
+          action: "ticket.assigned",
+          subject: { type: "Ticket", id: after.id },
+          changes: { assigneeId: [before.assigneeId, after.assigneeId] },
+          actor: actorId,
+          tenantId: after.workspaceId,
+        });
       }
     );
   },
@@ -354,6 +369,13 @@ export const TicketService = defineService<{
         requesterId: after.requesterId,
         assigneeId: after.assigneeId,
         changedAt: after.updatedAt,
+      });
+      await audit({
+        action: "ticket.status-changed",
+        subject: { type: "Ticket", id: after.id },
+        changes: { status: [before.status, after.status] },
+        actor: actorId,
+        tenantId: after.workspaceId,
       });
     });
   },
@@ -378,6 +400,13 @@ export const TicketService = defineService<{
           to: after.priority,
           actorId,
           changedAt: after.updatedAt,
+        });
+        await audit({
+          action: "ticket.priority-changed",
+          subject: { type: "Ticket", id: after.id },
+          changes: { priority: [before.priority, after.priority] },
+          actor: actorId,
+          tenantId: after.workspaceId,
         });
       }
     );

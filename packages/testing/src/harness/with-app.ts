@@ -193,13 +193,23 @@ export async function runWithApp<T>(
     boot = booted;
     const handle = (request: Request): Promise<Response> =>
       booted.server.handle(request);
+    // Route map from the booted manifest: the in-process client never needs
+    // a generated `route-tree.gen.ts` on disk.
+    const manifestRoutes: RouteMap = {};
+    for (const entry of booted.manifest) {
+      if (entry.routeId === undefined) continue;
+      manifestRoutes[entry.routeId] = {
+        method: entry.method,
+        path: entry.fullPath,
+      };
+    }
     const ctx: WithAppContext = {
       server: booted.server,
       handler: handle,
       http: createHttpHelpers(handle, options.baseUrl ?? "http://localhost"),
       client: await createTestClient(booted.server, {
         root: cwd,
-        ...(options.routes !== undefined ? { routes: options.routes } : {}),
+        routes: options.routes ?? manifestRoutes,
         ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
       }),
       registry: booted.registry,

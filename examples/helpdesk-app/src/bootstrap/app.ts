@@ -5,6 +5,14 @@ import {
   maybeLoadService,
 } from "@kwivajs/core";
 import {
+  auditModel,
+  createModelAuditStore,
+  initAudit,
+  resetAudit,
+  validateAuditConfig,
+} from "@kwivajs/audit";
+import { localeMiddleware } from "@kwivajs/i18n";
+import {
   installPgBossQueue,
   type PgBossQueueOptions,
 } from "@kwivajs/jobs-pg-boss";
@@ -15,9 +23,13 @@ import {
   ResolveWorkspaceMiddleware,
 } from "#/app/auth";
 import { bindAppContext, unbindAppContext } from "#/app/context";
+import { installMailTransport } from "#/bootstrap/mail";
 import { migrations } from "#/database/migrations";
 import { helpdeskMcpTools } from "#/modules/desk/mcp/tools";
 import { WorkspaceService } from "#/modules/workspace/services/workspace-service";
+
+// Transport adapters install at process start; config only names the driver.
+installMailTransport();
 
 // Default folders are discovered by the kernel: models, services, policies,
 // jobs, events, tasks, commands, controllers, middleware and pages.
@@ -26,10 +38,11 @@ import { WorkspaceService } from "#/modules/workspace/services/workspace-service
 
 function pageMiddleware(pattern: string): object[] {
   // Page modules stay isomorphic; auth middleware is attached at boot.
-  if (pattern === "/login" || pattern === "/register") return [];
+  const locale = localeMiddleware();
+  if (pattern === "/login" || pattern === "/register") return [locale];
   return pattern === "/"
-    ? [LoadSessionMiddleware]
-    : [LoadSessionMiddleware, EnsureAuthenticatedMiddleware];
+    ? [locale, LoadSessionMiddleware]
+    : [locale, LoadSessionMiddleware, EnsureAuthenticatedMiddleware];
 }
 
 /** Resolve the MCP caller and workspace tenant from the request. */
@@ -66,7 +79,19 @@ export const app = defineApp({
   events: {
     context: (context) => {
       bindAppContext(context);
-      return unbindAppContext;
+      // The app owns the audit runtime: the config section decides whether it
+      // records, and Panel's explorer reads the same audit_events table.
+      const section = context.config["audit"];
+      if (section !== undefined) {
+        initAudit({
+          store: createModelAuditStore(auditModel()),
+          config: validateAuditConfig(section),
+        });
+      }
+      return () => {
+        unbindAppContext();
+        resetAudit();
+      };
     },
   },
   mcp: {

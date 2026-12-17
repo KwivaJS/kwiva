@@ -1,9 +1,9 @@
 import { useList } from "@kwivajs/client";
 import { definePage } from "@kwivajs/ui";
-import { FileSearch, Search } from "lucide-react";
+import { EmptyState } from "@kwivajs/ui-kit";
+import { Search } from "lucide-react";
 
 import type { SearchHitView, WorkspaceView } from "#/app/contracts";
-import { EmptyState } from "#/ui/components/empty-state";
 import { PageHeader } from "#/ui/components/page-header";
 import {
   Badge,
@@ -72,7 +72,7 @@ function SearchResults({
   if (query === "") {
     return (
       <EmptyState
-        icon={Search}
+        icon="search"
         title="Search across tickets"
         description="Full-text search covers subjects, bodies and comments in this workspace."
       />
@@ -81,7 +81,7 @@ function SearchResults({
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={FileSearch}
+        icon="search"
         title="No matches"
         description={`Nothing matched “${query}”. Try a shorter or different term.`}
       />

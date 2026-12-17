@@ -13,8 +13,8 @@ import {
   registerWorkflows,
   resetWorkflows,
   retireWorkflowVersion,
-  sendWorkflowSignal,
 } from "./runtime";
+import { sendWorkflowSignal } from "./commands";
 
 const DoubleWorkflow = defineWorkflow<number, { value: number }>(
   { name: "double" },

@@ -1,5 +1,6 @@
 import { defineService, getKv, KwivaError, NotFoundError } from "@kwivajs/core";
 import { emit } from "@kwivajs/events";
+import { defineConversions } from "@kwivajs/image";
 import { getStorage, type DiskLike } from "@kwivajs/storage";
 
 import type { AttachmentView } from "#/app/contracts";
@@ -53,6 +54,20 @@ async function fingerprint(bytes: Uint8Array): Promise<string> {
 
 const kv = () => getKv().namespace("helpdesk-attachments");
 
+/** Raster previews stored next to the original under `<key>.thumb.webp`. */
+const conversions = defineConversions({
+  thumbnail: {
+    width: 128,
+    height: 128,
+    fit: "cover",
+    format: "webp",
+    quality: 80,
+  },
+});
+
+const THUMBNAIL_SUFFIX = ".thumb.webp";
+const isImage = (mime: string): boolean => mime.startsWith("image/");
+
 /** Signed when the disk supports it; local disks fall back to a plain URL. */
 async function urlOf(disk: DiskLike, key: string): Promise<string> {
   const capabilities = await disk.capabilities();
@@ -105,6 +120,14 @@ export const AttachmentService = defineService<{
       const disk = getStorage().disk("attachments");
       await disk.put(key, input.bytes, { contentType: input.mime });
       try {
+        if (isImage(input.mime)) {
+          await conversions.store(
+            input.bytes,
+            "thumbnail",
+            disk,
+            `${key}${THUMBNAIL_SUFFIX}`
+          );
+        }
         const row = await Attachment.create({
           ticketId: input.ticketId,
           workspaceId: input.workspaceId,
@@ -129,7 +152,8 @@ export const AttachmentService = defineService<{
         });
         return view;
       } catch (error) {
-        // Compensate the object write when metadata persistence fails.
+        // Compensate the object writes when metadata persistence fails.
+        await disk.delete(`${key}${THUMBNAIL_SUFFIX}`).catch(() => undefined);
         await disk.delete(key).catch(() => undefined);
         throw error;
       }
@@ -166,6 +190,7 @@ export const AttachmentService = defineService<{
         .first();
       if (row === null) return;
       const stored = row as unknown as AttachmentRow;
+      await getStorage().disk("attachments").delete(`${stored.key}${THUMBNAIL_SUFFIX}`);
       await getStorage().disk("attachments").delete(stored.key);
       await row.forceDelete();
     });

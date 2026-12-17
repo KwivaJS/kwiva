@@ -373,29 +373,3 @@ export async function resetWorkflows(): Promise<void> {
   }
   await disposeProcessRuntime();
 }
-
-/** Send a named signal to workflows currently waiting on it. */
-export async function sendWorkflowSignal(
-  options: SendSignalOptions
-): Promise<{ workflowRunIds: string[] }> {
-  return getWorkflowsClient().sendSignal({
-    signal: options.signal,
-    ...(options.data === undefined ? {} : { data: options.data }),
-    ...(options.idempotencyKey === undefined
-      ? {}
-      : { idempotencyKey: options.idempotencyKey }),
-  });
-}
-
-/** Cancel a pending or running workflow run. */
-export async function cancelWorkflowRun(id: string): Promise<void> {
-  await getWorkflowsClient().cancelWorkflowRun(id);
-}
-
-/** Create a fresh run from a finished one, optionally replaying from a step. */
-export async function rerunWorkflowRun(
-  id: string,
-  options: { fromStep?: string } = {}
-): Promise<OwRunRecord> {
-  return getWorkflowsClient().rerunWorkflowRun(id, options);
-}

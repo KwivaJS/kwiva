@@ -1,4 +1,5 @@
 import { useForm } from "@kwivajs/client";
+import { translator } from "@kwivajs/i18n";
 import { definePage, Link, redirect } from "@kwivajs/ui";
 import { LogIn } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
@@ -13,6 +14,8 @@ type LoginProps = {
   authed: boolean;
   returnTo: string;
   authBasePath: string;
+  title: string;
+  description: string;
 };
 
 /** Progressive enhancement: inert during SSR, active after hydration. */
@@ -92,17 +95,21 @@ export const LoginPage = definePage<LoginProps>({
       raw !== undefined && raw.startsWith("/") && !raw.startsWith("//");
     const auth = ctx.context.config["auth"] as
       { basePath?: string } | undefined;
+    // Middleware sets the request locale; translate here because the render
+    // pass runs after the locale scope closes.
+    const t = translator((ctx as { locale?: string }).locale);
     return {
       authed: false,
       returnTo: safe ? raw : "/",
       authBasePath: auth?.basePath ?? "/api/auth",
+      title: t("login.title"),
+      description: t("login.description"),
     };
   },
-  render: ({ returnTo, authBasePath }) => (
+  render: ({ returnTo, authBasePath, title, description }) => (
     <AuthShell
-      title="Welcome back"
-      description="Sign in to your help desk workspace."
-      icon={<LogIn className="size-5" />}
+      title={title}
+      description={description}
       footer={
         <span>
           New here?{" "}
