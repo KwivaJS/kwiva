@@ -4,9 +4,11 @@
 # SaltyAom/bun-http-framework-benchmark methodology: bombardier --fasthttp,
 # 500 connections, 10s per case, video at 10 connections.
 #
-# The stats endpoint (bench/serve-results.ts, port 8080) starts before the
-# suite and stays up afterwards, so results can be read over HTTPS without
-# exec, file or log access: /progress.json, /results.json, /results.md.
+# A read-only stats endpoint on port 8080 starts first and stays up, so the run
+# is observable over HTTPS without exec, file or log access:
+#   /stage.txt     progress markers written by this script
+#   /progress.json per-case progress written by bench/run.ts
+#   /results.json  final report; /results.md the table
 #
 # Resource limits are set to the maximum the host provides (4 vCPU / ~15 GB):
 # limits cap at the full machine, reservations keep the stack schedulable next
@@ -21,20 +23,27 @@ services:
       - -lc
       - |
         set -e
+        mkdir -p /results
+        echo "start $(date -Is)" > /results/stage.txt
+        bun -e 'const { readdir } = await import("node:fs/promises"); Bun.serve({ hostname: "0.0.0.0", port: 8080, async fetch(request) { const path = decodeURIComponent(new URL(request.url).pathname); if (path === "/") return new Response((await readdir("/results")).sort().join("\n")); const file = Bun.file("/results" + path); return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 }); } }); await new Promise(() => {});' &
+        STATS_PID=$!
+        echo "stats started" >> /results/stage.txt
         apt-get update
         apt-get install -y --no-install-recommends git curl ca-certificates procps
+        echo "apt done" >> /results/stage.txt
         curl -fsSL -o /usr/local/bin/bombardier https://github.com/codesenberg/bombardier/releases/download/v2.0.2/bombardier-linux-amd64
         chmod +x /usr/local/bin/bombardier
-        bombardier --version
+        echo "bombardier ready" >> /results/stage.txt
         git clone --depth 1 https://github.com/KwivaJS/kwiva /kwiva
+        echo "cloned" >> /results/stage.txt
         cd /kwiva
         bun install
+        echo "installed" >> /results/stage.txt
         bun add elysia hono
-        bun bench/serve-results.ts /results 8080 &
-        STATS_PID=$!
+        echo "frameworks" >> /results/stage.txt
         BENCH_STATUS=0
         BENCH_CONNECTIONS=500 BENCH_DURATION=10s BENCH_VIDEO_CONNECTIONS=10 BENCH_VIDEO_DURATION=10s BENCH_OUT=/results/results.json bun run bench 2>&1 | tee /results/kwiva.txt || BENCH_STATUS=$?
-        echo "BENCH_DONE status=${BENCH_STATUS}"
+        echo "BENCH_DONE status=${BENCH_STATUS}" >> /results/stage.txt
         wait $STATS_PID
     volumes:
       - bench-results:/results
