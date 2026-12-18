@@ -211,21 +211,15 @@ async function runScenario(scenario: Scenario): Promise<Result> {
       throw new Error(`bombardier exited ${exitCode}: ${stderr || stdout}`);
     }
     const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    // bombardier reports latency in microseconds; the report is in ms.
+    const toMs = (value: number) => Number((value / 1000).toFixed(3));
     return {
       name: scenario.name,
       rps: Number(field(parsed, ["result", "rps", "mean"]).toFixed(1)),
-      meanLatencyMs: Number(
-        field(parsed, ["result", "latency", "mean"]).toFixed(3)
-      ),
-      p50: Number(
-        field(parsed, ["result", "latency", "percentiles", "50"]).toFixed(3)
-      ),
-      p95: Number(
-        field(parsed, ["result", "latency", "percentiles", "95"]).toFixed(3)
-      ),
-      p99: Number(
-        field(parsed, ["result", "latency", "percentiles", "99"]).toFixed(3)
-      ),
+      meanLatencyMs: toMs(field(parsed, ["result", "latency", "mean"])),
+      p50: toMs(field(parsed, ["result", "latency", "percentiles", "50"])),
+      p95: toMs(field(parsed, ["result", "latency", "percentiles", "95"])),
+      p99: toMs(field(parsed, ["result", "latency", "percentiles", "99"])),
       req2xx: field(parsed, ["result", "req2xx"]),
       req4xx: field(parsed, ["result", "req4xx"]),
       req5xx: field(parsed, ["result", "req5xx"]),
@@ -432,8 +426,13 @@ for (const target of targets) {
   bundles[target.name] = await bundleSize(target.file, target.external ?? []);
 }
 
-const versionProcess = Bun.spawn([BOMBARDIER, "--version"], { stdout: "pipe" });
-const bombardierVersion = await new Response(versionProcess.stdout).text();
+const versionProcess = Bun.spawn([BOMBARDIER, "--version"], {
+  stdout: "pipe",
+  stderr: "pipe",
+});
+const bombardierVersion = `${
+  await new Response(versionProcess.stdout).text()
+}${await new Response(versionProcess.stderr).text()}`;
 
 const summary: Record<
   string,
