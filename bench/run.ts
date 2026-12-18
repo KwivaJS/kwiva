@@ -9,8 +9,13 @@
 // `BENCH_RUNS=N` repeats the whole suite and reports per-case medians/ranges;
 // `BENCH_OUT=name.json` writes a named artifact instead of results.json;
 // `BENCH_TARGETS=kwiva,bun` limits the targets.
+//
+// The run is crash-observable: `progress.json` next to the results file is
+// rewritten after every case, and each target's server stderr is kept under
+// `server-logs/`, so a container that dies mid-suite still leaves evidence.
 
 import { mkdir, rm } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 
 const ROOT = `${import.meta.dir}/..`;
 const APP = `${import.meta.dir}/app.ts`;
@@ -23,7 +28,15 @@ const VIDEO_CONNECTIONS = Number(process.env["BENCH_VIDEO_CONNECTIONS"] ?? "8");
 const VIDEO_DURATION = process.env["BENCH_VIDEO_DURATION"] ?? "2s";
 const RUNS = Math.max(1, Number(process.env["BENCH_RUNS"] ?? "1"));
 const OUT = process.env["BENCH_OUT"] ?? "results.json";
+const OUT_PATH = resolve(import.meta.dir, OUT);
+const OUT_DIR = dirname(OUT_PATH);
 const MD_OUT = process.env["BENCH_MD_OUT"] ?? OUT.replace(/\.json$/, ".md");
+const MD_PATH = resolve(import.meta.dir, MD_OUT);
+const PROGRESS_PATH = join(OUT_DIR, "progress.json");
+const LOG_DIR = join(OUT_DIR, "server-logs");
+
+/** Extra wall-clock allowance before a bombardier process is killed. */
+const WATCHDOG_GRACE_MS = 30_000;
 
 interface Scenario {
   name: string;
@@ -106,6 +119,47 @@ interface Result {
   seconds: number;
 }
 
+interface TargetProgress {
+  status: "running" | "done" | "failed";
+  startupMs?: number;
+  memoryBeforeMb?: number | null;
+  memoryAfterMb?: number | null;
+  error?: string;
+}
+
+const progress = {
+  startedAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  phase: "starting",
+  current: null as string | null,
+  targets: {} as Record<string, TargetProgress>,
+  cases: {} as Record<string, { rps?: number; error?: string }>,
+};
+
+async function saveProgress(): Promise<void> {
+  progress.updatedAt = new Date().toISOString();
+  await Bun.write(PROGRESS_PATH, JSON.stringify(progress, null, 2) + "\n");
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Milliseconds for bombardier duration strings ("3s", "500ms", "1m"). */
+function parseDuration(value: string): number {
+  const match = /^(\d+(?:\.\d+)?)(ms|s|m)$/.exec(value);
+  if (match === null) return 30_000;
+  const amount = Number(match[1]);
+  switch (match[2]) {
+    case "ms":
+      return amount;
+    case "m":
+      return amount * 60_000;
+    default:
+      return amount * 1000;
+  }
+}
+
 function field(object: Record<string, unknown>, path: string[]): number {
   let current: unknown = object;
   for (const key of path) {
@@ -140,37 +194,46 @@ async function runScenario(scenario: Scenario): Promise<Result> {
     stdout: "pipe",
     stderr: "pipe",
   });
-  const [stdout, stderr] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  const exitCode = await child.exited;
-  if (exitCode !== 0) {
-    throw new Error(
-      `bombardier failed for ${scenario.name}: ${stderr || stdout}`
-    );
+  const deadline = parseDuration(scenario.duration ?? DURATION) + WATCHDOG_GRACE_MS;
+  let killed = false;
+  const watchdog = setTimeout(() => {
+    killed = true;
+    child.kill("SIGKILL");
+  }, deadline);
+  try {
+    const [stdout, stderr] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    const exitCode = await child.exited;
+    if (killed) throw new Error(`bombardier exceeded ${deadline}ms and was killed`);
+    if (exitCode !== 0) {
+      throw new Error(`bombardier exited ${exitCode}: ${stderr || stdout}`);
+    }
+    const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    return {
+      name: scenario.name,
+      rps: Number(field(parsed, ["result", "rps", "mean"]).toFixed(1)),
+      meanLatencyMs: Number(
+        field(parsed, ["result", "latency", "mean"]).toFixed(3)
+      ),
+      p50: Number(
+        field(parsed, ["result", "latency", "percentiles", "50"]).toFixed(3)
+      ),
+      p95: Number(
+        field(parsed, ["result", "latency", "percentiles", "95"]).toFixed(3)
+      ),
+      p99: Number(
+        field(parsed, ["result", "latency", "percentiles", "99"]).toFixed(3)
+      ),
+      req2xx: field(parsed, ["result", "req2xx"]),
+      req4xx: field(parsed, ["result", "req4xx"]),
+      req5xx: field(parsed, ["result", "req5xx"]),
+      seconds: Number(field(parsed, ["result", "timeTakenSeconds"]).toFixed(3)),
+    };
+  } finally {
+    clearTimeout(watchdog);
   }
-  const parsed = JSON.parse(stdout) as Record<string, unknown>;
-  return {
-    name: scenario.name,
-    rps: Number(field(parsed, ["result", "rps", "mean"]).toFixed(1)),
-    meanLatencyMs: Number(
-      field(parsed, ["result", "latency", "mean"]).toFixed(3)
-    ),
-    p50: Number(
-      field(parsed, ["result", "latency", "percentiles", "50"]).toFixed(3)
-    ),
-    p95: Number(
-      field(parsed, ["result", "latency", "percentiles", "95"]).toFixed(3)
-    ),
-    p99: Number(
-      field(parsed, ["result", "latency", "percentiles", "99"]).toFixed(3)
-    ),
-    req2xx: field(parsed, ["result", "req2xx"]),
-    req4xx: field(parsed, ["result", "req4xx"]),
-    req5xx: field(parsed, ["result", "req5xx"]),
-    seconds: Number(field(parsed, ["result", "timeTakenSeconds"]).toFixed(3)),
-  };
 }
 
 async function waitForServer(deadlineMs: number): Promise<number> {
@@ -210,14 +273,16 @@ async function bundleSize(entry: string, external: string[]): Promise<string> {
       target: "bun",
       external,
     });
-    if (!result.success) return "build failed";
+    if (!result.success) {
+      return `build failed: ${result.logs[0]?.message ?? "unknown error"}`;
+    }
     let total = 0;
     for (const output of result.outputs) {
       total += (await Bun.file(output.path).arrayBuffer()).byteLength;
     }
     return `${(total / 1024).toFixed(1)} KB`;
   } catch (error) {
-    return `not measured: ${error instanceof Error ? error.message : String(error)}`;
+    return `not measured: ${describe(error)}`;
   } finally {
     await rm(outdir, { recursive: true, force: true });
   }
@@ -228,6 +293,34 @@ interface TargetRun {
   memoryBeforeMb: number | null;
   memoryAfterMb: number | null;
   results: Result[];
+}
+
+/** Kill the server, keep its stderr, and wait for the port to be released. */
+async function stopServer(
+  child: ReturnType<typeof Bun.spawn>,
+  logPath: string,
+  stderrText: Promise<string>
+): Promise<void> {
+  if (child.exitCode === null) child.kill();
+  const exited = await Promise.race([
+    child.exited.then(() => true),
+    Bun.sleep(2000).then(() => false),
+  ]);
+  if (!exited && child.exitCode === null) {
+    child.kill("SIGKILL");
+    await child.exited;
+  }
+  const stderr = await stderrText;
+  if (stderr.trim() !== "") await Bun.write(logPath, stderr);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      await fetch(BASE);
+    } catch {
+      break;
+    }
+    await Bun.sleep(50);
+  }
+  await Bun.sleep(100);
 }
 
 /** One server per target per run, as in the reference benchmark. */
@@ -242,19 +335,33 @@ async function runTarget(
     stderr: "pipe",
     env: { ...process.env, ...target.env },
   });
+  const stdoutText = new Response(child.stdout).text();
+  const stderrText = new Response(child.stderr).text();
   try {
     const startupMs = Number((await waitForServer(15000)).toFixed(1));
     const memoryBeforeMb = child.pid ? await memoryMb(child.pid) : null;
     const results: Result[] = [];
     for (const scenario of scenarios) {
-      process.stdout.write(`run ${run}/${RUNS} ${target.name}: ${scenario.name}...\n`);
-      results.push(await runScenario(scenario));
+      const key = `${target.name}/${scenario.name}`;
+      progress.current = key;
+      await saveProgress();
+      process.stdout.write(`run ${run}/${RUNS} ${key}...\n`);
+      try {
+        const result = await runScenario(scenario);
+        results.push(result);
+        progress.cases[key] = { rps: result.rps };
+      } catch (error) {
+        const message = describe(error);
+        progress.cases[key] = { error: message };
+        process.stderr.write(`${key} failed: ${message}\n`);
+      }
+      await saveProgress();
     }
     const memoryAfterMb = child.pid ? await memoryMb(child.pid) : null;
     return { startupMs, memoryBeforeMb, memoryAfterMb, results };
   } finally {
-    child.kill();
-    await Bun.sleep(250);
+    await stopServer(child, join(LOG_DIR, `${target.name}-run${run}.log`), stderrText);
+    await stdoutText;
   }
 }
 
@@ -287,6 +394,9 @@ for (const target of allTargets) {
   targets.push(target);
 }
 
+await mkdir(LOG_DIR, { recursive: true });
+await saveProgress();
+
 const runs: Record<string, TargetRun[]> = {};
 for (let run = 1; run <= RUNS; run++) {
   for (const target of targets) {
@@ -294,15 +404,28 @@ for (let run = 1; run <= RUNS; run++) {
       target.appLevel === true && process.env["BENCH_APP_LEVEL"] !== "0"
         ? [...coreScenarios, ...appScenarios]
         : coreScenarios;
+    progress.targets[target.name] = { status: "running" };
     try {
       (runs[target.name] ??= []).push(await runTarget(target, run, scenarios));
+      const last = runs[target.name]?.at(-1);
+      progress.targets[target.name] = {
+        status: "done",
+        startupMs: last?.startupMs,
+        memoryBeforeMb: last?.memoryBeforeMb,
+        memoryAfterMb: last?.memoryAfterMb,
+      };
     } catch (error) {
-      process.stderr.write(
-        `${target.name} failed: ${error instanceof Error ? error.message : String(error)}\n`
-      );
+      const message = describe(error);
+      progress.targets[target.name] = { status: "failed", error: message };
+      process.stderr.write(`${target.name} failed: ${message}\n`);
     }
+    await saveProgress();
   }
 }
+
+progress.phase = "reporting";
+progress.current = null;
+await saveProgress();
 
 const bundles: Record<string, string> = {};
 for (const target of targets) {
@@ -318,7 +441,9 @@ const summary: Record<
 > = {};
 for (const target of targets) {
   const targetRuns = runs[target.name] ?? [];
-  const names = [...new Set(targetRuns.flatMap((r) => r.results.map((x) => x.name)))];
+  const names = [
+    ...new Set(targetRuns.flatMap((r) => r.results.map((x) => x.name))),
+  ];
   summary[target.name] = Object.fromEntries(
     names.map((name) => {
       const values = targetRuns.map(
@@ -354,10 +479,7 @@ const report = {
   ),
   summary,
 };
-await Bun.write(
-  `${import.meta.dir}/${OUT}`,
-  JSON.stringify(report, null, 2) + "\n"
-);
+await Bun.write(OUT_PATH, JSON.stringify(report, null, 2) + "\n");
 
 const number = (value: number) => value.toLocaleString();
 const coreNames = coreScenarios.map((scenario) => scenario.name);
@@ -410,5 +532,8 @@ if (appRows.length > 0) {
     ""
   );
 }
-await Bun.write(`${import.meta.dir}/${MD_OUT}`, lines.join("\n"));
+await Bun.write(MD_PATH, lines.join("\n"));
 process.stdout.write(lines.join("\n"));
+
+progress.phase = "done";
+await saveProgress();
