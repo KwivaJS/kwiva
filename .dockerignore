@@ -1,0 +1,10 @@
+# Keep host artifacts out of container builds (helpdesk-app Dockerfile).
+node_modules
+**/node_modules
+dist
+**/dist
+storage
+**/storage
+.env
+**/.env
+*.log
